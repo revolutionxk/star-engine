@@ -113,3 +113,34 @@ TEST_CASE("Objects that do not receive shadows are lit without them", "[renderin
     CHECK(cascades_used(true) == 3.0f);
     CHECK(cascades_used(false) == 0.0f);
 }
+
+TEST_CASE("Shadow maps skip objects that cannot shade the view", "[rendering][shadows]") {
+    REQUIRE(test::HeadlessBgfx::ready());
+
+    test::HeadlessDevice device;
+    resources::ResourceManager resources{device};
+    systems::RenderSystem system{device, resources};
+    rendering::ShadowPass shadows{device, resources, system};
+    auto& context = device.recording();
+
+    rendering::Viewport viewport{device};
+    viewport.set_camera({}, {.position = {0.0f, 0.0f, 5.0f}});
+    rendering::ViewAllocator views{context};
+
+    const auto shadow_draws = [&](const Vector3& position) {
+        auto scene = test::empty_scene();
+        test::add_sun(scene);
+        test::add_cube(scene, resources, position);
+        const rendering::FrameContext frame{device, resources, views, &scene, &viewport};
+        context.clear_recording();
+        shadows.render({frame, context, views.acquire("Shadow")});
+        return context.draw_count();
+    };
+
+    const Vector3 towards_sun = Vector3{-0.3f, 1.0f, -0.2f}.normalized();
+
+    CHECK(shadow_draws({0.0f, 0.0f, 0.0f}) > 0);
+    CHECK(shadow_draws(towards_sun * 2000.0f) > 0);
+    CHECK(shadow_draws(towards_sun * -2000.0f) == 0);
+    CHECK(shadow_draws({2000.0f, 0.0f, 0.0f}) == 0);
+}

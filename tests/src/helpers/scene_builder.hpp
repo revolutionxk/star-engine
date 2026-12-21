@@ -14,13 +14,15 @@ namespace test {
         return scene;
     }
 
-    inline rendering::RenderableSnapshot&
-    add_cube(rendering::RenderScene& scene, const resources::ResourceManager& resources, const Vector3& position) {
+    inline rendering::RenderableSnapshot& add_cube(rendering::RenderScene& scene, resources::ResourceManager& resources,
+                                                   const Vector3& position) {
         return scene.renderables.emplace_back(
             rendering::RenderableSnapshot{.model_matrix = Matrix4::translate(position),
                                           .world_position = position,
                                           .mesh = resources.cube_mesh(),
-                                          .entity_id = scene.renderables.size() + 1});
+                                          .entity_id = scene.renderables.size() + 1,
+                                          .has_bounds = true,
+                                          .bounds = resources.get_mesh(resources.cube_mesh())->bounds});
     }
 
     inline void add_sun(rendering::RenderScene& scene) {

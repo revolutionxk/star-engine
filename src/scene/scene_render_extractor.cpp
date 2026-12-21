@@ -27,50 +27,62 @@ namespace star::scene {
                     return rendering::LightSnapshot::Type::Directional;
             }
         }
+
+        struct WorldPose {
+            Matrix4 matrix{};
+            Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
+
+            [[nodiscard]] Vector3 position() const {
+                return {matrix[3].x, matrix[3].y, matrix[3].z};
+            }
+        };
+
+        using PoseCache = std::unordered_map<u64, WorldPose>;
     } // namespace detail
 
     struct SceneRenderExtractor::QueryCache {
         flecs::world* world{nullptr};
         flecs::query<const components::Camera, const components::Transform, const components::PrimaryCamera> cameras;
-        flecs::query<const components::Light, const components::Transform> lights;
+        flecs::query<const components::Light> lights;
         flecs::query<const components::Atmosphere> atmospheres;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
 
         void rebuild_for(flecs::world& w) {
             world = &w;
             cameras = w.query<const components::Camera, const components::Transform, const components::PrimaryCamera>();
-            lights = w.query<const components::Light, const components::Transform>();
+            lights = w.query<const components::Light>();
             atmospheres = w.query<const components::Atmosphere>();
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
         }
 
-        static Matrix4 local_matrix(const flecs::entity e, const f32 alpha) {
+        static detail::WorldPose local_pose(const flecs::entity e, const f32 alpha) {
             const auto* xf = e.try_get<components::Transform>();
             if (!xf)
-                return Matrix4::identity();
+                return {};
 
             const auto* interp = alpha < 1.0f ? e.try_get<components::TransformInterpolation>() : nullptr;
             if (!interp)
-                return xf->to_matrix();
+                return {xf->to_matrix(), xf->rotation};
 
             const Vector3 position = interp->previous_position.lerp(xf->position, alpha);
             const Quaternion rotation = interp->previous_rotation.slerp(xf->rotation, alpha);
             const Vector3 scale = interp->previous_scale.lerp(xf->scale, alpha);
-            return Matrix4::translate(position) * Matrix4::from_quaternion(rotation) * Matrix4::scale(scale);
+            return {Matrix4::translate(position) * Matrix4::from_quaternion(rotation) * Matrix4::scale(scale),
+                    rotation};
         }
 
-        static Matrix4 world_matrix(const flecs::entity e, const f32 alpha, std::unordered_map<u64, Matrix4>& cache) {
+        static detail::WorldPose world_pose(const flecs::entity e, const f32 alpha, detail::PoseCache& cache) {
             if (const auto it = cache.find(e.id()); it != cache.end())
                 return it->second;
 
-            const Matrix4 local = local_matrix(e, alpha);
+            detail::WorldPose pose = local_pose(e, alpha);
+            if (const flecs::entity parent = e.parent(); parent.is_valid()) {
+                const detail::WorldPose inherited = world_pose(parent, alpha, cache);
+                pose = {inherited.matrix * pose.matrix, inherited.rotation * pose.rotation};
+            }
 
-            Matrix4 world = local;
-            if (const flecs::entity parent = e.parent(); parent.is_valid() && parent.has<components::Transform>())
-                world = world_matrix(parent, alpha, cache) * local;
-
-            cache.emplace(e.id(), world);
-            return world;
+            cache.emplace(e.id(), pose);
+            return pose;
         }
     };
 
@@ -98,7 +110,8 @@ namespace star::scene {
             m_cache->rebuild_for(world);
         }
 
-        m_cache->cameras.each([&](flecs::entity, const components::Camera& cam, const components::Transform& xf,
+        detail::PoseCache poses;
+        m_cache->cameras.each([&](const flecs::entity e, const components::Camera& cam, const components::Transform& xf,
                                   const components::PrimaryCamera&) {
             if (out.primary_camera.has_value()) {
                 return;
@@ -108,19 +121,22 @@ namespace star::scene {
             snap.near_plane = cam.near_plane;
             snap.far_plane = cam.far_plane;
             snap.aspect_ratio = cam.aspect_ratio;
-            snap.position = xf.position;
-            snap.rotation = xf.rotation;
+            const detail::WorldPose pose = QueryCache::world_pose(e, alpha, poses);
+            snap.position = pose.position();
+            snap.rotation = pose.rotation;
             snap.scale = xf.scale;
             out.primary_camera = snap;
         });
 
-        m_cache->lights.each([&](flecs::entity, const components::Light& light, const components::Transform& xf) {
+        m_cache->lights.each([&](const flecs::entity e, const components::Light& light) {
             rendering::LightSnapshot snap;
             snap.type = detail::to_snapshot(light.type);
-            snap.position = xf.position;
+            snap.position = QueryCache::world_pose(e, alpha, poses).position();
             const f32 dir_len_sq = light.direction.x * light.direction.x + light.direction.y * light.direction.y +
                                    light.direction.z * light.direction.z;
             snap.direction = dir_len_sq > 1e-6f ? light.direction.normalized() : Vector3{0.0f, -1.0f, 0.0f};
+            if (const flecs::entity parent = e.parent(); parent.is_valid())
+                snap.direction = QueryCache::world_pose(parent, alpha, poses).rotation * snap.direction;
             snap.color = light.color;
             snap.intensity = light.intensity;
             snap.ambient_intensity = light.ambient_intensity;
@@ -145,17 +161,16 @@ namespace star::scene {
         });
 
         out.renderables.reserve(64);
-        std::unordered_map<u64, Matrix4> world_cache;
         m_cache->renderables.each(
-            [&](const flecs::entity e, const components::MeshRenderer& mr, const components::Transform& xf) {
+            [&](const flecs::entity e, const components::MeshRenderer& mr, const components::Transform&) {
                 if (!mr.visible || !mr.mesh.is_valid()) {
                     return;
                 }
-                const Matrix4 world = QueryCache::world_matrix(e, alpha, world_cache);
+                const detail::WorldPose pose = QueryCache::world_pose(e, alpha, poses);
 
                 rendering::RenderableSnapshot snap;
-                snap.model_matrix = world;
-                snap.world_position = Vector3{world[3].x, world[3].y, world[3].z};
+                snap.model_matrix = pose.matrix;
+                snap.world_position = pose.position();
                 snap.entity_id = e.id();
                 snap.mesh = mr.mesh;
                 snap.material = mr.material;

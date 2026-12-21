@@ -30,7 +30,7 @@ namespace star::editor {
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
         ImGui::SetNextWindowSize(ImVec2(FIRST_USE_WIDTH, FIRST_USE_HEIGHT), ImGuiCond_FirstUseEver);
-        ImGui::Begin(m_name.c_str(), &m_is_open);
+        m_is_visible = ImGui::Begin(m_name.c_str(), &m_is_open);
 
         handle_viewport_resize();
         render_scene_texture();

@@ -176,8 +176,15 @@ namespace star::editor {
         render_toolbar();
         setup_dockspace();
         m_panel_manager.render_all();
+        render_visible_views_only();
         render_import_progress();
         render_project_browser();
+    }
+
+    void EditorUILayer::render_visible_views_only() {
+        auto& renderer = m_editor_window->renderer();
+        renderer.view(m_scene_view)->enabled = m_panel_manager.get_panel<ScenePanel>()->is_visible();
+        renderer.view(m_game_view)->enabled = m_panel_manager.get_panel<GamePanel>()->is_visible();
     }
 
     void EditorUILayer::render_toolbar() const {

@@ -499,3 +499,28 @@ TEST_CASE("RenameEntityCommand renames and reverts", "[editor][commands]") {
     command.undo();
     REQUIRE(std::string_view{entity.name().c_str()} == "Before");
 }
+
+TEST_CASE("CreateEntityCommand gives the entity its initial components on every redo", "[editor][commands]") {
+    flecs::world world;
+    ecs::register_component<components::Transform>();
+    ecs::register_component<components::Camera>();
+
+    components::Transform transform;
+    transform.position = {0.0f, 2.0f, 5.0f};
+    CreateEntityCommand command{
+        world,
+        "Camera",
+        flecs::entity{},
+        "Create Camera",
+        {{typeid(components::Transform), transform}, {typeid(components::Camera), components::Camera{.fov_y = 70.0f}}}};
+
+    for (int i = 0; i < 2; ++i) {
+        command.execute();
+        const auto entity = world.entity(command.created_id());
+        REQUIRE(entity.has<components::Transform>());
+        REQUIRE(entity.has<components::Camera>());
+        REQUIRE(entity.get<components::Transform>().position.z == 5.0f);
+        REQUIRE(entity.get<components::Camera>().fov_y == 70.0f);
+        command.undo();
+    }
+}

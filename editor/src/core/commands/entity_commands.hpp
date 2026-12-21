@@ -265,8 +265,10 @@ namespace star::editor {
 
     class CreateEntityCommand final : public ICommand {
       public:
-        CreateEntityCommand(const flecs::world world, std::string name, const flecs::entity parent, std::string label)
-            : m_world(world), m_base_name(std::move(name)), m_parent(parent.id()), m_label(std::move(label)) {}
+        CreateEntityCommand(const flecs::world world, std::string name, const flecs::entity parent, std::string label,
+                            std::vector<SavedComponent> components = {})
+            : m_world(world), m_base_name(std::move(name)), m_parent(parent.id()), m_label(std::move(label)),
+              m_components(std::move(components)) {}
 
         void execute() override {
             auto entity = index_is_revivable(m_world, m_id) ? m_world.make_alive(m_id) : m_world.entity();
@@ -279,6 +281,9 @@ namespace star::editor {
                     m_name = ecs::unique_child_name(m_world, m_parent, m_base_name, entity.id());
                 entity.set_name(m_name.c_str());
             }
+
+            for (const auto& [type, value] : m_components)
+                restore_component(entity, type, value);
 
             m_id = entity.id();
         }
@@ -312,6 +317,7 @@ namespace star::editor {
         flecs::entity_t m_parent;
         flecs::entity_t m_id{0};
         std::string m_label;
+        std::vector<SavedComponent> m_components;
     };
 
     class ReparentCommand final : public ICommand {

@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "../core/commands/entity_commands.hpp"
+#include "../core/entity_presets.hpp"
 #include "../core/icon_registry.hpp"
 #include "core/gltf_import.hpp"
 #include "star/ecs/components/camera.hpp"
@@ -138,8 +139,8 @@ namespace star::editor {
         auto* scene = m_editor_window->scene_manager().get_active_scene();
         if (!scene)
             return;
-        m_command_stack->push(std::make_unique<CreateEntityCommand>(scene->world().native(), std::string{},
-                                                                     scene->root(), "Create Entity"));
+        m_command_stack->push(std::make_unique<CreateEntityCommand>(
+            scene->world().native(), std::string{}, scene->root(), "Create Entity", empty_entity_components()));
     }
 
     void HierarchyPanel::create_camera_entity() {
@@ -149,7 +150,8 @@ namespace star::editor {
         if (!scene)
             return;
         m_command_stack->push(std::make_unique<CreateEntityCommand>(scene->world().native(), "Camera", scene->root(),
-                                                                     "Create Camera"));
+                                                                    "Create Camera",
+                                                                    camera_components(scene->world().native())));
     }
 
     void HierarchyPanel::import_gltf_model() const {

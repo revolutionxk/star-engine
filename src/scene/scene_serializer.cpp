@@ -6,6 +6,8 @@
 
 #include "star/core/common.hpp"
 #include "star/ecs/component_registry.hpp"
+#include "star/resources/resource_manager.hpp"
+#include "star/resources/resource_resolver.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::scene {
@@ -63,6 +65,9 @@ namespace star::scene {
 
         for (const auto& node : document.at("entities"))
             load_node(node, nullptr);
+
+        if (const auto* resources = resources::ResourceResolver::active())
+            resources->release_asset_cache();
     }
 
     bool save_scene_to_file(Scene& scene, const std::filesystem::path& path) {

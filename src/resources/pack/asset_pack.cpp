@@ -58,6 +58,18 @@ namespace star::resources {
         }
     } // namespace detail
 
+    AssetKind kind_of(const TextureUse use) {
+        switch (use) {
+            case TextureUse::Data:
+                return AssetKind::DataTexture;
+            case TextureUse::Environment:
+                return AssetKind::Environment;
+            case TextureUse::Color:
+            default:
+                return AssetKind::ColorTexture;
+        }
+    }
+
     std::string_view describe(const PackError error) {
         switch (error) {
             case PackError::NotFound:
@@ -111,6 +123,7 @@ namespace star::resources {
 
             const std::size_t index = pack.m_entries.size();
             pack.m_by_name.emplace(std::pair{entry.kind, entry.name}, index);
+            pack.m_uuids.emplace(entry.name, entry.uuid);
             if (entry.uuid.is_valid())
                 pack.m_by_uuid.emplace(entry.uuid, index);
             pack.m_entries.push_back(std::move(entry));
@@ -128,6 +141,11 @@ namespace star::resources {
         if (it == m_by_uuid.end())
             return std::nullopt;
         return m_entries[it->second].name;
+    }
+
+    std::optional<UUID> AssetPack::uuid_of(const std::string& name) const {
+        const auto it = m_uuids.find(name);
+        return it != m_uuids.end() ? std::optional{it->second} : std::nullopt;
     }
 
     std::expected<std::vector<u8>, PackError> AssetPack::read(const PackEntry& entry) const {

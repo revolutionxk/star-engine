@@ -38,9 +38,10 @@ namespace star::resources {
         }
     };
 
-    RawModel parse_gltf(const std::filesystem::path& path);
+    RawModel parse_gltf(const std::filesystem::path& path, const std::string& asset_name = {});
 
     ImportedModel upload_gltf(ResourceManager& resources, const RawModel& raw);
 
-    ImportedModel import_gltf(ResourceManager& resources, const std::filesystem::path& path);
+    ImportedModel import_gltf(ResourceManager& resources, const std::filesystem::path& path,
+                              const std::string& asset_name = {});
 } // namespace star::resources

@@ -87,7 +87,7 @@ namespace star::editor {
             return;
 
         auto& res = resources();
-        const auto handle = res.load_environment(path.string());
+        const auto handle = res.get_or_load_texture({.name = path.string()}, resources::TextureUse::Environment);
         const auto* texture = res.get_texture(handle);
         if (!texture) {
             STAR_LOG_ERROR(LogCategory::Editor, "Failed to load environment: {}", path.string());

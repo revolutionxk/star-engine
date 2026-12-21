@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -10,6 +11,8 @@
 #include "star/resources/texture/texture.hpp"
 
 namespace star::resources {
+    struct Mesh;
+
     struct RawTexture {
         std::string name;
         u32 width{0};
@@ -61,4 +64,7 @@ namespace star::resources {
         std::vector<u32> roots;
         bool ok{false};
     };
+
+    [[nodiscard]] std::unique_ptr<Mesh> to_mesh(RawMesh raw);
+    [[nodiscard]] std::unique_ptr<Texture> to_texture(RawTexture raw);
 } // namespace star::resources

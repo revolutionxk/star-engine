@@ -8,6 +8,7 @@
 #include "material/material.hpp"
 #include "mesh/mesh.hpp"
 #include "shader/builtin_shaders.hpp"
+#include "source/asset_source.hpp"
 #include "star/core/types.hpp"
 #include "star/core/uuid.hpp"
 #include "star/graphics/buffer.hpp"
@@ -84,13 +85,16 @@ namespace star::resources {
         ResourceManager(const ResourceManager&) = delete;
         ResourceManager& operator=(const ResourceManager&) = delete;
 
+        void set_asset_root(std::filesystem::path root);
+        void set_asset_source(std::unique_ptr<AssetSource> source);
+        void release_asset_cache() const;
+
         graphics::ResourceHandle<Mesh> create_mesh(const std::string& name, std::unique_ptr<Mesh> mesh, UUID uuid = {});
+        graphics::ResourceHandle<Mesh> get_or_load_mesh(const AssetId& id);
         Mesh* get_mesh(const graphics::ResourceHandle<Mesh>& handle);
         void destroy_mesh(const graphics::ResourceHandle<Mesh>& handle);
 
-        graphics::ResourceHandle<Texture> load_texture(const std::string& path, TextureUse use);
-        graphics::ResourceHandle<Texture> load_environment(const std::string& path);
-        graphics::ResourceHandle<Texture> get_or_load_texture(const std::string& name, TextureUse use);
+        graphics::ResourceHandle<Texture> get_or_load_texture(const AssetId& id, TextureUse use);
         graphics::ResourceHandle<Texture> create_texture(const std::string& name, std::unique_ptr<Texture> texture, UUID uuid = {});
         Texture* get_texture(const graphics::ResourceHandle<Texture>& handle);
         void destroy_texture(const graphics::ResourceHandle<Texture>& handle);
@@ -98,9 +102,7 @@ namespace star::resources {
         Material* get_material(const graphics::ResourceHandle<Material>& handle);
         void destroy_material(const graphics::ResourceHandle<Material>& handle);
 
-        void set_asset_root(std::filesystem::path root);
-        graphics::ResourceHandle<Material> load_material(const std::string& relative_path);
-        graphics::ResourceHandle<Material> get_or_load_material(const std::string& name);
+        graphics::ResourceHandle<Material> get_or_load_material(const AssetId& id);
         bool save_material(const graphics::ResourceHandle<Material>& handle, const std::string& relative_path);
 
         graphics::ResourceHandle<graphics::Shader> load_shader(const std::string& vertex_path, const std::string& fragment_path);
@@ -161,6 +163,7 @@ namespace star::resources {
         void upload_mesh_to_gpu(Mesh& mesh) const;
         void upload_texture_to_gpu(Texture& texture);
         void init_default_resources();
+        void unload_project_assets();
 
         graphics::Device& m_device;
 
@@ -178,5 +181,6 @@ namespace star::resources {
         graphics::ResourceHandle<graphics::Shader> m_default_shader;
 
         std::filesystem::path m_asset_root;
+        std::unique_ptr<AssetSource> m_asset_source;
     };
 } // namespace star::resources

@@ -4,19 +4,21 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <optional>
 #include <utility>
 
 #include <cgltf.h>
-#include <stb_image.h>
 
 #include "star/core/logger.hpp"
 #include "star/graphics/vertex.hpp"
 #include "star/resources/asset_meta.hpp"
 #include "star/resources/material/material.hpp"
+#include "star/resources/material_asset.hpp"
 #include "star/resources/mesh/mesh.hpp"
 #include "star/resources/resource_manager.hpp"
-#include "star/resources/texture/mipmaps.hpp"
+#include "star/resources/texture/image.hpp"
 #include "star/resources/texture/texture.hpp"
+#include "star/utils/file_utils.hpp"
 
 namespace star::resources {
     namespace detail {
@@ -94,56 +96,40 @@ namespace star::resources {
 
         using TextureCache = std::map<std::pair<cgltf_size, TextureUse>, i32>;
 
-        bool decode_image(const cgltf_image* image, const std::filesystem::path& dir, const TextureUse use,
-                          RawTexture& out) {
-            if (!image)
-                return false;
-
-            int w = 0, h = 0, comp = 0;
-            stbi_uc* pixels = nullptr;
-
+        std::optional<RawTexture> decode_image(const cgltf_image* image, const std::filesystem::path& dir,
+                                               const TextureUse use) {
             if (image->buffer_view) {
-                const cgltf_buffer_view* bv = image->buffer_view;
-                const auto* bytes = static_cast<const stbi_uc*>(bv->buffer->data) + bv->offset;
-                pixels = stbi_load_from_memory(bytes, static_cast<int>(bv->size), &w, &h, &comp, 4);
-            } else if (image->uri) {
-                if (std::strncmp(image->uri, "data:", 5) == 0) {
-                    if (const char* comma = std::strchr(image->uri, ',')) {
-                        const char* b64 = comma + 1;
-                        const cgltf_size len = std::strlen(b64);
-                        cgltf_size size = len / 4 * 3;
-                        if (len >= 2 && b64[len - 1] == '=')
-                            --size;
-                        if (len >= 2 && b64[len - 2] == '=')
-                            --size;
-                        constexpr cgltf_options opt{};
-                        void* decoded = nullptr;
-                        if (cgltf_load_buffer_base64(&opt, size, b64, &decoded) == cgltf_result_success && decoded) {
-                            pixels = stbi_load_from_memory(static_cast<stbi_uc*>(decoded), static_cast<int>(size), &w,
-                                                           &h, &comp, 4);
-                            std::free(decoded);
-                        }
-                    }
-                } else {
-                    std::string uri = image->uri;
-                    uri.push_back('\0');
-                    cgltf_decode_uri(uri.data());
-                    const std::filesystem::path file = dir / uri.c_str();
-                    pixels = stbi_load(file.string().c_str(), &w, &h, &comp, 4);
-                }
+                const cgltf_buffer_view* view = image->buffer_view;
+                return resources::decode_image({static_cast<const u8*>(view->buffer->data) + view->offset, view->size},
+                                               use);
+            }
+            if (!image->uri)
+                return std::nullopt;
+
+            if (std::strncmp(image->uri, "data:", 5) != 0) {
+                std::string uri = image->uri;
+                uri.push_back('\0');
+                cgltf_decode_uri(uri.data());
+                return resources::decode_image(utils::read_binary_file(dir / uri.c_str()), use);
             }
 
-            if (!pixels) {
-                return false;
-            }
-
-            out.width = static_cast<u32>(w);
-            out.height = static_cast<u32>(h);
-            out.use = use;
-            out.pixels = build_mip_chain({pixels, static_cast<size_t>(w) * h * 4}, out.width, out.height,
-                                         use == TextureUse::Color);
-            stbi_image_free(pixels);
-            return true;
+            const char* comma = std::strchr(image->uri, ',');
+            if (!comma)
+                return std::nullopt;
+            const char* b64 = comma + 1;
+            const cgltf_size len = std::strlen(b64);
+            cgltf_size size = len / 4 * 3;
+            if (len >= 2 && b64[len - 1] == '=')
+                --size;
+            if (len >= 2 && b64[len - 2] == '=')
+                --size;
+            constexpr cgltf_options opt{};
+            void* decoded = nullptr;
+            if (cgltf_load_buffer_base64(&opt, size, b64, &decoded) != cgltf_result_success || !decoded)
+                return std::nullopt;
+            auto texture = resources::decode_image({static_cast<const u8*>(decoded), size}, use);
+            std::free(decoded);
+            return texture;
         }
 
         i32 texture_index(const cgltf_texture_view& view, const cgltf_data* data, const std::filesystem::path& dir,
@@ -157,16 +143,17 @@ namespace star::resources {
             if (const auto it = cache.find(key); it != cache.end())
                 return it->second;
 
-            RawTexture raw;
-            raw.name = base + "#img" + std::to_string(img) + "_" + slot;
-            if (!decode_image(view.texture->image, dir, use, raw)) {
-                STAR_LOG_WARN(LogCategory::Resources, "glTF image '{}' could not be decoded", raw.name);
+            const std::string name = base + "#img" + std::to_string(img) + "_" + slot;
+            auto raw = decode_image(view.texture->image, dir, use);
+            if (!raw) {
+                STAR_LOG_WARN(LogCategory::Resources, "glTF image '{}' could not be decoded", name);
                 cache.emplace(key, -1);
                 return -1;
             }
 
             const auto index = static_cast<i32>(textures.size());
-            textures.push_back(std::move(raw));
+            raw->name = name;
+            textures.push_back(std::move(*raw));
             cache.emplace(key, index);
             return index;
         }
@@ -239,9 +226,21 @@ namespace star::resources {
             }
             r = q;
         }
+
+        std::vector<std::string> part_names(const RawModel& model) {
+            std::vector<std::string> names;
+            const auto add = [&names](const auto& parts) {
+                for (const auto& part : parts)
+                    names.push_back(part.name.substr(part.name.find('#')));
+            };
+            add(model.meshes);
+            add(model.materials);
+            add(model.textures);
+            return names;
+        }
     } // namespace detail
 
-    RawModel parse_gltf(const std::filesystem::path& path) {
+    RawModel parse_gltf(const std::filesystem::path& path, const std::string& asset_name) {
         const std::string path_str = path.string();
         cgltf_options options{};
         cgltf_data* data = nullptr;
@@ -261,9 +260,9 @@ namespace star::resources {
             STAR_LOG_WARN(LogCategory::Resources, "glTF validation warnings: {}", path_str);
         }
 
-        const std::string base = path.filename().string();
+        const std::string base = asset_name.empty() ? path.filename().string() : asset_name;
         const std::filesystem::path dir = path.parent_path();
-        model.name = base;
+        model.name = path.filename().string();
         model.source_path = path;
 
         detail::TextureCache texture_cache;
@@ -402,32 +401,15 @@ namespace star::resources {
         model.name = raw.name;
         model.roots = raw.roots;
 
-        const UUID model_uuid = raw.source_path.empty() ? UUID::generate() : ensure_asset_uuid(raw.source_path);
+        const UUID model_uuid =
+            raw.source_path.empty() ? UUID::generate() : ensure_asset_uuid(raw.source_path, detail::part_names(raw));
 
-        std::vector<graphics::ResourceHandle<Texture>> textures(raw.textures.size());
-        for (std::size_t i = 0; i < raw.textures.size(); ++i) {
-            const RawTexture& raw_texture = raw.textures[i];
-            if (const auto existing = resources.texture_by_name(raw_texture.name, raw_texture.use);
-                existing.is_valid()) {
-                textures[i] = existing;
+        for (const RawTexture& raw_texture : raw.textures) {
+            if (resources.texture_by_name(raw_texture.name, raw_texture.use).is_valid())
                 continue;
-            }
-
-            auto texture = std::make_unique<Texture>();
-            texture->desc.width = raw_texture.width;
-            texture->desc.height = raw_texture.height;
-            texture->desc.format = TextureFormat::RGBA8;
-            texture->desc.use = raw_texture.use;
-            texture->desc.mipmapped = true;
-            texture->data = raw_texture.pixels;
-            textures[i] = resources.create_texture(raw_texture.name, std::move(texture),
-                                                   UUID::derive(model_uuid, raw_texture.name));
+            resources.create_texture(raw_texture.name, to_texture(raw_texture),
+                                     asset_part_uuid(model_uuid, raw_texture.name));
         }
-
-        const auto resolve_texture = [&](const i32 index) -> graphics::ResourceHandle<Texture> {
-            return index >= 0 && static_cast<std::size_t>(index) < textures.size() ? textures[index]
-                                                                                  : graphics::ResourceHandle<Texture>{};
-        };
 
         std::vector<graphics::ResourceHandle<Material>> materials(raw.materials.size());
         for (std::size_t i = 0; i < raw.materials.size(); ++i) {
@@ -438,17 +420,9 @@ namespace star::resources {
             }
 
             auto material = std::make_unique<Material>();
-            material->shader = resources.default_shader();
-            material->albedo_color = raw_material.albedo_color;
-            material->emissive_color = raw_material.emissive_color;
-            material->metallic = raw_material.metallic;
-            material->roughness = raw_material.roughness;
-            material->albedo_texture = resolve_texture(raw_material.albedo_texture);
-            material->normal_texture = resolve_texture(raw_material.normal_texture);
-            material->metallic_roughness_texture = resolve_texture(raw_material.metallic_roughness_texture);
-            material->emissive_texture = resolve_texture(raw_material.emissive_texture);
+            material_from_json(material_to_json(raw_material, raw), *material, resources);
             materials[i] = resources.create_material(raw_material.name, std::move(material),
-                                                     UUID::derive(model_uuid, raw_material.name));
+                                                     asset_part_uuid(model_uuid, raw_material.name));
         }
 
         std::vector<graphics::ResourceHandle<Mesh>> meshes(raw.meshes.size());
@@ -459,11 +433,8 @@ namespace star::resources {
                 continue;
             }
 
-            auto mesh = std::make_unique<Mesh>();
-            mesh->vertices = raw_mesh.vertices;
-            mesh->indices = raw_mesh.indices;
-            meshes[i] = resources.create_mesh(raw_mesh.name, std::move(mesh),
-                                              UUID::derive(model_uuid, raw_mesh.name));
+            meshes[i] =
+                resources.create_mesh(raw_mesh.name, to_mesh(raw_mesh), asset_part_uuid(model_uuid, raw_mesh.name));
         }
 
         model.nodes.resize(raw.nodes.size());
@@ -490,7 +461,8 @@ namespace star::resources {
         return model;
     }
 
-    ImportedModel import_gltf(ResourceManager& resources, const std::filesystem::path& path) {
-        return upload_gltf(resources, parse_gltf(path));
+    ImportedModel import_gltf(ResourceManager& resources, const std::filesystem::path& path,
+                              const std::string& asset_name) {
+        return upload_gltf(resources, parse_gltf(path, asset_name));
     }
 } // namespace star::resources

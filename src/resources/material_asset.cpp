@@ -2,6 +2,7 @@
 
 #include "star/math/math.hpp"
 #include "star/resources/material/material.hpp"
+#include "star/resources/raw_assets.hpp"
 #include "star/resources/resource_manager.hpp"
 
 namespace star::resources {
@@ -34,10 +35,24 @@ namespace star::resources {
         body["normal_texture"] = resources.texture_name(material.normal_texture);
         body["metallic_roughness_texture"] = resources.texture_name(material.metallic_roughness_texture);
         body["emissive_texture"] = resources.texture_name(material.emissive_texture);
+        return {{detail::MATERIAL_KEY, std::move(body)}};
+    }
 
-        nlohmann::json document;
-        document[detail::MATERIAL_KEY] = std::move(body);
-        return document;
+    nlohmann::json material_to_json(const RawMaterial& material, const RawModel& model) {
+        const auto texture_name = [&model](const i32 index) {
+            return index >= 0 ? model.textures[static_cast<std::size_t>(index)].name : std::string{};
+        };
+
+        nlohmann::json body;
+        body["albedo_color"] = detail::to_json(material.albedo_color);
+        body["emissive_color"] = detail::to_json(material.emissive_color);
+        body["metallic"] = material.metallic;
+        body["roughness"] = material.roughness;
+        body["albedo_texture"] = texture_name(material.albedo_texture);
+        body["normal_texture"] = texture_name(material.normal_texture);
+        body["metallic_roughness_texture"] = texture_name(material.metallic_roughness_texture);
+        body["emissive_texture"] = texture_name(material.emissive_texture);
+        return {{detail::MATERIAL_KEY, std::move(body)}};
     }
 
     void material_from_json(const nlohmann::json& document, Material& material, ResourceManager& resources) {
@@ -54,12 +69,12 @@ namespace star::resources {
         material.roughness = body.value("roughness", material.roughness);
 
         if (const auto texture = body.value("albedo_texture", std::string{}); !texture.empty())
-            material.albedo_texture = resources.get_or_load_texture(texture, TextureUse::Color);
+            material.albedo_texture = resources.get_or_load_texture({.name = texture}, TextureUse::Color);
         if (const auto texture = body.value("normal_texture", std::string{}); !texture.empty())
-            material.normal_texture = resources.get_or_load_texture(texture, TextureUse::Data);
+            material.normal_texture = resources.get_or_load_texture({.name = texture}, TextureUse::Data);
         if (const auto texture = body.value("metallic_roughness_texture", std::string{}); !texture.empty())
-            material.metallic_roughness_texture = resources.get_or_load_texture(texture, TextureUse::Data);
+            material.metallic_roughness_texture = resources.get_or_load_texture({.name = texture}, TextureUse::Data);
         if (const auto texture = body.value("emissive_texture", std::string{}); !texture.empty())
-            material.emissive_texture = resources.get_or_load_texture(texture, TextureUse::Color);
+            material.emissive_texture = resources.get_or_load_texture({.name = texture}, TextureUse::Color);
     }
 } // namespace star::resources

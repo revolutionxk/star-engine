@@ -33,4 +33,9 @@ namespace star::ecs {
             return inherited;
         return transform->rotation.inverse() * (inherited - transform->position) / transform->scale;
     }
+
+    inline components::Transform local_transform(const flecs::entity entity, const Matrix4& world) {
+        const flecs::entity parent = entity.parent();
+        return components::Transform::from_matrix(parent.is_valid() ? world_matrix(parent).inversed() * world : world);
+    }
 } // namespace star::ecs

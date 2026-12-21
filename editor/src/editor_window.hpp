@@ -71,6 +71,7 @@ namespace star::editor {
         void on_fixed_update(f32 fixed_dt) override;
 
       private:
+        void enter_project(const project::Project& project);
         void load_project_scene();
         void update_window_title();
 

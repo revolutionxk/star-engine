@@ -2,6 +2,7 @@
 
 #include <filesystem>
 
+#include "core/asset_importer.hpp"
 #include "core/editor_events.hpp"
 #include "core/file_dialog.hpp"
 #include "core/gltf_import.hpp"
@@ -83,11 +84,16 @@ namespace star::editor {
 
     void EditorWindow::load_environment(const std::filesystem::path& path) {
         auto* render_system = renderer().get_render_system();
-        if (!render_system)
+        const auto* project = m_projects.active();
+        if (!render_system || !project)
+            return;
+
+        const auto name = import_asset(*project, path, project::layout::ENVIRONMENTS);
+        if (!name)
             return;
 
         auto& res = resources();
-        const auto handle = res.get_or_load_texture({.name = path.string()}, resources::TextureUse::Environment);
+        const auto handle = res.get_or_load_texture({.name = *name}, resources::TextureUse::Environment);
         const auto* texture = res.get_texture(handle);
         if (!texture) {
             STAR_LOG_ERROR(LogCategory::Editor, "Failed to load environment: {}", path.string());
@@ -107,11 +113,20 @@ namespace star::editor {
     }
 
     void EditorWindow::queue_model_import(const std::filesystem::path& path) {
+        const auto* project = m_projects.active();
+        const auto dependencies = resources::gltf_dependencies(path);
+        if (!project || !dependencies)
+            return;
+
+        const auto name = import_asset(*project, path, project::layout::MODELS, *dependencies);
+        if (!name)
+            return;
+
         if (!m_model_loader) {
             m_model_loader = std::make_unique<resources::AsyncModelLoader>(
                 application::Application::instance().jobs(), resources());
         }
-        m_model_loader->enqueue(path);
+        m_model_loader->enqueue(project->resolve(*name), *name);
     }
 
     u32 EditorWindow::imports_in_flight() const {
@@ -184,7 +199,7 @@ namespace star::editor {
         std::filesystem::create_directories(project->scenes_dir(), ec);
         const auto scene_path = project->scenes_dir() / ("Main" + std::string{project::layout::SCENE_EXTENSION});
 
-        resources().set_asset_root(project->root());
+        enter_project(*project);
 
         stop();
         EditorEventBus::instance().publish({EditorEventType::EntityDeselected, nullptr});
@@ -205,10 +220,16 @@ namespace star::editor {
         if (!m_projects.open(path))
             return false;
         if (const auto* project = m_projects.active())
-            resources().set_asset_root(project->root());
+            enter_project(*project);
         load_project_scene();
         update_window_title();
         return true;
+    }
+
+    void EditorWindow::enter_project(const project::Project& project) {
+        if (m_model_loader)
+            m_model_loader->discard();
+        resources().set_asset_root(project.root());
     }
 
     void EditorWindow::load_project_scene() {

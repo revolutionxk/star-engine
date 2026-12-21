@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -37,6 +38,9 @@ namespace star::resources {
             return !nodes.empty();
         }
     };
+
+    [[nodiscard]] std::optional<std::vector<std::filesystem::path>>
+    gltf_dependencies(const std::filesystem::path& path);
 
     RawModel parse_gltf(const std::filesystem::path& path, const std::string& asset_name = {});
 

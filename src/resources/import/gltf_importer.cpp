@@ -96,6 +96,15 @@ namespace star::resources {
 
         using TextureCache = std::map<std::pair<cgltf_size, TextureUse>, i32>;
 
+        std::optional<std::filesystem::path> external_file(const char* uri) {
+            if (!uri || std::strncmp(uri, "data:", 5) == 0)
+                return std::nullopt;
+            std::string file = uri;
+            file.push_back('\0');
+            cgltf_decode_uri(file.data());
+            return file.c_str();
+        }
+
         std::optional<RawTexture> decode_image(const cgltf_image* image, const std::filesystem::path& dir,
                                                const TextureUse use) {
             if (image->buffer_view) {
@@ -106,12 +115,8 @@ namespace star::resources {
             if (!image->uri)
                 return std::nullopt;
 
-            if (std::strncmp(image->uri, "data:", 5) != 0) {
-                std::string uri = image->uri;
-                uri.push_back('\0');
-                cgltf_decode_uri(uri.data());
-                return resources::decode_image(utils::read_binary_file(dir / uri.c_str()), use);
-            }
+            if (const auto file = external_file(image->uri))
+                return resources::decode_image(utils::read_binary_file(dir / *file), use);
 
             const char* comma = std::strchr(image->uri, ',');
             if (!comma)
@@ -239,6 +244,28 @@ namespace star::resources {
             return names;
         }
     } // namespace detail
+
+    std::optional<std::vector<std::filesystem::path>> gltf_dependencies(const std::filesystem::path& path) {
+        const cgltf_options options{};
+        cgltf_data* data = nullptr;
+        if (cgltf_parse_file(&options, path.string().c_str(), &data) != cgltf_result_success) {
+            STAR_LOG_ERROR(LogCategory::Resources, "glTF parse failed: {}", path.string());
+            return std::nullopt;
+        }
+
+        std::vector<std::filesystem::path> files;
+        const auto add = [&files](const char* uri) {
+            if (auto file = detail::external_file(uri))
+                files.push_back(std::move(*file));
+        };
+        for (cgltf_size i = 0; i < data->buffers_count; ++i)
+            add(data->buffers[i].uri);
+        for (cgltf_size i = 0; i < data->images_count; ++i)
+            add(data->images[i].uri);
+
+        cgltf_free(data);
+        return files;
+    }
 
     RawModel parse_gltf(const std::filesystem::path& path, const std::string& asset_name) {
         const std::string path_str = path.string();

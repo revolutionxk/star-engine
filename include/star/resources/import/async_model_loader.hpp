@@ -31,7 +31,8 @@ namespace star::resources {
             ImportedModel model;
         };
 
-        u64 enqueue(std::filesystem::path path);
+        u64 enqueue(std::filesystem::path path, std::string asset_name);
+        void discard();
 
         [[nodiscard]] std::vector<Completed> poll();
 
@@ -48,6 +49,7 @@ namespace star::resources {
         struct Request {
             u64 id{0};
             std::filesystem::path path;
+            std::string asset_name;
             std::string display_name;
             std::atomic<State> state{State::Parsing};
             RawModel raw;

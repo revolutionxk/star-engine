@@ -32,12 +32,4 @@ add_custom_command(TARGET ${SAMPLE_TARGET} POST_BUILD
         "${PROJECT_SOURCE_DIR}/assets" "${CMAKE_CURRENT_BINARY_DIR}/assets"
 )
 
-if (WIN32)
-    add_custom_command(
-            TARGET ${SAMPLE_TARGET} POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:SDL3::SDL3>" "$<TARGET_FILE_DIR:${SAMPLE_TARGET}>"
-            VERBATIM
-    )
-endif ()
-
 message(STATUS "Configured sample: ${SAMPLE_TARGET}")

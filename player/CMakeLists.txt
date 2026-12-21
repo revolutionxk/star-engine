@@ -27,4 +27,12 @@ target_link_libraries(${PLAYER_NAME} PRIVATE ${PROJECT_NAME})
 
 target_include_directories(${PLAYER_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+if (MSVC)
+    target_sources(${PLAYER_NAME} PRIVATE "${PROJECT_SOURCE_DIR}/scripts/utf8.manifest")
+endif ()
+
+if (UNIX AND NOT APPLE)
+    target_link_options(${PLAYER_NAME} PRIVATE -static-libstdc++ -static-libgcc)
+endif ()
+
 message(STATUS "Configured player executable: ${PLAYER_NAME}")

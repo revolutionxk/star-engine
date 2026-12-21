@@ -1,6 +1,7 @@
 include(FetchContent)
 
-set(SDL_STATIC ON CACHE BOOL "Build SDL as a static library")
+set(SDL_SHARED OFF CACHE BOOL "Build SDL as a shared library" FORCE)
+set(SDL_STATIC ON CACHE BOOL "Build SDL as a static library" FORCE)
 
 FetchContent_Declare(
         sdl3

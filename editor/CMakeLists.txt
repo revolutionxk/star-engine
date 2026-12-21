@@ -64,12 +64,8 @@ if (MSVC AND WIN32 AND NOT MSVC_VERSION VERSION_LESS 142)
     target_compile_options(${EDITOR_NAME} PRIVATE $<$<CONFIG:Debug>:/ZI>)
 endif ()
 
-if (WIN32)
-    add_custom_command(
-            TARGET ${EDITOR_NAME} POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:SDL3::SDL3>" "$<TARGET_FILE_DIR:${EDITOR_NAME}>"
-            VERBATIM
-    )
+if (MSVC)
+    target_sources(${EDITOR_NAME} PRIVATE "${PROJECT_SOURCE_DIR}/scripts/utf8.manifest")
 endif ()
 
 message(STATUS "Configured editor executable: ${EDITOR_NAME}")

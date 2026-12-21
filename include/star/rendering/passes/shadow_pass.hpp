@@ -83,6 +83,5 @@ namespace star::rendering {
         graphics::ResourceHandle<graphics::Shader> m_shadow_shader;
         RenderTarget m_target;
         Settings m_settings;
-        u64 m_last_render_frame = ~0ull;
     };
 } // namespace star::rendering

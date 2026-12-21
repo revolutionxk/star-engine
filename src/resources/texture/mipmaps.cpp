@@ -53,9 +53,19 @@ namespace star::resources {
         }
     } // namespace detail
 
+    std::size_t mip_chain_size(u32 width, u32 height, const std::size_t texel_size) {
+        std::size_t texels = static_cast<std::size_t>(width) * height;
+        while (width > 1 || height > 1) {
+            width = std::max(1u, width / 2);
+            height = std::max(1u, height / 2);
+            texels += static_cast<std::size_t>(width) * height;
+        }
+        return texels * texel_size;
+    }
+
     std::vector<u8> build_mip_chain(const std::span<const u8> rgba, u32 width, u32 height, const bool srgb) {
         std::vector chain(rgba.begin(), rgba.end());
-        chain.reserve(rgba.size() + rgba.size() / 2 + detail::CHANNELS);
+        chain.reserve(mip_chain_size(width, height, detail::CHANNELS));
 
         const auto& gamma = detail::gamma_tables();
         const auto is_encoded = [srgb](const u32 channel) { return srgb && channel != detail::ALPHA; };

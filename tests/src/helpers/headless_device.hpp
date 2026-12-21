@@ -63,6 +63,10 @@ namespace test {
             return static_cast<u32>(m_draws.size());
         }
 
+        [[nodiscard]] graphics::ResourceHandle<graphics::Framebuffer> last_drawn_framebuffer() {
+            return m_framebuffers[m_draws.back()];
+        }
+
         void limit_draws(const u32 count) {
             m_draw_limit = count;
         }
@@ -104,7 +108,10 @@ namespace test {
 
         void set_view_transform(u32, const Matrix4&, const Matrix4&) override {}
 
-        void set_view_framebuffer(u32, graphics::ResourceHandle<graphics::Framebuffer>) override {}
+        void set_view_framebuffer(const u32 view_id,
+                                  const graphics::ResourceHandle<graphics::Framebuffer> framebuffer) override {
+            m_framebuffers[view_id] = framebuffer;
+        }
 
         void set_vertex_buffer(u8, graphics::ResourceHandle<graphics::Buffer>) override {}
 
@@ -157,6 +164,7 @@ namespace test {
         std::vector<Uniform> m_uniforms;
         std::map<std::string, std::vector<Matrix4>> m_matrices;
         std::map<std::string, std::vector<Vector4>> m_vectors;
+        std::map<u32, graphics::ResourceHandle<graphics::Framebuffer>> m_framebuffers;
         std::vector<u32> m_draws;
         u32 m_draw_limit{std::numeric_limits<u32>::max()};
     };

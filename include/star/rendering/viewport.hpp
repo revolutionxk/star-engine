@@ -19,9 +19,14 @@ namespace star::graphics {
 namespace star::rendering {
     class RenderTarget;
 
+    enum class ViewportOutput : u8 {
+        Window,
+        Texture,
+    };
+
     class Viewport {
       public:
-        explicit Viewport(graphics::Device& device);
+        explicit Viewport(graphics::Device& device, ViewportOutput output = ViewportOutput::Window);
         ~Viewport();
 
         Viewport(const Viewport&) = delete;
@@ -33,7 +38,6 @@ namespace star::rendering {
         void bind_overlay(graphics::DeviceContext& context, u32 view_id) const;
 
         void set_camera(const components::Camera& camera, const components::Transform& transform);
-        void set_framebuffer_enabled(bool enabled);
 
         [[nodiscard]] graphics::ResourceHandle<graphics::Texture> get_color_texture() const;
         [[nodiscard]] graphics::ResourceHandle<graphics::Texture> hdr_color_texture() const;
@@ -108,25 +112,20 @@ namespace star::rendering {
             return m_has_camera;
         }
 
-        [[nodiscard]] bool is_framebuffer_enabled() const {
-            return m_framebuffer_enabled;
-        }
-
         [[nodiscard]] bool needs_uv_y_flip() const;
 
       private:
-        void create_render_target();
-        void destroy_render_target();
+        void create_render_targets();
         void update_camera_matrices(const components::Camera& camera, const components::Transform& transform);
 
         graphics::Device* m_device;
+        ViewportOutput m_output;
         ViewResources m_resources;
         MotionHistory m_motion;
 
         u32 m_width{1280};
         u32 m_height{720};
 
-        bool m_framebuffer_enabled{false};
         std::unique_ptr<RenderTarget> m_render_target;
         std::unique_ptr<RenderTarget> m_display_target;
 

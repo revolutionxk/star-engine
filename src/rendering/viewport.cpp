@@ -20,18 +20,19 @@ namespace star::rendering {
         return r;
     }
 
-    Viewport::Viewport(graphics::Device& device) : m_device(&device), m_resources(device) {
+    Viewport::Viewport(graphics::Device& device, const ViewportOutput output)
+        : m_device(&device), m_output(output), m_resources(device) {
+        create_render_targets();
         STAR_LOG_INFO(LogCategory::Rendering, "Viewport created ({}x{})", m_width, m_height);
     }
 
     Viewport::~Viewport() {
         m_resources.clear();
-        destroy_render_target();
         STAR_LOG_INFO(LogCategory::Rendering, "Viewport destroyed");
     }
 
     void Viewport::resize(const u32 width, const u32 height) {
-        if (m_width == width && m_height == height) {
+        if (width == 0 || height == 0 || (m_width == width && m_height == height)) {
             return;
         }
 
@@ -40,10 +41,10 @@ namespace star::rendering {
 
         STAR_LOG_INFO(LogCategory::Rendering, "Viewport resized to {}x{}", width, height);
 
-        if (m_framebuffer_enabled && m_render_target) {
+        if (m_render_target) {
             m_render_target->resize(width, height);
         }
-        if (m_framebuffer_enabled && m_display_target) {
+        if (m_display_target) {
             m_display_target->resize(width, height);
         }
     }
@@ -57,7 +58,7 @@ namespace star::rendering {
         context.set_view_rect(view_id, 0, 0, static_cast<u16>(m_width), static_cast<u16>(m_height));
         context.set_view_clear(view_id, graphics::ClearFlags::ColorDepth, 0x303030ff, 1.0f, 0);
 
-        if (m_framebuffer_enabled && m_render_target && m_render_target->is_valid()) {
+        if (m_render_target && m_render_target->is_valid()) {
             context.set_view_framebuffer(view_id, m_render_target->framebuffer());
         } else {
             context.set_view_framebuffer(view_id, graphics::ResourceHandle<graphics::Framebuffer>{});
@@ -95,7 +96,7 @@ namespace star::rendering {
         context.set_view_rect(view_id, 0, 0, static_cast<u16>(m_width), static_cast<u16>(m_height));
         context.set_view_clear(view_id, graphics::ClearFlags::None, 0, 1.0f, 0);
 
-        if (m_framebuffer_enabled && m_render_target && m_render_target->is_valid()) {
+        if (m_render_target && m_render_target->is_valid()) {
             context.set_view_framebuffer(view_id, m_render_target->framebuffer());
         } else {
             context.set_view_framebuffer(view_id, graphics::ResourceHandle<graphics::Framebuffer>{});
@@ -110,22 +111,6 @@ namespace star::rendering {
     void Viewport::set_camera(const components::Camera& camera, const components::Transform& transform) {
         m_has_camera = true;
         update_camera_matrices(camera, transform);
-    }
-
-    void Viewport::set_framebuffer_enabled(const bool enabled) {
-        if (m_framebuffer_enabled == enabled) {
-            return;
-        }
-
-        m_framebuffer_enabled = enabled;
-
-        if (enabled) {
-            create_render_target();
-            STAR_LOG_INFO(LogCategory::Rendering, "Viewport framebuffer mode enabled");
-        } else {
-            destroy_render_target();
-            STAR_LOG_INFO(LogCategory::Rendering, "Viewport framebuffer mode disabled (rendering to backbuffer)");
-        }
     }
 
     graphics::ResourceHandle<graphics::Texture> Viewport::get_color_texture() const {
@@ -173,37 +158,20 @@ namespace star::rendering {
         return {};
     }
 
-    void Viewport::create_render_target() {
-        if (m_width == 0 || m_height == 0) {
-            STAR_LOG_WARN(LogCategory::Rendering, "Cannot create render target with zero dimensions");
-            return;
-        }
-
-        m_render_target = std::make_unique<RenderTarget>();
+    void Viewport::create_render_targets() {
         constexpr graphics::TextureFormat hdr_formats[3] = {
             graphics::TextureFormat::RGBA16F, graphics::TextureFormat::RGBA16F, graphics::TextureFormat::RGBA16F};
-        const bool hdr_ok = m_render_target->create_mrt(m_device, m_width, m_height, hdr_formats, 3, true);
+        m_render_target = std::make_unique<RenderTarget>();
+        bool created = m_render_target->create_mrt(m_device, m_width, m_height, hdr_formats, 3, true);
 
-        m_display_target = std::make_unique<RenderTarget>();
-        const bool ldr_ok =
-            m_display_target->create(m_device, m_width, m_height, graphics::TextureFormat::RGBA8, false);
+        if (m_output == ViewportOutput::Texture) {
+            m_display_target = std::make_unique<RenderTarget>();
+            created &= m_display_target->create(m_device, m_width, m_height, graphics::TextureFormat::RGBA8, false);
+        }
 
-        if (!hdr_ok || !ldr_ok) {
+        if (!created) {
             STAR_LOG_ERROR(LogCategory::Rendering, "Failed to create viewport render targets");
             m_render_target.reset();
-            m_display_target.reset();
-        } else {
-            STAR_LOG_INFO(LogCategory::Rendering, "Viewport render targets created ({}x{})", m_width, m_height);
-        }
-    }
-
-    void Viewport::destroy_render_target() {
-        if (m_render_target) {
-            m_render_target->destroy();
-            m_render_target.reset();
-        }
-        if (m_display_target) {
-            m_display_target->destroy();
             m_display_target.reset();
         }
     }

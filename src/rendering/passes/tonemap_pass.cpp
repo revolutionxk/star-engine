@@ -21,7 +21,7 @@ namespace star::rendering {
 
     void TonemapPass::render(const RenderContext& ctx) {
         Viewport* viewport = ctx.frame.viewport;
-        if (!m_settings.enabled || !viewport)
+        if (!viewport)
             return;
 
         auto& gpu = ctx.gpu;
@@ -30,8 +30,7 @@ namespace star::rendering {
 
         auto& res = viewport->resources();
         const auto lit = res.texture(resource_names::LIT);
-        const auto display_fb = viewport->display_framebuffer();
-        if (!lit.is_valid() || !display_fb.is_valid())
+        if (!lit.is_valid())
             return;
 
         const auto bloom = res.texture(resource_names::BLOOM);
@@ -46,18 +45,20 @@ namespace star::rendering {
         if (ldr) {
             begin_view(gpu, ctx.view_id, *ldr);
         } else {
-            begin_view(gpu, ctx.view_id, display_fb, static_cast<u16>(w), static_cast<u16>(h));
+            begin_view(gpu, ctx.view_id, viewport->display_framebuffer(), static_cast<u16>(w), static_cast<u16>(h));
         }
 
         const f32 bloom_intensity = bloom.is_valid() ? m_settings.bloom_intensity : 0.0f;
         const f32 ao_strength = ao.is_valid() ? m_settings.ssao_strength : 0.0f;
-        const Vector4 params{flip_v(), m_settings.exposure, bloom_intensity, ao_strength};
+        const f32 manual_exposure = m_settings.enabled ? m_settings.exposure : 1.0f;
+        const Vector4 params{flip_v(), manual_exposure, bloom_intensity, ao_strength};
         gpu.set_uniform(m_post_params, &params);
 
         const auto exposure = res.texture(resource_names::EXPOSURE);
         const bool auto_exposure = m_settings.auto_exposure_enabled && exposure.is_valid();
 
-        const Vector4 tonemap_params{static_cast<f32>(m_settings.tonemap), auto_exposure ? 1.0f : 0.0f, 0.0f, 0.0f};
+        const Tonemap tonemap = m_settings.enabled ? m_settings.tonemap : Tonemap::None;
+        const Vector4 tonemap_params{static_cast<f32>(tonemap), auto_exposure ? 1.0f : 0.0f, 0.0f, 0.0f};
         gpu.set_uniform(m_tonemap_params, &tonemap_params);
 
         gpu.set_texture(m_s_hdr, 0, lit);
@@ -91,14 +92,13 @@ namespace star::rendering {
 
         auto& res = viewport->resources();
         const auto ldr = res.texture(resource_names::LDR);
-        const auto display_fb = viewport->display_framebuffer();
-        if (!ldr.is_valid() || !display_fb.is_valid())
+        if (!ldr.is_valid())
             return;
 
         const u32 w = viewport->width();
         const u32 h = viewport->height();
 
-        begin_view(gpu, ctx.view_id, display_fb, static_cast<u16>(w), static_cast<u16>(h));
+        begin_view(gpu, ctx.view_id, viewport->display_framebuffer(), static_cast<u16>(w), static_cast<u16>(h));
 
         const Vector4 flip_params{flip_v(), 0.0f, 0.0f, 0.0f};
         gpu.set_uniform(m_post_params, &flip_params);

@@ -43,13 +43,9 @@ namespace star::editor {
 
         auto& device = m_editor_window->device();
 
-        m_scene_viewport = std::make_unique<rendering::Viewport>(device);
-        m_scene_viewport->set_framebuffer_enabled(true);
-        m_scene_viewport->resize(1280, 720);
+        m_scene_viewport = std::make_unique<rendering::Viewport>(device, rendering::ViewportOutput::Texture);
 
-        m_game_viewport = std::make_unique<rendering::Viewport>(device);
-        m_game_viewport->set_framebuffer_enabled(true);
-        m_game_viewport->resize(1280, 720);
+        m_game_viewport = std::make_unique<rendering::Viewport>(device, rendering::ViewportOutput::Texture);
 
         auto& renderer = m_editor_window->renderer();
         renderer.set_active_viewport(m_scene_viewport.get());

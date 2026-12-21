@@ -27,21 +27,45 @@ namespace star::resources {
             }
         };
 
-        u8 average(const u8 a, const u8 b, const u8 c, const u8 d) noexcept {
-            return static_cast<u8>((a + b + c + d + 2) / 4);
+        const GammaTables& gamma_tables() {
+            static const GammaTables tables;
+            return tables;
         }
 
-        u8 average_srgb(const u8 a, const u8 b, const u8 c, const u8 d) {
-            static const GammaTables tables;
-            const auto& linear = tables.to_linear;
-            const f32 mean = (linear[a] + linear[b] + linear[c] + linear[d]) * 0.25f;
-            return tables.to_srgb[static_cast<u32>(mean * static_cast<f32>(LINEAR_STEPS) + 0.5f)];
+        struct Footprint {
+            std::array<u32, 3> texel{};
+            std::array<f32, 3> weight{};
+            u32 count{0};
+        };
+
+        Footprint footprint(const u32 index, const u32 size) {
+            if (size == 1)
+                return {{0}, {1.0f}, 1};
+            if (size % 2 == 0)
+                return {{index * 2, index * 2 + 1}, {0.5f, 0.5f}, 2};
+
+            const f32 total = static_cast<f32>(size);
+            const u32 half = size / 2;
+            return {{index * 2, index * 2 + 1, index * 2 + 2},
+                    {static_cast<f32>(half - index) / total, static_cast<f32>(half) / total,
+                     static_cast<f32>(index + 1) / total},
+                    3};
         }
     } // namespace detail
 
     std::vector<u8> build_mip_chain(const std::span<const u8> rgba, u32 width, u32 height, const bool srgb) {
         std::vector chain(rgba.begin(), rgba.end());
         chain.reserve(rgba.size() + rgba.size() / 2 + detail::CHANNELS);
+
+        const auto& gamma = detail::gamma_tables();
+        const auto is_encoded = [srgb](const u32 channel) { return srgb && channel != detail::ALPHA; };
+        const auto decode = [&](const u8 value, const u32 channel) {
+            return is_encoded(channel) ? gamma.to_linear[value] : static_cast<f32>(value);
+        };
+        const auto encode = [&](const f32 value, const u32 channel) {
+            return is_encoded(channel) ? gamma.to_srgb[static_cast<u32>(value * detail::LINEAR_STEPS + 0.5f)]
+                                       : static_cast<u8>(value + 0.5f);
+        };
 
         std::size_t source = 0;
         while (width > 1 || height > 1) {
@@ -50,22 +74,29 @@ namespace star::resources {
             const std::size_t target = chain.size();
             chain.resize(target + static_cast<std::size_t>(next_width) * next_height * detail::CHANNELS);
 
-            const auto texel = [&](const u32 x, const u32 y) {
-                const std::size_t row = std::min(y, height - 1);
-                return chain.data() + source + (row * width + std::min(x, width - 1)) * detail::CHANNELS;
-            };
+            std::vector<detail::Footprint> columns(next_width);
+            for (u32 x = 0; x < next_width; ++x)
+                columns[x] = detail::footprint(x, width);
 
-            u8* out = chain.data() + target;
             for (u32 y = 0; y < next_height; ++y) {
-                for (u32 x = 0; x < next_width; ++x) {
-                    const u8* a = texel(x * 2, y * 2);
-                    const u8* b = texel(x * 2 + 1, y * 2);
-                    const u8* c = texel(x * 2, y * 2 + 1);
-                    const u8* d = texel(x * 2 + 1, y * 2 + 1);
-                    for (u32 i = 0; i < detail::CHANNELS; ++i) {
-                        *out++ = srgb && i != detail::ALPHA ? detail::average_srgb(a[i], b[i], c[i], d[i])
-                                                            : detail::average(a[i], b[i], c[i], d[i]);
+                const detail::Footprint rows = detail::footprint(y, height);
+                u8* out = chain.data() + target + static_cast<std::size_t>(y) * next_width * detail::CHANNELS;
+
+                for (u32 x = 0; x < next_width; ++x, out += detail::CHANNELS) {
+                    const detail::Footprint& column = columns[x];
+                    std::array<f32, detail::CHANNELS> sum{};
+                    for (u32 j = 0; j < rows.count; ++j) {
+                        const u8* row =
+                            chain.data() + source + static_cast<std::size_t>(rows.texel[j]) * width * detail::CHANNELS;
+                        for (u32 i = 0; i < column.count; ++i) {
+                            const u8* texel = row + column.texel[i] * detail::CHANNELS;
+                            const f32 weight = rows.weight[j] * column.weight[i];
+                            for (u32 c = 0; c < detail::CHANNELS; ++c)
+                                sum[c] += weight * decode(texel[c], c);
+                        }
                     }
+                    for (u32 c = 0; c < detail::CHANNELS; ++c)
+                        out[c] = encode(sum[c], c);
                 }
             }
 

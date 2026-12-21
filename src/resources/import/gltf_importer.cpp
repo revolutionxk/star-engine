@@ -3,7 +3,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#include <unordered_map>
+#include <map>
+#include <utility>
 
 #include <cgltf.h>
 #include <stb_image.h>
@@ -91,7 +92,9 @@ namespace star::resources {
             }
         }
 
-        bool decode_image(const cgltf_image* image, const std::filesystem::path& dir, const bool srgb,
+        using TextureCache = std::map<std::pair<cgltf_size, TextureUse>, i32>;
+
+        bool decode_image(const cgltf_image* image, const std::filesystem::path& dir, const TextureUse use,
                           RawTexture& out) {
             if (!image)
                 return false;
@@ -136,38 +139,41 @@ namespace star::resources {
 
             out.width = static_cast<u32>(w);
             out.height = static_cast<u32>(h);
-            out.pixels = build_mip_chain({pixels, static_cast<size_t>(w) * h * 4}, out.width, out.height, srgb);
+            out.use = use;
+            out.pixels = build_mip_chain({pixels, static_cast<size_t>(w) * h * 4}, out.width, out.height,
+                                         use == TextureUse::Color);
             stbi_image_free(pixels);
             return true;
         }
 
         i32 texture_index(const cgltf_texture_view& view, const cgltf_data* data, const std::filesystem::path& dir,
-                          const std::string& base, const char* slot, const bool srgb, std::vector<RawTexture>& textures,
-                          std::unordered_map<cgltf_size, i32>& cache) {
+                          const std::string& base, const char* slot, const TextureUse use,
+                          std::vector<RawTexture>& textures, TextureCache& cache) {
             if (!view.texture || !view.texture->image)
                 return -1;
 
             const auto img = static_cast<cgltf_size>(view.texture->image - data->images);
-            if (const auto it = cache.find(img); it != cache.end())
+            const std::pair key{img, use};
+            if (const auto it = cache.find(key); it != cache.end())
                 return it->second;
 
             RawTexture raw;
             raw.name = base + "#img" + std::to_string(img) + "_" + slot;
-            if (!decode_image(view.texture->image, dir, srgb, raw)) {
+            if (!decode_image(view.texture->image, dir, use, raw)) {
                 STAR_LOG_WARN(LogCategory::Resources, "glTF image '{}' could not be decoded", raw.name);
-                cache.emplace(img, -1);
+                cache.emplace(key, -1);
                 return -1;
             }
 
             const auto index = static_cast<i32>(textures.size());
             textures.push_back(std::move(raw));
-            cache.emplace(img, index);
+            cache.emplace(key, index);
             return index;
         }
 
         RawMaterial parse_material(const cgltf_data* data, const cgltf_material* gm, const std::string& base,
                                    const std::filesystem::path& dir, std::vector<RawTexture>& textures,
-                                   std::unordered_map<cgltf_size, i32>& cache) {
+                                   TextureCache& cache) {
             RawMaterial m;
             const auto idx = static_cast<cgltf_size>(gm - data->materials);
             m.name = base + "#mat" + std::to_string(idx) + (gm->name ? std::string{"_"} + gm->name : std::string{});
@@ -179,14 +185,15 @@ namespace star::resources {
                 m.metallic = p.metallic_factor;
                 m.roughness = p.roughness_factor;
                 m.albedo_texture =
-                    texture_index(p.base_color_texture, data, dir, base, "albedo", true, textures, cache);
-                m.metallic_roughness_texture =
-                    texture_index(p.metallic_roughness_texture, data, dir, base, "mr", false, textures, cache);
+                    texture_index(p.base_color_texture, data, dir, base, "albedo", TextureUse::Color, textures, cache);
+                m.metallic_roughness_texture = texture_index(p.metallic_roughness_texture, data, dir, base, "mr",
+                                                             TextureUse::Data, textures, cache);
             }
-            m.normal_texture = texture_index(gm->normal_texture, data, dir, base, "normal", false, textures, cache);
+            m.normal_texture =
+                texture_index(gm->normal_texture, data, dir, base, "normal", TextureUse::Data, textures, cache);
             m.emissive_color = {gm->emissive_factor[0], gm->emissive_factor[1], gm->emissive_factor[2], 1.0f};
             m.emissive_texture =
-                texture_index(gm->emissive_texture, data, dir, base, "emissive", true, textures, cache);
+                texture_index(gm->emissive_texture, data, dir, base, "emissive", TextureUse::Color, textures, cache);
             return m;
         }
 
@@ -259,7 +266,7 @@ namespace star::resources {
         model.name = base;
         model.source_path = path;
 
-        std::unordered_map<cgltf_size, i32> texture_cache;
+        detail::TextureCache texture_cache;
         model.materials.reserve(data->materials_count);
         for (cgltf_size m = 0; m < data->materials_count; ++m) {
             model.materials.push_back(
@@ -400,7 +407,8 @@ namespace star::resources {
         std::vector<graphics::ResourceHandle<Texture>> textures(raw.textures.size());
         for (std::size_t i = 0; i < raw.textures.size(); ++i) {
             const RawTexture& raw_texture = raw.textures[i];
-            if (const auto existing = resources.texture_by_name(raw_texture.name); existing.is_valid()) {
+            if (const auto existing = resources.texture_by_name(raw_texture.name, raw_texture.use);
+                existing.is_valid()) {
                 textures[i] = existing;
                 continue;
             }
@@ -409,6 +417,7 @@ namespace star::resources {
             texture->desc.width = raw_texture.width;
             texture->desc.height = raw_texture.height;
             texture->desc.format = TextureFormat::RGBA8;
+            texture->desc.use = raw_texture.use;
             texture->desc.mipmapped = true;
             texture->data = raw_texture.pixels;
             textures[i] = resources.create_texture(raw_texture.name, std::move(texture),

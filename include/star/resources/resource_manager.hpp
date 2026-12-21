@@ -88,9 +88,9 @@ namespace star::resources {
         Mesh* get_mesh(const graphics::ResourceHandle<Mesh>& handle);
         void destroy_mesh(const graphics::ResourceHandle<Mesh>& handle);
 
-        graphics::ResourceHandle<Texture> load_texture(const std::string& path, bool srgb = false);
+        graphics::ResourceHandle<Texture> load_texture(const std::string& path, TextureUse use);
         graphics::ResourceHandle<Texture> load_environment(const std::string& path);
-        graphics::ResourceHandle<Texture> get_or_load_texture(const std::string& name, bool srgb = false);
+        graphics::ResourceHandle<Texture> get_or_load_texture(const std::string& name, TextureUse use);
         graphics::ResourceHandle<Texture> create_texture(const std::string& name, std::unique_ptr<Texture> texture, UUID uuid = {});
         Texture* get_texture(const graphics::ResourceHandle<Texture>& handle);
         void destroy_texture(const graphics::ResourceHandle<Texture>& handle);
@@ -115,7 +115,7 @@ namespace star::resources {
         [[nodiscard]] std::string mesh_name(const graphics::ResourceHandle<Mesh>& handle) const;
         [[nodiscard]] graphics::ResourceHandle<Mesh> mesh_by_name(const std::string& name) const;
         [[nodiscard]] std::string texture_name(const graphics::ResourceHandle<Texture>& handle) const;
-        [[nodiscard]] graphics::ResourceHandle<Texture> texture_by_name(const std::string& name) const;
+        [[nodiscard]] graphics::ResourceHandle<Texture> texture_by_name(const std::string& name, TextureUse use) const;
         [[nodiscard]] std::string material_name(const graphics::ResourceHandle<Material>& handle) const;
         [[nodiscard]] graphics::ResourceHandle<Material> material_by_name(const std::string& name) const;
         [[nodiscard]] std::string shader_name(const graphics::ResourceHandle<graphics::Shader>& handle) const;

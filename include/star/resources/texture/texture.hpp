@@ -16,6 +16,12 @@ namespace star::resources {
         RGBA32F,
         Depth24Stencil8
     };
+
+    enum class TextureUse : u8 {
+        Color,
+        Data
+    };
+
     enum class TextureFilter {
         Nearest,
         Linear,
@@ -32,6 +38,7 @@ namespace star::resources {
         u32 width = 0;
         u32 height = 0;
         TextureFormat format = TextureFormat::RGBA8;
+        TextureUse use = TextureUse::Color;
         TextureFilter filter = TextureFilter::Linear;
         TextureWrap wrap = TextureWrap::Repeat;
         bool mipmapped = false;

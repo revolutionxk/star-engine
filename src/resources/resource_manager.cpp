@@ -36,6 +36,10 @@ namespace star::resources {
             const u32 generation = entry != storage.resources.end() ? entry->second.generation : 1;
             return graphics::ResourceHandle<T>{it->second, generation};
         }
+
+        std::string texture_key(const std::string& name, const TextureUse use) {
+            return use == TextureUse::Color || name.starts_with("__") ? name : name + "?data";
+        }
     } // namespace detail
 
     ResourceManager::ResourceManager(graphics::Device& device) : m_device(device) {
@@ -65,8 +69,9 @@ namespace star::resources {
         return detail::name_of(m_textures, handle);
     }
 
-    graphics::ResourceHandle<Texture> ResourceManager::texture_by_name(const std::string& name) const {
-        return detail::handle_of(m_textures, name);
+    graphics::ResourceHandle<Texture> ResourceManager::texture_by_name(const std::string& name,
+                                                                       const TextureUse use) const {
+        return detail::handle_of(m_textures, detail::texture_key(name, use));
     }
 
     std::string ResourceManager::material_name(const graphics::ResourceHandle<Material>& handle) const {
@@ -249,11 +254,9 @@ namespace star::resources {
         STAR_LOG_DEBUG(LogCategory::Resources, "Destroyed mesh (id: {})", handle.id);
     }
 
-    graphics::ResourceHandle<Texture> ResourceManager::load_texture(const std::string& path, const bool srgb) {
-        if (const auto it = m_textures.path_to_id.find(path); it != m_textures.path_to_id.end()) {
-            const auto& entry = m_textures.resources[it->second];
-            return graphics::ResourceHandle<Texture>{it->second, entry.generation};
-        }
+    graphics::ResourceHandle<Texture> ResourceManager::load_texture(const std::string& path, const TextureUse use) {
+        if (const auto existing = texture_by_name(path, use); existing.is_valid())
+            return existing;
 
         const std::filesystem::path full = m_asset_root.empty() ? std::filesystem::path{path} : m_asset_root / path;
 
@@ -271,9 +274,10 @@ namespace star::resources {
         texture->desc.width = static_cast<u32>(width);
         texture->desc.height = static_cast<u32>(height);
         texture->desc.format = TextureFormat::RGBA8;
+        texture->desc.use = use;
         texture->desc.mipmapped = true;
         texture->data = build_mip_chain({pixels, static_cast<size_t>(width) * height * 4}, texture->desc.width,
-                                        texture->desc.height, srgb);
+                                        texture->desc.height, use == TextureUse::Color);
         stbi_image_free(pixels);
 
         return create_texture(path, std::move(texture), ensure_asset_uuid(full));
@@ -281,7 +285,7 @@ namespace star::resources {
 
     graphics::ResourceHandle<Texture> ResourceManager::load_environment(const std::string& path) {
         const std::string key = "__env:" + path;
-        if (const auto existing = texture_by_name(key); existing.is_valid())
+        if (const auto existing = texture_by_name(key, TextureUse::Color); existing.is_valid())
             return existing;
 
         const std::filesystem::path full = m_asset_root.empty() ? std::filesystem::path{path} : m_asset_root / path;
@@ -364,12 +368,13 @@ namespace star::resources {
         return create_texture(key, std::move(tex));
     }
 
-    graphics::ResourceHandle<Texture> ResourceManager::get_or_load_texture(const std::string& name, const bool srgb) {
+    graphics::ResourceHandle<Texture> ResourceManager::get_or_load_texture(const std::string& name,
+                                                                           const TextureUse use) {
         if (name.empty())
             return {};
-        if (const auto handle = texture_by_name(name); handle.is_valid())
+        if (const auto handle = texture_by_name(name, use); handle.is_valid())
             return handle;
-        return load_texture(name, srgb);
+        return load_texture(name, use);
     }
 
     graphics::ResourceHandle<Texture> ResourceManager::create_texture(const std::string& name, std::unique_ptr<Texture> texture,
@@ -379,10 +384,10 @@ namespace star::resources {
             return {};
         }
 
-        if (const auto it = m_textures.path_to_id.find(name); it != m_textures.path_to_id.end()) {
+        const std::string key = detail::texture_key(name, texture->desc.use);
+        if (const auto existing = detail::handle_of(m_textures, key); existing.is_valid()) {
             STAR_LOG_WARN(LogCategory::Resources, "Texture '{}' already exists", name);
-            const auto& entry = m_textures.resources[it->second];
-            return graphics::ResourceHandle<Texture>{it->second, entry.generation};
+            return existing;
         }
 
         if (!texture->handle.is_valid())
@@ -399,7 +404,7 @@ namespace star::resources {
         }
 
         m_textures.resources[id] = {std::move(texture), name, uuid, generation, 1};
-        m_textures.path_to_id[name] = id;
+        m_textures.path_to_id[key] = id;
         m_textures.uuid_to_id[uuid] = id;
 
         STAR_LOG_INFO(LogCategory::Resources, "Created texture '{}' (id: {})", name, id);
@@ -434,7 +439,7 @@ namespace star::resources {
             m_device.destroy_texture(texture->handle);
         }
 
-        m_textures.path_to_id.erase(texture->path());
+        m_textures.path_to_id.erase(detail::texture_key(it->second.name, texture->desc.use));
         m_textures.resources.erase(it);
         m_textures.release_id(handle.id);
 

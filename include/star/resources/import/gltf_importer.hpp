@@ -8,6 +8,7 @@
 #include "star/graphics/resource_handle.hpp"
 #include "star/graphics/vertex.hpp"
 #include "star/math/math.hpp"
+#include "star/resources/texture/texture.hpp"
 
 namespace star::resources {
     class ResourceManager;
@@ -42,6 +43,7 @@ namespace star::resources {
         std::string name;
         u32 width{0};
         u32 height{0};
+        TextureUse use{TextureUse::Color};
         std::vector<u8> pixels;
     };
 

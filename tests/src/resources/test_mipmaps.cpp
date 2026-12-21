@@ -25,6 +25,16 @@ static std::vector<u8> checkerboard(const u32 width, const u32 height) {
     return pixels;
 }
 
+static std::filesystem::path write_checker_tga(const std::filesystem::path& file) {
+    const auto pixels = checkerboard(4, 4);
+    const std::array<u8, 18> header{0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 4, 0, 32, 8};
+    std::filesystem::create_directories(file.parent_path());
+    std::ofstream out{file, std::ios::binary};
+    out.write(reinterpret_cast<const char*>(header.data()), header.size());
+    out.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
+    return file;
+}
+
 static u8 last_level_red(const std::vector<u8>& chain) {
     return chain[chain.size() - 4];
 }
@@ -49,6 +59,19 @@ TEST_CASE("Flat colours survive every mip level", "[resources][mipmaps]") {
         CHECK(last_level_red(resources::build_mip_chain(flat, 4, 4, true)) == value);
         CHECK(last_level_red(resources::build_mip_chain(flat, 4, 4, false)) == value);
     }
+}
+
+TEST_CASE("Odd-sized levels weigh every source texel", "[resources][mipmaps]") {
+    const std::vector<u8> last_is_white{0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255};
+    CHECK(last_level_red(resources::build_mip_chain(last_is_white, 3, 1, false)) == 85);
+    CHECK(last_level_red(resources::build_mip_chain(last_is_white, 1, 3, false)) == 85);
+    CHECK(last_level_red(resources::build_mip_chain(last_is_white, 3, 1, true)) == 156);
+
+    std::vector<u8> corner(5 * 3 * 4, 0);
+    std::fill(corner.end() - 4, corner.end(), u8{255});
+    const auto chain = resources::build_mip_chain(corner, 5, 3, false);
+    CHECK(chain[corner.size()] == 0);
+    CHECK(chain[corner.size() + 4] == 34);
 }
 
 TEST_CASE("Imported models upload every mip level of their textures", "[resources][mipmaps]") {
@@ -77,14 +100,7 @@ TEST_CASE("Material textures loaded from disk get mipmaps", "[resources][mipmaps
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};
 
-    const auto file = std::filesystem::temp_directory_path() / "star_mipmap_checker.tga";
-    {
-        const auto pixels = checkerboard(4, 4);
-        const std::array<u8, 18> header{0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 4, 0, 32, 8};
-        std::ofstream out{file, std::ios::binary};
-        out.write(reinterpret_cast<const char*>(header.data()), header.size());
-        out.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
-    }
+    const auto file = write_checker_tga(std::filesystem::temp_directory_path() / "star_mipmap_checker.tga");
 
     const auto [slot, expected] =
         GENERATE(std::pair{"albedo_texture", 188}, std::pair{"emissive_texture", 188}, std::pair{"normal_texture", 128},
@@ -96,4 +112,59 @@ TEST_CASE("Material textures loaded from disk get mipmaps", "[resources][mipmaps
     CHECK(last_level_red(device.last_texture().bytes) == expected);
 
     std::filesystem::remove(file);
+}
+
+TEST_CASE("One image used as colour and as data gets a mip chain for each", "[resources][mipmaps]") {
+    REQUIRE(test::HeadlessBgfx::ready());
+    test::HeadlessDevice device;
+    resources::ResourceManager resources{device};
+
+    const auto dir = std::filesystem::temp_directory_path() / "star_shared_image";
+    const auto file = write_checker_tga(dir / "shared.tga");
+
+    SECTION("in a material asset") {
+        resources::Material material;
+        resources::material_from_json({{"albedo_texture", file.string()}, {"normal_texture", file.string()}}, material,
+                                      resources);
+
+        REQUIRE(material.albedo_texture.is_valid());
+        REQUIRE(material.normal_texture.is_valid());
+        CHECK(material.albedo_texture != material.normal_texture);
+        CHECK(last_level_red(resources.get_texture(material.albedo_texture)->data) == 188);
+        CHECK(last_level_red(resources.get_texture(material.normal_texture)->data) == 128);
+        CHECK(resources.texture_name(material.albedo_texture) == file.string());
+        CHECK(resources.texture_name(material.normal_texture) == file.string());
+    }
+
+    SECTION("in a glTF material") {
+        const auto model_file = dir / "shared.gltf";
+        std::ofstream{model_file} << R"({
+            "asset": {"version": "2.0"},
+            "images": [{"uri": "shared.tga"}],
+            "textures": [{"source": 0}],
+            "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}},
+                           "normalTexture": {"index": 0}}]
+        })";
+
+        const auto model = resources::parse_gltf(model_file);
+        REQUIRE(model.ok);
+        const auto& material = model.materials.front();
+        REQUIRE(material.albedo_texture >= 0);
+        REQUIRE(material.normal_texture >= 0);
+        CHECK(last_level_red(model.textures[material.albedo_texture].pixels) == 188);
+        CHECK(last_level_red(model.textures[material.normal_texture].pixels) == 128);
+    }
+
+    std::filesystem::remove_all(dir);
+}
+
+TEST_CASE("Built-in textures are found for any use", "[resources][mipmaps]") {
+    REQUIRE(test::HeadlessBgfx::ready());
+    test::HeadlessDevice device;
+    resources::ResourceManager resources{device};
+    const auto white = resources.white_texture();
+
+    resources::Material material;
+    resources::material_from_json({{"normal_texture", resources.texture_name(white)}}, material, resources);
+    CHECK(material.normal_texture == white);
 }

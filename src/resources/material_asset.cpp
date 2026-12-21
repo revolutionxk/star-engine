@@ -54,12 +54,12 @@ namespace star::resources {
         material.roughness = body.value("roughness", material.roughness);
 
         if (const auto texture = body.value("albedo_texture", std::string{}); !texture.empty())
-            material.albedo_texture = resources.get_or_load_texture(texture);
+            material.albedo_texture = resources.get_or_load_texture(texture, true);
         if (const auto texture = body.value("normal_texture", std::string{}); !texture.empty())
             material.normal_texture = resources.get_or_load_texture(texture);
         if (const auto texture = body.value("metallic_roughness_texture", std::string{}); !texture.empty())
             material.metallic_roughness_texture = resources.get_or_load_texture(texture);
         if (const auto texture = body.value("emissive_texture", std::string{}); !texture.empty())
-            material.emissive_texture = resources.get_or_load_texture(texture);
+            material.emissive_texture = resources.get_or_load_texture(texture, true);
     }
 } // namespace star::resources

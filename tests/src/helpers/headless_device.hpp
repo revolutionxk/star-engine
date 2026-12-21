@@ -180,7 +180,20 @@ namespace test {
             return {m_next_id++, 1};
         }
 
-        graphics::ResourceHandle<graphics::Texture> create_texture(graphics::TextureDescriptor&) override {
+        struct UploadedTexture {
+            u32 width{0};
+            u32 height{0};
+            u32 mip_levels{0};
+            std::vector<u8> bytes;
+        };
+
+        [[nodiscard]] const UploadedTexture& last_texture() const {
+            return m_last_texture;
+        }
+
+        graphics::ResourceHandle<graphics::Texture> create_texture(graphics::TextureDescriptor& desc) override {
+            const auto* bytes = static_cast<const u8*>(desc.initial_data);
+            m_last_texture = {desc.width, desc.height, desc.mip_levels, {bytes, bytes + desc.size_in_bytes}};
             return {m_next_id++, 1};
         }
 
@@ -207,6 +220,7 @@ namespace test {
         void set_gpu_profiling(bool) override {}
 
       private:
+        UploadedTexture m_last_texture;
         u32 m_next_id{1};
     };
 } // namespace test

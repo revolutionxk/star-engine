@@ -10,10 +10,11 @@
 #include "star/graphics/buffer.hpp"
 #include "star/graphics/mesh.hpp"
 #include "star/graphics/texture.hpp"
-#include "star/resources/material_asset.hpp"
 #include "star/resources/asset_meta.hpp"
+#include "star/resources/material_asset.hpp"
 #include "star/resources/resource_resolver.hpp"
 #include "star/resources/shader/shader.hpp"
+#include "star/resources/texture/mipmaps.hpp"
 #include "star/utils/file_utils.hpp"
 
 namespace star::resources {
@@ -248,7 +249,7 @@ namespace star::resources {
         STAR_LOG_DEBUG(LogCategory::Resources, "Destroyed mesh (id: {})", handle.id);
     }
 
-    graphics::ResourceHandle<Texture> ResourceManager::load_texture(const std::string& path) {
+    graphics::ResourceHandle<Texture> ResourceManager::load_texture(const std::string& path, const bool srgb) {
         if (const auto it = m_textures.path_to_id.find(path); it != m_textures.path_to_id.end()) {
             const auto& entry = m_textures.resources[it->second];
             return graphics::ResourceHandle<Texture>{it->second, entry.generation};
@@ -270,8 +271,9 @@ namespace star::resources {
         texture->desc.width = static_cast<u32>(width);
         texture->desc.height = static_cast<u32>(height);
         texture->desc.format = TextureFormat::RGBA8;
-        texture->desc.generate_mipmaps = false;
-        texture->data.assign(pixels, pixels + static_cast<size_t>(width) * height * 4);
+        texture->desc.mipmapped = true;
+        texture->data = build_mip_chain({pixels, static_cast<size_t>(width) * height * 4}, texture->desc.width,
+                                        texture->desc.height, srgb);
         stbi_image_free(pixels);
 
         return create_texture(path, std::move(texture), ensure_asset_uuid(full));
@@ -354,7 +356,7 @@ namespace star::resources {
         tex->desc.width = static_cast<u32>(width);
         tex->desc.height = static_cast<u32>(height);
         tex->desc.format = TextureFormat::RGBA32F;
-        tex->desc.generate_mipmaps = true;
+        tex->desc.mipmapped = true;
         tex->handle = gpu;
 
         STAR_LOG_INFO(LogCategory::Resources, "Loaded HDR environment '{}' ({}x{}, {} mips)", full.string(), width,
@@ -362,12 +364,12 @@ namespace star::resources {
         return create_texture(key, std::move(tex));
     }
 
-    graphics::ResourceHandle<Texture> ResourceManager::get_or_load_texture(const std::string& name) {
+    graphics::ResourceHandle<Texture> ResourceManager::get_or_load_texture(const std::string& name, const bool srgb) {
         if (name.empty())
             return {};
         if (const auto handle = texture_by_name(name); handle.is_valid())
             return handle;
-        return load_texture(name);
+        return load_texture(name, srgb);
     }
 
     graphics::ResourceHandle<Texture> ResourceManager::create_texture(const std::string& name, std::unique_ptr<Texture> texture,
@@ -731,7 +733,7 @@ namespace star::resources {
         graphics::TextureDescriptor desc{};
         desc.width = texture.desc.width;
         desc.height = texture.desc.height;
-        desc.mip_levels = 1;
+        desc.mip_levels = texture.mipmap_count();
         desc.format = graphics::TextureFormat::RGBA8;
         desc.initial_data = texture.data.data();
         desc.size_in_bytes = texture.data.size();
@@ -763,7 +765,6 @@ namespace star::resources {
             tex->desc.width = 1;
             tex->desc.height = 1;
             tex->desc.format = TextureFormat::RGBA8;
-            tex->desc.generate_mipmaps = false;
             tex->data = {r, g, b, a};
             return create_texture(name, std::move(tex));
         };

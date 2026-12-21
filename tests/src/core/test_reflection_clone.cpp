@@ -41,3 +41,7 @@ TEST_CASE("restore rejects a box of the wrong type", "[core][reflection]") {
     const std::any wrong = 42;
     REQUIRE_FALSE((*info)->restore(&target, wrong));
 }
+
+TEST_CASE("Every field attribute is default constructible", "[core][reflection]") {
+    CHECK(std::is_default_constructible_v<reflection::attr::EnumOptions<3>>);
+}

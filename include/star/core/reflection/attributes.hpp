@@ -41,6 +41,8 @@ namespace star::reflection::attr {
     struct EnumOptions {
         std::array<std::string_view, N> labels{};
 
+        constexpr EnumOptions() noexcept = default;
+
         template<typename... Ts>
             requires(sizeof...(Ts) == N) && (std::is_constructible_v<std::string_view, Ts> && ...)
         constexpr explicit EnumOptions(Ts&&... ls) noexcept : labels{std::string_view(ls)...} {}

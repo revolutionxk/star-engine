@@ -126,6 +126,11 @@ file(GLOB_RECURSE STAR_RUNTIME_SRC CONFIGURE_DEPENDS
         "${INCLUDE_DIR}/star/runtime/*.hpp" "${INCLUDE_DIR}/star/runtime/*.h"
 )
 
+file(GLOB_RECURSE STAR_PUBLISH_SRC CONFIGURE_DEPENDS
+        "${SRC_DIR}/publish/*.cpp" "${SRC_DIR}/publish/*.hpp" "${SRC_DIR}/publish/*.h"
+        "${INCLUDE_DIR}/star/publish/*.hpp" "${INCLUDE_DIR}/star/publish/*.h"
+)
+
 function(star_add_module name)
     cmake_parse_arguments(SAM "" "" "SOURCES;DEPS;INCLUDES" ${ARGN})
     add_library(${name} OBJECT ${SAM_SOURCES})
@@ -244,6 +249,11 @@ star_add_module(star_runtime
         DEPS star_core star_resources star_scene star_physics
 )
 
+star_add_module(star_publish
+        SOURCES ${STAR_PUBLISH_SRC}
+        DEPS star_core star_platform star_project star_resources star_runtime
+)
+
 add_library(${PROJECT_NAME} STATIC
         $<TARGET_OBJECTS:star_core>
         $<TARGET_OBJECTS:star_platform>
@@ -257,6 +267,7 @@ add_library(${PROJECT_NAME} STATIC
         $<TARGET_OBJECTS:star_physics>
         $<TARGET_OBJECTS:star_project>
         $<TARGET_OBJECTS:star_runtime>
+        $<TARGET_OBJECTS:star_publish>
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
@@ -278,6 +289,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
         star_physics
         star_project
         star_runtime
+        star_publish
         ${CMAKE_DL_LIBS}
 )
 
@@ -300,7 +312,7 @@ set(_STAR_ALL_MODULE_FILES
         ${STAR_RESOURCES_SRC} ${STAR_ECS_SRC} ${STAR_RENDERING_SRC}
         ${STAR_IMGUI_SRC}
         ${STAR_SCENE_SRC} ${STAR_APPLICATION_SRC} ${STAR_PHYSICS_SRC}
-        ${STAR_PROJECT_SRC} ${STAR_RUNTIME_SRC}
+        ${STAR_PROJECT_SRC} ${STAR_RUNTIME_SRC} ${STAR_PUBLISH_SRC}
         ${STAR_MATH_HEADERS}
 )
 set(_STAR_SRC_TREE_FILES "")

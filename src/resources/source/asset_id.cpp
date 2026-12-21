@@ -3,6 +3,10 @@
 #include <nlohmann/json.hpp>
 
 namespace star::resources {
+    bool is_builtin(const std::string& name) {
+        return name.starts_with("__");
+    }
+
     void write_asset_id(nlohmann::json& j, const std::string& key, const AssetId& id) {
         j[key] = id.name;
         if (id.uuid.is_valid())

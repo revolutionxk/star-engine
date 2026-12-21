@@ -34,10 +34,6 @@ namespace star::resources {
             return graphics::ResourceHandle<T>{it->second, generation};
         }
 
-        bool is_builtin(const std::string& name) {
-            return name.starts_with("__");
-        }
-
         std::string texture_key(const std::string& name, const TextureUse use) {
             if (use == TextureUse::Color || is_builtin(name))
                 return name;

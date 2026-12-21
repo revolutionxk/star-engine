@@ -26,6 +26,10 @@ static void write_pack(const std::filesystem::path& file, const std::optional<nl
     REQUIRE(writer.finish());
 }
 
+static std::optional<resources::PackError> error_of(const std::expected<runtime::Game, resources::PackError>& game) {
+    return game ? std::nullopt : std::optional{game.error()};
+}
+
 static nlohmann::json scene_with_falling_box() {
     const scene::Scene scene{"Main"};
     scene.create_entity("Box")
@@ -61,17 +65,17 @@ TEST_CASE("A game without a usable pack is refused", "[runtime]") {
     const auto file = folder.root() / runtime::PACK_FILE;
 
     SECTION("no file") {
-        CHECK(runtime::Game::open(file).error() == resources::PackError::NotFound);
+        CHECK(error_of(runtime::Game::open(file)) == resources::PackError::NotFound);
     }
 
     SECTION("no manifest") {
         write_pack(file, std::nullopt, scene_with_falling_box());
-        CHECK(runtime::Game::open(file).error() == resources::PackError::Corrupt);
+        CHECK(error_of(runtime::Game::open(file)) == resources::PackError::Corrupt);
     }
 
     SECTION("a manifest without a scene") {
         write_pack(file, nlohmann::json{{"title", "Broken"}}, scene_with_falling_box());
-        CHECK(runtime::Game::open(file).error() == resources::PackError::Corrupt);
+        CHECK(error_of(runtime::Game::open(file)) == resources::PackError::Corrupt);
     }
 }
 

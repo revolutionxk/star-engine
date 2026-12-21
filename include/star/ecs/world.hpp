@@ -31,6 +31,16 @@ namespace star::ecs {
             m_world.progress(dt);
         }
 
+        void enable_explorer() {
+            m_world.import<flecs::stats>();
+
+            char address[] = "127.0.0.1";
+            flecs::Rest rest{};
+            rest.ipaddr = address;
+            const flecs::entity_t id = m_world.component<flecs::Rest>();
+            ecs_set_id(m_world, id, id, sizeof(flecs::Rest), &rest);
+        }
+
         [[nodiscard]] flecs::world& native() noexcept {
             return m_world;
         }

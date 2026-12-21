@@ -33,6 +33,7 @@ namespace star::editor {
 
         auto* scene = scene_manager().create_scene("MainScene");
         scene_manager().set_active_scene(scene->name());
+        scene->world().enable_explorer();
         build_empty_scene(*scene);
 
         push_overlay(std::make_unique<EditorUILayer>(this));

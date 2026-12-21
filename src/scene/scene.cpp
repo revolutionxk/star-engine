@@ -10,8 +10,6 @@ namespace star::scene {
 
         auto& world = m_world.native();
         world.import <WorldModule>();
-        world.import <flecs::units>();
-        world.import <flecs::stats>();
 
         m_root = world.entity((m_name + "_Root").c_str());
     }

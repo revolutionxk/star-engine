@@ -105,9 +105,14 @@ namespace star::application {
 
         virtual void on_render() {}
 
+        [[nodiscard]] virtual bool uses_imgui() const {
+            return true;
+        }
+
       private:
         bool initialize_subsystems();
         void shutdown_subsystems();
+        void add_imgui_pass();
 
         platform::WindowConfiguration m_configuration;
         WindowId m_window_id{INVALID_WINDOW_ID};

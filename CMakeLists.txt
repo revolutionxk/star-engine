@@ -14,6 +14,7 @@ set(SRC_DIR "${PROJECT_SOURCE_DIR}/src")
 set(INCLUDE_DIR "${PROJECT_SOURCE_DIR}/include")
 set(TEST_DIR "${PROJECT_SOURCE_DIR}/tests")
 set(EDITOR_DIR "${PROJECT_SOURCE_DIR}/editor")
+set(PLAYER_DIR "${PROJECT_SOURCE_DIR}/player")
 set(SAMPLES_DIR "${PROJECT_SOURCE_DIR}/samples")
 
 # Scripts for external packages
@@ -110,6 +111,11 @@ file(GLOB_RECURSE STAR_PHYSICS_SRC CONFIGURE_DEPENDS
 file(GLOB_RECURSE STAR_PROJECT_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/project/*.cpp" "${SRC_DIR}/project/*.hpp" "${SRC_DIR}/project/*.h"
         "${INCLUDE_DIR}/star/project/*.hpp" "${INCLUDE_DIR}/star/project/*.h"
+)
+
+file(GLOB_RECURSE STAR_RUNTIME_SRC CONFIGURE_DEPENDS
+        "${SRC_DIR}/runtime/*.cpp" "${SRC_DIR}/runtime/*.hpp" "${SRC_DIR}/runtime/*.h"
+        "${INCLUDE_DIR}/star/runtime/*.hpp" "${INCLUDE_DIR}/star/runtime/*.h"
 )
 
 function(star_add_module name)
@@ -225,6 +231,11 @@ star_add_module(star_project
         DEPS star_core nlohmann_json::nlohmann_json
 )
 
+star_add_module(star_runtime
+        SOURCES ${STAR_RUNTIME_SRC}
+        DEPS star_core star_resources star_scene star_physics
+)
+
 add_library(${PROJECT_NAME} STATIC
         $<TARGET_OBJECTS:star_core>
         $<TARGET_OBJECTS:star_platform>
@@ -237,6 +248,7 @@ add_library(${PROJECT_NAME} STATIC
         $<TARGET_OBJECTS:star_application>
         $<TARGET_OBJECTS:star_physics>
         $<TARGET_OBJECTS:star_project>
+        $<TARGET_OBJECTS:star_runtime>
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
@@ -257,6 +269,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
         star_application
         star_physics
         star_project
+        star_runtime
         ${CMAKE_DL_LIBS}
 )
 
@@ -279,7 +292,7 @@ set(_STAR_ALL_MODULE_FILES
         ${STAR_RESOURCES_SRC} ${STAR_ECS_SRC} ${STAR_RENDERING_SRC}
         ${STAR_IMGUI_SRC}
         ${STAR_SCENE_SRC} ${STAR_APPLICATION_SRC} ${STAR_PHYSICS_SRC}
-        ${STAR_PROJECT_SRC}
+        ${STAR_PROJECT_SRC} ${STAR_RUNTIME_SRC}
         ${STAR_MATH_HEADERS}
 )
 set(_STAR_SRC_TREE_FILES "")
@@ -298,6 +311,10 @@ source_group(TREE "${INCLUDE_DIR}" PREFIX "include" FILES ${_STAR_INCLUDE_TREE_F
 if (MSVC AND WIN32 AND NOT MSVC_VERSION VERSION_LESS 142)
     target_link_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:/INCREMENTAL>)
     target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:/ZI>)
+endif ()
+
+if (EXISTS "${PLAYER_DIR}/CMakeLists.txt")
+    add_subdirectory(${PLAYER_DIR})
 endif ()
 
 if (EXISTS "${EDITOR_DIR}/CMakeLists.txt")

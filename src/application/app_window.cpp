@@ -39,7 +39,8 @@ namespace star::application {
             return false;
         }
 
-        imgui_setup();
+        if (uses_imgui())
+            imgui_setup();
 
         m_initialized = true;
         STAR_LOG_INFO(LogCategory::Application, "Window initialized successfully: {}", m_configuration.title);
@@ -101,6 +102,14 @@ namespace star::application {
 
         m_scene_manager->set_scene_changed_callback([this](scene::Scene* scene) { m_active_scene = scene; });
 
+        if (uses_imgui())
+            add_imgui_pass();
+
+        STAR_LOG_INFO(LogCategory::Application, "Window subsystems initialized");
+        return true;
+    }
+
+    void AppWindow::add_imgui_pass() {
         auto imgui_pass = imgui::create_default_imgui_pass();
         imgui_pass->add_imgui_callback([this] {
             if (m_layer_stack) {
@@ -110,9 +119,6 @@ namespace star::application {
             }
         });
         m_renderer->add_render_pass(std::move(imgui_pass));
-
-        STAR_LOG_INFO(LogCategory::Application, "Window subsystems initialized");
-        return true;
     }
 
     void AppWindow::shutdown_subsystems() {

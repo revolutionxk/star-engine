@@ -243,13 +243,13 @@ namespace star::editor {
         EditorEventBus::instance().publish({EditorEventType::SceneLoaded, nullptr});
     }
 
-    void EditorWindow::save_active_scene() {
+    bool EditorWindow::save_active_scene() {
         auto* scene = scene_manager().get_active_scene();
         if (!scene)
-            return;
+            return false;
         if (m_play_state != PlayState::Editing) {
             STAR_LOG_WARN(LogCategory::Editor, "Stop playing before saving the scene");
-            return;
+            return false;
         }
 
         std::filesystem::path path;
@@ -266,7 +266,7 @@ namespace star::editor {
         }
 
         if (!scene::save_scene_to_file(*scene, path))
-            return;
+            return false;
 
         m_active_scene_path = path.string();
         if (auto* project = m_projects.active()) {
@@ -275,6 +275,7 @@ namespace star::editor {
         }
         update_window_title();
         EditorEventBus::instance().publish({EditorEventType::SceneSaved, nullptr});
+        return true;
     }
 
     bool EditorWindow::open_scene_file(const std::filesystem::path& path) {

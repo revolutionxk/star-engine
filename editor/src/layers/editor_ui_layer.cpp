@@ -34,7 +34,7 @@
 
 namespace star::editor {
     EditorUILayer::EditorUILayer(EditorWindow* editor_window)
-        : Layer("EditorUILayer"), m_editor_window(editor_window) {}
+        : Layer("EditorUILayer"), m_editor_window(editor_window), m_build_dialog(editor_window) {}
 
     bool EditorUILayer::initialize() {
         STAR_LOG_INFO(LogCategory::Editor, "Initializing editor UI layer");
@@ -175,6 +175,7 @@ namespace star::editor {
         render_visible_views_only();
         render_import_progress();
         render_project_browser();
+        m_build_dialog.render();
     }
 
     void EditorUILayer::render_visible_views_only() {
@@ -318,6 +319,11 @@ namespace star::editor {
                 const bool editing = m_editor_window->play_state() == PlayState::Editing;
                 if (ImGui::MenuItem("Save Scene", "Ctrl+S", false, has_project && editing)) {
                     m_editor_window->save_active_scene();
+                }
+                ImGui::Separator();
+
+                if (ImGui::MenuItem("Build Game...", nullptr, false, has_project && editing)) {
+                    m_build_dialog.open();
                 }
                 ImGui::Separator();
                 if (ImGui::MenuItem("Exit")) {

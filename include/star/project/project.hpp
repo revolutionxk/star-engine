@@ -17,6 +17,7 @@ namespace star::project {
         inline constexpr std::string_view ENVIRONMENTS = "Assets/Environments";
         inline constexpr std::string_view CONFIG = "Config";
         inline constexpr std::string_view CACHE = "Cache";
+        inline constexpr std::string_view BUILDS = "Builds";
     } // namespace layout
 
     class Project {

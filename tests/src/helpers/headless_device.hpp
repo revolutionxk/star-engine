@@ -55,6 +55,10 @@ namespace test {
             return m_matrices[uniform];
         }
 
+        [[nodiscard]] const std::vector<Vector4>& vectors(const std::string& uniform) {
+            return m_vectors[uniform];
+        }
+
         [[nodiscard]] u32 draw_count() const {
             return static_cast<u32>(m_draws.size());
         }
@@ -65,6 +69,7 @@ namespace test {
 
         void clear_recording() {
             m_matrices.clear();
+            m_vectors.clear();
             m_draws.clear();
         }
 
@@ -74,8 +79,11 @@ namespace test {
         }
 
         void set_uniform(const graphics::UniformId id, const void* data, u16) override {
-            if (const auto& [name, type] = m_uniforms.at(id.index); type == graphics::UniformType::Mat4)
+            const auto& [name, type] = m_uniforms.at(id.index);
+            if (type == graphics::UniformType::Mat4)
                 m_matrices[name].push_back(*static_cast<const Matrix4*>(data));
+            else if (type == graphics::UniformType::Vec4)
+                m_vectors[name].push_back(*static_cast<const Vector4*>(data));
         }
 
         void begin_frame() override {}
@@ -148,6 +156,7 @@ namespace test {
 
         std::vector<Uniform> m_uniforms;
         std::map<std::string, std::vector<Matrix4>> m_matrices;
+        std::map<std::string, std::vector<Vector4>> m_vectors;
         std::vector<u32> m_draws;
         u32 m_draw_limit{std::numeric_limits<u32>::max()};
     };

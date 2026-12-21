@@ -116,7 +116,7 @@ namespace star::systems {
       private:
         void collect_renderables(const rendering::RenderScene& scene, const rendering::Viewport* viewport);
         void collect_lights(const rendering::RenderScene& scene);
-        void submit_lighting(graphics::DeviceContext& context) const;
+        void submit_lighting(graphics::DeviceContext& context, bool receive_shadow) const;
         void execute_render_queue(graphics::DeviceContext& context, u32 view_id, rendering::Viewport& viewport) const;
         void submit_draw_calls(graphics::DeviceContext& context, u32 view_id, rendering::Viewport& viewport,
                                const Vector4& cam_pos, const std::vector<rendering::DrawCall>& commands,

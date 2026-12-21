@@ -193,7 +193,7 @@ namespace star::rendering {
             gpu.set_view_transform(view, Matrix4::identity(), cascade.view_proj);
 
             for (const auto& renderable : scene->renderables) {
-                if (!renderable.mesh.is_valid())
+                if (!renderable.cast_shadow || !renderable.mesh.is_valid())
                     continue;
                 const auto* mesh = m_resources.get_mesh(renderable.mesh);
                 if (!mesh || !mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid())

@@ -252,7 +252,7 @@ namespace star::systems {
         }
     }
 
-    void RenderSystem::submit_lighting(graphics::DeviceContext& context) const {
+    void RenderSystem::submit_lighting(graphics::DeviceContext& context, const bool receive_shadow) const {
         const auto& packed = m_light_env.lights;
         const auto& ids = m_uniforms;
         constexpr u16 max = rendering::uniforms::MAX_LIGHTS;
@@ -285,9 +285,9 @@ namespace star::systems {
                                     m_light_env.sun_luminance_rgb.z, 0.0f};
         context.set_uniform(ids.env_sun_color, &env_sun_color);
 
-        const Vector4 shadow_params{m_shadow.enabled ? static_cast<f32>(m_shadow.cascade_count) : 0.0f,
-                                    m_shadow.bias, m_shadow.texel_size,
-                                    m_shadow.origin_bottom_left ? 1.0f : 0.0f};
+        const bool shadowed = m_shadow.enabled && receive_shadow;
+        const Vector4 shadow_params{shadowed ? static_cast<f32>(m_shadow.cascade_count) : 0.0f, m_shadow.bias,
+                                    m_shadow.texel_size, m_shadow.origin_bottom_left ? 1.0f : 0.0f};
         context.set_uniform(ids.shadow_params, &shadow_params);
 
         const Vector4 shadow_params2{m_shadow.atlas_scale, m_shadow.normal_bias,
@@ -403,6 +403,7 @@ namespace star::systems {
             draw_call.layer = item.layer;
             draw_call.parameters = item.parameters;
             draw_call.entity_id = item.entity_id;
+            draw_call.receive_shadow = item.receive_shadow;
             draw_call.distance_sq = camera_position.distance_squared_to(item.world_position);
 
             draw_call.is_transparent = item.is_transparent;
@@ -465,7 +466,7 @@ namespace star::systems {
                 detail::submit_material(context, m_uniforms, *material, command.parameters, m_resource_manager,
                                         transparent);
             }
-            submit_lighting(context);
+            submit_lighting(context, command.receive_shadow);
 
             context.set_uniform(m_uniforms.prev_model,
                                 &viewport.motion().track(command.entity_id, command.model_matrix));

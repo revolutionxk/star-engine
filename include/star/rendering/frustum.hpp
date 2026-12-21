@@ -18,6 +18,10 @@ namespace star::rendering {
 
         [[nodiscard]] static Frustum extract(const Matrix4& vp, bool homogeneous_depth = true) noexcept;
 
+        void ignore_near_plane() noexcept {
+            planes[4] = {{0.0f, 0.0f, 0.0f}, 0.0f};
+        }
+
         [[nodiscard]] bool intersects_aabb(const AABB& aabb) const noexcept;
         [[nodiscard]] bool intersects_aabb_world(const AABB& local_bounds, const Matrix4& model) const noexcept;
 

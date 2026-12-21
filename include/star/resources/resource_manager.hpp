@@ -88,9 +88,9 @@ namespace star::resources {
         Mesh* get_mesh(const graphics::ResourceHandle<Mesh>& handle);
         void destroy_mesh(const graphics::ResourceHandle<Mesh>& handle);
 
-        graphics::ResourceHandle<Texture> load_texture(const std::string& path);
+        graphics::ResourceHandle<Texture> load_texture(const std::string& path, bool srgb = false);
         graphics::ResourceHandle<Texture> load_environment(const std::string& path);
-        graphics::ResourceHandle<Texture> get_or_load_texture(const std::string& name);
+        graphics::ResourceHandle<Texture> get_or_load_texture(const std::string& name, bool srgb = false);
         graphics::ResourceHandle<Texture> create_texture(const std::string& name, std::unique_ptr<Texture> texture, UUID uuid = {});
         Texture* get_texture(const graphics::ResourceHandle<Texture>& handle);
         void destroy_texture(const graphics::ResourceHandle<Texture>& handle);

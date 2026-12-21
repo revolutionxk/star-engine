@@ -5,6 +5,7 @@
 
 #include "star/graphics/device.hpp"
 #include "star/graphics/device_context.hpp"
+#include "star/rendering/frustum.hpp"
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/systems/render_system.hpp"
 #include "star/rendering/viewport.hpp"
@@ -127,10 +128,6 @@ namespace star::rendering {
     }
 
     void ShadowPass::render(const RenderContext& ctx) {
-        if (ctx.frame.frame_index == m_last_render_frame)
-            return;
-        m_last_render_frame = ctx.frame.frame_index;
-
         systems::RenderSystem::ShadowState state;
         state.enabled = false;
 
@@ -196,11 +193,19 @@ namespace star::rendering {
             gpu.set_view_clear(view, graphics::ClearFlags::None, 0, 1.0f, 0);
             gpu.set_view_transform(view, Matrix4::identity(), cascade.view_proj);
 
+            Frustum lit_volume = Frustum::extract(cascade.view_proj, m_device.caps().homogeneous_depth);
+            lit_volume.ignore_near_plane();
+
             for (const auto& renderable : scene->renderables) {
-                if (!renderable.mesh.is_valid())
+                if (!renderable.cast_shadow || !renderable.mesh.is_valid())
+                    continue;
+                if (renderable.has_bounds &&
+                    !lit_volume.intersects_aabb_world(renderable.bounds, renderable.model_matrix))
                     continue;
                 const auto* mesh = m_resources.get_mesh(renderable.mesh);
                 if (!mesh || !mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid())
+                    continue;
+                if (!gpu.has_room_for(m_shadow_shader))
                     continue;
 
                 gpu.set_transform(renderable.model_matrix);

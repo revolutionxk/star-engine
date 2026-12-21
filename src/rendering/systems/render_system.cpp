@@ -130,6 +130,17 @@ namespace star::systems::detail {
         for (const auto& prop : params)
             upload_property(ctx, prop);
     }
+
+    [[nodiscard]] graphics::ResourceHandle<graphics::Shader> shader_for(const resources::Material* material,
+                                                                        resources::ResourceManager& rm) {
+        if (material && material->shader.is_valid()) {
+            if (const auto* shader = rm.get_shader(material->shader); shader && shader->handle.is_valid())
+                return shader->handle;
+        }
+        if (const auto* fallback = rm.get_shader(rm.default_shader()))
+            return fallback->handle;
+        return {};
+    }
 } // namespace star::systems::detail
 
 namespace star::systems {
@@ -241,7 +252,7 @@ namespace star::systems {
         }
     }
 
-    void RenderSystem::submit_lighting(graphics::DeviceContext& context) const {
+    void RenderSystem::submit_lighting(graphics::DeviceContext& context, const bool receive_shadow) const {
         const auto& packed = m_light_env.lights;
         const auto& ids = m_uniforms;
         constexpr u16 max = rendering::uniforms::MAX_LIGHTS;
@@ -274,9 +285,9 @@ namespace star::systems {
                                     m_light_env.sun_luminance_rgb.z, 0.0f};
         context.set_uniform(ids.env_sun_color, &env_sun_color);
 
-        const Vector4 shadow_params{m_shadow.enabled ? static_cast<f32>(m_shadow.cascade_count) : 0.0f,
-                                    m_shadow.bias, m_shadow.texel_size,
-                                    m_shadow.origin_bottom_left ? 1.0f : 0.0f};
+        const bool shadowed = m_shadow.enabled && receive_shadow;
+        const Vector4 shadow_params{shadowed ? static_cast<f32>(m_shadow.cascade_count) : 0.0f, m_shadow.bias,
+                                    m_shadow.texel_size, m_shadow.origin_bottom_left ? 1.0f : 0.0f};
         context.set_uniform(ids.shadow_params, &shadow_params);
 
         const Vector4 shadow_params2{m_shadow.atlas_scale, m_shadow.normal_bias,
@@ -392,6 +403,7 @@ namespace star::systems {
             draw_call.layer = item.layer;
             draw_call.parameters = item.parameters;
             draw_call.entity_id = item.entity_id;
+            draw_call.receive_shadow = item.receive_shadow;
             draw_call.distance_sq = camera_position.distance_squared_to(item.world_position);
 
             draw_call.is_transparent = item.is_transparent;
@@ -430,50 +442,38 @@ namespace star::systems {
                 continue;
             }
 
-            context.set_transform(command.model_matrix);
-
-            context.set_uniform(m_uniforms.prev_model,
-                                &viewport.motion().track(command.entity_id, command.model_matrix));
-
-            if (mesh->vertex_buffer.is_valid() && mesh->index_buffer.is_valid()) {
-                context.set_vertex_buffer(0, mesh->vertex_buffer);
-                context.set_index_buffer(mesh->index_buffer);
-            } else {
+            if (!mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid()) {
                 STAR_LOG_WARN(LogCategory::Rendering, "Mesh has invalid buffers");
                 continue;
             }
 
-            graphics::ResourceHandle<graphics::Shader> shader_handle;
-            if (command.material.is_valid()) {
-                if (const auto* material = m_resource_manager.get_material(command.material)) {
-                    detail::submit_material(context, m_uniforms, *material, command.parameters, m_resource_manager,
-                                    transparent);
-
-                    if (material->shader.is_valid()) {
-                        if (const auto* shader_res = m_resource_manager.get_shader(material->shader)) {
-                            shader_handle = shader_res->handle;
-                        }
-                    }
-                }
-            }
-
-            if (!shader_handle.is_valid()) {
-                if (auto default_shader_res = m_resource_manager.default_shader(); default_shader_res.is_valid()) {
-                    if (const auto* default_shader = m_resource_manager.get_shader(default_shader_res)) {
-                        shader_handle = default_shader->handle;
-                    }
-                }
-            }
-
-            if (shader_handle.is_valid()) {
-                submit_lighting(context);
-                context.set_uniform(m_uniforms.cam_pos, &cam_pos);
-                context.set_uniform(m_uniforms.cur_view_proj_nj, &viewport.cur_view_proj());
-                context.set_uniform(m_uniforms.prev_view_proj, &viewport.prev_view_proj());
-                context.submit(view_id, shader_handle);
-            } else {
+            const auto* material =
+                command.material.is_valid() ? m_resource_manager.get_material(command.material) : nullptr;
+            const auto shader = detail::shader_for(material, m_resource_manager);
+            if (!shader.is_valid()) {
                 STAR_LOG_WARN(LogCategory::Rendering, "No valid shader available for rendering");
+                continue;
             }
+            if (!context.has_room_for(shader)) {
+                continue;
+            }
+
+            context.set_transform(command.model_matrix);
+            context.set_vertex_buffer(0, mesh->vertex_buffer);
+            context.set_index_buffer(mesh->index_buffer);
+
+            if (material) {
+                detail::submit_material(context, m_uniforms, *material, command.parameters, m_resource_manager,
+                                        transparent);
+            }
+            submit_lighting(context, command.receive_shadow);
+
+            context.set_uniform(m_uniforms.prev_model,
+                                &viewport.motion().track(command.entity_id, command.model_matrix));
+            context.set_uniform(m_uniforms.cam_pos, &cam_pos);
+            context.set_uniform(m_uniforms.cur_view_proj_nj, &viewport.cur_view_proj());
+            context.set_uniform(m_uniforms.prev_view_proj, &viewport.prev_view_proj());
+            context.submit(view_id, shader);
         }
     }
 } // namespace star::systems

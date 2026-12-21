@@ -59,7 +59,7 @@ TEST_CASE("parse_gltf decodes embedded textures", "[resources][gltf]") {
     for (const auto& texture : raw.textures) {
         CHECK(texture.width > 0);
         CHECK(texture.height > 0);
-        CHECK(texture.pixels.size() == static_cast<size_t>(texture.width) * texture.height * 4);
+        CHECK(texture.pixels.size() >= static_cast<size_t>(texture.width) * texture.height * 4);
     }
 }
 

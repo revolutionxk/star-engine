@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <map>
 #include <memory>
 #include <string>
@@ -22,6 +23,15 @@ namespace test {
 
     class HeadlessBgfx {
       public:
+        [[nodiscard]] static bool ready() {
+            static const HeadlessBgfx instance;
+            return instance.m_ready;
+        }
+
+        HeadlessBgfx(const HeadlessBgfx&) = delete;
+        HeadlessBgfx& operator=(const HeadlessBgfx&) = delete;
+
+      private:
         HeadlessBgfx() {
             bgfx::renderFrame();
             bgfx::Init init;
@@ -34,14 +44,6 @@ namespace test {
                 bgfx::shutdown();
         }
 
-        HeadlessBgfx(const HeadlessBgfx&) = delete;
-        HeadlessBgfx& operator=(const HeadlessBgfx&) = delete;
-
-        [[nodiscard]] bool ready() const noexcept {
-            return m_ready;
-        }
-
-      private:
         bool m_ready{false};
     };
 
@@ -53,8 +55,22 @@ namespace test {
             return m_matrices[uniform];
         }
 
+        [[nodiscard]] const std::vector<Vector4>& vectors(const std::string& uniform) {
+            return m_vectors[uniform];
+        }
+
+        [[nodiscard]] u32 draw_count() const {
+            return static_cast<u32>(m_draws.size());
+        }
+
+        void limit_draws(const u32 count) {
+            m_draw_limit = count;
+        }
+
         void clear_recording() {
             m_matrices.clear();
+            m_vectors.clear();
+            m_draws.clear();
         }
 
         graphics::UniformId uniform(const std::string_view name, const graphics::UniformType type, u16) override {
@@ -63,8 +79,11 @@ namespace test {
         }
 
         void set_uniform(const graphics::UniformId id, const void* data, u16) override {
-            if (const auto& [name, type] = m_uniforms.at(id.index); type == graphics::UniformType::Mat4)
+            const auto& [name, type] = m_uniforms.at(id.index);
+            if (type == graphics::UniformType::Mat4)
                 m_matrices[name].push_back(*static_cast<const Matrix4*>(data));
+            else if (type == graphics::UniformType::Vec4)
+                m_vectors[name].push_back(*static_cast<const Vector4*>(data));
         }
 
         void begin_frame() override {}
@@ -108,8 +127,13 @@ namespace test {
 
         void collect_view_stats(std::vector<graphics::ViewStats>&) const override {}
 
-        u32 submit(u32, graphics::ResourceHandle<graphics::Shader>) override {
-            return 0;
+        bool has_room_for(graphics::ResourceHandle<graphics::Shader>) override {
+            return m_draws.size() < m_draw_limit;
+        }
+
+        u32 submit(const u32 view_id, graphics::ResourceHandle<graphics::Shader>) override {
+            m_draws.push_back(view_id);
+            return 1;
         }
 
         u32 read_texture(graphics::ResourceHandle<graphics::Texture>, void*) override {
@@ -132,6 +156,9 @@ namespace test {
 
         std::vector<Uniform> m_uniforms;
         std::map<std::string, std::vector<Matrix4>> m_matrices;
+        std::map<std::string, std::vector<Vector4>> m_vectors;
+        std::vector<u32> m_draws;
+        u32 m_draw_limit{std::numeric_limits<u32>::max()};
     };
 
     class HeadlessDevice final : public graphics::Device {
@@ -153,7 +180,20 @@ namespace test {
             return {m_next_id++, 1};
         }
 
-        graphics::ResourceHandle<graphics::Texture> create_texture(graphics::TextureDescriptor&) override {
+        struct UploadedTexture {
+            u32 width{0};
+            u32 height{0};
+            u32 mip_levels{0};
+            std::vector<u8> bytes;
+        };
+
+        [[nodiscard]] const UploadedTexture& last_texture() const {
+            return m_last_texture;
+        }
+
+        graphics::ResourceHandle<graphics::Texture> create_texture(graphics::TextureDescriptor& desc) override {
+            const auto* bytes = static_cast<const u8*>(desc.initial_data);
+            m_last_texture = {desc.width, desc.height, desc.mip_levels, {bytes, bytes + desc.size_in_bytes}};
             return {m_next_id++, 1};
         }
 
@@ -180,6 +220,7 @@ namespace test {
         void set_gpu_profiling(bool) override {}
 
       private:
+        UploadedTexture m_last_texture;
         u32 m_next_id{1};
     };
 } // namespace test

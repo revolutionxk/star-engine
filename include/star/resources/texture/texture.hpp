@@ -34,7 +34,7 @@ namespace star::resources {
         TextureFormat format = TextureFormat::RGBA8;
         TextureFilter filter = TextureFilter::Linear;
         TextureWrap wrap = TextureWrap::Repeat;
-        bool generate_mipmaps = true;
+        bool mipmapped = false;
     };
 
     struct Texture : Resource {
@@ -43,7 +43,7 @@ namespace star::resources {
         TextureDescriptor desc{};
 
         u32 mipmap_count() const {
-            if (!desc.generate_mipmaps) {
+            if (!desc.mipmapped) {
                 return 1;
             }
             return static_cast<u32>(std::floor(std::log2(std::max(desc.width, desc.height)))) + 1;

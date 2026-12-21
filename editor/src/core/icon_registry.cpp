@@ -45,7 +45,6 @@ namespace star::editor {
         texture->desc.width = static_cast<u32>(bitmap.width());
         texture->desc.height = static_cast<u32>(bitmap.height());
         texture->desc.format = resources::TextureFormat::RGBA8;
-        texture->desc.generate_mipmaps = false;
         const auto* pixels = bitmap.data();
         const std::size_t bytes = static_cast<std::size_t>(bitmap.width()) * bitmap.height() * 4;
         texture->data.assign(pixels, pixels + bytes);

@@ -32,8 +32,7 @@ static f32 previous_x(systems::RenderSystem& system, test::RecordingContext& con
 }
 
 TEST_CASE("Every view remembers where an object was in its own last frame", "[rendering][motion]") {
-    const test::HeadlessBgfx bgfx;
-    REQUIRE(bgfx.ready());
+    REQUIRE(test::HeadlessBgfx::ready());
 
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};

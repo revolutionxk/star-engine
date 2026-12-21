@@ -1,6 +1,7 @@
 $input a_position, a_normal, a_tangent, a_texcoord0
 $output v_position, v_normal, v_tangent, v_texcoord0, v_viewDir, v_curClip, v_prevClip
 
+#define BGFX_CONFIG_MAX_BONES 1
 #include <bgfx_shader.sh>
 #include "shaderlib.sh"
 

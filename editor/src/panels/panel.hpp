@@ -33,6 +33,10 @@ namespace star::editor {
             return m_is_open;
         }
 
+        [[nodiscard]] bool is_visible() const noexcept {
+            return m_is_open && m_is_visible;
+        }
+
         void set_open(const bool open) noexcept {
             m_is_open = open;
         }
@@ -44,5 +48,6 @@ namespace star::editor {
       protected:
         std::string m_name;
         bool m_is_open = true;
+        bool m_is_visible = true;
     };
 } // namespace star::editor

@@ -175,6 +175,8 @@ namespace star::scene {
                 snap.mesh = mr.mesh;
                 snap.material = mr.material;
                 snap.layer = mr.layer;
+                snap.cast_shadow = mr.cast_shadow;
+                snap.receive_shadow = mr.receive_shadow;
                 if (m_resources) {
                     if (const auto* mesh = m_resources->get_mesh(mr.mesh)) {
                         snap.bounds = mesh->bounds;

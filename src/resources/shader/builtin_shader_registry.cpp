@@ -1,5 +1,8 @@
 #include "builtin_shader_registry.hpp"
 
+#include <algorithm>
+#include <vector>
+
 #ifdef STAR_PLATFORM_LINUX
     // bgfx defines DXBC even on platforms that don't support it
     #undef BGFX_EMBEDDED_SHADER_DXBC
@@ -192,6 +195,8 @@
     #include <metal/v_simple.sc.bin.h>
 #endif
 
+#include "star/graphics/device.hpp"
+
 namespace star::resources::detail {
 
     const bgfx::EmbeddedShader k_simple_vs = BGFX_EMBEDDED_SHADER(v_simple);
@@ -275,33 +280,30 @@ namespace star::resources::detail {
         return {nullptr, nullptr};
     }
 
-    graphics::ResourceHandle<graphics::Shader> create_embedded_program(const BuiltinShader id,
+    std::vector<u8> bytecode_for(const bgfx::EmbeddedShader& shader, const bgfx::RendererType::Enum renderer) {
+        const auto match = std::ranges::find_if(shader.data, [renderer](const bgfx::EmbeddedShader::Data& data) {
+            return data.type == renderer && data.size > 1;
+        });
+        if (match == std::end(shader.data))
+            return {};
+        return {match->data, match->data + match->size};
+    }
+
+    graphics::ResourceHandle<graphics::Shader> create_embedded_program(graphics::Device& device, const BuiltinShader id,
                                                                        const std::string_view name) {
         const auto pair = embedded_pair_for(id);
         if (pair.vertex == nullptr || pair.fragment == nullptr) {
             return {};
         }
 
-        const auto renderer_type = bgfx::getCaps()->rendererType;
+        const auto renderer = bgfx::getCaps()->rendererType;
 
-        const auto vs = bgfx::createEmbeddedShader(pair.vertex, renderer_type, pair.vertex->name);
-        if (!bgfx::isValid(vs)) {
-            return {};
-        }
-
-        const auto fs = bgfx::createEmbeddedShader(pair.fragment, renderer_type, pair.fragment->name);
-        if (!bgfx::isValid(fs)) {
-            bgfx::destroy(vs);
-            return {};
-        }
-
-        const auto program = bgfx::createProgram(vs, fs, true);
-        if (!bgfx::isValid(program)) {
-            return {};
-        }
-
-        (void)name;
-        return graphics::ResourceHandle<graphics::Shader>{program.idx, 0};
+        graphics::ShaderDescriptor descriptor;
+        descriptor.name = name;
+        descriptor.stages.push_back({graphics::ShaderDescriptor::Stage::Vertex, bytecode_for(*pair.vertex, renderer)});
+        descriptor.stages.push_back(
+            {graphics::ShaderDescriptor::Stage::Fragment, bytecode_for(*pair.fragment, renderer)});
+        return device.create_shader(descriptor);
     }
 
 } // namespace star::resources::detail

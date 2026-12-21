@@ -152,3 +152,45 @@ TEST_CASE("an invalid command clears the stack instead of redoing", "[editor][co
     REQUIRE_FALSE(stack.can_undo());
     REQUIRE_FALSE(stack.can_redo());
 }
+
+TEST_CASE("a suspended history comes back without the commands of the session", "[editor][commands]") {
+    int value = 0;
+    CommandStack stack;
+    stack.push(std::make_unique<CounterCommand>(value, 1, true, "Before"));
+    stack.push(std::make_unique<CounterCommand>(value, 10, true, "Undone"));
+    stack.undo();
+
+    stack.suspend();
+    REQUIRE_FALSE(stack.can_undo());
+    REQUIRE_FALSE(stack.can_redo());
+
+    stack.push(std::make_unique<CounterCommand>(value, 100, true, "During"));
+    REQUIRE(stack.undo_label() == "During");
+
+    stack.resume();
+    REQUIRE(stack.depth() == 1);
+    REQUIRE(stack.undo_label() == "Before");
+    REQUIRE(stack.redo_label() == "Undone");
+}
+
+TEST_CASE("clearing during a session keeps the suspended history", "[editor][commands]") {
+    int value = 0;
+    CommandStack stack;
+    stack.push(std::make_unique<CounterCommand>(value, 1, true, "Before"));
+
+    stack.suspend();
+    stack.clear();
+    stack.resume();
+
+    REQUIRE(stack.undo_label() == "Before");
+}
+
+TEST_CASE("resuming without a suspended history changes nothing", "[editor][commands]") {
+    int value = 0;
+    CommandStack stack;
+    stack.push(std::make_unique<CounterCommand>(value, 1, true, "Before"));
+
+    stack.resume();
+
+    REQUIRE(stack.undo_label() == "Before");
+}

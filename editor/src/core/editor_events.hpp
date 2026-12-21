@@ -12,6 +12,8 @@ namespace star::editor {
         EntityDeselected,
         SceneLoaded,
         SceneSaved,
+        PlayStarted,
+        PlayStopped,
         ViewportResized,
         MaterialAssetSelected
     };

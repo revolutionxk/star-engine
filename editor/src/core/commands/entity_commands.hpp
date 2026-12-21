@@ -210,6 +210,16 @@ namespace star::editor {
             collect_subtree(world.entity(child_id), out);
     }
 
+    inline void apply_saved(flecs::entity entity, const flecs::entity_t parent, const SavedEntity& saved) {
+        const auto world = entity.world();
+        if (parent != 0 && world.entity(parent).is_alive())
+            entity.child_of(world.entity(parent));
+        if (!saved.name.empty())
+            entity.set_name(ecs::unique_child_name(world, parent, saved.name, entity.id()).c_str());
+        for (const auto& [type, value] : saved.components)
+            restore_component(entity, type, value);
+    }
+
     class DestroyEntityCommand final : public ICommand {
       public:
         DestroyEntityCommand(const flecs::entity entity, std::string label)
@@ -228,16 +238,8 @@ namespace star::editor {
 
         void undo() override {
             for (const auto& saved : m_saved) {
-                if (!index_is_revivable(m_world, saved.id))
-                    continue;
-
-                auto entity = m_world.make_alive(saved.id);
-                if (saved.parent != 0 && m_world.entity(saved.parent).is_alive())
-                    entity.child_of(m_world.entity(saved.parent));
-                if (!saved.name.empty())
-                    entity.set_name(ecs::unique_child_name(m_world, saved.parent, saved.name, saved.id).c_str());
-                for (const auto& [type, value] : saved.components)
-                    restore_component(entity, type, value);
+                if (index_is_revivable(m_world, saved.id))
+                    apply_saved(m_world.make_alive(saved.id), saved.parent, saved);
             }
         }
 

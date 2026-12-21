@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -58,6 +59,20 @@ namespace star::editor {
             m_undone.clear();
         }
 
+        void suspend() {
+            m_suspended = History{std::move(m_done), std::move(m_undone)};
+            clear();
+        }
+
+        void resume() {
+            if (!m_suspended)
+                return;
+
+            m_done = std::move(m_suspended->done);
+            m_undone = std::move(m_suspended->undone);
+            m_suspended.reset();
+        }
+
         [[nodiscard]] bool can_undo() const noexcept {
             return !m_done.empty();
         }
@@ -79,8 +94,14 @@ namespace star::editor {
         }
 
       private:
+        struct History {
+            std::vector<std::unique_ptr<ICommand>> done;
+            std::vector<std::unique_ptr<ICommand>> undone;
+        };
+
         std::vector<std::unique_ptr<ICommand>> m_done;
         std::vector<std::unique_ptr<ICommand>> m_undone;
+        std::optional<History> m_suspended;
         std::size_t m_max_depth;
     };
 } // namespace star::editor

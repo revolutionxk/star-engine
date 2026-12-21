@@ -100,6 +100,10 @@ namespace star::editor {
         m_component_inspector.set_command_stack(&m_command_stack);
         EditorEventBus::instance().subscribe(EditorEventType::SceneLoaded,
                                              [this](const EditorEvent&) { m_command_stack.clear(); });
+        EditorEventBus::instance().subscribe(EditorEventType::PlayStarted,
+                                             [this](const EditorEvent&) { m_command_stack.suspend(); });
+        EditorEventBus::instance().subscribe(EditorEventType::PlayStopped,
+                                             [this](const EditorEvent&) { m_command_stack.resume(); });
         scene->set_picking_pass(m_picking_pass);
         game->set_viewport(m_game_viewport.get());
         metrics->set_device(&m_editor_window->device());
@@ -308,7 +312,8 @@ namespace star::editor {
                 if (ImGui::MenuItem("New Scene", "Ctrl+N", false, has_project)) {
                     m_editor_window->new_scene();
                 }
-                if (ImGui::MenuItem("Save Scene", "Ctrl+S", false, has_project)) {
+                const bool editing = m_editor_window->play_state() == PlayState::Editing;
+                if (ImGui::MenuItem("Save Scene", "Ctrl+S", false, has_project && editing)) {
                     m_editor_window->save_active_scene();
                 }
                 ImGui::Separator();

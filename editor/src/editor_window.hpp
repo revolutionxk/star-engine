@@ -2,14 +2,14 @@
 
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include <nlohmann/json.hpp>
-
 #include "core/file_dialog.hpp"
 #include "core/project_manager.hpp"
+#include "core/scene_snapshot.hpp"
 #include "star/resources/import/async_model_loader.hpp"
 #include "star/application/app_window.hpp"
 #include "star/physics/physics_system.hpp"
@@ -78,7 +78,7 @@ namespace star::editor {
         std::unique_ptr<resources::AsyncModelLoader> m_model_loader;
         physics::PhysicsSystem m_physics;
         PlayState m_play_state = PlayState::Editing;
-        nlohmann::json m_scene_snapshot;
+        std::optional<SceneSnapshot> m_scene_snapshot;
 
         ProjectManager m_projects;
         std::string m_active_scene_path;

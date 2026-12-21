@@ -27,8 +27,5 @@ namespace star::editor {
         [[nodiscard]] static std::optional<flecs::entity> pick(const Vector3& origin, const Vector3& direction,
                                                                scene::Scene& scene,
                                                                resources::ResourceManager& resources);
-
-      private:
-        static Matrix4 world_matrix(flecs::entity entity);
     };
 } // namespace star::editor

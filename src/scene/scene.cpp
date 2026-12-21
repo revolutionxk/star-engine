@@ -10,8 +10,6 @@ namespace star::scene {
 
         auto& world = m_world.native();
         world.import <WorldModule>();
-        world.import <flecs::units>();
-        world.import <flecs::stats>();
 
         m_root = world.entity((m_name + "_Root").c_str());
     }
@@ -21,13 +19,18 @@ namespace star::scene {
     }
 
     Entity Scene::create_entity(const std::string& name) const {
-        const auto entity = m_world.native().entity(name.c_str());
-        entity.child_of(m_root);
+        return create_entity(name, Entity{m_root});
+    }
+
+    Entity Scene::create_entity(const std::string& name, const Entity& parent) const {
+        const auto entity = m_world.native().entity();
+        ecs::reparent(entity, parent.id(), name);
         return Entity{entity};
     }
 
     Entity Scene::find_entity(const std::string& name) const {
-        return Entity{m_root.lookup(name.c_str())};
+        const auto& world = m_world.native();
+        return Entity{world.entity(ecs_lookup_child(world, m_root, name.c_str()))};
     }
 
     Entity Scene::find_by_path(const std::string& path) const {

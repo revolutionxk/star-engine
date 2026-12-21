@@ -33,6 +33,7 @@ namespace star::editor {
 
         auto* scene = scene_manager().create_scene("MainScene");
         scene_manager().set_active_scene(scene->name());
+        scene->world().enable_explorer();
         build_empty_scene(*scene);
 
         push_overlay(std::make_unique<EditorUILayer>(this));
@@ -140,8 +141,9 @@ namespace star::editor {
         }
 
         if (auto* scene = scene_manager().get_active_scene()) {
-            m_scene_snapshot = scene::serialize_scene(*scene);
+            m_scene_snapshot.emplace(scene->root());
             m_play_state = PlayState::Playing;
+            EditorEventBus::instance().publish({EditorEventType::PlayStarted, nullptr});
             STAR_LOG_INFO(LogCategory::Editor, "Play");
         }
     }
@@ -161,9 +163,11 @@ namespace star::editor {
 
         if (auto* scene = scene_manager().get_active_scene()) {
             m_physics.reset(scene->world());
-            scene::load_scene(*scene, m_scene_snapshot);
+            m_scene_snapshot->restore();
         }
+        m_scene_snapshot.reset();
         m_play_state = PlayState::Editing;
+        EditorEventBus::instance().publish({EditorEventType::PlayStopped, nullptr});
         STAR_LOG_INFO(LogCategory::Editor, "Stop");
     }
 
@@ -182,6 +186,7 @@ namespace star::editor {
 
         resources().set_asset_root(project->root());
 
+        stop();
         EditorEventBus::instance().publish({EditorEventType::EntityDeselected, nullptr});
         scene::load_scene(*scene, nlohmann::json::object());
         build_sample_scene(*scene, resources());
@@ -212,6 +217,7 @@ namespace star::editor {
         if (!scene || !project)
             return;
 
+        stop();
         EditorEventBus::instance().publish({EditorEventType::EntityDeselected, nullptr});
 
         const auto scene_path = project->resolve(project->default_scene());
@@ -226,12 +232,17 @@ namespace star::editor {
         scene::load_scene(*scene, nlohmann::json::object());
         build_empty_scene(*scene);
         m_active_scene_path.clear();
+        EditorEventBus::instance().publish({EditorEventType::SceneLoaded, nullptr});
     }
 
     void EditorWindow::save_active_scene() {
         auto* scene = scene_manager().get_active_scene();
         if (!scene)
             return;
+        if (m_play_state != PlayState::Editing) {
+            STAR_LOG_WARN(LogCategory::Editor, "Stop playing before saving the scene");
+            return;
+        }
 
         std::filesystem::path path;
         if (!m_active_scene_path.empty()) {
@@ -264,6 +275,7 @@ namespace star::editor {
         if (!scene || !std::filesystem::exists(path, ec))
             return false;
 
+        stop();
         EditorEventBus::instance().publish({EditorEventType::EntityDeselected, nullptr});
         if (!scene::load_scene_from_file(*scene, path))
             return false;
@@ -283,11 +295,13 @@ namespace star::editor {
         if (!scene)
             return;
 
+        stop();
         EditorEventBus::instance().publish({EditorEventType::EntityDeselected, nullptr});
         scene::load_scene(*scene, nlohmann::json::object());
         build_empty_scene(*scene);
         m_active_scene_path.clear();
         update_window_title();
+        EditorEventBus::instance().publish({EditorEventType::SceneLoaded, nullptr});
         STAR_LOG_INFO(LogCategory::Editor, "Created a new scene");
     }
 

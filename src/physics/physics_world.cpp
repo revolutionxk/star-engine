@@ -113,6 +113,14 @@ namespace star::physics {
                                 broad_phase_mapping, object_vs_broad_phase_filter, object_layer_filter);
             physics_system.SetGravity(Vec3(gravity.x, gravity.y, gravity.z));
         }
+
+        void wake_neighbours(const BodyID& id) {
+            constexpr f32 contact_margin = 0.05f;
+            BodyInterface& bodies = physics_system.GetBodyInterface();
+            AABox bounds = bodies.GetTransformedShape(id).GetWorldSpaceBounds();
+            bounds.ExpandBy(Vec3::sReplicate(contact_margin));
+            bodies.ActivateBodiesInAABox(bounds, {}, {});
+        }
     };
 
     PhysicsWorld::PhysicsWorld(const Vector3& gravity) : m_impl(std::make_unique<Impl>(gravity)) {}
@@ -164,6 +172,7 @@ namespace star::physics {
         if (handle == INVALID_BODY)
             return;
         const BodyID id(handle);
+        m_impl->wake_neighbours(id);
         BodyInterface& bodies = m_impl->physics_system.GetBodyInterface();
         bodies.RemoveBody(id);
         bodies.DestroyBody(id);
@@ -187,6 +196,7 @@ namespace star::physics {
                                           const Quaternion& rotation) const {
         if (handle == INVALID_BODY)
             return;
+        m_impl->wake_neighbours(BodyID(handle));
         BodyInterface& bodies = m_impl->physics_system.GetBodyInterface();
         bodies.SetPositionAndRotation(BodyID(handle), RVec3(position.x, position.y, position.z),
                                       Quat(rotation.x, rotation.y, rotation.z, rotation.w), EActivation::Activate);

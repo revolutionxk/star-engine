@@ -5,6 +5,7 @@
 
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
+#include "star/ecs/world_transform.hpp"
 #include "star/math/math.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/debug_renderer.hpp"
@@ -13,23 +14,6 @@
 namespace star::editor {
     constexpr f32 DEG2RAD = 0.01745329252f;
 
-    struct WorldTR {
-        Vector3 position;
-        Quaternion rotation;
-    };
-
-    WorldTR world_transform(const flecs::entity entity) {
-        const auto* xf = entity.try_get<components::Transform>();
-        WorldTR tr{xf ? xf->position : Vector3::zero(), xf ? xf->rotation : Quaternion::identity()};
-
-        if (const flecs::entity parent = entity.parent(); parent.is_valid() && parent.has<components::Transform>()) {
-            const WorldTR p = world_transform(parent);
-            tr.position = p.position + p.rotation * tr.position;
-            tr.rotation = p.rotation * tr.rotation;
-        }
-        return tr;
-    }
-
     void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
         const Vector3 seed = std::abs(n.y) < 0.99f ? Vector3::up() : Vector3::right();
         a = n.cross(seed).normalized();
@@ -37,7 +21,7 @@ namespace star::editor {
     }
 
     Vector3 EntityGizmos::world_position(const flecs::entity entity) {
-        return world_transform(entity).position;
+        return ecs::world_position(entity);
     }
 
     void EntityGizmos::draw(scene::Scene& scene, rendering::DebugRenderer& debug,
@@ -61,7 +45,8 @@ namespace star::editor {
         if (!cam)
             return;
 
-        const auto [position, rotation] = world_transform(entity);
+        const Vector3 position = ecs::world_position(entity);
+        const Quaternion rotation = ecs::world_rotation(entity);
         const Vector3 fwd = (rotation * Vector3::forward()).normalized();
         const Vector3 right = (rotation * Vector3::right()).normalized();
         const Vector3 up = (rotation * Vector3::up()).normalized();
@@ -100,10 +85,12 @@ namespace star::editor {
         if (!light)
             return;
 
-        const auto [position, rotation] = world_transform(entity);
+        const Vector3 position = ecs::world_position(entity);
         Vector3 dir = light->direction;
         const f32 len_sq = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
         dir = len_sq > 1e-6f ? dir.normalized() : Vector3{0.0f, -1.0f, 0.0f};
+        if (const flecs::entity parent = entity.parent(); parent.is_valid())
+            dir = ecs::world_rotation(parent) * dir;
 
         const Color4 color = selected ? Color4{1.0f, 0.9f, 0.35f, 1.0f}
                                       : Color4{std::max(light->color.r, 0.45f), std::max(light->color.g, 0.4f),

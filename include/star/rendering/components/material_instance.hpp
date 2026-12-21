@@ -25,4 +25,9 @@ namespace star {
     };
 } // namespace star
 
+namespace star::components {
+    [[nodiscard]] nlohmann::json to_json(const MaterialInstance& value);
+    void from_json(const nlohmann::json& j, MaterialInstance& value);
+} // namespace star::components
+
 STAR_REGISTER_COMPONENT(star::components::MaterialInstance);

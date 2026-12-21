@@ -12,6 +12,7 @@
 
 #include "star/core/reflection/type_registry.hpp"
 #include "star/ecs/component_registry.hpp"
+#include "star/ecs/names.hpp"
 
 #include "command.hpp"
 
@@ -33,31 +34,6 @@ namespace star::editor {
     inline std::string entity_name(const flecs::entity entity) {
         const char* name = entity.name().c_str();
         return name != nullptr ? std::string{name} : std::string{};
-    }
-
-    inline flecs::entity_t lookup_in_scope(const flecs::world& world, const flecs::entity_t parent, const char* name) {
-        if (parent != 0 && world.entity(parent).is_alive())
-            return world.entity(parent).lookup(name).id();
-        return world.lookup(name).id();
-    }
-
-    inline bool name_taken(const flecs::world& world, const flecs::entity_t parent, const char* name,
-                           const flecs::entity_t self = 0) {
-        const flecs::entity_t found = lookup_in_scope(world, parent, name);
-        return found != 0 && found != self;
-    }
-
-    inline std::string unique_child_name(const flecs::world& world, const flecs::entity_t parent,
-                                         const std::string& base, const flecs::entity_t self = 0) {
-        if (base.empty() || !name_taken(world, parent, base.c_str(), self))
-            return base;
-
-        for (int suffix = 1; suffix < 100000; ++suffix) {
-            std::string candidate = base + " (" + std::to_string(suffix) + ")";
-            if (!name_taken(world, parent, candidate.c_str(), self))
-                return candidate;
-        }
-        return base;
     }
 
     inline bool index_is_revivable(const flecs::world& world, const flecs::entity_t id) {
@@ -234,6 +210,16 @@ namespace star::editor {
             collect_subtree(world.entity(child_id), out);
     }
 
+    inline void apply_saved(flecs::entity entity, const flecs::entity_t parent, const SavedEntity& saved) {
+        const auto world = entity.world();
+        if (parent != 0 && world.entity(parent).is_alive())
+            entity.child_of(world.entity(parent));
+        if (!saved.name.empty())
+            entity.set_name(ecs::unique_child_name(world, parent, saved.name, entity.id()).c_str());
+        for (const auto& [type, value] : saved.components)
+            restore_component(entity, type, value);
+    }
+
     class DestroyEntityCommand final : public ICommand {
       public:
         DestroyEntityCommand(const flecs::entity entity, std::string label)
@@ -252,16 +238,8 @@ namespace star::editor {
 
         void undo() override {
             for (const auto& saved : m_saved) {
-                if (!index_is_revivable(m_world, saved.id))
-                    continue;
-
-                auto entity = m_world.make_alive(saved.id);
-                if (saved.parent != 0 && m_world.entity(saved.parent).is_alive())
-                    entity.child_of(m_world.entity(saved.parent));
-                if (!saved.name.empty())
-                    entity.set_name(unique_child_name(m_world, saved.parent, saved.name, saved.id).c_str());
-                for (const auto& [type, value] : saved.components)
-                    restore_component(entity, type, value);
+                if (index_is_revivable(m_world, saved.id))
+                    apply_saved(m_world.make_alive(saved.id), saved.parent, saved);
             }
         }
 
@@ -289,8 +267,10 @@ namespace star::editor {
 
     class CreateEntityCommand final : public ICommand {
       public:
-        CreateEntityCommand(const flecs::world world, std::string name, const flecs::entity parent, std::string label)
-            : m_world(world), m_base_name(std::move(name)), m_parent(parent.id()), m_label(std::move(label)) {}
+        CreateEntityCommand(const flecs::world world, std::string name, const flecs::entity parent, std::string label,
+                            std::vector<SavedComponent> components = {})
+            : m_world(world), m_base_name(std::move(name)), m_parent(parent.id()), m_label(std::move(label)),
+              m_components(std::move(components)) {}
 
         void execute() override {
             auto entity = index_is_revivable(m_world, m_id) ? m_world.make_alive(m_id) : m_world.entity();
@@ -299,10 +279,13 @@ namespace star::editor {
                 entity.child_of(m_world.entity(m_parent));
 
             if (!m_base_name.empty()) {
-                if (m_name.empty() || name_taken(m_world, m_parent, m_name.c_str(), entity.id()))
-                    m_name = unique_child_name(m_world, m_parent, m_base_name, entity.id());
+                if (m_name.empty() || ecs::name_taken(m_world, m_parent, m_name, entity.id()))
+                    m_name = ecs::unique_child_name(m_world, m_parent, m_base_name, entity.id());
                 entity.set_name(m_name.c_str());
             }
+
+            for (const auto& [type, value] : m_components)
+                restore_component(entity, type, value);
 
             m_id = entity.id();
         }
@@ -336,13 +319,14 @@ namespace star::editor {
         flecs::entity_t m_parent;
         flecs::entity_t m_id{0};
         std::string m_label;
+        std::vector<SavedComponent> m_components;
     };
 
     class ReparentCommand final : public ICommand {
       public:
         ReparentCommand(const flecs::entity entity, const flecs::entity new_parent, std::string label)
             : m_entity(entity), m_old_parent(entity.parent().id()), m_new_parent(new_parent.id()),
-              m_label(std::move(label)) {}
+              m_name(entity_name(entity)), m_label(std::move(label)) {}
 
         void execute() override {
             apply(m_new_parent);
@@ -362,15 +346,13 @@ namespace star::editor {
 
       private:
         void apply(const flecs::entity_t parent) const {
-            if (parent == 0)
-                m_entity.mut(m_entity.world()).remove(flecs::ChildOf, flecs::Wildcard);
-            else
-                m_entity.mut(m_entity.world()).child_of(m_entity.world().entity(parent));
+            ecs::reparent(m_entity, parent, m_name);
         }
 
         flecs::entity m_entity;
         flecs::entity_t m_old_parent;
         flecs::entity_t m_new_parent;
+        std::string m_name;
         std::string m_label;
     };
 
@@ -404,7 +386,7 @@ namespace star::editor {
                 target.set_name(nullptr);
                 return;
             }
-            target.set_name(unique_child_name(world, target.parent().id(), name, target.id()).c_str());
+            target.set_name(ecs::unique_child_name(world, target.parent().id(), name, target.id()).c_str());
         }
 
         flecs::entity m_entity;

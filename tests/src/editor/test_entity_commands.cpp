@@ -467,6 +467,26 @@ TEST_CASE("ReparentCommand adopts a root entity and releases it", "[editor][comm
     REQUIRE_FALSE(entity.parent());
 }
 
+TEST_CASE("ReparentCommand survives a name clash and restores the original name", "[editor][commands]") {
+    flecs::world world;
+
+    const auto first = world.entity("First");
+    const auto second = world.entity("Second");
+    world.scope(second).entity("Child");
+    auto entity = world.entity("Child");
+    entity.child_of(first);
+
+    ReparentCommand command{entity, second, "Reparent"};
+
+    command.execute();
+    REQUIRE(entity.parent() == second);
+    REQUIRE(std::string_view{entity.name().c_str()} == "Child (1)");
+
+    command.undo();
+    REQUIRE(entity.parent() == first);
+    REQUIRE(std::string_view{entity.name().c_str()} == "Child");
+}
+
 TEST_CASE("RenameEntityCommand renames and reverts", "[editor][commands]") {
     flecs::world world;
     auto entity = world.entity("Before");
@@ -478,4 +498,29 @@ TEST_CASE("RenameEntityCommand renames and reverts", "[editor][commands]") {
 
     command.undo();
     REQUIRE(std::string_view{entity.name().c_str()} == "Before");
+}
+
+TEST_CASE("CreateEntityCommand gives the entity its initial components on every redo", "[editor][commands]") {
+    flecs::world world;
+    ecs::register_component<components::Transform>();
+    ecs::register_component<components::Camera>();
+
+    components::Transform transform;
+    transform.position = {0.0f, 2.0f, 5.0f};
+    CreateEntityCommand command{
+        world,
+        "Camera",
+        flecs::entity{},
+        "Create Camera",
+        {{typeid(components::Transform), transform}, {typeid(components::Camera), components::Camera{.fov_y = 70.0f}}}};
+
+    for (int i = 0; i < 2; ++i) {
+        command.execute();
+        const auto entity = world.entity(command.created_id());
+        REQUIRE(entity.has<components::Transform>());
+        REQUIRE(entity.has<components::Camera>());
+        REQUIRE(entity.get<components::Transform>().position.z == 5.0f);
+        REQUIRE(entity.get<components::Camera>().fov_y == 70.0f);
+        command.undo();
+    }
 }

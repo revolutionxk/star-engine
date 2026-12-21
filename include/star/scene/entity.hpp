@@ -4,6 +4,8 @@
 
 #include <flecs.h>
 
+#include "star/ecs/names.hpp"
+
 namespace star::scene {
     class Entity {
       public:
@@ -50,7 +52,7 @@ namespace star::scene {
         }
 
         Entity& child_of(const Entity& parent) {
-            m_entity.child_of(parent.m_entity);
+            ecs::reparent(m_entity, parent.m_entity.id(), std::string{name()});
             return *this;
         }
 

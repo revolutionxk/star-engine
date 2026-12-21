@@ -14,23 +14,21 @@ namespace star::editor {
                         const scene::Entity& parent) {
             const auto& [name, position, rotation, scale, primitives, children] = model.nodes[index];
 
-            scene::Entity entity = scene.create_entity(name);
+            scene::Entity entity = scene.create_entity(name, parent);
             entity.set<components::Transform>({
                 .position = position,
                 .rotation = rotation,
                 .scale = scale,
             });
-            entity.child_of(parent);
 
             if (primitives.size() == 1) {
                 entity.set<components::MeshRenderer>({.mesh = primitives[0].mesh, .material = primitives[0].material});
             } else {
                 for (u32 p = 0; p < primitives.size(); ++p) {
-                    scene::Entity prim = scene.create_entity(name + "_prim" + std::to_string(p));
+                    scene::Entity prim = scene.create_entity(name + "_prim" + std::to_string(p), entity);
                     prim.set<components::Transform>({});
                     prim.set<components::MeshRenderer>(
                         {.mesh = primitives[p].mesh, .material = primitives[p].material});
-                    prim.child_of(entity);
                 }
             }
 
@@ -45,9 +43,7 @@ namespace star::editor {
             return 0;
         }
 
-        scene::Entity container = scene.create_entity(model.name);
-        const scene::Entity root{scene.root()};
-        container.child_of(root);
+        const scene::Entity container = scene.create_entity(model.name);
         for (const u32 r : model.roots)
             detail::spawn_node(scene, model, r, container);
 

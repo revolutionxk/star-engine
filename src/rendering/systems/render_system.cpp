@@ -336,14 +336,13 @@ namespace star::systems {
             return;
         }
 
-        m_prev_models.swap(m_cur_models);
-        m_cur_models.clear();
+        viewport->motion().advance();
 
         collect_renderables(scene, viewport);
 
         m_render_queue.sort();
 
-        execute_render_queue(context, view_id, viewport);
+        execute_render_queue(context, view_id, *viewport);
     }
 
     void RenderSystem::collect_renderables(const rendering::RenderScene& scene, const rendering::Viewport* viewport) {
@@ -407,20 +406,17 @@ namespace star::systems {
     }
 
     void RenderSystem::execute_render_queue(graphics::DeviceContext& context, const u32 view_id,
-                                            const rendering::Viewport* viewport) const {
-        Vector4 cam_pos{};
-        if (viewport) {
-            viewport->bind(context, view_id);
-            const Vector3& cp = viewport->camera_position();
-            cam_pos = {cp.x, cp.y, cp.z, 0.0f};
-        }
+                                            rendering::Viewport& viewport) const {
+        viewport.bind(context, view_id);
+        const Vector3& cp = viewport.camera_position();
+        const Vector4 cam_pos{cp.x, cp.y, cp.z, 0.0f};
 
         submit_draw_calls(context, view_id, viewport, cam_pos, m_render_queue.opaque_commands(), false);
         submit_draw_calls(context, view_id, viewport, cam_pos, m_render_queue.transparent_commands(), true);
     }
 
     void RenderSystem::submit_draw_calls(graphics::DeviceContext& context, const u32 view_id,
-                                         const rendering::Viewport* viewport, const Vector4& cam_pos,
+                                         rendering::Viewport& viewport, const Vector4& cam_pos,
                                          const std::vector<rendering::DrawCall>& commands,
                                          const bool transparent) const {
         for (const auto& command : commands) {
@@ -436,10 +432,8 @@ namespace star::systems {
 
             context.set_transform(command.model_matrix);
 
-            const auto pit = m_prev_models.find(command.entity_id);
-            const Matrix4& prev_model = pit != m_prev_models.end() ? pit->second : command.model_matrix;
-            context.set_uniform(m_uniforms.prev_model, &prev_model);
-            m_cur_models[command.entity_id] = command.model_matrix;
+            context.set_uniform(m_uniforms.prev_model,
+                                &viewport.motion().track(command.entity_id, command.model_matrix));
 
             if (mesh->vertex_buffer.is_valid() && mesh->index_buffer.is_valid()) {
                 context.set_vertex_buffer(0, mesh->vertex_buffer);
@@ -473,11 +467,9 @@ namespace star::systems {
 
             if (shader_handle.is_valid()) {
                 submit_lighting(context);
-                if (viewport) {
-                    context.set_uniform(m_uniforms.cam_pos, &cam_pos);
-                    context.set_uniform(m_uniforms.cur_view_proj_nj, &viewport->cur_view_proj());
-                    context.set_uniform(m_uniforms.prev_view_proj, &viewport->prev_view_proj());
-                }
+                context.set_uniform(m_uniforms.cam_pos, &cam_pos);
+                context.set_uniform(m_uniforms.cur_view_proj_nj, &viewport.cur_view_proj());
+                context.set_uniform(m_uniforms.prev_view_proj, &viewport.prev_view_proj());
                 context.submit(view_id, shader_handle);
             } else {
                 STAR_LOG_WARN(LogCategory::Rendering, "No valid shader available for rendering");

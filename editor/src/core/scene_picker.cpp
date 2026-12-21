@@ -3,6 +3,7 @@
 #include <limits>
 
 #include "star/ecs/components/transform.hpp"
+#include "star/ecs/world_transform.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/mesh/mesh.hpp"
@@ -26,15 +27,6 @@ namespace star::editor {
             (Vector3{far_world.x * inv_w, far_world.y * inv_w, far_world.z * inv_w} - out_origin).normalized();
     }
 
-    Matrix4 ScenePicker::world_matrix(const flecs::entity entity) {
-        const auto* local_xf = entity.try_get<components::Transform>();
-        const Matrix4 local = local_xf ? local_xf->to_matrix() : Matrix4::identity();
-
-        if (const flecs::entity parent = entity.parent(); parent.is_valid() && parent.has<components::Transform>())
-            return world_matrix(parent) * local;
-        return local;
-    }
-
     std::optional<flecs::entity> ScenePicker::pick(const Vector3& origin, const Vector3& direction, scene::Scene& scene,
                                                    resources::ResourceManager& resources) {
         std::optional<flecs::entity> best;
@@ -49,7 +41,7 @@ namespace star::editor {
                 if (!mesh || !mesh->bounds.is_valid())
                     return;
 
-                const Matrix4 inv_world = Matrix4::inverse(world_matrix(entity));
+                const Matrix4 inv_world = Matrix4::inverse(ecs::world_matrix(entity));
                 const Vector4 local_origin = inv_world * Vector4{origin, 1.0f};
                 const Vector4 local_dir = inv_world * Vector4{direction, 0.0f};
 

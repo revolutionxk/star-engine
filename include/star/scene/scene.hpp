@@ -15,6 +15,7 @@ namespace star::scene {
         ~Scene();
 
         [[nodiscard]] Entity create_entity(const std::string& name = "") const;
+        [[nodiscard]] Entity create_entity(const std::string& name, const Entity& parent) const;
         [[nodiscard]] Entity find_entity(const std::string& name) const;
         [[nodiscard]] Entity find_by_path(const std::string& path) const;
 

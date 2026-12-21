@@ -10,7 +10,6 @@ namespace star::scene {
     struct WorldModule {
         explicit WorldModule(flecs::world& world) {
             world.module<WorldModule>();
-            world.set<flecs::Rest>({});
             ecs::register_world_components(world);
         }
     };

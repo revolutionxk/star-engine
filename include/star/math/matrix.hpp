@@ -1,5 +1,6 @@
 #pragma once
 #include <cmath>
+#include <limits>
 
 #include "quaternion.hpp"
 #include "vector3.hpp"
@@ -317,7 +318,7 @@ namespace star::math {
 
             T det = a0 * b5 - a1 * b4 + a2 * b3 + a3 * b2 - a4 * b1 + a5 * b0;
 
-            if (std::abs(det) < T(1e-8)) {
+            if (std::abs(det) < std::numeric_limits<T>::min()) {
                 return identity();
             }
 

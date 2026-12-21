@@ -20,9 +20,16 @@ namespace star::physics {
 
       private:
         struct BodyState {
+            u64 entity{0};
             Vector3 position{};
             Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
         };
+
+        [[nodiscard]] bool owns_body(u64 entity, BodyHandle body) const;
+        void remove_orphans(const flecs::world& world);
+        void create_bodies(const flecs::world& world);
+        void push_transforms(const flecs::world& world);
+        void pull_transforms(const flecs::world& world);
 
         PhysicsWorld m_world;
         std::unordered_map<BodyHandle, BodyState> m_body_states;

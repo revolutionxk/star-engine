@@ -90,3 +90,16 @@ TEST_CASE("Matrix4 - operator* with Vector4 transforms correctly", "[math][matri
     REQUIRE(r.z == Catch::Approx(0.0f));
     REQUIRE(r.w == Catch::Approx(1.0f));
 }
+
+TEST_CASE("Matrix4 - inversed undoes a very small scale", "[math][matrix4]") {
+    const Matrix4 m = Matrix4::translate({3.0f, -2.0f, 5.0f}) * Matrix4::scale({0.001f, 0.001f, 0.001f});
+    const Vector3 p = m.inversed().transform_point(m.transform_point({1.0f, 2.0f, 3.0f}));
+    REQUIRE(p.x == Catch::Approx(1.0f).margin(1e-2f));
+    REQUIRE(p.y == Catch::Approx(2.0f).margin(1e-2f));
+    REQUIRE(p.z == Catch::Approx(3.0f).margin(1e-2f));
+}
+
+TEST_CASE("Matrix4 - inversed falls back to identity for a singular matrix", "[math][matrix4]") {
+    REQUIRE(Matrix4::scale({1.0f, 0.0f, 1.0f}).inversed().m[0] == 1.0f);
+    REQUIRE(Matrix4::scale({1.0f, 0.0f, 1.0f}).inversed().m[5] == 1.0f);
+}

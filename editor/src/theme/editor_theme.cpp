@@ -82,9 +82,9 @@ namespace star::editor {
 
         colors[ImGuiCol_Tab] = bg_med;
         colors[ImGuiCol_TabHovered] = accent_hover;
-        colors[ImGuiCol_TabActive] = accent_primary;
-        colors[ImGuiCol_TabUnfocused] = bg_med;
-        colors[ImGuiCol_TabUnfocusedActive] = bg_light;
+        colors[ImGuiCol_TabSelected] = accent_primary;
+        colors[ImGuiCol_TabDimmed] = bg_med;
+        colors[ImGuiCol_TabDimmedSelected] = bg_light;
 
         colors[ImGuiCol_DockingPreview] = accent_primary;
         colors[ImGuiCol_DockingEmptyBg] = bg_darkest;
@@ -101,7 +101,7 @@ namespace star::editor {
         colors[ImGuiCol_TableRowBgAlt] = ImVec4(1.00f, 1.00f, 1.00f, 0.03f);
         colors[ImGuiCol_TextSelectedBg] = accent_primary;
         colors[ImGuiCol_DragDropTarget] = ImVec4(1.00f, 1.00f, 0.00f, 0.90f);
-        colors[ImGuiCol_NavHighlight] = accent_primary;
+        colors[ImGuiCol_NavCursor] = accent_primary;
         colors[ImGuiCol_NavWindowingHighlight] = ImVec4(1.00f, 1.00f, 1.00f, 0.70f);
         colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.20f);
         colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.60f);

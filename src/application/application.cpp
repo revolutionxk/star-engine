@@ -12,7 +12,7 @@ namespace star::application {
     Application* Application::s_instance = nullptr;
 
     Application::Application(const CommandLineArgs& args, ApplicationConfig config) : m_config(std::move(config)) {
-        Logger::initialize(LogLevel::Debug, LogLevel::Trace, m_config.log_file);
+        Logger::initialize(LogLevel::Debug, m_config.log_file_level, m_config.log_file);
 
         STAR_CORE_ASSERT(!s_instance, "Application already exists!");
         s_instance = this;

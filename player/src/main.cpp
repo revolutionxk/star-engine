@@ -13,7 +13,8 @@ namespace star::player {
 
         const std::string title = game->title();
         const auto log_file = (platform::user_data_path(title) / "player.log").string();
-        const i32 code = PlayerApp{args, {.log_file = log_file}, std::move(*game)}.run();
+        const application::ApplicationConfig config{.log_file = log_file, .log_file_level = LogLevel::Info};
+        const i32 code = PlayerApp{args, config, std::move(*game)}.run();
         if (code != EXIT_SUCCESS)
             platform::show_error(title, fmt::format("The game had to close because of an error.\n{}", log_file));
         return code;

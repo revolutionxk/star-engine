@@ -133,6 +133,8 @@ namespace star::application {
             m_scene_manager.reset();
         }
         m_renderer.reset();
+        m_resource_manager = nullptr;
+        m_device = nullptr;
 
         m_window = nullptr;
 
@@ -141,9 +143,6 @@ namespace star::application {
             window_manager.destroy_window(m_window_id);
             m_window_id = INVALID_WINDOW_ID;
         }
-
-        m_resource_manager = nullptr;
-        m_device = nullptr;
 
         STAR_LOG_INFO(LogCategory::Application, "Window subsystems shut down");
     }

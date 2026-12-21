@@ -14,7 +14,7 @@ namespace star::platform::sdl {
 
     SDLWindow::SDLWindow() {
         if (s_ref_count++ == 0) {
-            if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
+            if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
                 STAR_LOG_ERROR(LogCategory::Platform, "Failed to initialize SDL: {}", SDL_GetError());
             }
         }

@@ -10,10 +10,7 @@
 #include "layers/editor_ui_layer.hpp"
 #include "scenes/sample_scene.hpp"
 #include "star/application/application.hpp"
-#include "star/rendering/renderer.hpp"
-#include "star/rendering/systems/render_system.hpp"
 #include "star/resources/resource_manager.hpp"
-#include "star/resources/texture/texture.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_manager.hpp"
 #include "star/scene/scene_serializer.hpp"
@@ -83,31 +80,21 @@ namespace star::editor {
     }
 
     void EditorWindow::load_environment(const std::filesystem::path& path) {
-        auto* render_system = renderer().get_render_system();
+        auto* scene = scene_manager().get_active_scene();
         const auto* project = m_projects.active();
-        if (!render_system || !project)
+        if (!scene || !project)
             return;
 
         const auto name = import_asset(*project, path, project::layout::ENVIRONMENTS);
         if (!name)
             return;
 
-        auto& res = resources();
-        const auto handle = res.get_or_load_texture({.name = *name}, resources::TextureUse::Environment);
-        const auto* texture = res.get_texture(handle);
-        if (!texture) {
+        const auto handle = resources().get_or_load_texture({.name = *name}, resources::TextureUse::Environment);
+        if (!handle.is_valid()) {
             STAR_LOG_ERROR(LogCategory::Editor, "Failed to load environment: {}", path.string());
             return;
         }
-
-        systems::RenderSystem::EnvironmentState state;
-        state.map = texture->handle;
-        state.width = texture->desc.width;
-        state.height = texture->desc.height;
-        state.max_mip = static_cast<f32>(texture->mipmap_count() > 0 ? texture->mipmap_count() - 1 : 0);
-        const f32 previous = render_system->environment().intensity;
-        state.intensity = previous > 0.0f ? previous : 1.0f;
-        render_system->set_environment(state);
+        scene->render_settings().environment = handle;
 
         STAR_LOG_INFO(LogCategory::Editor, "Environment loaded: {}", path.filename().string());
     }

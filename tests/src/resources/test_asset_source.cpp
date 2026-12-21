@@ -70,7 +70,7 @@ TEST_CASE("An imported model is back when the project is reopened", "[resources]
 
     ResourceManager resources{device};
     resources.set_asset_root(project.root());
-    const scene::Scene scene{"Main"};
+    scene::Scene scene{"Main"};
     scene::load_scene(scene, document);
     check_model_is_complete(scene, resources);
 }
@@ -223,7 +223,7 @@ TEST_CASE("A pack serves the same assets as the project folder", "[resources][so
     REQUIRE(pack.has_value());
     ResourceManager resources{device};
     resources.set_asset_source(std::make_unique<PackAssetSource>(std::move(*pack)));
-    const scene::Scene scene{"Main"};
+    scene::Scene scene{"Main"};
     scene::load_scene(scene, document);
     check_model_is_complete(scene, resources);
     CHECK_FALSE(resources.get_or_load_mesh({.name = "Assets/none.glb#m0_p0"}).is_valid());

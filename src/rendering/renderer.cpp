@@ -77,7 +77,16 @@ namespace star::rendering {
         m_initialized = false;
     }
 
+    void Renderer::apply_settings(const RenderSettings& settings) {
+        m_post_settings = settings.post;
+        m_render_system->set_environment(settings.environment, settings.environment_intensity);
+        if (auto* shadows = get_render_pass<ShadowPass>())
+            shadows->set_settings(settings.shadows);
+    }
+
     void Renderer::pre_render_passes(const FrameContext& frame) {
+        if (frame.scene)
+            apply_settings(frame.scene->settings);
         m_graph.pre_render(frame);
     }
 

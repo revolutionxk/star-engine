@@ -37,16 +37,21 @@ namespace star::scene {
 
         nlohmann::json document;
         document["scene"] = scene.name();
+        document["render"] = to_json(scene.render_settings());
         document["entities"] = std::move(entities);
         return document;
     }
 
-    void load_scene(const Scene& scene, const nlohmann::json& document) {
+    void load_scene(Scene& scene, const nlohmann::json& document) {
         std::vector<flecs::entity> existing;
         scene.root().children([&](const flecs::entity entity) { existing.push_back(entity); });
         for (const auto& entity : existing) {
             entity.destruct();
         }
+
+        scene.render_settings() = {};
+        if (document.contains("render"))
+            from_json(document.at("render"), scene.render_settings());
 
         if (!document.contains("entities")) {
             return;

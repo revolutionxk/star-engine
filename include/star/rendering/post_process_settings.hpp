@@ -1,5 +1,6 @@
 #pragma once
 
+#include "star/core/reflection/reflect.hpp"
 #include "star/core/types.hpp"
 
 namespace star::rendering {
@@ -52,3 +53,35 @@ namespace star::rendering {
         }
     };
 } // namespace star::rendering
+
+namespace star {
+    template<>
+    struct reflection::TypeInfo<rendering::PostProcessSettings> {
+        static constexpr std::string_view name = "PostProcessSettings";
+        static constexpr auto fields =
+            std::make_tuple(field("Enabled", &rendering::PostProcessSettings::enabled),
+                            field("Exposure", &rendering::PostProcessSettings::exposure),
+                            field("Tonemap", &rendering::PostProcessSettings::tonemap),
+                            field("AutoExposure", &rendering::PostProcessSettings::auto_exposure_enabled),
+                            field("ExposureMinEv", &rendering::PostProcessSettings::exposure_min_ev),
+                            field("ExposureMaxEv", &rendering::PostProcessSettings::exposure_max_ev),
+                            field("ExposureSpeed", &rendering::PostProcessSettings::exposure_speed),
+                            field("Bloom", &rendering::PostProcessSettings::bloom_enabled),
+                            field("BloomThreshold", &rendering::PostProcessSettings::bloom_threshold),
+                            field("BloomKnee", &rendering::PostProcessSettings::bloom_knee),
+                            field("BloomIntensity", &rendering::PostProcessSettings::bloom_intensity),
+                            field("BloomRadius", &rendering::PostProcessSettings::bloom_radius),
+                            field("Fxaa", &rendering::PostProcessSettings::fxaa_enabled),
+                            field("Ssao", &rendering::PostProcessSettings::ssao_enabled),
+                            field("SsaoRadius", &rendering::PostProcessSettings::ssao_radius),
+                            field("SsaoPower", &rendering::PostProcessSettings::ssao_power),
+                            field("SsaoStrength", &rendering::PostProcessSettings::ssao_strength),
+                            field("SsaoFade", &rendering::PostProcessSettings::ssao_fade),
+                            field("Ssr", &rendering::PostProcessSettings::ssr_enabled),
+                            field("SsrIntensity", &rendering::PostProcessSettings::ssr_intensity),
+                            field("SsrMaxDistance", &rendering::PostProcessSettings::ssr_max_distance),
+                            field("SsrThickness", &rendering::PostProcessSettings::ssr_thickness),
+                            field("Taa", &rendering::PostProcessSettings::taa_enabled),
+                            field("TaaBlend", &rendering::PostProcessSettings::taa_blend));
+    };
+} // namespace star

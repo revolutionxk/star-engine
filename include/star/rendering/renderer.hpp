@@ -7,8 +7,8 @@
 
 #include "star/core/types.hpp"
 #include "star/rendering/frame_context.hpp"
-#include "star/rendering/post_process_settings.hpp"
 #include "star/rendering/render_graph.hpp"
+#include "star/rendering/render_settings.hpp"
 #include "star/rendering/render_view.hpp"
 #include "star/rendering/view_allocator.hpp"
 
@@ -120,14 +120,6 @@ namespace star::rendering {
             return m_graph;
         }
 
-        [[nodiscard]] PostProcessSettings& post_settings() noexcept {
-            return m_post_settings;
-        }
-
-        [[nodiscard]] const PostProcessSettings& post_settings() const noexcept {
-            return m_post_settings;
-        }
-
         void set_render_scene(const RenderScene* scene) noexcept {
             m_active_scene = scene;
         }
@@ -157,6 +149,7 @@ namespace star::rendering {
             RenderView view;
         };
 
+        void apply_settings(const RenderSettings& settings);
         void prepare_view(const RenderView& view, const RenderScene* scene) const;
 
         graphics::Device* m_device;

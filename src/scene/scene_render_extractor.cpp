@@ -100,6 +100,7 @@ namespace star::scene {
     void SceneRenderExtractor::extract(Scene& scene, rendering::RenderScene& out, const f32 alpha) const {
         out.clear();
         out.name = scene.name();
+        out.settings = scene.render_settings();
         out.active = scene.is_active();
         if (!out.active) {
             return;

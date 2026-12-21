@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <map>
 #include <memory>
 #include <string>
@@ -22,6 +23,15 @@ namespace test {
 
     class HeadlessBgfx {
       public:
+        [[nodiscard]] static bool ready() {
+            static const HeadlessBgfx instance;
+            return instance.m_ready;
+        }
+
+        HeadlessBgfx(const HeadlessBgfx&) = delete;
+        HeadlessBgfx& operator=(const HeadlessBgfx&) = delete;
+
+      private:
         HeadlessBgfx() {
             bgfx::renderFrame();
             bgfx::Init init;
@@ -34,14 +44,6 @@ namespace test {
                 bgfx::shutdown();
         }
 
-        HeadlessBgfx(const HeadlessBgfx&) = delete;
-        HeadlessBgfx& operator=(const HeadlessBgfx&) = delete;
-
-        [[nodiscard]] bool ready() const noexcept {
-            return m_ready;
-        }
-
-      private:
         bool m_ready{false};
     };
 
@@ -53,8 +55,17 @@ namespace test {
             return m_matrices[uniform];
         }
 
+        [[nodiscard]] u32 draw_count() const {
+            return static_cast<u32>(m_draws.size());
+        }
+
+        void limit_draws(const u32 count) {
+            m_draw_limit = count;
+        }
+
         void clear_recording() {
             m_matrices.clear();
+            m_draws.clear();
         }
 
         graphics::UniformId uniform(const std::string_view name, const graphics::UniformType type, u16) override {
@@ -108,8 +119,13 @@ namespace test {
 
         void collect_view_stats(std::vector<graphics::ViewStats>&) const override {}
 
-        u32 submit(u32, graphics::ResourceHandle<graphics::Shader>) override {
-            return 0;
+        bool has_room_for(graphics::ResourceHandle<graphics::Shader>) override {
+            return m_draws.size() < m_draw_limit;
+        }
+
+        u32 submit(const u32 view_id, graphics::ResourceHandle<graphics::Shader>) override {
+            m_draws.push_back(view_id);
+            return 1;
         }
 
         u32 read_texture(graphics::ResourceHandle<graphics::Texture>, void*) override {
@@ -132,6 +148,8 @@ namespace test {
 
         std::vector<Uniform> m_uniforms;
         std::map<std::string, std::vector<Matrix4>> m_matrices;
+        std::vector<u32> m_draws;
+        u32 m_draw_limit{std::numeric_limits<u32>::max()};
     };
 
     class HeadlessDevice final : public graphics::Device {

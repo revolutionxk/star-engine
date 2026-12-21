@@ -504,7 +504,7 @@ namespace star::resources {
             return graphics::ResourceHandle<graphics::Shader>{it->second, entry.generation};
         }
 
-        const auto gpu_handle = detail::create_embedded_program(builtin, name);
+        const auto gpu_handle = detail::create_embedded_program(m_device, builtin, name);
         if (!gpu_handle.is_valid()) {
             STAR_LOG_ERROR(LogCategory::Resources, "Failed to create embedded shader '{}'", name);
             return {};

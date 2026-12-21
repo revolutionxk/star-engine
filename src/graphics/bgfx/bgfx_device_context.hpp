@@ -3,6 +3,7 @@
 
 #include "bgfx/bgfx.h"
 #include "star/graphics/device_context.hpp"
+#include "uniform_budget.hpp"
 
 namespace star::graphics {
     struct TransparentStringHash {
@@ -45,6 +46,7 @@ namespace star::graphics {
         void set_pipeline_state(const PipelineState& state) override;
         void set_state(u64 state) override;
 
+        [[nodiscard]] bool has_room_for(ResourceHandle<Shader> program) override;
         u32 submit(u32 view_id, ResourceHandle<Shader> program) override;
 
         void blit(u32 view_id, ResourceHandle<Texture> dst, u16 dst_x, u16 dst_y, ResourceHandle<Texture> src,
@@ -55,6 +57,8 @@ namespace star::graphics {
         [[nodiscard]] FrameStats frame_stats() const override;
         void collect_view_stats(std::vector<ViewStats>& out) const override;
 
+        void set_uniform_cost(ResourceHandle<Shader> program, u32 bytes);
+
       private:
         u32 submit_internal(u32 view_id, ResourceHandle<Shader> program, u8 discard_flags);
 
@@ -63,5 +67,7 @@ namespace star::graphics {
         u32 m_frame_number{0};
         u32 m_reset_flags{0};
         std::unordered_map<std::string, bgfx::UniformHandle, TransparentStringHash, std::equal_to<>> m_uniform_cache;
+        UniformBudget m_uniform_budget;
+        bool m_out_of_uniform_space{false};
     };
 } // namespace star::graphics

@@ -105,6 +105,7 @@ namespace star::graphics {
         virtual void set_pipeline_state(const PipelineState& state) = 0;
         virtual void set_state(u64 state) = 0;
 
+        [[nodiscard]] virtual bool has_room_for(ResourceHandle<Shader> program) = 0;
         virtual u32 submit(u32 view_id, ResourceHandle<Shader> program) = 0;
 
         virtual void blit(u32 view_id, ResourceHandle<Texture> dst, u16 dst_x, u16 dst_y, ResourceHandle<Texture> src,

@@ -271,11 +271,13 @@ namespace star::graphics {
         bgfx::ShaderHandle fragment_shader = BGFX_INVALID_HANDLE;
         bgfx::ShaderHandle compute_shader = BGFX_INVALID_HANDLE;
 
+        u32 uniform_bytes = 0;
         for (const auto& stage : shader_descriptor.stages) {
             if (stage.bytecode.empty()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "Shader stage has no bytecode");
                 continue;
             }
+            uniform_bytes += uniform_block_size(stage.bytecode);
 
             const auto* mem = bgfx::copy(stage.bytecode.data(), static_cast<u32>(stage.bytecode.size()));
             const auto shader_handle = bgfx::createShader(mem);
@@ -332,7 +334,9 @@ namespace star::graphics {
         STAR_LOG_DEBUG(LogCategory::Graphics, "Created shader program '{}' (handle: {})", shader_descriptor.name,
                        program.idx);
 
-        return ResourceHandle<Shader>{program.idx, 0};
+        const ResourceHandle<Shader> handle{program.idx, 0};
+        static_cast<BGFXDeviceContext&>(*m_context).set_uniform_cost(handle, uniform_bytes);
+        return handle;
     }
 
     void BGFXDevice::destroy_buffer(ResourceHandle<Buffer> handle) {

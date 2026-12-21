@@ -5,8 +5,20 @@
 #include "star/core/common.hpp"
 
 namespace star::graphics {
+    namespace detail {
+        constexpr u64 METAL_UNIFORM_BUFFER_SIZE = 8ull * 1024 * 1024;
+        constexpr u64 RESERVED_UNIFORM_SPACE = 1024ull * 1024;
+
+        u64 uniform_capacity() {
+            return bgfx::getRendererType() == bgfx::RendererType::Metal
+                       ? METAL_UNIFORM_BUFFER_SIZE - RESERVED_UNIFORM_SPACE
+                       : std::numeric_limits<u64>::max();
+        }
+    } // namespace detail
+
     BGFXDeviceContext::BGFXDeviceContext(Device* device, void* native_window_handle, const u32 reset_flags)
-        : DeviceContext(device, native_window_handle), m_reset_flags(reset_flags) {}
+        : DeviceContext(device, native_window_handle), m_reset_flags(reset_flags),
+          m_uniform_budget(detail::uniform_capacity()) {}
 
     BGFXDeviceContext::~BGFXDeviceContext() {
         for (const auto& handle : m_uniform_cache | std::views::values) {
@@ -89,6 +101,11 @@ namespace star::graphics {
 
     void BGFXDeviceContext::end_frame() {
         m_frame_number = bgfx::frame();
+
+        const u32 rejected = m_uniform_budget.next_frame();
+        if (rejected > 0 && !m_out_of_uniform_space)
+            STAR_LOG_WARN(LogCategory::Graphics, "Scene does not fit in one frame: {} draws skipped", rejected);
+        m_out_of_uniform_space = rejected > 0;
     }
 
     void BGFXDeviceContext::blit(const u32 view_id, const ResourceHandle<Texture> dst, const u16 dst_x, const u16 dst_y,
@@ -333,8 +350,17 @@ namespace star::graphics {
 
         bgfx::setState(state);
         bgfx::submit(static_cast<bgfx::ViewId>(view_id), prog, 0, discard_flags);
+        m_uniform_budget.spend(program.id);
 
         return 1;
+    }
+
+    void BGFXDeviceContext::set_uniform_cost(const ResourceHandle<Shader> program, const u32 bytes) {
+        m_uniform_budget.set_cost(program.id, bytes);
+    }
+
+    bool BGFXDeviceContext::has_room_for(const ResourceHandle<Shader> program) {
+        return m_uniform_budget.has_room_for(program.id);
     }
 
     u32 BGFXDeviceContext::submit(const u32 view_id, const ResourceHandle<Shader> program) {

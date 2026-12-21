@@ -202,6 +202,8 @@ namespace star::rendering {
                 const auto* mesh = m_resources.get_mesh(renderable.mesh);
                 if (!mesh || !mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid())
                     continue;
+                if (!gpu.has_room_for(m_shadow_shader))
+                    continue;
 
                 gpu.set_transform(renderable.model_matrix);
                 gpu.set_vertex_buffer(0, mesh->vertex_buffer);

@@ -8,6 +8,10 @@
 #include "star/graphics/shader.hpp"
 #include "star/resources/shader/builtin_shaders.hpp"
 
+namespace star::graphics {
+    class Device;
+} // namespace star::graphics
+
 namespace star::resources::detail {
     struct EmbeddedShaderPair {
         const bgfx::EmbeddedShader* vertex;
@@ -16,6 +20,6 @@ namespace star::resources::detail {
 
     [[nodiscard]] EmbeddedShaderPair embedded_pair_for(BuiltinShader id) noexcept;
 
-    [[nodiscard]] graphics::ResourceHandle<graphics::Shader> create_embedded_program(BuiltinShader id,
-                                                                                     std::string_view name);
+    [[nodiscard]] graphics::ResourceHandle<graphics::Shader>
+    create_embedded_program(graphics::Device& device, BuiltinShader id, std::string_view name);
 } // namespace star::resources::detail

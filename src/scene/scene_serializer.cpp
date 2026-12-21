@@ -53,9 +53,7 @@ namespace star::scene {
         std::function<void(const nlohmann::json&, const Entity*)> load_node = [&](const nlohmann::json& node,
                                                                                   const Entity* parent) {
             const auto name = node.value("name", std::string{});
-            Entity entity = scene.create_entity(name);
-            if (parent)
-                entity.child_of(*parent);
+            const Entity entity = parent ? scene.create_entity(name, *parent) : scene.create_entity(name);
             if (node.contains("components"))
                 ecs::deserialize_entity(entity.raw(), node.at("components"));
             if (node.contains("children"))

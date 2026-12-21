@@ -1,6 +1,5 @@
 #pragma once
 #include <array>
-#include <unordered_map>
 
 #include "star/core/job_system.hpp"
 #include "star/core/types.hpp"
@@ -118,9 +117,8 @@ namespace star::systems {
         void collect_renderables(const rendering::RenderScene& scene, const rendering::Viewport* viewport);
         void collect_lights(const rendering::RenderScene& scene);
         void submit_lighting(graphics::DeviceContext& context) const;
-        void execute_render_queue(graphics::DeviceContext& context, u32 view_id,
-                                  const rendering::Viewport* viewport) const;
-        void submit_draw_calls(graphics::DeviceContext& context, u32 view_id, const rendering::Viewport* viewport,
+        void execute_render_queue(graphics::DeviceContext& context, u32 view_id, rendering::Viewport& viewport) const;
+        void submit_draw_calls(graphics::DeviceContext& context, u32 view_id, rendering::Viewport& viewport,
                                const Vector4& cam_pos, const std::vector<rendering::DrawCall>& commands,
                                bool transparent) const;
 
@@ -138,7 +136,5 @@ namespace star::systems {
         JobSystem* m_jobs{nullptr};
         rendering::uniforms::SceneUniforms m_uniforms;
         std::vector<u8> m_visible;
-        mutable std::unordered_map<u64, Matrix4> m_prev_models;
-        mutable std::unordered_map<u64, Matrix4> m_cur_models;
     };
 } // namespace star::systems

@@ -6,6 +6,7 @@
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/graphics/resource_handle.hpp"
+#include "star/rendering/motion_history.hpp"
 #include "star/rendering/view_resources.hpp"
 
 namespace star::graphics {
@@ -47,6 +48,10 @@ namespace star::rendering {
 
         [[nodiscard]] ViewResources& resources() noexcept {
             return m_resources;
+        }
+
+        [[nodiscard]] MotionHistory& motion() noexcept {
+            return m_motion;
         }
 
         [[nodiscard]] u32 width() const {
@@ -116,6 +121,7 @@ namespace star::rendering {
 
         graphics::Device* m_device;
         ViewResources m_resources;
+        MotionHistory m_motion;
 
         u32 m_width{1280};
         u32 m_height{720};

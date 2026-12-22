@@ -12,6 +12,8 @@
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
+#include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
@@ -220,5 +222,19 @@ namespace star::physics {
         if (handle == INVALID_BODY)
             return;
         m_impl->physics_system.GetBodyInterface().AddImpulse(BodyID(handle), Vec3(impulse.x, impulse.y, impulse.z));
+    }
+
+    std::optional<BodyHit> PhysicsWorld::raycast(const Ray& ray, const f32 max_distance) const {
+        const auto way = ray.direction * max_distance;
+        const RRayCast cast{RVec3(ray.origin.x, ray.origin.y, ray.origin.z), Vec3(way.x, way.y, way.z)};
+        RayCastResult hit;
+        if (!m_impl->physics_system.GetNarrowPhaseQuery().CastRay(cast, hit))
+            return std::nullopt;
+
+        const auto shape = m_impl->physics_system.GetBodyInterface().GetTransformedShape(hit.mBodyID);
+        const Vec3 normal = shape.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, cast.GetPointOnRay(hit.mFraction));
+        return BodyHit{.body = hit.mBodyID.GetIndexAndSequenceNumber(),
+                       .normal = {normal.GetX(), normal.GetY(), normal.GetZ()},
+                       .distance = hit.mFraction * max_distance};
     }
 } // namespace star::physics

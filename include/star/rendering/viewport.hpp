@@ -62,6 +62,10 @@ namespace star::rendering {
             return m_height;
         }
 
+        [[nodiscard]] Ray ray_through(const Vector2& place) const {
+            return Ray::through_screen(m_cur_view_proj, place);
+        }
+
         [[nodiscard]] f32 aspect_ratio() const {
             return m_width > 0 && m_height > 0 ? static_cast<f32>(m_width) / static_cast<f32>(m_height) : 16.0f / 9.0f;
         }

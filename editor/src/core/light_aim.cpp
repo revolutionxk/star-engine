@@ -18,10 +18,6 @@ namespace star::editor {
     }
 
     Vector3 sky_direction_at(const Matrix4& view_projection, const Vector2& place) {
-        const auto unproject = [inverse = view_projection.inversed(), &place](const f32 depth) {
-            const auto point = inverse * Vector4{place.x * 2.0f - 1.0f, 1.0f - place.y * 2.0f, depth, 1.0f};
-            return Vector3{point.x, point.y, point.z} / point.w;
-        };
-        return (unproject(0.9f) - unproject(0.1f)).normalized();
+        return Ray::through_screen(view_projection, place).direction;
     }
 } // namespace star::editor

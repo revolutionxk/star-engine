@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
@@ -35,6 +36,12 @@ namespace star::physics {
         f32 restitution = 0.0f;
     };
 
+    struct BodyHit {
+        BodyHandle body{INVALID_BODY};
+        Vector3 normal;
+        f32 distance{0.0f};
+    };
+
     class PhysicsWorld {
       public:
         explicit PhysicsWorld(const Vector3& gravity = {0.0f, -9.81f, 0.0f});
@@ -54,6 +61,8 @@ namespace star::physics {
         [[nodiscard]] Vector3 linear_velocity(BodyHandle handle) const;
         void set_linear_velocity(BodyHandle handle, const Vector3& velocity) const;
         void apply_impulse(BodyHandle handle, const Vector3& impulse) const;
+
+        [[nodiscard]] std::optional<BodyHit> raycast(const Ray& ray, f32 max_distance) const;
 
       private:
         struct Impl;

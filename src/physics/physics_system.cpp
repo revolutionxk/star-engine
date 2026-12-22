@@ -38,6 +38,18 @@ namespace star::physics {
         });
     }
 
+    std::optional<ecs::RaycastHit> PhysicsSystem::raycast(const ecs::World& world, const Ray& ray,
+                                                          const f32 max_distance) const {
+        const auto hit = m_world.raycast(ray, max_distance);
+        const auto state = hit ? m_body_states.find(hit->body) : m_body_states.end();
+        if (state == m_body_states.end())
+            return std::nullopt;
+        return ecs::RaycastHit{.entity = world.entity(state->second.entity),
+                               .point = ray.at(hit->distance),
+                               .normal = hit->normal,
+                               .distance = hit->distance};
+    }
+
     bool PhysicsSystem::owns_body(const u64 entity, const BodyHandle body) const {
         const auto it = m_body_states.find(body);
         return it != m_body_states.end() && it->second.entity == entity;

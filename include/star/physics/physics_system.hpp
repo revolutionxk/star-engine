@@ -2,6 +2,7 @@
 
 #include <unordered_map>
 
+#include "star/ecs/raycast.hpp"
 #include "star/ecs/world.hpp"
 #include "star/math/math.hpp"
 #include "star/physics/physics_world.hpp"
@@ -18,7 +19,12 @@ namespace star::physics {
         void set_linear_velocity(BodyHandle body, const Vector3& velocity) const;
         [[nodiscard]] Vector3 linear_velocity(BodyHandle body) const;
 
+        [[nodiscard]] std::optional<ecs::RaycastHit> raycast(const ecs::World& world, const Ray& ray,
+                                                             f32 max_distance = DEFAULT_REACH) const;
+
       private:
+        static constexpr f32 DEFAULT_REACH = 1000.0f;
+
         struct BodyState {
             u64 entity{0};
             Vector3 position{};

@@ -4,6 +4,7 @@
 #include "common.hpp"
 #include "matrix.hpp"
 #include "quaternion.hpp"
+#include "ray.hpp"
 #include "vector2.hpp"
 #include "vector3.hpp"
 #include "vector4.hpp"
@@ -20,6 +21,7 @@ namespace star {
     using math::Matrix4;
     using math::Quaternion;
     using math::radians;
+    using math::Ray;
     using math::Vector2;
     using math::Vector3;
     using math::Vector4;

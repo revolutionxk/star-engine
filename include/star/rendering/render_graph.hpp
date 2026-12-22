@@ -34,7 +34,8 @@ namespace star::rendering {
         }
 
         void pre_render(const FrameContext& frame);
-        void execute(PassScope scope, const FrameContext& frame, graphics::DeviceContext& context);
+        void execute(PassScope scope, const FrameContext& frame, graphics::DeviceContext& context,
+                     u8 last_priority = LAST_PRIORITY);
         void post_render(const FrameContext& frame);
 
         void resize(u32 width, u32 height);

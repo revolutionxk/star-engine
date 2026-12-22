@@ -1,5 +1,8 @@
 #include "star/rendering/render_target.hpp"
 
+#include <algorithm>
+#include <bit>
+
 #include "star/core/common.hpp"
 
 namespace star::rendering {
@@ -23,6 +26,7 @@ namespace star::rendering {
             return m_device->create_texture({
                 .width = width,
                 .height = height,
+                .mip_levels = options.has_mips ? static_cast<u32>(std::bit_width(std::max(width, height))) : 1,
                 .format = format,
                 .usage = graphics::TextureUsage::RenderTarget,
                 .wrap = options.wrap,

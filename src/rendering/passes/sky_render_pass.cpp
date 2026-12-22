@@ -4,6 +4,7 @@
 #include "star/rendering/passes/post_pass.hpp"
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/render_system.hpp"
+#include "star/rendering/render_view.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/shader/builtin_shaders.hpp"
@@ -27,7 +28,8 @@ namespace star::rendering {
             return;
 
         resolve_uniforms(ctx.gpu);
-        if (ctx.frame.scene->atmosphere)
+        const bool is_capture = ctx.frame.view && ctx.frame.view->is_capture;
+        if (ctx.frame.scene->atmosphere && !is_capture)
             draw_atmosphere(ctx, *ctx.frame.viewport);
         else if (m_render_system.environment().map.is_valid())
             draw_environment(ctx, *ctx.frame.viewport);

@@ -3,15 +3,13 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/graphics/device_context.hpp"
-#include "star/math/math.hpp"
+#include "star/rendering/environment_atlas.hpp"
 #include "star/rendering/render_pass.hpp"
 #include "star/rendering/render_system.hpp"
 #include "star/rendering/render_target.hpp"
-#include "star/resources/shader/builtin_shaders.hpp"
 
 namespace star::graphics {
     class Device;
-    struct Shader;
 } // namespace star::graphics
 
 namespace star::resources {
@@ -22,7 +20,6 @@ namespace star::rendering {
     class IblPass final : public IRenderPass {
       public:
         IblPass(graphics::Device& device, resources::ResourceManager& resources, RenderSystem& render_system);
-        ~IblPass() override;
 
         [[nodiscard]] std::string_view name() const override {
             return "IblPass";
@@ -34,29 +31,24 @@ namespace star::rendering {
 
         void render(const RenderContext& ctx) override;
 
+        [[nodiscard]] EnvironmentAtlas& atlas() noexcept {
+            return m_atlas;
+        }
+
       private:
-        static constexpr u32 DFG_SIZE = 128;
-        static constexpr u32 LARGEST_WIDTH = 512;
-        static constexpr u32 LEVELS = 6;
-
-        void resolve_uniforms(graphics::DeviceContext& gpu);
-
         void bake_dfg(const RenderContext& ctx);
-        bool bake_environment(const RenderContext& ctx, const RenderSystem::EnvironmentState& source);
+        void fit_atlas(const RenderContext& ctx);
 
         graphics::Device& m_device;
         resources::ResourceManager& m_resources;
         RenderSystem& m_render_system;
 
         RenderTarget m_dfg;
-        RenderTarget m_environment;
-
+        EnvironmentAtlas m_atlas;
         graphics::UniformId m_post_params;
-        graphics::UniformId m_bake_params;
-        graphics::UniformId m_s_src;
 
         Handle<graphics::Texture> m_baked_source;
         u32 m_baked_revision{0};
-        bool m_dfg_ready{false};
+        u32 m_seen_atlas{0};
     };
 } // namespace star::rendering

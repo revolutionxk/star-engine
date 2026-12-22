@@ -46,6 +46,7 @@ namespace star::resources {
         {BuiltinShader::IblBrdf, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_brdf)},
         {BuiltinShader::IblIrradiance, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_irradiance)},
         {BuiltinShader::IblPrefilter, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_prefilter)},
+        {BuiltinShader::PanoramaFace, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_panorama_face)},
         {BuiltinShader::LumReduce, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_lum_reduce)},
         {BuiltinShader::Exposure, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_exposure)},
         {BuiltinShader::Copy, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_copy)},

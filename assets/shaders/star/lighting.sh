@@ -7,6 +7,7 @@
 #include "shadows.sh"
 #include "environment.sh"
 #include "indirect.sh"
+#include "reflection_probes.sh"
 
 #define GRID_COLUMNS 16.0
 #define GRID_ROWS 9.0
@@ -172,7 +173,8 @@ Light lightAround(Surface s, vec3 albedo, vec4 reflected)
         irradiance = mix(irradiance, indirect.along, indirect.cover);
         sheltered = mix(1.0, open, indirect.cover);
     }
-    around *= shaded;
+    vec4 room = roomSeen(s.position, lobe, s.roughness);
+    around = (around * (1.0 - room.a) + room.rgb) * shaded;
 
     Light sum;
     sum.diffuse = irradiance * s.diffuse * bouncedOcclusion(s.occlusion, albedo);
@@ -180,9 +182,11 @@ Light lightAround(Surface s, vec3 albedo, vec4 reflected)
     if (s.coat > 0.0)
     {
         float coatF = (0.04 + 0.96 * fifth(1.0 - saturate(dot(s.flatNormal, s.view)))) * s.coat;
+        vec3 coatWay = reflect(-s.view, s.flatNormal);
+        vec4 coatRoom = roomSeen(s.position, coatWay, s.coatRoughness);
+        vec3 coated = radianceFrom(coatWay, s.coatRoughness) * (sheltered * (1.0 - coatRoom.a)) + coatRoom.rgb;
         sum.diffuse *= 1.0 - coatF;
-        sum.specular = sum.specular * (1.0 - coatF) +
-                       radianceFrom(reflect(-s.view, s.flatNormal), s.coatRoughness) * (coatF * shaded * sheltered);
+        sum.specular = sum.specular * (1.0 - coatF) + coated * (coatF * shaded);
     }
     return sum;
 }

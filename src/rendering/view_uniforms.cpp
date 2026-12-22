@@ -36,6 +36,10 @@ namespace star::rendering {
         m_volume_counts = vec4("u_volumeCounts", IndirectLight::MOST_VOLUMES);
         m_volume_looks = vec4("u_volumeLook", IndirectLight::MOST_VOLUMES);
         m_volume_style = vec4("u_volumeStyle");
+        m_probe_eyes = vec4("u_probeEye", MOST_REFLECTION_PROBES);
+        m_probe_lows = vec4("u_probeLow", MOST_REFLECTION_PROBES);
+        m_probe_highs = vec4("u_probeHigh", MOST_REFLECTION_PROBES);
+        m_probe_count = vec4("u_probeCount");
     }
 
     void ViewUniforms::upload_frame(graphics::DeviceContext& gpu, const u32 view_id, const Vector4& time,
@@ -74,5 +78,9 @@ namespace star::rendering {
         gpu.set_view_uniform(view_id, m_volume_counts, values.volume_counts.data(), IndirectLight::MOST_VOLUMES);
         gpu.set_view_uniform(view_id, m_volume_looks, values.volume_looks.data(), IndirectLight::MOST_VOLUMES);
         gpu.set_view_uniform(view_id, m_volume_style, &values.volume_style);
+        gpu.set_view_uniform(view_id, m_probe_eyes, values.probe_eyes.data(), MOST_REFLECTION_PROBES);
+        gpu.set_view_uniform(view_id, m_probe_lows, values.probe_lows.data(), MOST_REFLECTION_PROBES);
+        gpu.set_view_uniform(view_id, m_probe_highs, values.probe_highs.data(), MOST_REFLECTION_PROBES);
+        gpu.set_view_uniform(view_id, m_probe_count, &values.probe_count);
     }
 } // namespace star::rendering

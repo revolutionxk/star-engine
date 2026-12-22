@@ -133,10 +133,11 @@ namespace star::rendering {
         }
     }
 
-    void RenderGraph::execute(const PassScope scope, const FrameContext& frame, graphics::DeviceContext& context) {
+    void RenderGraph::execute(const PassScope scope, const FrameContext& frame, graphics::DeviceContext& context,
+                              const u8 last_priority) {
         compile();
         for (auto* pass : m_ordered) {
-            if (!pass->is_enabled() || pass->scope() != scope)
+            if (!pass->is_enabled() || pass->scope() != scope || pass->priority() > last_priority)
                 continue;
             const RenderContext ctx{frame, context, frame.views.acquire(pass->name())};
             pass->render(ctx);

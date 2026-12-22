@@ -19,5 +19,6 @@ namespace star::rendering {
         const components::Transform* camera_transform = nullptr;
         bool draw_debug = false;
         bool enabled = true;
+        bool is_capture = false;
     };
 } // namespace star::rendering

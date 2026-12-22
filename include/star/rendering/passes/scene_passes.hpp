@@ -50,7 +50,7 @@ namespace star::rendering {
         }
 
         [[nodiscard]] u8 priority() const override {
-            return 160;
+            return LAST_SCENE_PRIORITY;
         }
 
         void render(const RenderContext& ctx) override;

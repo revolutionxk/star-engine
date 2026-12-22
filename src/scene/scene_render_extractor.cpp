@@ -12,6 +12,7 @@
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/reflection_probe.hpp"
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/sky/sun.hpp"
 #include "star/resources/resource_manager.hpp"
@@ -48,6 +49,7 @@ namespace star::scene {
         flecs::query<const components::Atmosphere> atmospheres;
         flecs::query<const components::Fog> fogs;
         flecs::query<const components::IndirectLightVolume> light_volumes;
+        flecs::query<const components::ReflectionProbe> reflection_probes;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
 
         void rebuild_for(flecs::world& w) {
@@ -57,6 +59,7 @@ namespace star::scene {
             atmospheres = w.query<const components::Atmosphere>();
             fogs = w.query<const components::Fog>();
             light_volumes = w.query<const components::IndirectLightVolume>();
+            reflection_probes = w.query<const components::ReflectionProbe>();
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
         }
 
@@ -173,6 +176,20 @@ namespace star::scene {
                     .spacing = volume.spacing,
                     .brightness = volume.brightness,
                 });
+        });
+
+        m_cache->reflection_probes.each([&](const flecs::entity e, const components::ReflectionProbe& probe) {
+            if (!probe.enabled)
+                return;
+            const Vector3 floor = QueryCache::world_pose(e, alpha, poses).position();
+            const Vector3 half{probe.size.x * 0.5f, 0.0f, probe.size.z * 0.5f};
+            out.reflection_probes.push_back({
+                .eye = floor + Vector3{0.0f, probe.height, 0.0f},
+                .low = floor - half,
+                .high = floor + half + Vector3{0.0f, probe.size.y, 0.0f},
+                .fade = probe.fade,
+                .brightness = probe.brightness,
+            });
         });
 
         m_cache->fogs.each([&](const flecs::entity e, const components::Fog& fog) {

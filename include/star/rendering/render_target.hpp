@@ -14,6 +14,7 @@ namespace star::rendering {
         graphics::TextureFormat depth_format{graphics::TextureFormat::D24S8};
         Handle<graphics::Texture> shared_depth{};
         bool multisampled{false};
+        bool has_mips{false};
         graphics::TextureWrap wrap{graphics::TextureWrap::Clamp};
     };
 

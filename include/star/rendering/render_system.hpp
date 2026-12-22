@@ -107,6 +107,7 @@ namespace star::rendering {
             Handle<graphics::Texture> environment{};
             Handle<graphics::Texture> dfg{};
             u32 levels{0};
+            u32 strips{1};
             f32 strip_pad{0.0f};
             u32 width{0};
 
@@ -138,6 +139,21 @@ namespace star::rendering {
         [[nodiscard]] const Color3& ambient() const noexcept {
             return m_ambient;
         }
+
+        struct ReflectionProbe {
+            Vector3 eye;
+            Vector3 low;
+            Vector3 high;
+            f32 fade{0.5f};
+            f32 brightness{1.0f};
+            u32 first_strip{0};
+        };
+
+        void set_reflection_probes(std::vector<ReflectionProbe> probes) noexcept {
+            m_reflection_probes = std::move(probes);
+        }
+
+        [[nodiscard]] bool has_settled_light() const noexcept;
 
         void set_indirect_light(const IndirectLight* indirect) noexcept {
             m_indirect = indirect;
@@ -216,5 +232,6 @@ namespace star::rendering {
         EnvironmentState m_environment;
         IblState m_ibl;
         const IndirectLight* m_indirect{nullptr};
+        std::vector<ReflectionProbe> m_reflection_probes;
     };
 } // namespace star::rendering

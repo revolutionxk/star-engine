@@ -28,16 +28,21 @@ vec3 irradianceFrom(vec3 normal)
     return environmentStrip(dirToEquirectUV(normal), u_environment.y) * u_environment.x;
 }
 
+vec3 stripRadiance(vec3 dir, float roughness, float first)
+{
+    float level = roughness * (u_environment.y - 1.0);
+    float low = floor(level);
+    vec2 uv = dirToEquirectUV(dir);
+    vec3 sharp = environmentStrip(uv, first + low);
+    vec3 soft = environmentStrip(uv, first + min(low + 1.0, u_environment.y - 1.0));
+    return mix(sharp, soft, level - low);
+}
+
 vec3 radianceFrom(vec3 dir, float roughness)
 {
     if (u_environment.x <= 0.0)
         return hemisphere(dir);
-    float level = roughness * (u_environment.y - 1.0);
-    float low = floor(level);
-    vec2 uv = dirToEquirectUV(dir);
-    vec3 sharp = environmentStrip(uv, low);
-    vec3 soft = environmentStrip(uv, min(low + 1.0, u_environment.y - 1.0));
-    return mix(sharp, soft, level - low) * u_environment.x;
+    return stripRadiance(dir, roughness, 0.0) * u_environment.x;
 }
 
 vec2 dfgOf(float NdV, float roughness)

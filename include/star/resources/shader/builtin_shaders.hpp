@@ -36,6 +36,7 @@ namespace star::resources {
         IblBrdf,
         IblIrradiance,
         IblPrefilter,
+        PanoramaFace,
         LumReduce,
         Exposure,
         Copy,

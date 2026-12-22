@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <utility>
 
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -17,6 +18,7 @@
 #include "star/rendering/passes/ibl_pass.hpp"
 #include "star/rendering/passes/indirect_light_pass.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
+#include "star/rendering/passes/reflection_probe_pass.hpp"
 #include "star/rendering/passes/scene_passes.hpp"
 #include "star/rendering/passes/shadow_pass.hpp"
 #include "star/rendering/passes/sky_render_pass.hpp"
@@ -38,7 +40,10 @@ namespace star::rendering {
           m_render_system(std::make_unique<RenderSystem>(device, resources, &jobs)),
           m_debug_renderer(std::make_unique<DebugRenderer>(resources)) {
         add_pass(std::make_unique<AtmospherePass>(device, resources, *m_render_system));
-        add_pass(std::make_unique<IblPass>(device, resources, *m_render_system));
+        auto ibl = std::make_unique<IblPass>(device, resources, *m_render_system);
+        auto& atlas = ibl->atlas();
+        add_pass(std::move(ibl));
+        add_pass(std::make_unique<ReflectionProbePass>(device, resources, *m_render_system, atlas));
         add_pass(std::make_unique<IndirectLightPass>(device, resources, *m_render_system, jobs));
         add_pass(std::make_unique<ShadowPass>(device, *m_render_system));
         add_pass(std::make_unique<GeometryPass>(*m_render_system));
@@ -103,8 +108,10 @@ namespace star::rendering {
 
             prepare_view(view, frame.scene);
             if (frame.scene && frame.scene->active) {
-                if (!global_frame.viewport)
+                if (!global_frame.viewport) {
                     m_render_system->begin_frame(*frame.scene, view.viewport->camera_position(), frame.delta_time);
+                    draw_reflections(frame, context);
+                }
                 m_render_system->begin_view(*view.viewport);
             }
             FrameContext view_frame = frame;
@@ -143,7 +150,31 @@ namespace star::rendering {
 
         viewport.set_taa_enabled(m_post_settings.enabled && m_post_settings.taa_enabled);
         viewport.update_temporal();
+        publish_targets(viewport);
+    }
 
+    void Renderer::draw_reflections(const FrameContext& frame, graphics::DeviceContext& context) {
+        auto* probes = pass<ReflectionProbePass>();
+        auto* face = probes ? probes->next_face(*frame.scene) : nullptr;
+        if (!face)
+            return;
+
+        const auto settings = std::exchange(m_post_settings, {.enabled = false});
+        const RenderView view{.viewport = face, .is_capture = true};
+        FrameContext face_frame = frame;
+        face_frame.viewport = face;
+        face_frame.view = &view;
+        face_frame.quality.fog = Detail::Off;
+        face_frame.quality.shadows = std::min(m_quality.shadows, Detail::Low);
+        face->update_temporal();
+        publish_targets(*face);
+        m_render_system->begin_view(*face);
+        m_graph.execute(PassScope::PerView, face_frame, context, LAST_SCENE_PRIORITY);
+        probes->keep_face({face_frame, context, frame.views.acquire("ReflectionFace")});
+        m_post_settings = settings;
+    }
+
+    void Renderer::publish_targets(Viewport& viewport) {
         auto& res = viewport.resources();
         res.begin_frame();
         res.publish(resource_names::HDR, viewport.hdr_color_texture());

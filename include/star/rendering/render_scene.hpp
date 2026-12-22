@@ -67,6 +67,14 @@ namespace star::rendering {
         f32 distance{120.0f};
     };
 
+    struct ReflectionProbeSnapshot {
+        Vector3 eye;
+        Vector3 low;
+        Vector3 high;
+        f32 fade{0.5f};
+        f32 brightness{1.0f};
+    };
+
     struct LightVolumeSnapshot {
         Vector3 center{0.0f, 0.0f, 0.0f};
         Vector3 size{12.0f, 6.0f, 12.0f};
@@ -95,6 +103,7 @@ namespace star::rendering {
         std::optional<AtmosphereSnapshot> atmosphere;
         std::optional<FogSnapshot> fog;
         std::vector<LightVolumeSnapshot> light_volumes;
+        std::vector<ReflectionProbeSnapshot> reflection_probes;
         std::vector<RenderableSnapshot> renderables;
         RenderSettings settings;
         std::string name;
@@ -106,6 +115,7 @@ namespace star::rendering {
             atmosphere.reset();
             fog.reset();
             light_volumes.clear();
+            reflection_probes.clear();
             renderables.clear();
             settings = {};
             active = false;

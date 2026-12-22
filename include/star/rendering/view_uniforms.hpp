@@ -8,6 +8,8 @@
 #include "star/rendering/shadow_settings.hpp"
 
 namespace star::rendering {
+    inline constexpr u32 MOST_REFLECTION_PROBES = 8;
+
     struct ViewValues {
         Vector4 eye;
         Vector4 screen;
@@ -39,6 +41,11 @@ namespace star::rendering {
         std::array<Vector4, IndirectLight::MOST_VOLUMES> volume_counts{};
         std::array<Vector4, IndirectLight::MOST_VOLUMES> volume_looks{};
         Vector4 volume_style{0.0f, 1.0f, 0.0f, 0.0f};
+
+        std::array<Vector4, MOST_REFLECTION_PROBES> probe_eyes{};
+        std::array<Vector4, MOST_REFLECTION_PROBES> probe_lows{};
+        std::array<Vector4, MOST_REFLECTION_PROBES> probe_highs{};
+        Vector4 probe_count{0.0f, 0.0f, 0.0f, 0.0f};
     };
 
     class ViewUniforms {
@@ -75,5 +82,9 @@ namespace star::rendering {
         graphics::UniformId m_volume_counts;
         graphics::UniformId m_volume_looks;
         graphics::UniformId m_volume_style;
+        graphics::UniformId m_probe_eyes;
+        graphics::UniformId m_probe_lows;
+        graphics::UniformId m_probe_highs;
+        graphics::UniformId m_probe_count;
     };
 } // namespace star::rendering

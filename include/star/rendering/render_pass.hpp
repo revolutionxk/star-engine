@@ -12,6 +12,9 @@ namespace star::rendering {
         Global
     };
 
+    inline constexpr u8 LAST_SCENE_PRIORITY = 160;
+    inline constexpr u8 LAST_PRIORITY = 255;
+
     class IRenderPass {
       public:
         virtual ~IRenderPass() = default;

@@ -179,7 +179,6 @@ namespace star::rendering {
         m_shadow_atlas.set_sun_size(SHADOW_DETAILS[static_cast<std::size_t>(quality.shadows)].size);
     }
 
-
     void RenderSystem::begin_frame(const RenderScene& scene, const Vector3& eye, const f32 delta_time) {
         m_time = {m_time.x + delta_time, m_time.x, delta_time, 0.0f};
         const std::span<const LightSnapshot> lights = scene.lights;
@@ -187,6 +186,10 @@ namespace star::rendering {
                             m_device.caps().homogeneous_depth);
         collect_lights(scene);
         m_draws.build(scene, m_resources);
+    }
+
+    bool RenderSystem::has_settled_light() const noexcept {
+        return !m_indirect || m_indirect->probes().is_settled();
     }
 
     void RenderSystem::begin_view(Viewport& viewport) {
@@ -257,11 +260,18 @@ namespace star::rendering {
                          1.0f / static_cast<f32>(m_shadow_atlas.width()), taps, search_taps};
 
         const bool has_environment = m_environment.map.is_valid() && m_ibl.is_valid();
+        const std::size_t probes = m_ibl.is_valid() ? m_reflection_probes.size() : 0;
+        values.probe_count.x = static_cast<f32>(probes);
+        for (std::size_t i = 0; i < probes; ++i) {
+            const auto& [eye, low, high, fade, brightness, first_strip] = m_reflection_probes[i];
+            values.probe_eyes[i] = {eye.x, eye.y, eye.z, static_cast<f32>(first_strip)};
+            values.probe_lows[i] = {low.x, low.y, low.z, 1.0f / std::max(fade, 0.01f)};
+            values.probe_highs[i] = {high.x, high.y, high.z, brightness};
+        }
         values.ambient_sky = {m_ambient.x, m_ambient.y, m_ambient.z, 0.0f};
         values.ambient_ground = values.ambient_sky * GROUND_SHARE;
-        const auto levels = static_cast<f32>(m_ibl.levels);
-        values.environment = {has_environment ? m_environment.intensity : 0.0f, levels, 1.0f / (levels + 1.0f),
-                              m_ibl.strip_pad};
+        values.environment = {has_environment ? m_environment.intensity : 0.0f, static_cast<f32>(m_ibl.levels),
+                              1.0f / static_cast<f32>(m_ibl.strips), m_ibl.strip_pad};
         if (m_indirect) {
             const auto& probes = m_indirect->probes();
             const auto& volumes = probes.volumes();

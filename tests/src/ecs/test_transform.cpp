@@ -39,12 +39,12 @@ TEST_CASE("Transform::from_matrix keeps a mirrored matrix mirrored", "[ecs][tran
 
 TEST_CASE("local_transform places a parented entity at a world matrix", "[ecs][transform]") {
     ecs::World world;
-    const auto grandparent = world.native().entity().set<Transform>(
-        {.position = {10.0f, 0.0f, 0.0f},
-         .rotation = Quaternion::from_euler(0.0f, math::Constantsf::half_pi, 0.0f),
-         .scale = {2.0f, 2.0f, 2.0f}});
-    const auto folder = world.native().entity().child_of(grandparent);
-    const auto child = world.native().entity().child_of(folder).set<Transform>({.position = {1.0f, 0.0f, 0.0f}});
+    const auto grandparent =
+        world.create().set<Transform>({.position = {10.0f, 0.0f, 0.0f},
+                                       .rotation = Quaternion::from_euler(0.0f, math::Constantsf::half_pi, 0.0f),
+                                       .scale = {2.0f, 2.0f, 2.0f}});
+    const auto folder = world.create().child_of(grandparent);
+    const auto child = world.create().child_of(folder).set<Transform>({.position = {1.0f, 0.0f, 0.0f}});
 
     const Transform target{.position = {5.0f, 6.0f, 7.0f},
                            .rotation = Quaternion::from_euler(0.4f, 0.0f, 0.0f),
@@ -57,8 +57,8 @@ TEST_CASE("local_transform places a parented entity at a world matrix", "[ecs][t
 TEST_CASE("local_transform leaves an untouched child where it was", "[ecs][transform]") {
     ecs::World world;
     const auto parent =
-        world.native().entity().set<Transform>({.position = {0.0f, 8.0f, 0.0f}, .scale = {0.001f, 0.001f, 0.001f}});
-    const auto child = world.native().entity().child_of(parent).set<Transform>({.position = {250.0f, 0.0f, -40.0f}});
+        world.create().set<Transform>({.position = {0.0f, 8.0f, 0.0f}, .scale = {0.001f, 0.001f, 0.001f}});
+    const auto child = world.create().child_of(parent).set<Transform>({.position = {250.0f, 0.0f, -40.0f}});
 
     const Transform local = ecs::local_transform(child, ecs::world_matrix(child));
 

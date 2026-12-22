@@ -1,38 +1,26 @@
 #pragma once
 
+#include <cstddef>
+
+#include "star/core/types.hpp"
+
 namespace star::graphics {
     struct BufferDescriptor {
-        enum class Usage {
+        enum class Usage : u8 {
             Static,
-            Dynamic,
-            Stream
+            Dynamic
         };
 
-        enum class BindFlags {
-            VertexBuffer = 1 << 0,
-            IndexBuffer = 1 << 1,
-            ConstantBuffer = 1 << 2,
-            ShaderResource = 1 << 3,
-            UnorderedAccess = 1 << 4,
-            TransferSrc = 1 << 5,
-            TransferDst = 1 << 6,
-        };
-
-        enum class Type {
+        enum class Type : u8 {
             Vertex,
             Index16,
-            Index32,
-            Constant,
-            Storage
+            Index32
         };
 
-        size_t size_in_bytes{0};
+        std::size_t size_in_bytes{0};
         Usage usage{Usage::Static};
-        u32 bind_flags{0};
         Type type{Type::Vertex};
         const void* initial_data{nullptr};
-
-        u32 stride{0};
     };
 
     struct Buffer;

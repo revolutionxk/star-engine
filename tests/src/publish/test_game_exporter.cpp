@@ -9,7 +9,6 @@
 #include "star/core/platform.hpp"
 #include "star/publish/game_exporter.hpp"
 #include "star/runtime/game.hpp"
-#include "star/utils/file_utils.hpp"
 
 using namespace star;
 
@@ -105,12 +104,12 @@ TEST_CASE("A game is not exported without a player or a scene", "[publish][expor
 
     SECTION("no player for the system") {
         std::filesystem::remove(fixture.folder.root() / fixture.player_name(publish::System::Linux));
-        CHECK((fixture.run(publish::System::Linux) == std::unexpected(publish::ExportError::PlayerMissing)));
+        CHECK(fixture.run(publish::System::Linux).error() == publish::ExportError::PlayerMissing);
     }
 
     SECTION("no saved scene") {
         std::filesystem::remove(fixture.project.resolve(fixture.project.default_scene()));
-        CHECK((fixture.run(publish::System::Linux) == std::unexpected(publish::ExportError::SceneMissing)));
+        CHECK(fixture.run(publish::System::Linux).error() == publish::ExportError::SceneMissing);
     }
 
     CHECK_FALSE(std::filesystem::exists(fixture.project.root() / "Builds" / "linux" / "Game" / "Game"));

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <expected>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -11,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "star/core/result.hpp"
 #include "star/core/types.hpp"
 #include "star/core/uuid.hpp"
 #include "star/resources/texture/texture.hpp"
@@ -28,11 +28,12 @@ namespace star::resources {
 
     [[nodiscard]] AssetKind kind_of(TextureUse use);
 
-    enum class PackError {
+    enum class PackError : u8 {
         NotFound,
         NotAPack,
         UnsupportedVersion,
-        Corrupt
+        Corrupt,
+        WriteFailed
     };
 
     [[nodiscard]] std::string_view describe(PackError error);
@@ -48,7 +49,7 @@ namespace star::resources {
 
     class AssetPack {
       public:
-        [[nodiscard]] static std::expected<AssetPack, PackError> open(const std::filesystem::path& path);
+        [[nodiscard]] static Result<AssetPack, PackError> open(const std::filesystem::path& path);
 
         AssetPack(AssetPack&&) noexcept;
         AssetPack& operator=(AssetPack&&) noexcept;
@@ -61,7 +62,7 @@ namespace star::resources {
         [[nodiscard]] const PackEntry* find(AssetKind kind, const std::string& name) const;
         [[nodiscard]] std::optional<std::string> name_of(const UUID& uuid) const;
         [[nodiscard]] std::optional<UUID> uuid_of(const std::string& name) const;
-        [[nodiscard]] std::expected<std::vector<u8>, PackError> read(const PackEntry& entry) const;
+        [[nodiscard]] Result<std::vector<u8>, PackError> read(const PackEntry& entry) const;
 
       private:
         struct File;

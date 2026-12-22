@@ -1,11 +1,12 @@
 #pragma once
 
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/graphics/device_context.hpp"
-#include "star/graphics/resource_handle.hpp"
 #include "star/math/math.hpp"
+#include "star/rendering/render_pass.hpp"
 #include "star/rendering/render_target.hpp"
-#include "star/rendering/renderer.hpp"
+#include "star/resources/shader/builtin_shaders.hpp"
 
 namespace star::graphics {
     class Device;
@@ -16,22 +17,21 @@ namespace star::resources {
     class ResourceManager;
 } // namespace star::resources
 
-namespace star::systems {
+namespace star::rendering {
     class RenderSystem;
-} // namespace star::systems
+} // namespace star::rendering
 
 namespace star::rendering {
     class IblPass final : public IRenderPass {
       public:
-        IblPass(graphics::Device& device, resources::ResourceManager& resources,
-                systems::RenderSystem& render_system);
+        IblPass(graphics::Device& device, resources::ResourceManager& resources, RenderSystem& render_system);
         ~IblPass() override;
 
-        [[nodiscard]] std::string get_name() const override {
+        [[nodiscard]] std::string_view name() const override {
             return "IblPass";
         }
 
-        [[nodiscard]] u8 get_priority() const override {
+        [[nodiscard]] u8 priority() const override {
             return 10;
         }
 
@@ -45,22 +45,18 @@ namespace star::rendering {
         static constexpr u32 SPECULAR_STRIP_HEIGHT = 256;
         static constexpr u32 SPECULAR_LEVELS = 6;
 
-        bool ensure_ready(graphics::DeviceContext& gpu);
+        void resolve_uniforms(graphics::DeviceContext& gpu);
 
         void bake_brdf(const RenderContext& ctx);
-        bool bake_environment(const RenderContext& ctx, graphics::ResourceHandle<graphics::Texture> source,
-                              u32 source_width, u32 source_height);
+        bool bake_environment(const RenderContext& ctx, Handle<graphics::Texture> source, u32 source_width,
+                              u32 source_height);
         void release_environment();
 
-        void draw(graphics::DeviceContext& gpu, u32 view_id, graphics::ResourceHandle<graphics::Shader> shader) const;
+        void draw(graphics::DeviceContext& gpu, u32 view_id, resources::BuiltinShader shader) const;
 
         graphics::Device& m_device;
         resources::ResourceManager& m_resources;
-        systems::RenderSystem& m_render_system;
-
-        graphics::ResourceHandle<graphics::Shader> m_brdf_shader;
-        graphics::ResourceHandle<graphics::Shader> m_irradiance_shader;
-        graphics::ResourceHandle<graphics::Shader> m_prefilter_shader;
+        RenderSystem& m_render_system;
 
         RenderTarget m_brdf;
         RenderTarget m_irradiance;
@@ -70,8 +66,7 @@ namespace star::rendering {
         graphics::UniformId m_bake_params;
         graphics::UniformId m_s_src;
 
-        graphics::ResourceHandle<graphics::Texture> m_baked_source;
-        bool m_uniforms_resolved = false;
+        Handle<graphics::Texture> m_baked_source;
         bool m_brdf_ready = false;
     };
 } // namespace star::rendering

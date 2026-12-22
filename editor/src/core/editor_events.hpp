@@ -1,64 +1,32 @@
 #pragma once
 
 #include <functional>
-#include <unordered_map>
-#include <vector>
+#include <tuple>
+#include <utility>
 
-#include "flecs.h"
+#include "star/core/event_dispatcher.hpp"
 
 namespace star::editor {
-    enum class EditorEventType {
-        EntitySelected,
-        EntityDeselected,
-        SceneLoaded,
-        SceneSaved,
-        PlayStarted,
-        PlayStopped,
-        ViewportResized,
-        MaterialAssetSelected
-    };
+    struct SceneLoaded {};
 
-    struct EditorEvent {
-        EditorEventType type;
-        void* data = nullptr;
+    struct PlayStarted {};
 
-        template<typename T>
-        [[nodiscard]] T* get_data() const {
-            return static_cast<T*>(data);
-        }
-    };
+    struct PlayStopped {};
 
-    struct NodeSelectedEvent {
-        flecs::entity& node;
-    };
-
-    class EditorEventBus {
+    class EditorEvents {
       public:
-        using EventCallback = std::function<void(const EditorEvent&)>;
-
-        static EditorEventBus& instance() {
-            static EditorEventBus s_instance;
-            return s_instance;
+        template<typename Event>
+        void subscribe(std::function<void(const Event&)> handler) {
+            std::get<VoidEventDispatcher<Event>>(m_dispatchers).add(std::move(handler));
         }
 
-        void subscribe(const EditorEventType type, EventCallback callback) {
-            m_subscribers[type].push_back(std::move(callback));
-        }
-
-        void publish(const EditorEvent& event) {
-            if (const auto it = m_subscribers.find(event.type); it != m_subscribers.end()) {
-                for (const auto& callback : it->second) {
-                    callback(event);
-                }
-            }
-        }
-
-        void clear() {
-            m_subscribers.clear();
+        template<typename Event>
+        void publish(const Event& event) const {
+            std::get<VoidEventDispatcher<Event>>(m_dispatchers).dispatch(event);
         }
 
       private:
-        EditorEventBus() = default;
-        std::unordered_map<EditorEventType, std::vector<EventCallback>> m_subscribers;
+        std::tuple<VoidEventDispatcher<SceneLoaded>, VoidEventDispatcher<PlayStarted>, VoidEventDispatcher<PlayStopped>>
+            m_dispatchers;
     };
 } // namespace star::editor

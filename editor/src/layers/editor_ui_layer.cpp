@@ -2,12 +2,17 @@
 
 #include <cstdio>
 #include <filesystem>
+#include <optional>
 
-#include <ImGuizmo.h>
+// clang-format off
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <ImGuizmo.h>
+// clang-format on
 
+#include "../core/entity_gizmos.hpp"
 #include "../core/icon_registry.hpp"
+#include "../editor_window.hpp"
 #include "../panels/console_panel.hpp"
 #include "../panels/content_browser_panel.hpp"
 #include "../panels/game_panel.hpp"
@@ -18,148 +23,85 @@
 #include "../panels/scene_panel.hpp"
 #include "../theme/editor_theme.hpp"
 #include "star/application/application.hpp"
-#include "star/ecs/components/camera.hpp"
-#include "star/ecs/components/transform.hpp"
-#include "star/graphics/device.hpp"
 #include "star/imgui/imgui_font_config.hpp"
-#include "star/rendering/components/light.hpp"
 #include "star/rendering/debug_renderer.hpp"
-#include "star/rendering/passes/debug_render_pass.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
-#include "star/rendering/passes/scene_render_pass.hpp"
-#include "star/rendering/passes/sky_render_pass.hpp"
+#include "star/rendering/renderer.hpp"
 #include "star/scene/scene.hpp"
-#include "star/scene/scene_manager.hpp"
-#include "star/scene/scene_serializer.hpp"
 
 namespace star::editor {
-    EditorUILayer::EditorUILayer(EditorWindow* editor_window)
-        : Layer("EditorUILayer"), m_editor_window(editor_window), m_build_dialog(editor_window) {}
+    EditorUILayer::EditorUILayer(EditorWindow& editor)
+        : Layer("EditorUILayer"), m_editor(editor), m_build_dialog(editor) {}
 
     bool EditorUILayer::initialize() {
-        STAR_LOG_INFO(LogCategory::Editor, "Initializing editor UI layer");
-
         EditorTheme::apply_theme();
 
-        auto& device = m_editor_window->device();
-
+        auto& device = m_editor.device();
         m_scene_viewport = std::make_unique<rendering::Viewport>(device, rendering::ViewportOutput::Texture);
-
         m_game_viewport = std::make_unique<rendering::Viewport>(device, rendering::ViewportOutput::Texture);
 
-        auto& renderer = m_editor_window->renderer();
-        renderer.set_active_viewport(m_scene_viewport.get());
+        auto& renderer = m_editor.renderer();
+        m_scene_view = renderer.add_view({.viewport = m_scene_viewport.get(),
+                                          .camera = &m_editor_cam,
+                                          .camera_transform = &m_editor_cam_xf,
+                                          .draw_debug = true});
+        m_game_view = renderer.add_view({.viewport = m_game_viewport.get()});
+        m_picking_pass = renderer.pass<rendering::PickingPass>();
 
-        m_scene_view = renderer.add_view({m_scene_viewport.get(), &m_editor_cam, &m_editor_cam_xf, true, true});
-        m_game_view = renderer.add_view({m_game_viewport.get(), nullptr, nullptr, false, true});
-        renderer.debug_renderer()->set_enabled(true);
-        m_picking_pass = renderer.get_render_pass<rendering::PickingPass>();
+        add_panels();
 
-        EditorEventBus::instance().subscribe(EditorEventType::EntitySelected, [this](const EditorEvent& event) {
-            if (const auto* data = event.get_data<NodeSelectedEvent>())
-                m_gizmo_system.set_entity(data->node);
-        });
-        EditorEventBus::instance().subscribe(EditorEventType::EntityDeselected,
-                                             [this](const EditorEvent&) { m_gizmo_system.set_entity(std::nullopt); });
+        auto& events = m_editor.events();
+        auto& commands = m_editor.commands();
+        events.subscribe<SceneLoaded>([&commands](const SceneLoaded&) { commands.clear(); });
+        events.subscribe<PlayStarted>([&commands](const PlayStarted&) { commands.suspend(); });
+        events.subscribe<PlayStopped>([&commands](const PlayStopped&) { commands.resume(); });
 
-        initialize_panels();
-
-        m_component_inspector.set_resource_manager(&m_editor_window->resources());
-        m_component_inspector.set_icons(&m_editor_window->icons());
-
-        m_input_manager.initialize(application::Application::instance().input_manager());
-
+        m_input_manager.initialize(application::Application::instance().input());
         m_editor_cam_xf.position = Vector3{6.0f, 4.0f, 9.0f};
         m_camera_system.initialize(m_editor_cam_xf);
-        m_camera_system.attach(m_input_manager, &m_editor_window->window());
-
+        m_camera_system.attach(m_input_manager, &m_editor.window());
         return true;
     }
 
-    void EditorUILayer::initialize_panels() {
-        auto* hierarchy = m_panel_manager.register_panel<HierarchyPanel>(m_editor_window);
-        auto* inspector = m_panel_manager.register_panel<InspectorPanel>(&m_component_inspector);
-        auto* scene = m_panel_manager.register_panel<ScenePanel>();
-        auto* game = m_panel_manager.register_panel<GamePanel>();
-        auto* console = m_panel_manager.register_panel<ConsolePanel>();
-        auto* metrics = m_panel_manager.register_panel<MetricsPanel>();
-        m_panel_manager.register_panel<ContentBrowserPanel>(m_editor_window);
-        m_panel_manager.register_panel<RenderSettingsPanel>(m_editor_window);
-
-        hierarchy->set_command_stack(&m_command_stack);
-        inspector->set_command_stack(&m_command_stack);
-        scene->set_viewport(m_scene_viewport.get());
-        scene->set_input_manager(&m_input_manager);
-        scene->set_gizmo_system(&m_gizmo_system);
-        scene->set_command_stack(&m_command_stack);
-        scene->set_editor_window(m_editor_window);
-        m_component_inspector.set_command_stack(&m_command_stack);
-        EditorEventBus::instance().subscribe(EditorEventType::SceneLoaded,
-                                             [this](const EditorEvent&) { m_command_stack.clear(); });
-        EditorEventBus::instance().subscribe(EditorEventType::PlayStarted,
-                                             [this](const EditorEvent&) { m_command_stack.suspend(); });
-        EditorEventBus::instance().subscribe(EditorEventType::PlayStopped,
-                                             [this](const EditorEvent&) { m_command_stack.resume(); });
-        scene->set_picking_pass(m_picking_pass);
-        game->set_viewport(m_game_viewport.get());
-        metrics->set_device(&m_editor_window->device());
+    void EditorUILayer::add_panels() {
+        m_panels.add<HierarchyPanel>(m_editor);
+        m_panels.add<InspectorPanel>(m_editor);
+        m_scene_panel = &m_panels.add<ScenePanel>(m_editor, m_input_manager, *m_scene_viewport, *m_picking_pass);
+        m_game_panel = &m_panels.add<GamePanel>();
+        m_game_panel->set_viewport(m_game_viewport.get());
+        m_panels.add<ConsolePanel>();
+        m_panels.add<MetricsPanel>(m_editor.device());
+        m_panels.add<ContentBrowserPanel>(m_editor);
+        m_panels.add<RenderSettingsPanel>(m_editor);
     }
 
     void EditorUILayer::shutdown() {
-        STAR_LOG_INFO(LogCategory::Editor, "Shutting down editor UI layer");
         m_camera_system.detach();
 
-        if (m_editor_window) {
-            auto& renderer = m_editor_window->renderer();
-            renderer.clear_views();
-            renderer.set_active_viewport(nullptr);
-        }
+        m_editor.renderer().remove_view(m_scene_view);
+        m_editor.renderer().remove_view(m_game_view);
 
-        m_panel_manager.shutdown();
+        m_panels.shutdown();
         m_input_manager.shutdown();
         m_scene_viewport.reset();
         m_game_viewport.reset();
     }
 
     void EditorUILayer::update(const f32 dt) {
-        m_panel_manager.update_all(dt);
+        m_panels.update_all(dt);
         m_camera_system.update(dt, m_editor_cam_xf);
         resolve_pending_pick();
     }
 
     void EditorUILayer::resolve_pending_pick() const {
-        if (!m_picking_pass)
-            return;
-
-        const auto hit = m_picking_pass->poll();
-        if (!hit.has_value())
-            return;
-
-        if (*hit == 0) {
-            EditorEventBus::instance().publish({EditorEventType::EntityDeselected, nullptr});
-            return;
-        }
-
-        auto* scene = m_editor_window->scene_manager().get_active_scene();
-        if (!scene)
-            return;
-
-        flecs::entity entity = scene->world().native().entity(*hit);
-        if (!entity.is_valid())
-            return;
-
-        auto selected = NodeSelectedEvent{entity};
-        EditorEventBus::instance().publish({EditorEventType::EntitySelected, &selected});
+        if (const auto picked = m_picking_pass->poll())
+            m_editor.selection().select(m_editor.scene().world().entity(*picked));
     }
 
     void EditorUILayer::pre_render(const f32 /*dt*/) {
-        auto& dr = *m_editor_window->renderer().debug_renderer();
-
-        constexpr Color4 grid_color{0.5f, 0.5f, 0.5f, 0.25f};
-        dr.draw_grid({0.0f, 0.0f, 0.0f}, 100, 1.0f, grid_color);
-
-        if (auto* scene = m_editor_window->scene_manager().get_active_scene())
-            m_entity_gizmos.draw(*scene, dr, m_gizmo_system.entity());
+        auto& debug = m_editor.renderer().debug();
+        debug.draw_grid({0.0f, 0.0f, 0.0f}, 100, 1.0f, {0.5f, 0.5f, 0.5f, 0.25f});
+        draw_entity_gizmos(m_editor.scene(), debug, m_editor.selection().entity());
     }
 
     void EditorUILayer::on_imgui_render() {
@@ -167,17 +109,18 @@ namespace star::editor {
         render_main_menu_bar();
         render_toolbar();
         setup_dockspace();
-        m_panel_manager.render_all();
+        m_panels.render_all();
         render_visible_views_only();
         render_import_progress();
+        render_notifications();
         render_project_browser();
         m_build_dialog.render();
     }
 
-    void EditorUILayer::render_visible_views_only() {
-        auto& renderer = m_editor_window->renderer();
-        renderer.view(m_scene_view)->enabled = m_panel_manager.get_panel<ScenePanel>()->is_visible();
-        renderer.view(m_game_view)->enabled = m_panel_manager.get_panel<GamePanel>()->is_visible();
+    void EditorUILayer::render_visible_views_only() const {
+        auto& renderer = m_editor.renderer();
+        renderer.view(m_scene_view)->enabled = m_scene_panel->is_visible();
+        renderer.view(m_game_view)->enabled = m_game_panel->is_visible();
     }
 
     void EditorUILayer::render_toolbar() const {
@@ -186,8 +129,8 @@ namespace star::editor {
 
         if (ImGui::BeginViewportSideBar("##EditorToolbar", viewport, ImGuiDir_Up, height,
                                         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings)) {
-            const PlayState state = m_editor_window->play_state();
-            IconRegistry& icons = m_editor_window->icons();
+            const PlayState state = m_editor.play_state();
+            IconRegistry& icons = m_editor.icons();
 
             const f32 btn = ImGui::GetFrameHeight() - ImGui::GetStyle().FramePadding.y * 2.0f;
             const ImVec2 size{btn, btn};
@@ -202,11 +145,11 @@ namespace star::editor {
 
             if (state == PlayState::Playing) {
                 if (ImGui::ImageButton("##pause", icons.icon("pause"), size, {0, 0}, {1, 1}, transparent, amber))
-                    m_editor_window->pause();
+                    m_editor.pause();
                 ImGui::SetItemTooltip("Pause");
             } else {
                 if (ImGui::ImageButton("##play", icons.icon("play"), size, {0, 0}, {1, 1}, transparent, green))
-                    m_editor_window->play();
+                    m_editor.play();
                 ImGui::SetItemTooltip(state == PlayState::Paused ? "Resume" : "Play");
             }
 
@@ -215,8 +158,7 @@ namespace star::editor {
             ImGui::BeginDisabled(state == PlayState::Editing);
             const ImVec4 stop_tint = state == PlayState::Editing ? ImVec4{0.5f, 0.5f, 0.5f, 1.0f} : red;
             if (ImGui::ImageButton("##stop", icons.icon("square"), size, {0, 0}, {1, 1}, transparent, stop_tint)) {
-                m_editor_window->stop();
-                EditorEventBus::instance().publish({EditorEventType::EntityDeselected, nullptr});
+                m_editor.stop();
             }
             ImGui::SetItemTooltip("Stop");
             ImGui::EndDisabled();
@@ -260,10 +202,10 @@ namespace star::editor {
 
         if (!GizmoSystem::is_using() && !ImGui::GetIO().WantTextInput) {
             if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal))
-                m_command_stack.undo();
+                m_editor.commands().undo();
             if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y, ImGuiInputFlags_RouteGlobal) ||
                 ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal))
-                m_command_stack.redo();
+                m_editor.commands().redo();
         }
 
         ImGui::End();
@@ -298,23 +240,24 @@ namespace star::editor {
                 if (ImGui::MenuItem("Open Project...")) {
                     m_open_browser_requested = true;
                 }
-                if (ImGui::BeginMenu("Recent Projects", !m_editor_window->projects().recent().empty())) {
-                    for (const auto& root : m_editor_window->projects().recent()) {
-                        if (ImGui::MenuItem(root.filename().string().c_str())) {
-                            m_editor_window->open_project(root);
-                        }
-                    }
+                if (ImGui::BeginMenu("Recent Projects", !m_editor.projects().recent().empty())) {
+                    std::filesystem::path chosen;
+                    for (const auto& root : m_editor.projects().recent())
+                        if (ImGui::MenuItem(root.filename().string().c_str()))
+                            chosen = root;
+                    if (!chosen.empty())
+                        m_editor.open_project(chosen);
                     ImGui::EndMenu();
                 }
                 ImGui::Separator();
 
-                const bool has_project = m_editor_window->has_project();
+                const bool has_project = m_editor.projects().active() != nullptr;
                 if (ImGui::MenuItem("New Scene", "Ctrl+N", false, has_project)) {
-                    m_editor_window->new_scene();
+                    m_editor.new_scene();
                 }
-                const bool editing = m_editor_window->play_state() == PlayState::Editing;
+                const bool editing = m_editor.play_state() == PlayState::Editing;
                 if (ImGui::MenuItem("Save Scene", "Ctrl+S", false, has_project && editing)) {
-                    m_editor_window->save_active_scene();
+                    m_editor.save_scene();
                 }
                 ImGui::Separator();
 
@@ -323,26 +266,26 @@ namespace star::editor {
                 }
                 ImGui::Separator();
                 if (ImGui::MenuItem("Exit")) {
-                    application::Application::instance().shutdown();
+                    application::Application::instance().quit();
                 }
                 ImGui::EndMenu();
             }
 
             if (ImGui::BeginMenu("Edit")) {
                 const std::string undo_text =
-                    m_command_stack.can_undo() ? "Undo " + std::string{m_command_stack.undo_label()} : "Undo";
+                    m_editor.commands().can_undo() ? "Undo " + std::string{m_editor.commands().undo_label()} : "Undo";
                 const std::string redo_text =
-                    m_command_stack.can_redo() ? "Redo " + std::string{m_command_stack.redo_label()} : "Redo";
+                    m_editor.commands().can_redo() ? "Redo " + std::string{m_editor.commands().redo_label()} : "Redo";
 
-                if (ImGui::MenuItem(undo_text.c_str(), "CTRL+Z", false, m_command_stack.can_undo()))
-                    m_command_stack.undo();
-                if (ImGui::MenuItem(redo_text.c_str(), "CTRL+Y", false, m_command_stack.can_redo()))
-                    m_command_stack.redo();
+                if (ImGui::MenuItem(undo_text.c_str(), "CTRL+Z", false, m_editor.commands().can_undo()))
+                    m_editor.commands().undo();
+                if (ImGui::MenuItem(redo_text.c_str(), "CTRL+Y", false, m_editor.commands().can_redo()))
+                    m_editor.commands().redo();
                 ImGui::EndMenu();
             }
 
             if (ImGui::BeginMenu("View")) {
-                for (auto* panel : m_panel_manager.get_all_panels()) {
+                for (const auto& panel : m_panels.panels()) {
                     bool is_open = panel->is_open();
                     if (ImGui::MenuItem(panel->name().c_str(), nullptr, &is_open)) {
                         panel->set_open(is_open);
@@ -367,7 +310,7 @@ namespace star::editor {
     }
 
     void EditorUILayer::render_import_progress() const {
-        const auto names = m_editor_window->imports_in_flight_names();
+        const auto names = m_editor.imports_in_flight();
         if (names.empty())
             return;
 
@@ -394,8 +337,57 @@ namespace star::editor {
         ImGui::End();
     }
 
+    void EditorUILayer::render_notifications() const {
+        auto& notifications = m_editor.notifications();
+        if (notifications.visible().empty())
+            return;
+
+        const auto color_of = [](const Severity severity) -> ImVec4 {
+            switch (severity) {
+                case Severity::Error:
+                    return {0.95f, 0.45f, 0.42f, 1.0f};
+                case Severity::Warning:
+                    return {0.95f, 0.75f, 0.35f, 1.0f};
+                case Severity::Info:
+                    break;
+            }
+            return {0.42f, 0.82f, 0.50f, 1.0f};
+        };
+
+        const ImGuiViewport* viewport = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos({viewport->WorkPos.x + viewport->WorkSize.x - 16.0f, viewport->WorkPos.y + 48.0f},
+                                ImGuiCond_Always, {1.0f, 0.0f});
+        ImGui::SetNextWindowSizeConstraints({420.0f, 0.0f}, {420.0f, viewport->WorkSize.y * 0.6f});
+        ImGui::SetNextWindowBgAlpha(0.95f);
+
+        constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                                           ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize |
+                                           ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+                                           ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoNav;
+        std::optional<std::size_t> dismissed;
+        if (ImGui::Begin("##Notifications", nullptr, flags)) {
+            ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+            for (std::size_t i = 0; i < notifications.visible().size(); ++i) {
+                const auto& [severity, title, details, time_left] = notifications.visible()[i];
+                ImGui::PushID(static_cast<int>(i));
+                if (i > 0)
+                    ImGui::Separator();
+                ImGui::TextColored(color_of(severity), "%s", title.c_str());
+                ImGui::SameLine(ImGui::GetContentRegionMax().x - ImGui::GetFrameHeight());
+                if (ImGui::SmallButton("x"))
+                    dismissed = i;
+                for (const auto& detail : details)
+                    ImGui::TextWrapped("%s", detail.c_str());
+                ImGui::PopID();
+            }
+        }
+        ImGui::End();
+        if (dismissed)
+            notifications.dismiss(*dismissed);
+    }
+
     void EditorUILayer::render_project_browser() {
-        const bool no_project = !m_editor_window->has_project();
+        const bool no_project = m_editor.projects().active() == nullptr;
 
         if ((no_project || m_open_browser_requested) && !ImGui::IsPopupOpen("Project Browser")) {
             ImGui::OpenPopup("Project Browser");
@@ -430,7 +422,7 @@ namespace star::editor {
                 const bool can_create = m_new_project_name[0] != '\0' && m_new_project_location[0] != '\0';
                 ImGui::BeginDisabled(!can_create);
                 if (ImGui::Button("Create", ImVec2(120.0f, 0.0f))) {
-                    if (m_editor_window->create_project(m_new_project_location, m_new_project_name)) {
+                    if (m_editor.create_project(m_new_project_location, m_new_project_name)) {
                         m_new_project_name[0] = '\0';
                         ImGui::CloseCurrentPopup();
                     }
@@ -444,26 +436,27 @@ namespace star::editor {
                 ImGui::TextUnformatted("Recent");
                 ImGui::Separator();
 
-                const auto& recent = m_editor_window->projects().recent();
+                const auto& recent = m_editor.projects().recent();
                 if (recent.empty()) {
                     ImGui::TextDisabled("No recent projects.");
                 }
+                std::filesystem::path chosen;
                 for (const auto& root : recent) {
                     const std::string label = root.filename().string() + "##" + root.string();
-                    if (ImGui::Selectable(label.c_str())) {
-                        if (m_editor_window->open_project(root))
-                            ImGui::CloseCurrentPopup();
-                    }
+                    if (ImGui::Selectable(label.c_str(), false, ImGuiSelectableFlags_NoAutoClosePopups))
+                        chosen = root;
                     if (ImGui::IsItemHovered())
                         ImGui::SetTooltip("%s", root.string().c_str());
                 }
+                if (!chosen.empty() && m_editor.open_project(chosen))
+                    ImGui::CloseCurrentPopup();
 
                 ImGui::Spacing();
                 ImGui::TextUnformatted("Open by path");
                 ImGui::InputText("##OpenPath", m_open_project_path, sizeof(m_open_project_path));
                 ImGui::SameLine();
                 if (ImGui::Button("Open")) {
-                    if (m_open_project_path[0] != '\0' && m_editor_window->open_project(m_open_project_path)) {
+                    if (m_open_project_path[0] != '\0' && m_editor.open_project(m_open_project_path)) {
                         m_open_project_path[0] = '\0';
                         ImGui::CloseCurrentPopup();
                     }

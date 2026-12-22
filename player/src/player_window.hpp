@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "star/application/app_window.hpp"
+#include "star/rendering/render_view.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/runtime/game.hpp"
 
@@ -25,5 +26,6 @@ namespace star::player {
         runtime::Game& m_game;
         scene::Scene* m_scene{nullptr};
         std::unique_ptr<rendering::Viewport> m_viewport;
+        rendering::ViewId m_view{rendering::INVALID_VIEW};
     };
 } // namespace star::player

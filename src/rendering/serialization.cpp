@@ -1,0 +1,142 @@
+#include "star/ecs/serialization.hpp"
+
+#include <optional>
+#include <string>
+#include <variant>
+
+#include "star/core/logger.hpp"
+#include "star/rendering/components/material_instance.hpp"
+#include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/render_settings.hpp"
+#include "star/resources/resource_manager.hpp"
+
+namespace star::rendering::detail {
+    template<typename T, typename Load>
+    void read_asset(const nlohmann::json& j, const char* key, Handle<T>& handle, ecs::ReadContext& context,
+                    const Load& load) {
+        const auto id = j.value(key, resources::AssetId{});
+        if (id.is_empty()) {
+            handle = {};
+            return;
+        }
+        if (const auto loaded = load(id))
+            handle = *loaded;
+        else
+            context.report("'" + std::string{key} + "' is empty, " + describe(loaded.error()));
+    }
+
+    void read_material(const nlohmann::json& j, Handle<resources::Material>& handle, ecs::ReadContext& context) {
+        read_asset(j, "material", handle, context,
+                   [&](const resources::AssetId& id) { return context.resources.load_material(id); });
+    }
+
+    std::optional<nlohmann::json> write_property(const MaterialProperty& property) {
+        nlohmann::json j;
+        j["name"] = property.name;
+        j["stage"] = property.texture_stage;
+
+        const auto write = [&j](const char* type, const auto& value) {
+            j["type"] = type;
+            j["value"] = value;
+        };
+
+        if (const auto* number = std::get_if<f32>(&property.value))
+            write("Float", *number);
+        else if (const auto* vec2 = std::get_if<Vector2>(&property.value))
+            write("Vector2", *vec2);
+        else if (const auto* vec3 = std::get_if<Vector3>(&property.value))
+            write("Vector3", *vec3);
+        else if (const auto* vec4 = std::get_if<Vector4>(&property.value))
+            write("Vector4", *vec4);
+        else if (const auto* matrix = std::get_if<Matrix4>(&property.value))
+            write("Matrix4", matrix->m);
+        else
+            return std::nullopt;
+        return j;
+    }
+
+    std::optional<MaterialProperty::Value> read_value(const std::string& type, const nlohmann::json& j) {
+        if (type == "Float")
+            return j.get<f32>();
+        if (type == "Vector2")
+            return j.get<Vector2>();
+        if (type == "Vector3")
+            return j.get<Vector3>();
+        if (type == "Vector4")
+            return j.get<Vector4>();
+        if (type == "Matrix4") {
+            Matrix4 matrix;
+            j.get_to(matrix.m);
+            return matrix;
+        }
+        return std::nullopt;
+    }
+
+    void read_property(const nlohmann::json& j, std::vector<MaterialProperty>& properties, ecs::ReadContext& context) {
+        const auto name = j.value("name", std::string{});
+        try {
+            const auto type = j.at("type").get<std::string>();
+            if (auto value = read_value(type, j.at("value")))
+                properties.push_back({name, std::move(*value), j.value("stage", u8{0})});
+            else
+                context.report("the parameter '" + name + "' has an unknown type, " + type);
+        } catch (const nlohmann::json::exception& error) {
+            context.report("the parameter '" + name + "' was ignored, " + error.what());
+        }
+    }
+} // namespace star::rendering::detail
+
+namespace star::components {
+    nlohmann::json to_json(const MeshRenderer& value, const ecs::WriteContext& context) {
+        auto j = ecs::to_json(value, context);
+        j["mesh"] = context.resources.id_of(value.mesh);
+        j["material"] = context.resources.id_of(value.material);
+        return j;
+    }
+
+    void from_json(const nlohmann::json& j, MeshRenderer& value, ecs::ReadContext& context) {
+        ecs::from_json(j, value, context);
+        rendering::detail::read_asset(j, "mesh", value.mesh, context,
+                                      [&](const resources::AssetId& id) { return context.resources.load_mesh(id); });
+        rendering::detail::read_material(j, value.material, context);
+    }
+
+    nlohmann::json to_json(const MaterialInstance& value, const ecs::WriteContext& context) {
+        nlohmann::json j;
+        j["material"] = context.resources.id_of(value.material);
+        auto& parameters = j["parameters"] = nlohmann::json::array();
+        for (const auto& property : value.parameters)
+            if (auto entry = rendering::detail::write_property(property))
+                parameters.push_back(std::move(*entry));
+            else
+                STAR_LOG_WARN(LogCategory::Rendering, "The material parameter '{}' cannot be saved", property.name);
+        return j;
+    }
+
+    void from_json(const nlohmann::json& j, MaterialInstance& value, ecs::ReadContext& context) {
+        rendering::detail::read_material(j, value.material, context);
+        value.parameters.clear();
+        for (const auto& property : j.value("parameters", nlohmann::json::array()))
+            rendering::detail::read_property(property, value.parameters, context);
+    }
+} // namespace star::components
+
+namespace star::rendering {
+    nlohmann::json to_json(const RenderSettings& value, const ecs::WriteContext& context) {
+        return {
+            {"post", ecs::to_json(value.post, context)},
+            {"shadows", ecs::to_json(value.shadows, context)},
+            {"environment", context.resources.id_of(value.environment)},
+            {"environment_intensity", value.environment_intensity},
+        };
+    }
+
+    void from_json(const nlohmann::json& j, RenderSettings& value, ecs::ReadContext& context) {
+        ecs::from_json(j.value("post", nlohmann::json::object()), value.post, context);
+        ecs::from_json(j.value("shadows", nlohmann::json::object()), value.shadows, context);
+        detail::read_asset(j, "environment", value.environment, context, [&](const resources::AssetId& id) {
+            return context.resources.load_texture(id, resources::TextureUse::Environment);
+        });
+        value.environment_intensity = j.value("environment_intensity", value.environment_intensity);
+    }
+} // namespace star::rendering

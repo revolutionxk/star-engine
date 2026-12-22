@@ -1,18 +1,20 @@
 #include "star/graphics/device.hpp"
 
 #include "bgfx/bgfx_device.hpp"
+#include "star/graphics/device_context.hpp"
 
 namespace star::graphics {
-    std::shared_ptr<Device> Device::create(const GraphicsDeviceConfig& config) {
-        const auto api = config.api;
+    Device::Device() = default;
+    Device::~Device() = default;
+
+    std::unique_ptr<Device> Device::create(const GraphicsDeviceConfig& config) {
 #if defined(STAR_GRAPHICS_API_BGFX)
-        if (api == GraphicsAPI::Auto || api == GraphicsAPI::BGFX) {
-            auto device = std::make_shared<BGFXDevice>(config);
-            return device->is_initialized() ? device : nullptr;
-        }
+        auto device = std::make_unique<BGFXDevice>(config);
+        if (device->is_initialized())
+            return device;
+        return nullptr;
 #else
     #error "No graphics API defined! Define STAR_GRAPHICS_API_BGFX in CMake."
 #endif
-        return nullptr;
     }
 } // namespace star::graphics

@@ -5,52 +5,43 @@
 #include <utility>
 
 #include "commands/entity_commands.hpp"
+#include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/math/math.hpp"
 
 namespace star::editor {
-    bool GizmoSystem::draw_and_process(const ImVec2& image_pos, const ImVec2& image_size,
-                                       const rendering::Viewport& vp, CommandStack& stack) {
-        if (!m_entity || !m_entity->is_valid()) {
-            m_dragging = false;
+    bool GizmoSystem::manipulate(const ecs::Entity& entity, const ImVec2& image_pos, const ImVec2& image_size,
+                                 const rendering::Viewport& viewport, CommandStack& stack) {
+        if (m_dragged != entity) {
+            m_dragged = {};
             m_drag_before.reset();
-            return false;
         }
 
-        auto* transform = m_entity->try_get_mut<components::Transform>();
-        if (!transform || image_size.x <= 0.0f || image_size.y <= 0.0f) {
-            m_dragging = false;
-            m_drag_before.reset();
+        auto* transform = entity.is_valid() ? entity.get_mut<components::Transform>() : nullptr;
+        if (!transform || image_size.x <= 0.0f || image_size.y <= 0.0f)
             return false;
-        }
 
         ImGuizmo::SetOrthographic(false);
         ImGuizmo::SetDrawlist(ImGui::GetWindowDrawList());
         ImGuizmo::SetRect(image_pos.x, image_pos.y, image_size.x, image_size.y);
 
         const std::type_index type{typeid(components::Transform)};
+        const components::Transform untouched = *transform;
 
-        Matrix4 model = ecs::world_matrix(*m_entity);
-        if (ImGuizmo::Manipulate(vp.view_matrix().data(), vp.projection_matrix().data(), to_imguizmo_op(m_operation),
-                                 to_imguizmo_mode(m_space), model.m)) {
-            *transform = ecs::local_transform(*m_entity, model);
+        Matrix4 model = ecs::world_matrix(entity);
+        if (ImGuizmo::Manipulate(viewport.view_matrix().data(), viewport.projection_matrix().data(),
+                                 to_imguizmo_op(m_operation), to_imguizmo_mode(m_space), model.m))
+            *transform = ecs::local_transform(entity, model);
+
+        const bool dragging = ImGuizmo::IsUsing();
+        if (dragging && !m_drag_before.has_value()) {
+            m_dragged = entity;
+            m_drag_before = untouched;
+        } else if (!dragging && m_drag_before.has_value()) {
+            stack.push(std::make_unique<SetComponentCommand>(entity, type, std::exchange(m_drag_before, {}),
+                                                             clone_component(entity, type), "Transform"));
         }
-
-        const bool using_now = ImGuizmo::IsUsing();
-
-        if (using_now && !m_dragging) {
-            m_dragging = true;
-            m_drag_before = clone_component(*m_entity, type);
-        } else if (!using_now && m_dragging) {
-            m_dragging = false;
-            std::any after = clone_component(*m_entity, type);
-            if (m_drag_before.has_value() && after.has_value())
-                stack.push(std::make_unique<SetComponentCommand>(*m_entity, type, std::move(m_drag_before),
-                                                                 std::move(after), "Transform"));
-            m_drag_before.reset();
-        }
-
-        return using_now;
+        return dragging;
     }
 
     ImGuizmo::OPERATION GizmoSystem::to_imguizmo_op(const Operation op) {

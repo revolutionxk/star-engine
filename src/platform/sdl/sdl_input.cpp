@@ -40,7 +40,7 @@ namespace star::platform::sdl {
     }
 
     Vector2 SDLInput::mouse_delta() const {
-        return m_mouse_delta;
+        return m_mouse_position - m_last_mouse_position;
     }
 
     SDLInput::InputListenerHandle SDLInput::add_key_listener(KeyEventHandler handler, const i32 priority) {
@@ -51,7 +51,8 @@ namespace star::platform::sdl {
         m_key_dispatcher.remove(handle);
     }
 
-    SDLInput::InputListenerHandle SDLInput::add_mouse_button_listener(MouseButtonEventHandler handler, const i32 priority) {
+    SDLInput::InputListenerHandle SDLInput::add_mouse_button_listener(MouseButtonEventHandler handler,
+                                                                      const i32 priority) {
         return m_mouse_button_dispatcher.add(std::move(handler), priority);
     }
 
@@ -75,13 +76,12 @@ namespace star::platform::sdl {
         m_scroll_dispatcher.remove(handle);
     }
 
-    void SDLInput::update() {
+    void SDLInput::begin_frame() {
         m_just_pressed_keys.clear();
         m_just_released_keys.clear();
         m_just_pressed_mouse_buttons.clear();
         m_just_released_mouse_buttons.clear();
 
-        m_mouse_delta = m_mouse_position - m_last_mouse_position;
         m_last_mouse_position = m_mouse_position;
     }
 

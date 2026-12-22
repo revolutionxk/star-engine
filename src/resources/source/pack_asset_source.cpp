@@ -1,9 +1,17 @@
 #include "star/resources/source/pack_asset_source.hpp"
 
-#include "star/core/logger.hpp"
 #include "star/resources/pack/asset_codec.hpp"
 
 namespace star::resources {
+    namespace detail {
+        template<typename T>
+        Result<T, AssetError> decoded(std::optional<T> asset, const std::string& name) {
+            if (!asset)
+                return fail(AssetError::Malformed, name);
+            return std::move(*asset);
+        }
+    } // namespace detail
+
     PackAssetSource::PackAssetSource(AssetPack pack) : m_pack(std::move(pack)) {}
 
     std::optional<AssetId> PackAssetSource::resolve(const AssetId& id) {
@@ -14,14 +22,16 @@ namespace star::resources {
         return std::nullopt;
     }
 
-    std::optional<RawMesh> PackAssetSource::load_mesh(const std::string& name) {
-        const auto bytes = read(AssetKind::Mesh, name);
-        return bytes ? decode_mesh(*bytes) : std::nullopt;
+    Result<RawMesh, AssetError> PackAssetSource::load_mesh(const std::string& name) {
+        return read(AssetKind::Mesh, name).and_then([&name](const std::vector<u8>& bytes) {
+            return detail::decoded(decode_mesh(bytes), name);
+        });
     }
 
-    std::optional<RawTexture> PackAssetSource::load_texture(const std::string& name, const TextureUse use) {
-        const auto bytes = read(kind_of(use), name);
-        auto texture = bytes ? decode_texture(*bytes) : std::nullopt;
+    Result<RawTexture, AssetError> PackAssetSource::load_texture(const std::string& name, const TextureUse use) {
+        auto texture = read(kind_of(use), name).and_then([&name](const std::vector<u8>& bytes) {
+            return detail::decoded(decode_texture(bytes), name);
+        });
         if (texture) {
             texture->name = name;
             texture->use = use;
@@ -29,22 +39,19 @@ namespace star::resources {
         return texture;
     }
 
-    std::optional<nlohmann::json> PackAssetSource::load_document(const AssetKind kind, const std::string& name) {
-        const auto bytes = read(kind, name);
-        return bytes ? decode_document(*bytes) : std::nullopt;
+    Result<nlohmann::json, AssetError> PackAssetSource::load_document(const AssetKind kind, const std::string& name) {
+        return read(kind, name).and_then([&name](const std::vector<u8>& bytes) {
+            return detail::decoded(decode_document(bytes), name);
+        });
     }
 
-    std::optional<std::vector<u8>> PackAssetSource::read(const AssetKind kind, const std::string& name) const {
+    Result<std::vector<u8>, AssetError> PackAssetSource::read(const AssetKind kind, const std::string& name) const {
         const auto* entry = m_pack.find(kind, name);
         if (!entry)
-            return std::nullopt;
+            return fail(AssetError::NotFound, name);
 
-        auto bytes = m_pack.read(*entry);
-        if (!bytes) {
-            STAR_LOG_ERROR(LogCategory::Resources, "Cannot read '{}' from the asset pack: {}", name,
-                           describe(bytes.error()));
-            return std::nullopt;
-        }
-        return std::move(*bytes);
+        return m_pack.read(*entry).transform_error([&name](const Error<PackError>& error) {
+            return Error<AssetError>{AssetError::Malformed, name, std::string{describe(error.code)}};
+        });
     }
 } // namespace star::resources

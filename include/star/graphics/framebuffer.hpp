@@ -1,28 +1,18 @@
 #pragma once
 
-#include <memory>
 #include <vector>
 
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
-#include "star/graphics/resource_handle.hpp"
-#include "star/graphics/texture.hpp"
 
 namespace star::graphics {
-    struct FramebufferAttachment {
-        ResourceHandle<Texture> texture;
-        u32 mip_level{0};
-        u32 layer{0};
-    };
+    struct Framebuffer;
+    struct Texture;
 
     struct FramebufferDescriptor {
         u32 width{0};
         u32 height{0};
-        std::vector<FramebufferAttachment> color_attachments;
-        FramebufferAttachment depth_stencil_attachment;
-        bool has_depth{false};
+        std::vector<Handle<Texture>> colors;
+        Handle<Texture> depth{};
     };
-
-    struct Framebuffer;
-
-    class Device;
 } // namespace star::graphics

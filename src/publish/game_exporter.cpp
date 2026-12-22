@@ -175,35 +175,34 @@ namespace star::publish {
             case ExportError::SceneMissing:
                 return "the first scene is missing or damaged";
             case ExportError::WriteFailed:
-            default:
                 return "the game files could not be written";
         }
+        return "unknown error";
     }
 
-    std::expected<ExportedGame, ExportError> export_game(const project::Project& project, const System system,
-                                                         const std::filesystem::path& players,
-                                                         const CookProgress& progress) {
+    Result<ExportedGame, ExportError> export_game(const project::Project& project, const System system,
+                                                  const std::filesystem::path& players, const CookProgress& progress) {
         const auto player = player_file(players, system);
         std::error_code ec;
         if (!std::filesystem::is_regular_file(player, ec))
-            return std::unexpected(ExportError::PlayerMissing);
+            return fail(ExportError::PlayerMissing, player.string());
 
         const auto [location, executable, pack] = detail::layout_for(project, system);
         for (const auto& file : {executable, pack}) {
             std::filesystem::create_directories(file.parent_path(), ec);
             if (ec)
-                return std::unexpected(ExportError::WriteFailed);
+                return fail(ExportError::WriteFailed, file.parent_path().string(), ec.message());
         }
 
         auto cook = cook_project(project, pack, progress);
         if (!cook)
-            return std::unexpected(cook.error() == CookError::SceneMissing ? ExportError::SceneMissing
-                                                                           : ExportError::WriteFailed);
+            return fail(cook.error() == CookError::SceneMissing ? ExportError::SceneMissing : ExportError::WriteFailed,
+                        cook.error().subject, cook.error().detail);
 
         const bool is_bundle = system == System::MacOS;
         if (!detail::install_player(player, executable) ||
             (is_bundle && !detail::write_bundle_info(location, project.name())))
-            return std::unexpected(ExportError::WriteFailed);
+            return fail(ExportError::WriteFailed, location.string());
 
         return ExportedGame{location, std::move(*cook), !is_bundle || detail::sign_bundle(location)};
     }

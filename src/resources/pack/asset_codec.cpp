@@ -1,22 +1,26 @@
 #include "star/resources/pack/asset_codec.hpp"
 
 #include <algorithm>
+#include <array>
 
 #include "byte_stream.hpp"
+#include "star/core/assert.hpp"
 #include "star/resources/texture/mipmaps.hpp"
 
 namespace star::resources {
     namespace detail {
-        std::size_t texel_size(const TextureFormat format) {
-            switch (format) {
-                case TextureFormat::RGBA8:
-                    return 4;
-                case TextureFormat::RGBA32F:
-                    return 16;
-                default:
-                    return 0;
-            }
-        }
+        using graphics::TextureFormat;
+
+        struct PackedFormat {
+            u32 code;
+            TextureFormat format;
+            std::size_t texel_size;
+        };
+
+        constexpr std::array PACKED_FORMATS{
+            PackedFormat{3, TextureFormat::RGBA8, 4},
+            PackedFormat{5, TextureFormat::RGBA32F, 16},
+        };
     } // namespace detail
 
     std::vector<u8> encode_mesh(const RawMesh& mesh) {
@@ -46,10 +50,14 @@ namespace star::resources {
     }
 
     std::vector<u8> encode_texture(const RawTexture& texture) {
+        const auto packed = std::ranges::find(detail::PACKED_FORMATS, texture.format, &detail::PackedFormat::format);
+        STAR_ASSERT(packed != detail::PACKED_FORMATS.end(), "Texture '{}' has a format packs cannot hold",
+                    texture.name);
+
         detail::ByteWriter out;
         out.write(texture.width);
         out.write(texture.height);
-        out.write(static_cast<u32>(texture.format));
+        out.write(packed != detail::PACKED_FORMATS.end() ? packed->code : 0u);
         out.write_array(texture.pixels);
         return out.take();
     }
@@ -61,11 +69,13 @@ namespace star::resources {
         if (!in.read(texture.width) || !in.read(texture.height) || !in.read(format))
             return std::nullopt;
 
-        texture.format = static_cast<TextureFormat>(format);
-        const std::size_t texel_size = detail::texel_size(texture.format);
-        if (texel_size == 0 || texture.width == 0 || texture.height == 0)
+        const auto packed = std::ranges::find(detail::PACKED_FORMATS, format, &detail::PackedFormat::code);
+        if (packed == detail::PACKED_FORMATS.end() || texture.width == 0 || texture.height == 0)
             return std::nullopt;
-        if (!in.read_array(texture.pixels, mip_chain_size(texture.width, texture.height, texel_size)) || !in.at_end())
+
+        texture.format = packed->format;
+        const std::size_t size = mip_chain_size(texture.width, texture.height, packed->texel_size);
+        if (!in.read_array(texture.pixels, size) || !in.at_end())
             return std::nullopt;
         return texture;
     }

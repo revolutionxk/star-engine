@@ -7,7 +7,7 @@
 namespace star::rendering {
     TonemapPass::TonemapPass(graphics::Device& device, resources::ResourceManager& resources,
                              const PostProcessSettings& settings)
-        : PostPass(device, resources, settings, "__tonemap_shader", resources::BuiltinShader::Tonemap) {}
+        : PostPass(device, resources, settings, resources::BuiltinShader::Tonemap) {}
 
     void TonemapPass::resolve_uniforms(graphics::DeviceContext& gpu) {
         using graphics::UniformType;
@@ -74,7 +74,7 @@ namespace star::rendering {
 
     FxaaPass::FxaaPass(graphics::Device& device, resources::ResourceManager& resources,
                        const PostProcessSettings& settings)
-        : PostPass(device, resources, settings, "__fxaa_shader", resources::BuiltinShader::Fxaa) {}
+        : PostPass(device, resources, settings, resources::BuiltinShader::Fxaa) {}
 
     void FxaaPass::resolve_uniforms(graphics::DeviceContext& gpu) {
         m_fxaa_params = gpu.uniform("u_fxaaParams", graphics::UniformType::Vec4);

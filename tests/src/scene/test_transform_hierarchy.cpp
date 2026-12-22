@@ -14,7 +14,7 @@ using namespace star;
 TEST_CASE("SceneRenderExtractor composes parent world transform into children", "[scene][hierarchy]") {
     scene::Scene scene("Hierarchy");
 
-    constexpr graphics::ResourceHandle<resources::Mesh> mesh{1, 1};
+    constexpr Handle<resources::Mesh> mesh{1, 1};
 
     auto parent = scene.create_entity("Parent");
     parent.set<components::Transform>({.position = Vector3{10.0f, 0.0f, 0.0f}})
@@ -45,7 +45,7 @@ TEST_CASE("SceneRenderExtractor composes parent world transform into children", 
 
 TEST_CASE("SceneRenderExtractor leaves unparented entities at their local transform", "[scene][hierarchy]") {
     scene::Scene scene("Flat");
-    constexpr graphics::ResourceHandle<resources::Mesh> mesh{1, 1};
+    constexpr Handle<resources::Mesh> mesh{1, 1};
 
     scene.create_entity("Solo")
         .set<components::Transform>({.position = Vector3{5.0f, 2.0f, -3.0f}})
@@ -100,7 +100,7 @@ TEST_CASE("SceneRenderExtractor places a parented light and camera in world spac
 
 TEST_CASE("SceneRenderExtractor inherits transforms through a parent that has none", "[scene][hierarchy]") {
     scene::Scene scene("Group");
-    constexpr graphics::ResourceHandle<resources::Mesh> mesh{1, 1};
+    constexpr Handle<resources::Mesh> mesh{1, 1};
 
     auto car = scene.create_entity("Car");
     car.set<components::Transform>({.position = Vector3{10.0f, 0.0f, 0.0f}});

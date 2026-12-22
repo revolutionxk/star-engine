@@ -27,10 +27,8 @@ namespace star::resources {
         STAR_LOG_INFO(LogCategory::Resources, "Queued model import: {}", request->display_name);
 
         m_jobs.dispatch([request] {
-            RawModel raw = parse_gltf(request->path, request->asset_name);
-            const bool ok = raw.ok;
-            request->raw = std::move(raw);
-            request->state.store(ok ? State::Parsed : State::Failed, std::memory_order_release);
+            request->raw = parse_gltf(request->path, request->asset_name);
+            request->parsed.store(true, std::memory_order_release);
         });
 
         return request->id;
@@ -47,7 +45,7 @@ namespace star::resources {
         {
             std::lock_guard lock(m_mutex);
             std::erase_if(m_requests, [&ready](const std::shared_ptr<Request>& request) {
-                if (request->state.load(std::memory_order_acquire) == State::Parsing) {
+                if (!request->parsed.load(std::memory_order_acquire)) {
                     return false;
                 }
                 ready.push_back(request);
@@ -59,23 +57,8 @@ namespace star::resources {
         completed.reserve(ready.size());
 
         for (const auto& request : ready) {
-            if (request->state.load(std::memory_order_acquire) == State::Failed) {
-                STAR_LOG_ERROR(LogCategory::Resources, "Model import failed: {}", request->display_name);
-                continue;
-            }
-
-            Completed entry;
-            entry.id = request->id;
-            entry.path = request->path;
-            entry.model = upload_gltf(m_resources, request->raw);
-
-            if (!entry.model.valid()) {
-                STAR_LOG_WARN(LogCategory::Resources, "Model '{}' produced no nodes", request->display_name);
-                continue;
-            }
-
-            STAR_LOG_INFO(LogCategory::Resources, "Model import ready: {}", request->display_name);
-            completed.push_back(std::move(entry));
+            auto model = request->raw.transform([this](const RawModel& raw) { return upload_gltf(m_resources, raw); });
+            completed.push_back({request->id, request->path, std::move(model)});
         }
 
         return completed;

@@ -41,17 +41,15 @@ namespace star::editor {
             return 0;
         bitmap.convertToRGBA();
 
-        auto texture = std::make_unique<resources::Texture>();
-        texture->desc.width = static_cast<u32>(bitmap.width());
-        texture->desc.height = static_cast<u32>(bitmap.height());
-        texture->desc.format = resources::TextureFormat::RGBA8;
         const auto* pixels = bitmap.data();
-        const std::size_t bytes = static_cast<std::size_t>(bitmap.width()) * bitmap.height() * 4;
-        texture->data.assign(pixels, pixels + bytes);
-
-        const auto handle = m_resources.create_texture("__icon_" + name, std::move(texture));
-        const auto* res = m_resources.get_texture(handle);
-        const u64 id = res ? static_cast<u64>(res->handle.id) : 0;
+        const auto size = static_cast<std::size_t>(bitmap.width()) * bitmap.height() * 4;
+        const auto handle = m_resources.add("__icon_" + name, resources::Texture{
+                                                                  .width = static_cast<u32>(bitmap.width()),
+                                                                  .height = static_cast<u32>(bitmap.height()),
+                                                                  .pixels = {pixels, pixels + size},
+                                                              });
+        const auto* texture = m_resources.get(handle);
+        const u64 id = texture ? static_cast<u64>(texture->handle.id) : 0;
         m_cache[name] = id;
         return id;
     }

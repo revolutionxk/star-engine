@@ -6,8 +6,7 @@ namespace star::player {
         const auto pack_file = platform::base_path() / runtime::PACK_FILE;
         auto game = runtime::Game::open(pack_file);
         if (!game) {
-            platform::show_error("The game cannot start",
-                                 fmt::format("{}\n{}", pack_file.string(), resources::describe(game.error())));
+            platform::show_error("The game cannot start", describe(game.error()));
             return EXIT_FAILURE;
         }
 

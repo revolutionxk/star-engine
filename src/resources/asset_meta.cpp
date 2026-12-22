@@ -1,9 +1,6 @@
 #include "star/resources/asset_meta.hpp"
 
-#include <fstream>
-
-#include <nlohmann/json.hpp>
-
+#include "star/core/json_file.hpp"
 #include "star/core/logger.hpp"
 
 namespace star::resources {
@@ -36,40 +33,34 @@ namespace star::resources {
     std::optional<AssetMeta> read_asset_meta(const std::filesystem::path& asset_path) {
         const std::filesystem::path path = meta_path_for(asset_path);
 
-        std::ifstream in(path);
-        if (!in) {
+        const auto document = read_json(path);
+        if (!document) {
+            if (document.error() == JsonError::Malformed)
+                STAR_LOG_WARN(LogCategory::Resources, "Ignored an asset meta. {}", describe(document.error()));
             return std::nullopt;
         }
 
-        const auto document = nlohmann::json::parse(in, nullptr, false);
-        if (!document.is_object()) {
-            STAR_LOG_WARN(LogCategory::Resources, "Malformed asset meta '{}'", path.string());
-            return std::nullopt;
-        }
-
-        const UUID uuid = detail::uuid_in(document);
+        const UUID uuid = detail::uuid_in(*document);
         if (!uuid.is_valid()) {
             STAR_LOG_WARN(LogCategory::Resources, "Asset meta '{}' has no usable uuid", path.string());
             return std::nullopt;
         }
-        return AssetMeta{uuid, detail::parts_in(document)};
+        return AssetMeta{uuid, detail::parts_in(*document)};
     }
 
     bool write_asset_meta(const std::filesystem::path& asset_path, const AssetMeta& meta) {
         const std::filesystem::path path = meta_path_for(asset_path);
-
-        std::ofstream out(path);
-        if (!out) {
-            STAR_LOG_ERROR(LogCategory::Resources, "Failed to write asset meta: {}", path.string());
-            return false;
-        }
 
         nlohmann::json document;
         document["uuid"] = meta.uuid.to_string();
         document["version"] = 1;
         if (!meta.parts.empty())
             document["parts"] = meta.parts;
-        out << document.dump(4);
+
+        if (const auto error = write_file(path, document.dump(4))) {
+            STAR_LOG_ERROR(LogCategory::Resources, "Cannot write '{}': {}", path.string(), error.message());
+            return false;
+        }
         return true;
     }
 

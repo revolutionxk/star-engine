@@ -28,11 +28,11 @@ namespace star::graphics {
         void set_view_clear(u32 view_id, ClearFlags flags, u32 rgba, f32 depth, u8 stencil) override;
         void set_view_rect(u32 view_id, u16 x, u16 y, u16 width, u16 height) override;
         void set_view_transform(u32 view_id, const Matrix4& view, const Matrix4& projection) override;
-        void set_view_framebuffer(u32 view_id, ResourceHandle<Framebuffer> handle) override;
+        void set_view_framebuffer(u32 view_id, Handle<Framebuffer> handle) override;
 
-        void set_vertex_buffer(u8 stream, ResourceHandle<Buffer> handle) override;
-        void set_index_buffer(ResourceHandle<Buffer> handle) override;
-        void set_texture(UniformId sampler, u8 stage, ResourceHandle<Texture> handle) override;
+        void set_vertex_buffer(u8 stream, Handle<Buffer> handle) override;
+        void set_index_buffer(Handle<Buffer> handle) override;
+        void set_texture(UniformId sampler, u8 stage, Handle<Texture> handle) override;
         void set_transient_vertex_buffer(u8 stream, const void* data, u32 num_vertices,
                                          VertexLayoutType layout_type) override;
         void set_transient_index_buffer(const void* data, u32 num_indices, bool is_32bit = false) override;
@@ -43,21 +43,21 @@ namespace star::graphics {
         void set_transform(const Matrix4& model) override;
         void set_pipeline_state(const PipelineState& state) override;
 
-        [[nodiscard]] bool has_room_for(ResourceHandle<Shader> program) override;
-        u32 submit(u32 view_id, ResourceHandle<Shader> program) override;
+        [[nodiscard]] bool has_room_for(Handle<Shader> program) override;
+        u32 submit(u32 view_id, Handle<Shader> program) override;
 
-        void blit(u32 view_id, ResourceHandle<Texture> dst, u16 dst_x, u16 dst_y, ResourceHandle<Texture> src,
-                  u16 src_x, u16 src_y, u16 width, u16 height) override;
-        u32 read_texture(ResourceHandle<Texture> texture, void* data) override;
+        void blit(u32 view_id, Handle<Texture> dst, u16 dst_x, u16 dst_y, Handle<Texture> src, u16 src_x, u16 src_y,
+                  u16 width, u16 height) override;
+        u32 read_texture(Handle<Texture> texture, void* data) override;
         [[nodiscard]] u32 current_frame() const override;
 
         [[nodiscard]] FrameStats frame_stats() const override;
         void collect_view_stats(std::vector<ViewStats>& out) const override;
 
-        void set_uniform_cost(ResourceHandle<Shader> program, u32 bytes);
+        void set_uniform_cost(Handle<Shader> program, u32 bytes);
 
       private:
-        u32 submit_internal(u32 view_id, ResourceHandle<Shader> program, u8 discard_flags);
+        u32 submit_internal(u32 view_id, Handle<Shader> program, u8 discard_flags);
 
         u32 m_current_view{0};
         u64 m_next_state{0};

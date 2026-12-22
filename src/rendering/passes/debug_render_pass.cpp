@@ -8,10 +8,6 @@
 namespace star::rendering {
     DebugRenderPass::DebugRenderPass(DebugRenderer& debug_renderer) : m_debug_renderer(debug_renderer) {}
 
-    void DebugRenderPass::pre_render(const FrameContext& /*frame*/) {
-        m_debug_renderer.new_frame();
-    }
-
     void DebugRenderPass::render(const RenderContext& ctx) {
         if (!ctx.frame.view || !ctx.frame.view->draw_debug)
             return;
@@ -22,10 +18,10 @@ namespace star::rendering {
 
         viewport->bind_overlay(ctx.gpu, ctx.view_id);
 
-        m_debug_renderer.flush(ctx.gpu, ctx.view_id, viewport->view_matrix(), viewport->projection_matrix());
-
-        Super::render(ctx);
+        m_debug_renderer.draw(ctx.gpu, ctx.view_id);
     }
 
-
+    void DebugRenderPass::post_render(const FrameContext& /*frame*/) {
+        m_debug_renderer.clear();
+    }
 } // namespace star::rendering

@@ -1,17 +1,17 @@
 #pragma once
-#include "star/graphics/resource_handle.hpp"
-#include "star/graphics/shader.hpp"
-#include "star/resources/resource.hpp"
+
+#include <filesystem>
+
+#include "star/core/handle.hpp"
+
+namespace star::graphics {
+    struct Shader;
+} // namespace star::graphics
 
 namespace star::resources {
-    struct Shader : Resource {
-        graphics::ResourceHandle<graphics::Shader> handle{};
-
-        std::string disk_vertex_path;
-        std::string disk_fragment_path;
-
-        bool is_valid() const {
-            return handle.is_valid();
-        }
+    struct Shader {
+        Handle<graphics::Shader> handle;
+        std::filesystem::path vertex_file;
+        std::filesystem::path fragment_file;
     };
 } // namespace star::resources

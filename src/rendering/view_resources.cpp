@@ -10,7 +10,7 @@ namespace star::rendering {
         m_published.clear();
     }
 
-    void ViewResources::publish(const std::string_view id, const graphics::ResourceHandle<graphics::Texture> handle) {
+    void ViewResources::publish(const std::string_view id, const Handle<graphics::Texture> handle) {
         if (const auto it = m_published.find(id); it != m_published.end()) {
             it->second = handle;
             return;
@@ -18,9 +18,9 @@ namespace star::rendering {
         m_published.emplace(std::string(id), handle);
     }
 
-    graphics::ResourceHandle<graphics::Texture> ViewResources::texture(const std::string_view id) const {
+    Handle<graphics::Texture> ViewResources::texture(const std::string_view id) const {
         const auto it = m_published.find(id);
-        return it != m_published.end() ? it->second : graphics::ResourceHandle<graphics::Texture>{};
+        return it != m_published.end() ? it->second : Handle<graphics::Texture>{};
     }
 
     RenderTarget* ViewResources::target(const std::string_view id, const u32 width, const u32 height,
@@ -40,7 +40,7 @@ namespace star::rendering {
         }
 
         auto created = std::make_unique<RenderTarget>();
-        if (!created->create(m_device, w, h, format, with_depth)) {
+        if (!created->create(*m_device, w, h, {format}, with_depth)) {
             STAR_LOG_ERROR(LogCategory::Rendering, "ViewResources: failed to create target '{}' ({}x{})", id, w, h);
             entry = Entry{};
             return nullptr;

@@ -10,10 +10,14 @@ namespace star::resources {
     struct AssetId {
         UUID uuid{};
         std::string name{};
+
+        [[nodiscard]] bool is_empty() const noexcept {
+            return !uuid.is_valid() && name.empty();
+        }
     };
 
     [[nodiscard]] bool is_builtin(const std::string& name);
 
-    void write_asset_id(nlohmann::json& j, const std::string& key, const AssetId& id);
-    [[nodiscard]] AssetId read_asset_id(const nlohmann::json& j, const std::string& key);
+    void to_json(nlohmann::json& j, const AssetId& id);
+    void from_json(const nlohmann::json& j, AssetId& id);
 } // namespace star::resources

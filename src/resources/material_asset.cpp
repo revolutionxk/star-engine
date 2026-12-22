@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "star/core/logger.hpp"
 #include "star/math/math.hpp"
 #include "star/resources/material/material.hpp"
 #include "star/resources/raw_assets.hpp"
@@ -13,7 +14,7 @@ namespace star::resources {
 
         struct TextureSlot {
             const char* key;
-            graphics::ResourceHandle<Texture> Material::* texture;
+            Handle<Texture> Material::* texture;
             i32 RawMaterial::* raw_texture;
             TextureUse use;
         };
@@ -57,13 +58,13 @@ namespace star::resources {
 
     nlohmann::json material_to_json(const Material& material, const ResourceManager& resources) {
         nlohmann::json body;
-        body["shader"] = resources.shader_name(material.shader);
+        body["shader"] = resources.id_of(material.shader).name;
         body["albedo_color"] = detail::to_json(material.albedo_color);
         body["emissive_color"] = detail::to_json(material.emissive_color);
         body["metallic"] = material.metallic;
         body["roughness"] = material.roughness;
         for (const auto& slot : detail::TEXTURE_SLOTS)
-            body[slot.key] = resources.texture_name(material.*slot.texture);
+            body[slot.key] = resources.id_of(material.*slot.texture).name;
         return {{detail::MATERIAL_KEY, std::move(body)}};
     }
 
@@ -80,21 +81,28 @@ namespace star::resources {
         return {{detail::MATERIAL_KEY, std::move(body)}};
     }
 
-    void material_from_json(const nlohmann::json& document, Material& material, ResourceManager& resources) {
+    Material material_from_json(const nlohmann::json& document, ResourceManager& resources) {
         const nlohmann::json& body = detail::body_of(document);
 
-        const auto shader = resources.shader_by_name(body.value("shader", std::string{}));
+        Material material;
+        const auto shader = resources.find<Shader>(body.value("shader", std::string{}));
         material.shader = shader.is_valid() ? shader : resources.default_shader();
-
-        if (body.contains("albedo_color"))
-            material.albedo_color = detail::vec4_or(body["albedo_color"], material.albedo_color);
-        if (body.contains("emissive_color"))
-            material.emissive_color = detail::vec4_or(body["emissive_color"], material.emissive_color);
+        material.albedo_color = detail::vec4_or(body.value("albedo_color", nlohmann::json{}), material.albedo_color);
+        material.emissive_color =
+            detail::vec4_or(body.value("emissive_color", nlohmann::json{}), material.emissive_color);
         material.metallic = body.value("metallic", material.metallic);
         material.roughness = body.value("roughness", material.roughness);
 
-        for (const auto& slot : detail::TEXTURE_SLOTS)
-            if (const auto name = body.value(slot.key, std::string{}); !name.empty())
-                material.*slot.texture = resources.get_or_load_texture({.name = name}, slot.use);
+        for (const auto& slot : detail::TEXTURE_SLOTS) {
+            const AssetId id{.name = body.value(slot.key, std::string{})};
+            if (id.is_empty())
+                continue;
+            if (const auto texture = resources.load_texture(id, slot.use))
+                material.*slot.texture = *texture;
+            else
+                STAR_LOG_WARN(LogCategory::Resources, "A material lost its {}. {}", slot.key,
+                              describe(texture.error()));
+        }
+        return material;
     }
 } // namespace star::resources

@@ -4,6 +4,7 @@
 
 #include "star/graphics/device.hpp"
 #include "star/rendering/render_target.hpp"
+#include "star/rendering/view_allocator.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/shader/shader.hpp"
@@ -11,7 +12,7 @@
 namespace star::rendering {
     BloomPass::BloomPass(graphics::Device& device, resources::ResourceManager& resources,
                          const PostProcessSettings& settings)
-        : PostPass(device, resources, settings, "__bloom_down_shader", resources::BuiltinShader::BloomDown) {}
+        : PostPass(device, resources, settings, resources::BuiltinShader::BloomDown) {}
 
     void BloomPass::resolve_uniforms(graphics::DeviceContext& gpu) {
         using graphics::UniformType;
@@ -30,13 +31,8 @@ namespace star::rendering {
         if (!ensure_ready(gpu))
             return;
 
-        if (!m_upsample_shader.is_valid()) {
-            const auto res =
-                m_resources.register_builtin_shader("__bloom_up_shader", resources::BuiltinShader::BloomUp);
-            if (const auto* shader = m_resources.get_shader(res))
-                m_upsample_shader = shader->handle;
-        }
-        if (!m_upsample_shader.is_valid())
+        const auto upsample_shader = m_resources.program(resources::BuiltinShader::BloomUp);
+        if (!upsample_shader.is_valid())
             return;
 
         auto& res = viewport->resources();
@@ -102,7 +98,7 @@ namespace star::rendering {
             gpu.set_uniform(m_bloom_texel, &texel);
 
             gpu.set_texture(m_s_src, 0, chain[i]->color_texture(0));
-            draw_fullscreen(gpu, view, m_upsample_shader, graphics::BlendMode::Additive);
+            draw_fullscreen(gpu, view, upsample_shader, graphics::BlendMode::Additive);
         }
 
         res.publish(resource_names::BLOOM, chain[0]->color_texture(0));

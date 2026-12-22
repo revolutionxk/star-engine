@@ -254,8 +254,7 @@ namespace star::math {
             return result;
         }
 
-        static Matrix4T orthographic(T left, T right, T bottom, T top, T near, T far,
-                                     bool homogeneous_ndc = true) {
+        static Matrix4T orthographic(T left, T right, T bottom, T top, T near, T far, bool homogeneous_ndc = true) {
             Matrix4T result;
             result(0, 0) = T(2) / (right - left);
             result(1, 1) = T(2) / (top - bottom);
@@ -363,22 +362,5 @@ namespace star::math {
 
     using Matrix4 = Matrix4T<f32>;
     using Matrix4d = Matrix4T<f64>;
-
-    template<std::floating_point T>
-    struct Matrix3T {
-        T m[9];
-
-        constexpr Matrix3T() : m{1, 0, 0, 0, 1, 0, 0, 0, 1} {}
-
-        static constexpr Matrix3T identity() {
-            return Matrix3T();
-        }
-
-        // TODO: Add full 3x3 matrix operations
-        // ;( I'M TOO LAZY, MAYBE I'LL DO IT LATER
-    };
-
-    using Matrix3 = Matrix3T<f32>;
-    using Matrix3d = Matrix3T<f64>;
 
 } // namespace star::math

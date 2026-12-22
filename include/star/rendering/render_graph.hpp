@@ -1,11 +1,12 @@
 #pragma once
 
 #include <memory>
-#include <string>
 #include <string_view>
+#include <typeinfo>
 #include <vector>
 
 #include "star/core/types.hpp"
+#include "star/rendering/render_pass.hpp"
 
 namespace star::graphics {
     class Device;
@@ -13,14 +14,6 @@ namespace star::graphics {
 } // namespace star::graphics
 
 namespace star::rendering {
-    class IRenderPass;
-    struct FrameContext;
-
-    enum class PassScope : u8 {
-        PerView,
-        Global,
-    };
-
     class RenderGraph {
       public:
         RenderGraph();
@@ -31,32 +24,24 @@ namespace star::rendering {
 
         void add_pass(std::unique_ptr<IRenderPass> pass);
         void remove_pass(std::string_view name);
-        void clear();
 
         template<typename T>
-        [[nodiscard]] T* find_pass_of_type() const {
-            for (const auto& pass : m_passes) {
-                if (auto* casted = dynamic_cast<T*>(pass.get())) {
-                    return casted;
-                }
-            }
+        [[nodiscard]] T* pass() const {
+            for (const auto& pass : m_passes)
+                if (IRenderPass& candidate = *pass; typeid(candidate) == typeid(T))
+                    return static_cast<T*>(&candidate);
             return nullptr;
         }
 
-        void compile();
-
         void pre_render(const FrameContext& frame);
-        void execute_scope(PassScope scope, const FrameContext& frame, graphics::DeviceContext& context);
+        void execute(PassScope scope, const FrameContext& frame, graphics::DeviceContext& context);
+        void post_render(const FrameContext& frame);
 
-        void post_render(const FrameContext& frame) const;
-
-        void on_resize(u32 width, u32 height);
-
-        [[nodiscard]] const std::vector<IRenderPass*>& ordered_view() const noexcept {
-            return m_ordered;
-        }
+        void resize(u32 width, u32 height);
 
       private:
+        void compile();
+
         std::vector<std::unique_ptr<IRenderPass>> m_passes;
         std::vector<IRenderPass*> m_ordered;
         bool m_dirty{true};

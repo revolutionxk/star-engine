@@ -35,7 +35,7 @@ namespace star::editor {
             return;
         }
 
-        const auto color_texture = m_viewport->get_color_texture();
+        const auto color_texture = m_viewport->color_texture();
         if (!color_texture.is_valid()) {
             centered_text("Texture not available", {1.0f, 0.3f, 0.3f, 1.0f});
             ImGui::End();
@@ -50,7 +50,7 @@ namespace star::editor {
         const ImVec2 uv0 = y_flip ? ImVec2(0.0f, 1.0f) : ImVec2(0.0f, 0.0f);
         const ImVec2 uv1 = y_flip ? ImVec2(1.0f, 0.0f) : ImVec2(1.0f, 1.0f);
         ImGui::Image(color_texture.id, avail, uv0, uv1);
-        
+
         if (!m_viewport->has_camera()) {
             ImGui::SetCursorPos(cursor);
             centered_text("No camera in scene", {1.0f, 0.7f, 0.3f, 1.0f});

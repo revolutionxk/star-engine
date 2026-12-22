@@ -7,14 +7,13 @@
 namespace star::rendering {
     class BloomPass final : public PostPass {
       public:
-        BloomPass(graphics::Device& device, resources::ResourceManager& resources,
-                  const PostProcessSettings& settings);
+        BloomPass(graphics::Device& device, resources::ResourceManager& resources, const PostProcessSettings& settings);
 
-        [[nodiscard]] std::string get_name() const override {
+        [[nodiscard]] std::string_view name() const override {
             return "Bloom";
         }
 
-        [[nodiscard]] u8 get_priority() const override {
+        [[nodiscard]] u8 priority() const override {
             return 214;
         }
 
@@ -25,8 +24,6 @@ namespace star::rendering {
         static constexpr u32 MIN_MIP_SIZE = 8;
 
         void resolve_uniforms(graphics::DeviceContext& gpu) override;
-
-        graphics::ResourceHandle<graphics::Shader> m_upsample_shader;
 
         graphics::UniformId m_bloom_params;
         graphics::UniformId m_bloom_texel;

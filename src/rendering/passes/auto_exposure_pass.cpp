@@ -5,6 +5,7 @@
 
 #include "star/graphics/device.hpp"
 #include "star/rendering/render_target.hpp"
+#include "star/rendering/view_allocator.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/shader/shader.hpp"
@@ -12,7 +13,7 @@
 namespace star::rendering {
     AutoExposurePass::AutoExposurePass(graphics::Device& device, resources::ResourceManager& resources,
                                        const PostProcessSettings& settings)
-        : PostPass(device, resources, settings, "__lum_reduce_shader", resources::BuiltinShader::LumReduce) {}
+        : PostPass(device, resources, settings, resources::BuiltinShader::LumReduce) {}
 
     void AutoExposurePass::resolve_uniforms(graphics::DeviceContext& gpu) {
         using graphics::UniformType;
@@ -33,12 +34,8 @@ namespace star::rendering {
         if (!ensure_ready(gpu))
             return;
 
-        if (!m_exposure_shader.is_valid()) {
-            const auto res = m_resources.register_builtin_shader("__exposure_shader", resources::BuiltinShader::Exposure);
-            if (const auto* shader = m_resources.get_shader(res))
-                m_exposure_shader = shader->handle;
-        }
-        if (!m_exposure_shader.is_valid())
+        const auto exposure_shader = m_resources.program(resources::BuiltinShader::Exposure);
+        if (!exposure_shader.is_valid())
             return;
 
         auto& res = viewport->resources();
@@ -48,7 +45,7 @@ namespace star::rendering {
 
         const Vector4 flip_only{flip_v(), 0.0f, 0.0f, 0.0f};
 
-        graphics::ResourceHandle<graphics::Texture> src = lit;
+        Handle<graphics::Texture> src = lit;
         u32 size = LUM_SIZE;
         char name[16];
 
@@ -89,12 +86,11 @@ namespace star::rendering {
         begin_view(gpu, view, *out);
         gpu.set_uniform(m_post_params, &flip_only);
 
-        const Vector4 params{m_settings.exposure_min_ev, m_settings.exposure_max_ev, blend,
-                             frames == 0 ? 1.0f : 0.0f};
+        const Vector4 params{m_settings.exposure_min_ev, m_settings.exposure_max_ev, blend, frames == 0 ? 1.0f : 0.0f};
         gpu.set_uniform(m_exposure_params, &params);
         gpu.set_texture(m_s_lum, 0, src);
         gpu.set_texture(m_s_prev, 1, prev->color_texture(0));
-        draw_fullscreen(gpu, view, m_exposure_shader);
+        draw_fullscreen(gpu, view, exposure_shader);
 
         res.publish(resource_names::EXPOSURE, out->color_texture(0));
         ++frames;

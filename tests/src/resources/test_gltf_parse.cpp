@@ -16,9 +16,8 @@ namespace {
 } // namespace
 
 TEST_CASE("parse_gltf reads a cube without touching the GPU", "[resources][gltf]") {
-    const RawModel raw = parse_gltf(model("test_cube.glb"));
+    const RawModel raw = parse_gltf(model("test_cube.glb")).value();
 
-    REQUIRE(raw.ok);
     REQUIRE_FALSE(raw.meshes.empty());
     REQUIRE_FALSE(raw.nodes.empty());
     REQUIRE_FALSE(raw.roots.empty());
@@ -30,8 +29,7 @@ TEST_CASE("parse_gltf reads a cube without touching the GPU", "[resources][gltf]
 }
 
 TEST_CASE("parse_gltf produces normalized normals and tangents", "[resources][gltf]") {
-    const RawModel raw = parse_gltf(model("test_cube.glb"));
-    REQUIRE(raw.ok);
+    const RawModel raw = parse_gltf(model("test_cube.glb")).value();
 
     for (const auto& mesh : raw.meshes) {
         for (const auto& v : mesh.vertices) {
@@ -42,8 +40,7 @@ TEST_CASE("parse_gltf produces normalized normals and tangents", "[resources][gl
 }
 
 TEST_CASE("parse_gltf indices stay inside the vertex range", "[resources][gltf]") {
-    const RawModel raw = parse_gltf(model("test_cube.glb"));
-    REQUIRE(raw.ok);
+    const RawModel raw = parse_gltf(model("test_cube.glb")).value();
 
     for (const auto& mesh : raw.meshes) {
         for (const u32 index : mesh.indices) {
@@ -53,8 +50,7 @@ TEST_CASE("parse_gltf indices stay inside the vertex range", "[resources][gltf]"
 }
 
 TEST_CASE("parse_gltf decodes embedded textures", "[resources][gltf]") {
-    const RawModel raw = parse_gltf(model("test_textured.glb"));
-    REQUIRE(raw.ok);
+    const RawModel raw = parse_gltf(model("test_textured.glb")).value();
 
     for (const auto& texture : raw.textures) {
         CHECK(texture.width > 0);
@@ -64,8 +60,7 @@ TEST_CASE("parse_gltf decodes embedded textures", "[resources][gltf]") {
 }
 
 TEST_CASE("parse_gltf material texture indices are in range", "[resources][gltf]") {
-    const RawModel raw = parse_gltf(model("test_textured.glb"));
-    REQUIRE(raw.ok);
+    const RawModel raw = parse_gltf(model("test_textured.glb")).value();
 
     const auto count = static_cast<i32>(raw.textures.size());
     for (const auto& m : raw.materials) {
@@ -77,24 +72,23 @@ TEST_CASE("parse_gltf material texture indices are in range", "[resources][gltf]
 }
 
 TEST_CASE("parse_gltf node children indices are in range", "[resources][gltf]") {
-    const RawModel raw = parse_gltf(model("test_cube.glb"));
-    REQUIRE(raw.ok);
+    const RawModel raw = parse_gltf(model("test_cube.glb")).value();
 
     for (const auto& node : raw.nodes) {
         for (const u32 child : node.children) {
             REQUIRE(child < raw.nodes.size());
         }
         for (const auto& prim : node.primitives) {
-            REQUIRE(prim.mesh >= 0);
-            REQUIRE(static_cast<size_t>(prim.mesh) < raw.meshes.size());
+            REQUIRE(prim.mesh < raw.meshes.size());
         }
     }
 }
 
 TEST_CASE("parse_gltf fails cleanly on a missing file", "[resources][gltf]") {
-    const RawModel raw = parse_gltf(model("does_not_exist.glb"));
-    CHECK_FALSE(raw.ok);
-    CHECK(raw.meshes.empty());
+    const auto raw = parse_gltf(model("does_not_exist.glb"));
+    REQUIRE_FALSE(raw);
+    CHECK(raw.error() == AssetError::NotFound);
+    CHECK(raw.error().subject == model("does_not_exist.glb").string());
 }
 
 TEST_CASE("parse_gltf runs safely on job system workers", "[resources][gltf][jobs]") {
@@ -105,12 +99,11 @@ TEST_CASE("parse_gltf runs safely on job system workers", "[resources][gltf][job
 
     jobs.parallel_for(count, 1, [&](const u32 begin, const u32 end) {
         for (u32 i = begin; i < end; ++i) {
-            results[i] = parse_gltf(model(i % 2 == 0 ? "test_cube.glb" : "test_textured.glb"));
+            results[i] = parse_gltf(model(i % 2 == 0 ? "test_cube.glb" : "test_textured.glb")).value();
         }
     });
 
     for (const auto& raw : results) {
-        REQUIRE(raw.ok);
         REQUIRE_FALSE(raw.meshes.empty());
     }
 

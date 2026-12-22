@@ -18,16 +18,7 @@ namespace star::rendering {
 
         m_rm = &rm;
 
-        if (const auto slot = rm.register_builtin_shader("__sky_shader", resources::BuiltinShader::Atmosphere);
-            slot.is_valid()) {
-            if (const auto* s = rm.get_shader(slot))
-                m_shader = s->handle;
-            else
-                STAR_LOG_ERROR(LogCategory::Rendering, "ProceduralSky: shader resource missing after creation");
-        } else {
-            STAR_LOG_ERROR(LogCategory::Rendering, "ProceduralSky: failed to create embedded sky shader");
-            return;
-        }
+        m_shader = rm.program(resources::BuiltinShader::Atmosphere);
 
         build_grid();
         m_initialized = true;
@@ -84,7 +75,7 @@ namespace star::rendering {
     }
 
     void ProceduralSky::draw(graphics::DeviceContext& context, const u32 view_id,
-                             const graphics::ResourceHandle<graphics::Texture> env_map, const f32 env_intensity) const {
+                             const Handle<graphics::Texture> env_map, const f32 env_intensity) const {
         if (!m_initialized || !m_shader.is_valid())
             return;
 
@@ -97,7 +88,7 @@ namespace star::rendering {
         if (use_env)
             context.set_texture(m_ids.sampler_env, 0, env_map);
         else if (m_rm)
-            if (const auto* black = m_rm->get_texture(m_rm->black_texture()))
+            if (const auto* black = m_rm->get(m_rm->black_texture()))
                 context.set_texture(m_ids.sampler_env, 0, black->handle);
 
         const float sun_dir[4] = {m_params.sun_direction.x, m_params.sun_direction.y, m_params.sun_direction.z, 0.0f};

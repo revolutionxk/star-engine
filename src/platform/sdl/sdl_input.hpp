@@ -2,9 +2,9 @@
 
 #include <unordered_set>
 
+#include "SDL3/SDL.h"
 #include "star/core/event_dispatcher.hpp"
 #include "star/platform/input/input.hpp"
-#include "SDL3/SDL.h"
 
 namespace star::platform::sdl {
     class SDLInput final : public Input {
@@ -34,7 +34,7 @@ namespace star::platform::sdl {
         InputListenerHandle add_scroll_listener(MouseScrollEventHandler handler, i32 priority = 0) override;
         void remove_scroll_listener(InputListenerHandle handle) override;
 
-        void update() override;
+        void begin_frame() override;
 
         void process_event(const SDL_Event& event);
 
@@ -51,7 +51,6 @@ namespace star::platform::sdl {
         std::unordered_set<MouseButton> m_just_released_mouse_buttons;
 
         Vector2 m_mouse_position{};
-        Vector2 m_mouse_delta{};
         Vector2 m_last_mouse_position{};
 
         EventDispatcher<KeyEvent> m_key_dispatcher;

@@ -3,13 +3,15 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/interfaces/catch_interfaces_capture.hpp>
 
+#include "helpers/project_folder.hpp"
 #include "star/project/project.hpp"
 
 using namespace star;
 
 namespace {
     std::filesystem::path scratch_dir() {
-        return std::filesystem::temp_directory_path() / "star_engine_project_tests" / Catch::getResultCapture().getCurrentTestName();
+        return std::filesystem::temp_directory_path() / "star_engine_project_tests" /
+               Catch::getResultCapture().getCurrentTestName();
     }
 } // namespace
 
@@ -38,7 +40,8 @@ TEST_CASE("Project::create refuses to overwrite an existing directory", "[projec
     std::filesystem::remove_all(parent);
     std::filesystem::create_directories(parent / "Taken");
 
-    CHECK_FALSE(project::Project::create(parent, "Taken").has_value());
+    CHECK(project::Project::create(parent, "Taken").error() == project::ProjectError::AlreadyExists);
+    CHECK(project::Project::create(parent, "").error() == project::ProjectError::NameMissing);
 
     std::filesystem::remove_all(parent);
 }
@@ -62,6 +65,21 @@ TEST_CASE("Project round-trips through save/load", "[project]") {
     std::filesystem::remove_all(parent);
 }
 
+TEST_CASE("Project::load says why a project does not open", "[project]") {
+    const test::ProjectFolder folder{"load_errors"};
+    CHECK(project::Project::load(folder.root()).error() == project::ProjectError::NotFound);
+
+    const auto manifest = folder.add_text("Game.starproject", "{\n\n oops");
+    const auto damaged = project::Project::load(folder.root());
+    REQUIRE_FALSE(damaged);
+    CHECK(damaged.error() == project::ProjectError::Malformed);
+    CHECK(damaged.error().subject == manifest.string());
+    CHECK(damaged.error().detail == "line 3");
+
+    folder.add_text("Game.starproject", R"({"star_project": {"name": 7}})");
+    CHECK(project::Project::load(folder.root()).error() == project::ProjectError::Malformed);
+}
+
 TEST_CASE("Project path helpers resolve relative and absolute paths", "[project]") {
     const auto parent = scratch_dir();
     std::filesystem::remove_all(parent);
@@ -73,7 +91,7 @@ TEST_CASE("Project path helpers resolve relative and absolute paths", "[project]
     const auto scene = project->resolve("Assets/Scenes/Main.starscene");
     CHECK(scene == project->scenes_dir() / "Main.starscene");
     CHECK(project->to_relative(scene) == std::filesystem::path("Assets/Scenes/Main.starscene"));
-    
+
     const auto outside = std::filesystem::temp_directory_path() / "elsewhere.txt";
     CHECK(project->to_relative(outside) == outside);
 

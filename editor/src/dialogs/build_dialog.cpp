@@ -8,8 +8,7 @@
 namespace star::editor {
     constexpr const char* BUILD_POPUP = "Build Game";
 
-    BuildDialog::BuildDialog(EditorWindow* editor_window)
-        : m_editor_window(editor_window), m_players(platform::base_path() / "players") {
+    BuildDialog::BuildDialog(EditorWindow& editor) : m_editor(editor), m_players(platform::base_path() / "players") {
 #if defined(STAR_PLATFORM_WINDOWS)
         m_system = publish::System::Windows;
 #elif defined(STAR_PLATFORM_MACOS)
@@ -18,8 +17,8 @@ namespace star::editor {
     }
 
     void BuildDialog::start() {
-        const auto* project = m_editor_window->projects().active();
-        if (!project || !m_editor_window->save_active_scene())
+        const auto* project = m_editor.projects().active();
+        if (!project || !m_editor.save_scene())
             return;
 
         m_result.reset();
@@ -41,8 +40,7 @@ namespace star::editor {
         try {
             m_result = m_task.get();
         } catch (const std::exception& e) {
-            STAR_LOG_ERROR(LogCategory::Editor, "Building the game failed: {}", e.what());
-            m_result = std::unexpected(publish::ExportError::WriteFailed);
+            m_result = fail(publish::ExportError::WriteFailed, {}, e.what());
         }
 
         if (*m_result)
@@ -65,7 +63,7 @@ namespace star::editor {
         if (!ImGui::BeginPopupModal(BUILD_POPUP, &keep_open, ImGuiWindowFlags_NoCollapse))
             return;
 
-        const auto* project = m_editor_window->projects().active();
+        const auto* project = m_editor.projects().active();
         if (!project) {
             ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
@@ -113,7 +111,7 @@ namespace star::editor {
 
     void BuildDialog::render_result() const {
         if (!*m_result) {
-            ImGui::TextWrapped("Not built: %s.", describe(m_result->error()).data());
+            ImGui::TextWrapped("Not built: %s.", describe(m_result->error()).c_str());
             return;
         }
 

@@ -7,7 +7,7 @@
 namespace star::rendering {
     TaaPass::TaaPass(graphics::Device& device, resources::ResourceManager& resources,
                      const PostProcessSettings& settings)
-        : PostPass(device, resources, settings, "__taa_shader", resources::BuiltinShader::Taa) {}
+        : PostPass(device, resources, settings, resources::BuiltinShader::Taa) {}
 
     void TaaPass::resolve_uniforms(graphics::DeviceContext& gpu) {
         using graphics::UniformType;

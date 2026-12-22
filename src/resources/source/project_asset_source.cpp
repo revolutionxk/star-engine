@@ -1,15 +1,13 @@
 #include "star/resources/source/project_asset_source.hpp"
 
 #include <algorithm>
-#include <fstream>
 
-#include "star/core/logger.hpp"
+#include "star/core/json_file.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/asset_meta.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/resources/texture/image.hpp"
-#include "star/utils/file_utils.hpp"
 
 namespace star::resources {
     namespace detail {
@@ -22,9 +20,14 @@ namespace star::resources {
         }
 
         template<typename T>
-        const T* find_part(const std::vector<T>& parts, const std::string& name) {
-            const auto it = std::ranges::find(parts, name, &T::name);
-            return it != parts.end() ? &*it : nullptr;
+        Result<T, AssetError> part_of(const Result<RawModel, AssetError>& model, std::vector<T> RawModel::* parts,
+                                      const std::string& name) {
+            if (!model)
+                return std::unexpected(model.error());
+            const auto it = std::ranges::find((*model).*parts, name, &T::name);
+            if (it == ((*model).*parts).end())
+                return fail(AssetError::NotFound, name, "the model no longer has this part");
+            return *it;
         }
     } // namespace detail
 
@@ -67,52 +70,52 @@ namespace star::resources {
         return AssetId{detail::is_part(id.name) ? asset_part_uuid(uuid, id.name) : uuid, id.name};
     }
 
-    std::optional<RawMesh> ProjectAssetSource::load_mesh(const std::string& name) {
-        const auto* mesh = detail::find_part(model(detail::file_of(name)).meshes, name);
-        return mesh ? std::optional{*mesh} : std::nullopt;
+    Result<RawMesh, AssetError> ProjectAssetSource::load_mesh(const std::string& name) {
+        return detail::part_of(model(detail::file_of(name)), &RawModel::meshes, name);
     }
 
-    std::optional<RawTexture> ProjectAssetSource::load_texture(const std::string& name, const TextureUse use) {
-        if (detail::is_part(name)) {
-            const auto* texture = detail::find_part(model(detail::file_of(name)).textures, name);
-            return texture ? std::optional{*texture} : std::nullopt;
-        }
+    Result<RawTexture, AssetError> ProjectAssetSource::load_texture(const std::string& name, const TextureUse use) {
+        if (detail::is_part(name))
+            return detail::part_of(model(detail::file_of(name)), &RawModel::textures, name);
 
-        auto texture = decode_image(utils::read_binary_file(m_root / name), use);
+        const auto bytes = read_file(m_root / name);
+        if (!bytes)
+            return fail(AssetError::NotFound, name);
+
+        auto texture = decode_image(*bytes, use);
         if (texture)
             texture->name = name;
+        else
+            texture.error().subject = name;
         return texture;
     }
 
-    std::optional<nlohmann::json> ProjectAssetSource::load_document(const AssetKind kind, const std::string& name) {
+    Result<nlohmann::json, AssetError> ProjectAssetSource::load_document(const AssetKind kind,
+                                                                         const std::string& name) {
         if (kind == AssetKind::Material && detail::is_part(name)) {
-            const RawModel& raw = model(detail::file_of(name));
-            const auto* material = detail::find_part(raw.materials, name);
-            return material ? std::optional{material_to_json(*material, raw)} : std::nullopt;
+            const auto& raw = model(detail::file_of(name));
+            return detail::part_of(raw, &RawModel::materials, name).transform([&raw](const RawMaterial& material) {
+                return material_to_json(material, *raw);
+            });
         }
 
-        std::ifstream in{m_root / name};
-        if (!in)
-            return std::nullopt;
-        auto document = nlohmann::json::parse(in, nullptr, false);
-        if (document.is_discarded()) {
-            STAR_LOG_ERROR(LogCategory::Resources, "Malformed asset '{}'", name);
-            return std::nullopt;
-        }
-        return document;
+        return read_json(m_root / name).transform_error([&name](const Error<JsonError>& error) {
+            const auto code = error == JsonError::Unreadable ? AssetError::NotFound : AssetError::Malformed;
+            return Error<AssetError>{code, name, error.detail};
+        });
     }
 
     void ProjectAssetSource::release_cache() {
         m_models.clear();
     }
 
-    const RawModel& ProjectAssetSource::model(const std::string& file) {
-        const auto [it, inserted] = m_models.try_emplace(file);
-        if (inserted) {
-            it->second = parse_gltf(m_root / file, file);
-            if (it->second.ok)
-                ensure_asset_uuid(m_root / file, part_names(it->second));
-        }
-        return it->second;
+    const Result<RawModel, AssetError>& ProjectAssetSource::model(const std::string& file) {
+        if (const auto it = m_models.find(file); it != m_models.end())
+            return it->second;
+
+        const auto& raw = m_models.emplace(file, parse_gltf(m_root / file, file)).first->second;
+        if (raw)
+            (void)ensure_asset_uuid(m_root / file, part_names(*raw));
+        return raw;
     }
 } // namespace star::resources

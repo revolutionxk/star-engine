@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <expected>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -9,7 +8,7 @@
 #include "star/publish/asset_cooker.hpp"
 
 namespace star::publish {
-    enum class System {
+    enum class System : u8 {
         MacOS,
         Windows,
         Linux
@@ -21,7 +20,7 @@ namespace star::publish {
     [[nodiscard]] std::filesystem::path player_file(const std::filesystem::path& players, System system);
     [[nodiscard]] std::string file_name_for(const std::string& title);
 
-    enum class ExportError {
+    enum class ExportError : u8 {
         PlayerMissing,
         SceneMissing,
         WriteFailed
@@ -35,7 +34,7 @@ namespace star::publish {
         bool is_signed{true};
     };
 
-    [[nodiscard]] std::expected<ExportedGame, ExportError> export_game(const project::Project& project, System system,
-                                                                       const std::filesystem::path& players,
-                                                                       const CookProgress& progress = {});
+    [[nodiscard]] Result<ExportedGame, ExportError> export_game(const project::Project& project, System system,
+                                                                const std::filesystem::path& players,
+                                                                const CookProgress& progress = {});
 } // namespace star::publish

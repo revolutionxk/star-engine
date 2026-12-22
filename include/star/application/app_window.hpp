@@ -13,7 +13,6 @@
 
 namespace star::graphics {
     class Device;
-    class DeviceContext;
 } // namespace star::graphics
 
 namespace star::rendering {
@@ -25,70 +24,66 @@ namespace star::resources {
 } // namespace star::resources
 
 namespace star::scene {
-    class Scene;
     class SceneManager;
 } // namespace star::scene
 
 namespace star::application {
     class AppWindow {
       public:
-        explicit AppWindow(std::string_view title);
-        explicit AppWindow(std::string_view title, const platform::VideoMode& video_mode);
         explicit AppWindow(platform::WindowConfiguration config);
+        explicit AppWindow(std::string title);
         virtual ~AppWindow();
+
+        AppWindow(const AppWindow&) = delete;
+        AppWindow& operator=(const AppWindow&) = delete;
 
         bool initialize();
         void shutdown();
         void update(f32 delta_time);
         void fixed_update(f32 fixed_dt);
         void render(f32 delta_time, f32 alpha);
-        
-        void set_render_interpolation(const bool enabled) {
+
+        void set_render_interpolation(const bool enabled) noexcept {
             m_render_interpolation = enabled;
         }
 
         void push_layer(std::unique_ptr<Layer> layer);
         void push_overlay(std::unique_ptr<Layer> overlay);
-        void pop_layer(Layer* layer) const;
-        void pop_overlay(Layer* overlay) const;
+        void pop_layer(Layer* layer);
+        void pop_overlay(Layer* overlay);
 
-        void imgui_setup();
-
-        void show();
-        void hide();
+        void show() const;
+        void hide() const;
+        void focus() const;
         void close() const;
-        void focus();
 
         [[nodiscard]] bool is_open() const;
         [[nodiscard]] bool is_focused() const;
+        [[nodiscard]] Vector2 size() const;
 
-        [[nodiscard]] platform::Window& window() const {
-            return *m_window;
-        }
-
-        [[nodiscard]] graphics::Device& device() const {
-            return *m_device;
-        }
-
-        [[nodiscard]] rendering::Renderer& renderer() const {
-            return *m_renderer;
-        }
-
-        [[nodiscard]] scene::SceneManager& scene_manager() const {
-            return *m_scene_manager;
-        }
-
-        [[nodiscard]] resources::ResourceManager& resources() const {
-            return *m_resource_manager;
-        }
-
-        [[nodiscard]] const std::string& title() const {
+        [[nodiscard]] const std::string& title() const noexcept {
             return m_configuration.title;
         }
 
-        [[nodiscard]] Vector2 size() const;
+        [[nodiscard]] platform::Window& window() const noexcept {
+            return *m_window;
+        }
 
-        void on_window_resize(u32 width, u32 height) const;
+        [[nodiscard]] graphics::Device& device() const noexcept {
+            return *m_device;
+        }
+
+        [[nodiscard]] rendering::Renderer& renderer() const noexcept {
+            return *m_renderer;
+        }
+
+        [[nodiscard]] scene::SceneManager& scenes() const noexcept {
+            return *m_scenes;
+        }
+
+        [[nodiscard]] resources::ResourceManager& resources() const noexcept {
+            return *m_resources;
+        }
 
       protected:
         virtual bool on_initialize() {
@@ -97,9 +92,9 @@ namespace star::application {
 
         virtual void on_shutdown() {}
 
-        virtual void on_update(f32 delta_time) {}
+        virtual void on_update(f32 /*delta_time*/) {}
 
-        virtual void on_fixed_update(f32 fixed_dt) {}
+        virtual void on_fixed_update(f32 /*fixed_dt*/) {}
 
         virtual void on_render() {}
 
@@ -108,27 +103,26 @@ namespace star::application {
         }
 
       private:
-        bool initialize_subsystems();
-        void shutdown_subsystems();
+        bool create_subsystems();
+        void destroy_subsystems();
         void add_imgui_pass();
+        void attach_imgui();
+        void resize(u32 width, u32 height) const;
 
         platform::WindowConfiguration m_configuration;
         WindowId m_window_id{INVALID_WINDOW_ID};
         platform::Window* m_window{nullptr};
 
-        std::shared_ptr<graphics::Device> m_device{nullptr};
-        std::shared_ptr<resources::ResourceManager> m_resource_manager{nullptr};
+        std::unique_ptr<graphics::Device> m_device;
+        std::unique_ptr<resources::ResourceManager> m_resources;
         std::unique_ptr<rendering::Renderer> m_renderer;
+        std::unique_ptr<scene::SceneManager> m_scenes;
 
-        std::unique_ptr<scene::SceneManager> m_scene_manager;
-        scene::Scene* m_active_scene{nullptr};
         scene::SceneRenderExtractor m_scene_extractor;
         rendering::RenderScene m_render_scene{};
-
-        std::unique_ptr<LayerStack> m_layer_stack;
+        LayerStack m_layers;
 
         bool m_initialized{false};
-        bool m_imgui_initialized{false};
         bool m_render_interpolation{true};
     };
 } // namespace star::application

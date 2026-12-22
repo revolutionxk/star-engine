@@ -1,9 +1,9 @@
 #pragma once
 #include "star/ecs/component_registry.hpp"
+#include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
-#include "star/ecs/components/camera.hpp"
 
 namespace star::scene {
     struct WorldModule {

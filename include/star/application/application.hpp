@@ -7,23 +7,19 @@
 
 namespace star::platform {
     class Input;
-}
-
-namespace star::platform {
-    class Window;
 } // namespace star::platform
 
 namespace star::application {
-    class CommandLineArgs;
-    class WindowManager;
-
     class Application {
       public:
         explicit Application(const CommandLineArgs& args, ApplicationConfig config = {});
         virtual ~Application();
 
         i32 run();
-        void shutdown();
+
+        void quit() noexcept {
+            m_running = false;
+        }
 
         template<typename T, typename... Args>
         T* create_window(Args&&... args) {
@@ -31,21 +27,18 @@ namespace star::application {
             auto window = std::make_unique<T>(std::forward<Args>(args)...);
             T* ptr = window.get();
 
-            if (!window->initialize()) {
-                STAR_LOG_ERROR(LogCategory::Application, "Failed to initialize window");
+            if (!window->initialize())
                 return nullptr;
-            }
-
             m_app_windows.push_back(std::move(window));
-            STAR_LOG_INFO(LogCategory::Application, "Window created: {}", ptr->title());
             return ptr;
         }
 
-        [[nodiscard]] WindowManager& window_manager() const;
-        [[nodiscard]] platform::Input& input_manager() const;
+        [[nodiscard]] WindowManager& windows() const {
+            return *m_window_manager;
+        }
 
-        [[nodiscard]] ApplicationConfig& config() {
-            return m_config;
+        [[nodiscard]] platform::Input& input() const {
+            return *m_input;
         }
 
         [[nodiscard]] const ApplicationConfig& config() const {
@@ -56,15 +49,11 @@ namespace star::application {
             return m_config.command_line_args;
         }
 
-        [[nodiscard]] GameLoop& game_loop() {
-            return *m_game_loop;
-        }
-
         [[nodiscard]] JobSystem& jobs() const {
             return *m_jobs;
         }
 
-        [[nodiscard]] const GameLoop& game_loop() const {
+        [[nodiscard]] GameLoop& game_loop() const {
             return *m_game_loop;
         }
 
@@ -83,29 +72,25 @@ namespace star::application {
 
         virtual void on_shutdown() {}
 
-        virtual void on_fixed_update(f32 fixed_dt) {}
+        virtual void on_fixed_update(f32 /*fixed_dt*/) {}
 
-        virtual void on_update(f32 delta_time) {}
+        virtual void on_update(f32 /*delta_time*/) {}
 
       private:
-        bool initialize_subsystems();
         void shutdown_subsystems();
         void update_frame(f32 delta_time);
         void fixed_update_frame(f32 fixed_dt);
         void render_frame(f32 alpha) const;
 
-      protected:
         ApplicationConfig m_config;
 
-      private:
+        std::unique_ptr<platform::Input> m_input;
         std::unique_ptr<WindowManager> m_window_manager;
-        std::unique_ptr<platform::Input> m_input_manager;
         std::vector<std::unique_ptr<AppWindow>> m_app_windows;
         std::unique_ptr<GameLoop> m_game_loop;
         std::unique_ptr<JobSystem> m_jobs;
 
-        bool m_running = false;
-        bool m_subsystems_shut_down = false;
+        bool m_running{true};
         static Application* s_instance;
     };
 } // namespace star::application

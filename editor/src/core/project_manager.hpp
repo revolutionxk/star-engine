@@ -12,29 +12,23 @@ namespace star::editor {
       public:
         ProjectManager();
 
-        [[nodiscard]] project::Project* active() {
+        [[nodiscard]] const project::Project* active() const noexcept {
             return m_active ? &*m_active : nullptr;
         }
 
-        [[nodiscard]] const project::Project* active() const {
-            return m_active ? &*m_active : nullptr;
-        }
-
-        [[nodiscard]] bool has_active() const {
-            return m_active.has_value();
-        }
-
-        bool open(const std::filesystem::path& path);
-        bool create(const std::filesystem::path& parent_dir, std::string_view name);
-        void close();
+        [[nodiscard]] Result<void, project::ProjectError> open(const std::filesystem::path& path);
+        [[nodiscard]] Result<void, project::ProjectError> create(const std::filesystem::path& parent_dir,
+                                                                 std::string_view name);
+        [[nodiscard]] Result<void, project::ProjectError> set_default_scene(const std::filesystem::path& path);
 
         [[nodiscard]] const std::vector<std::filesystem::path>& recent() const {
             return m_recent;
         }
-        
+
         [[nodiscard]] static std::filesystem::path default_projects_dir();
 
       private:
+        void activate(project::Project project);
         void remember(const std::filesystem::path& root);
         void load_recent();
         void save_recent() const;

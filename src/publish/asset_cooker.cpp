@@ -7,6 +7,7 @@
 #include "star/resources/pack/asset_pack_writer.hpp"
 #include "star/resources/source/project_asset_source.hpp"
 #include "star/runtime/game_manifest.hpp"
+#include "star/scene/scene_serializer.hpp"
 
 namespace star::publish {
     namespace detail {
@@ -16,11 +17,14 @@ namespace star::publish {
                    const CookProgress& progress)
                 : m_project(project), m_source(project.root()), m_writer(pack_file), m_progress(progress) {}
 
-            std::expected<CookReport, CookError> cook() {
+            Result<CookReport, CookError> cook() {
                 const auto& first_scene = m_project.default_scene();
-                const auto scene = m_source.load_document(resources::AssetKind::Scene, first_scene);
+                auto document = m_source.load_document(resources::AssetKind::Scene, first_scene);
+                if (!document)
+                    return fail(CookError::SceneMissing, first_scene, std::string{describe(document.error().code)});
+                const auto scene = scene::upgrade_scene(std::move(*document));
                 if (!scene)
-                    return std::unexpected(CookError::SceneMissing);
+                    return fail(CookError::SceneMissing, first_scene, std::string{describe(scene.error().code)});
 
                 const runtime::GameManifest manifest{.title = m_project.name(), .default_scene = first_scene};
                 m_writer.add(resources::AssetKind::Project, {}, runtime::MANIFEST_NAME,
@@ -28,8 +32,8 @@ namespace star::publish {
                 write(resources::AssetKind::Scene, {.name = first_scene}, resources::encode_document(*scene));
                 add_references(*scene);
 
-                if (!m_writer.finish())
-                    return std::unexpected(CookError::WriteFailed);
+                if (const auto written = m_writer.finish(); !written)
+                    return fail(CookError::WriteFailed, written.error().subject, written.error().detail);
                 return CookReport{m_asset_count, {m_missing.begin(), m_missing.end()}};
             }
 
@@ -39,9 +43,9 @@ namespace star::publish {
                     return;
 
                 if (node.is_object()) {
-                    add_mesh(resources::read_asset_id(node, "Mesh"));
-                    add_material(resources::read_asset_id(node, "Material"));
-                    add_texture(resources::read_asset_id(node, "Environment"), resources::TextureUse::Environment);
+                    add_mesh(node.value("mesh", resources::AssetId{}));
+                    add_material(node.value("material", resources::AssetId{}));
+                    add_texture(node.value("environment", resources::AssetId{}), resources::TextureUse::Environment);
                 }
                 for (const auto& child : node)
                     add_references(child);
@@ -71,16 +75,14 @@ namespace star::publish {
 
             template<typename Encode>
             void add(const resources::AssetKind kind, const resources::AssetId& reference, const Encode& encode) {
-                const bool is_set = reference.uuid.is_valid() || !reference.name.empty();
-                if (!is_set || resources::is_builtin(reference.name))
+                if (reference.is_empty() || resources::is_builtin(reference.name))
                     return;
 
                 const auto asset = m_source.resolve(reference);
                 if (asset && m_writer.contains(kind, asset->name))
                     return;
 
-                const auto bytes = asset ? encode(asset->name) : std::nullopt;
-                if (bytes)
+                if (const auto bytes = asset ? encode(asset->name) : fail(resources::AssetError::NotFound); bytes)
                     write(kind, *asset, *bytes);
                 else
                     m_missing.insert(reference.name.empty() ? reference.uuid.to_string() : reference.name);
@@ -102,9 +104,18 @@ namespace star::publish {
         };
     } // namespace detail
 
-    std::expected<CookReport, CookError> cook_project(const project::Project& project,
-                                                      const std::filesystem::path& pack_file,
-                                                      const CookProgress& progress) {
+    std::string_view describe(const CookError error) {
+        switch (error) {
+            case CookError::SceneMissing:
+                return "the first scene is missing or damaged";
+            case CookError::WriteFailed:
+                return "the game files could not be written";
+        }
+        return "unknown error";
+    }
+
+    Result<CookReport, CookError> cook_project(const project::Project& project, const std::filesystem::path& pack_file,
+                                               const CookProgress& progress) {
         return detail::Cooker{project, pack_file, progress}.cook();
     }
 } // namespace star::publish

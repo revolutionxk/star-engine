@@ -1,7 +1,7 @@
 #pragma once
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/graphics/device_context.hpp"
-#include "star/graphics/resource_handle.hpp"
 #include "star/math/math.hpp"
 
 namespace star::graphics {
@@ -44,8 +44,8 @@ namespace star::rendering {
             return m_params;
         }
 
-        void draw(graphics::DeviceContext& context, u32 view_id,
-                  graphics::ResourceHandle<graphics::Texture> env_map = {}, f32 env_intensity = 1.0f) const;
+        void draw(graphics::DeviceContext& context, u32 view_id, Handle<graphics::Texture> env_map = {},
+                  f32 env_intensity = 1.0f) const;
 
         [[nodiscard]] bool is_initialized() const {
             return m_initialized;
@@ -72,7 +72,7 @@ namespace star::rendering {
         void resolve_uniforms(graphics::DeviceContext& context) const;
 
         resources::ResourceManager* m_rm = nullptr;
-        graphics::ResourceHandle<graphics::Shader> m_shader;
+        Handle<graphics::Shader> m_shader;
         mutable UniformIds m_ids;
 
         std::vector<float> m_vertices;

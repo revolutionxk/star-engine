@@ -1,9 +1,9 @@
 #pragma once
 #include <vector>
 
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/graphics/device_context.hpp"
-#include "star/graphics/resource_handle.hpp"
 #include "star/math/math.hpp"
 #include "star/rendering/frustum.hpp"
 
@@ -25,7 +25,7 @@ namespace star::rendering {
 
     class DebugRenderer {
       public:
-        explicit DebugRenderer(resources::ResourceManager& rm);
+        explicit DebugRenderer(resources::ResourceManager& resources);
         ~DebugRenderer() = default;
 
         DebugRenderer(const DebugRenderer&) = delete;
@@ -48,13 +48,8 @@ namespace star::rendering {
 
         void draw_grid(Vector3 center, u32 cells = 10, f32 cell_size = 1.0f, Color4 color = {0.3f, 0.3f, 0.3f, 1.0f});
 
-        void flush(graphics::DeviceContext& ctx, u32 view_id, const Matrix4& view, const Matrix4& proj);
-
-        void new_frame();
-
-        [[nodiscard]] bool has_lines() const noexcept {
-            return !m_verts.empty();
-        }
+        void draw(graphics::DeviceContext& ctx, u32 view_id) const;
+        void clear();
 
         [[nodiscard]] bool is_enabled() const noexcept {
             return m_enabled;
@@ -68,8 +63,7 @@ namespace star::rendering {
         static u32 pack_rgba(Color4 c) noexcept;
         void push_line(Vector3 a, Vector3 b, u32 color);
 
-        resources::ResourceManager& m_resource_manager;
-        graphics::ResourceHandle<graphics::Shader> m_shader;
+        Handle<graphics::Shader> m_shader;
 
         std::vector<DebugVertex> m_verts;
         bool m_enabled{true};

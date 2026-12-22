@@ -13,12 +13,12 @@
 #include <essl/f_bloom_down.sc.bin.h>
 #include <essl/f_bloom_up.sc.bin.h>
 #include <essl/f_debug.sc.bin.h>
+#include <essl/f_exposure.sc.bin.h>
 #include <essl/f_fxaa.sc.bin.h>
 #include <essl/f_ibl_brdf.sc.bin.h>
 #include <essl/f_ibl_irradiance.sc.bin.h>
 #include <essl/f_ibl_prefilter.sc.bin.h>
 #include <essl/f_imgui.sc.bin.h>
-#include <essl/f_exposure.sc.bin.h>
 #include <essl/f_lum_reduce.sc.bin.h>
 #include <essl/f_material.sc.bin.h>
 #include <essl/f_pick.sc.bin.h>
@@ -39,12 +39,12 @@
 #include <glsl/f_bloom_down.sc.bin.h>
 #include <glsl/f_bloom_up.sc.bin.h>
 #include <glsl/f_debug.sc.bin.h>
+#include <glsl/f_exposure.sc.bin.h>
 #include <glsl/f_fxaa.sc.bin.h>
 #include <glsl/f_ibl_brdf.sc.bin.h>
 #include <glsl/f_ibl_irradiance.sc.bin.h>
 #include <glsl/f_ibl_prefilter.sc.bin.h>
 #include <glsl/f_imgui.sc.bin.h>
-#include <glsl/f_exposure.sc.bin.h>
 #include <glsl/f_lum_reduce.sc.bin.h>
 #include <glsl/f_material.sc.bin.h>
 #include <glsl/f_pick.sc.bin.h>
@@ -65,12 +65,12 @@
 #include <spirv/f_bloom_down.sc.bin.h>
 #include <spirv/f_bloom_up.sc.bin.h>
 #include <spirv/f_debug.sc.bin.h>
+#include <spirv/f_exposure.sc.bin.h>
 #include <spirv/f_fxaa.sc.bin.h>
 #include <spirv/f_ibl_brdf.sc.bin.h>
 #include <spirv/f_ibl_irradiance.sc.bin.h>
 #include <spirv/f_ibl_prefilter.sc.bin.h>
 #include <spirv/f_imgui.sc.bin.h>
-#include <spirv/f_exposure.sc.bin.h>
 #include <spirv/f_lum_reduce.sc.bin.h>
 #include <spirv/f_material.sc.bin.h>
 #include <spirv/f_pick.sc.bin.h>
@@ -92,18 +92,18 @@
     #include <dx10/f_atmosphere.sc.bin.h>
     #include <dx10/f_bloom_down.sc.bin.h>
     #include <dx10/f_bloom_up.sc.bin.h>
-            #include <dx10/f_debug.sc.bin.h>
+    #include <dx10/f_debug.sc.bin.h>
+    #include <dx10/f_exposure.sc.bin.h>
     #include <dx10/f_fxaa.sc.bin.h>
     #include <dx10/f_ibl_brdf.sc.bin.h>
     #include <dx10/f_ibl_irradiance.sc.bin.h>
     #include <dx10/f_ibl_prefilter.sc.bin.h>
     #include <dx10/f_imgui.sc.bin.h>
-    #include <dx10/f_exposure.sc.bin.h>
     #include <dx10/f_lum_reduce.sc.bin.h>
     #include <dx10/f_material.sc.bin.h>
     #include <dx10/f_pick.sc.bin.h>
     #include <dx10/f_shadow.sc.bin.h>
-        #include <dx10/f_ssao.sc.bin.h>
+    #include <dx10/f_ssao.sc.bin.h>
     #include <dx10/f_ssaoblur.sc.bin.h>
     #include <dx10/f_ssr.sc.bin.h>
     #include <dx10/f_taa.sc.bin.h>
@@ -115,21 +115,21 @@
     #include <dx10/v_material.sc.bin.h>
     #include <dx10/v_pick.sc.bin.h>
     #include <dx10/v_shadow.sc.bin.h>
-        #include <dx11/f_atmosphere.sc.bin.h>
+    #include <dx11/f_atmosphere.sc.bin.h>
     #include <dx11/f_bloom_down.sc.bin.h>
     #include <dx11/f_bloom_up.sc.bin.h>
-            #include <dx11/f_debug.sc.bin.h>
+    #include <dx11/f_debug.sc.bin.h>
+    #include <dx11/f_exposure.sc.bin.h>
     #include <dx11/f_fxaa.sc.bin.h>
     #include <dx11/f_ibl_brdf.sc.bin.h>
     #include <dx11/f_ibl_irradiance.sc.bin.h>
     #include <dx11/f_ibl_prefilter.sc.bin.h>
     #include <dx11/f_imgui.sc.bin.h>
-    #include <dx11/f_exposure.sc.bin.h>
     #include <dx11/f_lum_reduce.sc.bin.h>
     #include <dx11/f_material.sc.bin.h>
     #include <dx11/f_pick.sc.bin.h>
     #include <dx11/f_shadow.sc.bin.h>
-        #include <dx11/f_ssao.sc.bin.h>
+    #include <dx11/f_ssao.sc.bin.h>
     #include <dx11/f_ssaoblur.sc.bin.h>
     #include <dx11/f_ssr.sc.bin.h>
     #include <dx11/f_taa.sc.bin.h>
@@ -141,23 +141,23 @@
     #include <dx11/v_material.sc.bin.h>
     #include <dx11/v_pick.sc.bin.h>
     #include <dx11/v_shadow.sc.bin.h>
-    #endif
+#endif
 #ifdef STAR_PLATFORM_MACOS
     #include <metal/f_atmosphere.sc.bin.h>
     #include <metal/f_bloom_down.sc.bin.h>
     #include <metal/f_bloom_up.sc.bin.h>
-            #include <metal/f_debug.sc.bin.h>
+    #include <metal/f_debug.sc.bin.h>
+    #include <metal/f_exposure.sc.bin.h>
     #include <metal/f_fxaa.sc.bin.h>
     #include <metal/f_ibl_brdf.sc.bin.h>
     #include <metal/f_ibl_irradiance.sc.bin.h>
     #include <metal/f_ibl_prefilter.sc.bin.h>
     #include <metal/f_imgui.sc.bin.h>
-    #include <metal/f_exposure.sc.bin.h>
     #include <metal/f_lum_reduce.sc.bin.h>
     #include <metal/f_material.sc.bin.h>
     #include <metal/f_pick.sc.bin.h>
     #include <metal/f_shadow.sc.bin.h>
-        #include <metal/f_ssao.sc.bin.h>
+    #include <metal/f_ssao.sc.bin.h>
     #include <metal/f_ssaoblur.sc.bin.h>
     #include <metal/f_ssr.sc.bin.h>
     #include <metal/f_taa.sc.bin.h>
@@ -169,7 +169,7 @@
     #include <metal/v_material.sc.bin.h>
     #include <metal/v_pick.sc.bin.h>
     #include <metal/v_shadow.sc.bin.h>
-    #endif
+#endif
 
 #include "star/graphics/device.hpp"
 
@@ -242,6 +242,8 @@ namespace star::resources::detail {
                 return {&k_fullscreen_vs, &k_lum_reduce_fs};
             case BuiltinShader::Exposure:
                 return {&k_fullscreen_vs, &k_exposure_fs};
+            case BuiltinShader::Count:
+                break;
         }
         return {nullptr, nullptr};
     }
@@ -255,8 +257,7 @@ namespace star::resources::detail {
         return {match->data, match->data + match->size};
     }
 
-    graphics::ResourceHandle<graphics::Shader> create_embedded_program(graphics::Device& device, const BuiltinShader id,
-                                                                       const std::string_view name) {
+    Handle<graphics::Shader> create_embedded_program(graphics::Device& device, const BuiltinShader id) {
         const auto pair = embedded_pair_for(id);
         if (pair.vertex == nullptr || pair.fragment == nullptr) {
             return {};
@@ -265,7 +266,7 @@ namespace star::resources::detail {
         const auto renderer = bgfx::getCaps()->rendererType;
 
         graphics::ShaderDescriptor descriptor;
-        descriptor.name = name;
+        descriptor.name = pair.fragment->name;
         descriptor.stages.push_back({graphics::ShaderDescriptor::Stage::Vertex, bytecode_for(*pair.vertex, renderer)});
         descriptor.stages.push_back(
             {graphics::ShaderDescriptor::Stage::Fragment, bytecode_for(*pair.fragment, renderer)});

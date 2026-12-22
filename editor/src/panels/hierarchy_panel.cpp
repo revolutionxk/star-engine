@@ -1,14 +1,13 @@
 #include "hierarchy_panel.hpp"
 
-#include "../core/file_dialog.hpp"
+#include <memory>
 
 #include <imgui.h>
-
-#include <memory>
 
 #include "../core/commands/entity_commands.hpp"
 #include "../core/entity_presets.hpp"
 #include "../core/icon_registry.hpp"
+#include "../editor_window.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -19,7 +18,7 @@ namespace star::editor {
         ImVec4 tint;
     };
 
-    EntityVisual visual_for_entity(const flecs::entity entity) {
+    EntityVisual visual_for_entity(const ecs::Entity& entity) {
         if (entity.has<components::Camera>())
             return {"camera", ImVec4(0.45f, 0.78f, 0.95f, 1.0f)};
         if (entity.has<components::Light>())
@@ -46,42 +45,37 @@ namespace star::editor {
 
     void HierarchyPanel::render_search_bar() {
         ImGui::SetNextItemWidth(-1);
-        if (ImGui::InputTextWithHint("##Search", "Search entities...", m_search_buffer.data(),
-                                     m_search_buffer.size())) {
-            filter_entities();
-        }
+        if (ImGui::InputTextWithHint("##Search", "Search entities...", m_filter.InputBuf, sizeof(m_filter.InputBuf)))
+            m_filter.Build();
     }
 
     void HierarchyPanel::render_entity_list() {
         ImGui::BeginChild("EntityList", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
 
-        const auto& scene = m_editor_window->scene_manager();
-        const auto active_scene = scene.get_active_scene();
-
-        if (!active_scene) {
-            ImGui::EndChild();
-            return;
-        }
-
-        const auto root = active_scene->root();
-        active_scene->world().native().defer_begin();
-        root.children([this](const flecs::entity child) { render_entity_node(child); });
-        active_scene->world().native().defer_end();
+        for (const auto& entity : m_editor.scene().root().children())
+            render_entity_node(entity);
 
         ImGui::EndChild();
     }
 
-    void HierarchyPanel::render_entity_node(const flecs::entity entity) {
-        ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
+    void HierarchyPanel::render_entity_node(const ecs::Entity& entity) {
+        const auto shape = entity.has_children() ? ImGuiTreeNodeFlags_OpenOnArrow : ImGuiTreeNodeFlags_Leaf;
+        if (!render_entity_row(entity, shape))
+            return;
 
-        if (entity.world().count(flecs::ChildOf, entity.id()) == 0)
-            node_flags |= ImGuiTreeNodeFlags_Leaf;
+        if (entity.is_valid())
+            for (const auto& child : entity.children())
+                render_entity_node(child);
+        ImGui::TreePop();
+    }
 
-        if (entity == m_selected_entity)
+    bool HierarchyPanel::render_entity_row(const ecs::Entity& entity, const ImGuiTreeNodeFlags shape) {
+        ImGuiTreeNodeFlags node_flags = shape | ImGuiTreeNodeFlags_SpanAvailWidth;
+        if (entity == m_editor.selection().entity())
             node_flags |= ImGuiTreeNodeFlags_Selected;
 
         const bool node_open = ImGui::TreeNodeEx(reinterpret_cast<void*>(static_cast<intptr_t>(entity.id())),
-                                                 node_flags, "         %s", entity.name().c_str());
+                                                 node_flags, "         %s", std::string{entity.name()}.c_str());
 
         const auto [icon, tint] = visual_for_entity(entity);
         const ImVec2 rect_min = ImGui::GetItemRectMin();
@@ -89,25 +83,21 @@ namespace star::editor {
         const float icon_sz = ImGui::GetTextLineHeight();
         const float icon_x = rect_min.x + ImGui::GetTreeNodeToLabelSpacing();
         const float icon_y = rect_min.y + (row_h - icon_sz) * 0.5f;
-        ImGui::GetWindowDrawList()->AddImage(m_editor_window->icons().icon(icon), {icon_x, icon_y},
+        ImGui::GetWindowDrawList()->AddImage(m_editor.icons().icon(icon), {icon_x, icon_y},
                                              {icon_x + icon_sz, icon_y + icon_sz}, {0, 0}, {1, 1},
                                              ImGui::ColorConvertFloat4ToU32(tint));
 
-        if (ImGui::IsItemClicked()) {
-            m_selected_entity = entity;
-            on_entity_selected(m_selected_entity);
-        }
+        if (ImGui::IsItemClicked())
+            m_editor.selection().select(entity);
 
         if (ImGui::BeginPopupContextItem()) {
-            if (ImGui::MenuItem("Delete Entity") && m_command_stack)
-                m_command_stack->push(std::make_unique<DestroyEntityCommand>(entity, "Delete Entity"));
+            if (ImGui::MenuItem("Delete Entity"))
+                m_editor.commands().push(
+                    std::make_unique<DestroyEntityCommand>(m_editor.scene().world(), entity, "Delete Entity"));
             ImGui::EndPopup();
         }
 
-        if (node_open) {
-            entity.children([this](const flecs::entity child) { render_entity_node(child); });
-            ImGui::TreePop();
-        }
+        return node_open;
     }
 
     void HierarchyPanel::render_context_menu() {
@@ -119,53 +109,20 @@ namespace star::editor {
                 create_camera_entity();
             ImGui::Separator();
             if (ImGui::MenuItem("Import glTF..."))
-                import_gltf_model();
-            ImGui::Separator();
-            if (ImGui::MenuItem("Paste")) {
-                // TODO: paste logic
-            }
+                m_editor.open_file_dialog(FileRequest::Model);
             ImGui::EndPopup();
         }
     }
 
-    void HierarchyPanel::filter_entities() {
-        // TODO: filter when scene integration is complete
-    }
-
     void HierarchyPanel::create_empty_entity() {
-        if (!m_editor_window || !m_command_stack)
-            return;
-        auto* scene = m_editor_window->scene_manager().get_active_scene();
-        if (!scene)
-            return;
-        m_command_stack->push(std::make_unique<CreateEntityCommand>(
-            scene->world().native(), std::string{}, scene->root(), "Create Entity", empty_entity_components()));
+        auto& scene = m_editor.scene();
+        m_editor.commands().push(std::make_unique<CreateEntityCommand>(scene.world(), "Entity", scene.root(),
+                                                                       "Create Entity", empty_entity_components()));
     }
 
     void HierarchyPanel::create_camera_entity() {
-        if (!m_editor_window || !m_command_stack)
-            return;
-        auto* scene = m_editor_window->scene_manager().get_active_scene();
-        if (!scene)
-            return;
-        m_command_stack->push(std::make_unique<CreateEntityCommand>(scene->world().native(), "Camera", scene->root(),
-                                                                    "Create Camera",
-                                                                    camera_components(scene->world().native())));
-    }
-
-    void HierarchyPanel::import_gltf_model() const {
-        if (!m_editor_window)
-            return;
-        m_editor_window->open_file_dialog(FileRequest::Model);
-    }
-
-    void HierarchyPanel::on_entity_selected(flecs::entity& entity) {
-        EditorEvent event;
-        event.type = EditorEventType::EntitySelected;
-
-        auto event_data = NodeSelectedEvent{entity};
-        event.data = &event_data;
-
-        EditorEventBus::instance().publish(event);
+        auto& scene = m_editor.scene();
+        m_editor.commands().push(std::make_unique<CreateEntityCommand>(
+            scene.world(), "Camera", scene.root(), "Create Camera", camera_components(scene.world())));
     }
 } // namespace star::editor

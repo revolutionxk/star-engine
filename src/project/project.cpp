@@ -1,12 +1,6 @@
 #include "star/project/project.hpp"
 
-#include <array>
-#include <exception>
-#include <fstream>
-
-#include <nlohmann/json.hpp>
-
-#include "star/core/logger.hpp"
+#include "star/core/json_file.hpp"
 
 namespace star::project {
     namespace detail {
@@ -23,96 +17,82 @@ namespace star::project {
         }
     } // namespace detail
 
-    std::optional<Project> Project::create(const std::filesystem::path& parent_dir, const std::string_view name) {
-        if (name.empty()) {
-            STAR_LOG_ERROR(LogCategory::Editor, "Cannot create a project with an empty name");
-            return std::nullopt;
+    std::string_view describe(const ProjectError error) {
+        switch (error) {
+            case ProjectError::NameMissing:
+                return "a project needs a name";
+            case ProjectError::AlreadyExists:
+                return "there is already something in this folder";
+            case ProjectError::NotFound:
+                return "there is no project here";
+            case ProjectError::Malformed:
+                return "the project file is damaged";
+            case ProjectError::WriteFailed:
+                return "the project could not be written";
         }
+        return "unknown error";
+    }
 
-        const std::filesystem::path root = parent_dir / name;
-
-        std::error_code ec;
-        if (std::filesystem::exists(root, ec)) {
-            STAR_LOG_ERROR(LogCategory::Editor, "Project directory already exists: {}", root.string());
-            return std::nullopt;
-        }
+    Result<Project, ProjectError> Project::create(const std::filesystem::path& parent_dir,
+                                                  const std::string_view name) {
+        if (name.empty())
+            return fail(ProjectError::NameMissing);
 
         Project project;
-        project.m_root = root;
+        project.m_root = parent_dir / name;
         project.m_name = std::string{name};
         project.m_engine_version = std::string{detail::ENGINE_VERSION};
         project.m_default_scene = std::string{layout::SCENES} + "/Main" + std::string{layout::SCENE_EXTENSION};
 
-        for (const std::string_view sub : {layout::ASSETS, layout::SCENES, layout::CONFIG, layout::CACHE}) {
-            std::filesystem::create_directories(root / sub, ec);
-            if (ec) {
-                STAR_LOG_ERROR(LogCategory::Editor, "Failed to create '{}': {}", (root / sub).string(), ec.message());
-                return std::nullopt;
-            }
+        std::error_code ec;
+        if (std::filesystem::exists(project.m_root, ec))
+            return fail(ProjectError::AlreadyExists, project.m_root.string());
+
+        for (const std::string_view folder : {layout::ASSETS, layout::SCENES, layout::CONFIG, layout::CACHE}) {
+            std::filesystem::create_directories(project.m_root / folder, ec);
+            if (ec)
+                return fail(ProjectError::WriteFailed, (project.m_root / folder).string(), ec.message());
         }
-
-        if (!project.save())
-            return std::nullopt;
-
-        STAR_LOG_INFO(LogCategory::Editor, "Created project '{}' at {}", project.m_name, root.string());
-        return project;
+        return project.save().transform([&project] { return std::move(project); });
     }
 
-    std::optional<Project> Project::load(const std::filesystem::path& path) {
+    Result<Project, ProjectError> Project::load(const std::filesystem::path& path) {
         std::error_code ec;
-        std::filesystem::path manifest = path;
-        if (std::filesystem::is_directory(path, ec))
-            manifest = detail::find_manifest(path);
+        const auto manifest = std::filesystem::is_directory(path, ec) ? detail::find_manifest(path) : path;
+        if (manifest.empty())
+            return fail(ProjectError::NotFound, path.string());
 
-        if (manifest.empty() || !std::filesystem::exists(manifest, ec)) {
-            STAR_LOG_ERROR(LogCategory::Editor, "No project manifest found at {}", path.string());
-            return std::nullopt;
+        const auto document = read_json(manifest);
+        if (!document) {
+            const auto code =
+                document.error() == JsonError::Unreadable ? ProjectError::NotFound : ProjectError::Malformed;
+            return fail(code, manifest.string(), document.error().detail);
         }
 
-        std::ifstream in(manifest);
-        if (!in) {
-            STAR_LOG_ERROR(LogCategory::Editor, "Failed to open project manifest: {}", manifest.string());
-            return std::nullopt;
-        }
-
-        nlohmann::json doc;
         try {
-            in >> doc;
-        } catch (const std::exception& e) {
-            STAR_LOG_ERROR(LogCategory::Editor, "Malformed project manifest '{}': {}", manifest.string(), e.what());
-            return std::nullopt;
+            const auto& body =
+                document->contains(detail::MANIFEST_KEY) ? document->at(detail::MANIFEST_KEY) : *document;
+            Project project;
+            project.m_root = manifest.parent_path();
+            project.m_name = body.value("name", manifest.stem().string());
+            project.m_engine_version = body.value("engine_version", std::string{detail::ENGINE_VERSION});
+            project.m_default_scene = body.value("default_scene", std::string{});
+            return project;
+        } catch (const nlohmann::json::exception& error) {
+            return fail(ProjectError::Malformed, manifest.string(), error.what());
         }
-
-        const nlohmann::json& body = doc.contains(detail::MANIFEST_KEY) ? doc[detail::MANIFEST_KEY] : doc;
-
-        Project project;
-        project.m_root = manifest.parent_path();
-        project.m_name = body.value("name", manifest.stem().string());
-        project.m_engine_version = body.value("engine_version", std::string{detail::ENGINE_VERSION});
-        project.m_default_scene = body.value("default_scene", std::string{});
-
-        STAR_LOG_INFO(LogCategory::Editor, "Loaded project '{}' from {}", project.m_name, project.m_root.string());
-        return project;
     }
 
-    bool Project::save() const {
-        nlohmann::json doc;
-        doc[detail::MANIFEST_KEY] = {
-            {"name", m_name},
-            {"engine_version", m_engine_version},
-            {"default_scene", m_default_scene},
-        };
-
-        std::error_code ec;
-        std::filesystem::create_directories(m_root, ec);
-
-        std::ofstream out(manifest_path());
-        if (!out) {
-            STAR_LOG_ERROR(LogCategory::Editor, "Failed to write project manifest: {}", manifest_path().string());
-            return false;
-        }
-        out << doc.dump(4);
-        return true;
+    Result<void, ProjectError> Project::save() const {
+        const nlohmann::json document{{detail::MANIFEST_KEY,
+                                       {
+                                           {"name", m_name},
+                                           {"engine_version", m_engine_version},
+                                           {"default_scene", m_default_scene},
+                                       }}};
+        if (const auto error = write_file(manifest_path(), document.dump(4)))
+            return fail(ProjectError::WriteFailed, manifest_path().string(), error.message());
+        return {};
     }
 
     std::filesystem::path Project::manifest_path() const {

@@ -28,7 +28,7 @@ namespace star::resources {
         struct Completed {
             u64 id{0};
             std::filesystem::path path;
-            ImportedModel model;
+            Result<ImportedModel, AssetError> model;
         };
 
         u64 enqueue(std::filesystem::path path, std::string asset_name);
@@ -40,19 +40,13 @@ namespace star::resources {
         [[nodiscard]] std::vector<std::string> in_flight_names() const;
 
       private:
-        enum class State : u8 {
-            Parsing,
-            Parsed,
-            Failed,
-        };
-
         struct Request {
             u64 id{0};
             std::filesystem::path path;
             std::string asset_name;
             std::string display_name;
-            std::atomic<State> state{State::Parsing};
-            RawModel raw;
+            std::atomic<bool> parsed{false};
+            Result<RawModel, AssetError> raw{};
         };
 
         JobSystem& m_jobs;

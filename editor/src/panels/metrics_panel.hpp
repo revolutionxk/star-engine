@@ -13,11 +13,7 @@ namespace star::graphics {
 namespace star::editor {
     class MetricsPanel final : public Panel {
       public:
-        MetricsPanel();
-
-        void set_device(graphics::Device* device) {
-            m_device = device;
-        }
+        explicit MetricsPanel(graphics::Device& device);
 
         void on_update(f32 dt) override;
         void on_imgui_render() override;
@@ -32,7 +28,7 @@ namespace star::editor {
 
         static constexpr size_t FRAME_HISTORY_SIZE = 120;
 
-        graphics::Device* m_device = nullptr;
+        graphics::Device& m_device;
         graphics::FrameStats m_stats{};
         std::vector<graphics::ViewStats> m_views;
 

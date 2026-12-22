@@ -4,14 +4,17 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "helpers/headless_device.hpp"
+#include "star/resources/resource_manager.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_serializer.hpp"
 
 using namespace star;
 
-static std::vector<std::string> child_names(const scene::Entity& parent) {
+static std::vector<std::string> child_names(const ecs::Entity& parent) {
     std::vector<std::string> names;
-    parent.each_child([&](const scene::Entity child) { names.emplace_back(child.name()); });
+    for (const auto& child : parent.children())
+        names.emplace_back(child.name());
     std::ranges::sort(names);
     return names;
 }
@@ -25,7 +28,7 @@ TEST_CASE("create_entity numbers entities that repeat a name", "[scene][names]")
 
     CHECK(first != second);
     CHECK(second != third);
-    CHECK(child_names(scene::Entity{scene.root()}) == std::vector<std::string>{"Bullet", "Bullet (1)", "Bullet (2)"});
+    CHECK(child_names(scene.root()) == std::vector<std::string>{"Bullet", "Bullet (1)", "Bullet (2)"});
 }
 
 TEST_CASE("create_entity keeps numbering unique across many repeats", "[scene][names]") {
@@ -34,7 +37,7 @@ TEST_CASE("create_entity keeps numbering unique across many repeats", "[scene][n
     for (int i = 0; i < 500; ++i)
         (void)scene.create_entity("Bullet");
 
-    auto names = child_names(scene::Entity{scene.root()});
+    auto names = child_names(scene.root());
     REQUIRE(names.size() == 500);
     CHECK(std::ranges::adjacent_find(names) == names.end());
 }
@@ -72,7 +75,7 @@ TEST_CASE("child_of renames an entity that clashes in its new parent", "[scene][
     stray.child_of(car);
 
     CHECK(child_names(car) == std::vector<std::string>{"Mesh", "Mesh (1)"});
-    CHECK(child_names(scene::Entity{scene.root()}) == std::vector<std::string>{"Car"});
+    CHECK(child_names(scene.root()) == std::vector<std::string>{"Car"});
 }
 
 TEST_CASE("create_entity spawns distinct entities from inside a system", "[scene][names]") {
@@ -92,7 +95,7 @@ TEST_CASE("create_entity spawns distinct entities from inside a system", "[scene
     ++frame;
     scene.update(0.016f);
 
-    CHECK(child_names(scene::Entity{scene.root()}).size() == 4);
+    CHECK(child_names(scene.root()).size() == 4);
 }
 
 TEST_CASE("load_scene keeps a child that shares its name with a root entity", "[scene][serialize]") {
@@ -101,9 +104,12 @@ TEST_CASE("load_scene keeps a child that shares its name with a root entity", "[
         {"name": "Car", "components": {}, "children": [{"name": "Mesh", "components": {}}]}
     ]})");
 
+    REQUIRE(test::HeadlessBgfx::ready());
+    test::HeadlessDevice device;
+    resources::ResourceManager resources{device};
     scene::Scene scene("Clash");
-    scene::load_scene(scene, document);
+    REQUIRE(scene::deserialize_scene(scene, document, resources));
 
-    CHECK(child_names(scene::Entity{scene.root()}) == std::vector<std::string>{"Car", "Mesh"});
+    CHECK(child_names(scene.root()) == std::vector<std::string>{"Car", "Mesh"});
     CHECK(child_names(scene.find_entity("Car")) == std::vector<std::string>{"Mesh"});
 }

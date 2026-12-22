@@ -1,8 +1,8 @@
 #pragma once
 #include <vector>
 
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
-#include "star/graphics/resource_handle.hpp"
 #include "star/rendering/material_property.hpp"
 
 namespace star::resources {
@@ -13,8 +13,8 @@ namespace star::resources {
 namespace star::rendering {
     struct DrawCall {
         Matrix4 model_matrix;
-        graphics::ResourceHandle<resources::Mesh> mesh;
-        graphics::ResourceHandle<resources::Material> material;
+        Handle<resources::Mesh> mesh;
+        Handle<resources::Material> material;
         std::vector<MaterialProperty> parameters;
         f32 distance_sq{0.0f};
         u8 layer{0};

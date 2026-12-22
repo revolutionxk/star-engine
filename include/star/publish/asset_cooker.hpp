@@ -1,19 +1,22 @@
 #pragma once
 
 #include <cstddef>
-#include <expected>
 #include <filesystem>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include "star/core/result.hpp"
 #include "star/project/project.hpp"
 
 namespace star::publish {
-    enum class CookError {
+    enum class CookError : u8 {
         SceneMissing,
         WriteFailed
     };
+
+    [[nodiscard]] std::string_view describe(CookError error);
 
     struct CookReport {
         std::size_t asset_count{0};
@@ -22,7 +25,7 @@ namespace star::publish {
 
     using CookProgress = std::function<void(const std::string& asset)>;
 
-    [[nodiscard]] std::expected<CookReport, CookError> cook_project(const project::Project& project,
-                                                                    const std::filesystem::path& pack_file,
-                                                                    const CookProgress& progress = {});
+    [[nodiscard]] Result<CookReport, CookError> cook_project(const project::Project& project,
+                                                             const std::filesystem::path& pack_file,
+                                                             const CookProgress& progress = {});
 } // namespace star::publish

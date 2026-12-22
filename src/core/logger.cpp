@@ -19,8 +19,8 @@ namespace star {
 
             Logging() {
                 for (std::size_t i = 0; i < loggers.size(); ++i) {
-                    loggers[i] = std::make_shared<spdlog::logger>(
-                        std::string{to_string(static_cast<LogCategory>(i))}, sinks);
+                    loggers[i] =
+                        std::make_shared<spdlog::logger>(std::string{to_string(static_cast<LogCategory>(i))}, sinks);
                     loggers[i]->set_level(spdlog::level::trace);
                     loggers[i]->flush_on(spdlog::level::err);
                 }

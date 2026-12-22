@@ -11,27 +11,27 @@
 #include "star/graphics/texture.hpp"
 #include "star/platform/window.hpp"
 
-static bgfx::TextureFormat::Enum to_bgfx_format(const star::graphics::TextureFormat format) {
-    using Format = star::graphics::TextureFormat;
-    switch (format) {
-        case Format::RGBA8:
-            return bgfx::TextureFormat::RGBA8;
-        case Format::RGB8:
-            return bgfx::TextureFormat::RGB8;
-        case Format::BGRA8:
-            return bgfx::TextureFormat::BGRA8;
-        case Format::RGBA16F:
-            return bgfx::TextureFormat::RGBA16F;
-        case Format::RGBA32F:
-            return bgfx::TextureFormat::RGBA32F;
-        case Format::D24S8:
-            return bgfx::TextureFormat::D24S8;
-        default:
-            return bgfx::TextureFormat::RGBA8;
-    }
-}
-
 namespace star::graphics {
+    namespace detail {
+        bgfx::TextureFormat::Enum to_bgfx_format(const TextureFormat format) {
+            switch (format) {
+                case TextureFormat::RGBA8:
+                    return bgfx::TextureFormat::RGBA8;
+                case TextureFormat::RGB8:
+                    return bgfx::TextureFormat::RGB8;
+                case TextureFormat::BGRA8:
+                    return bgfx::TextureFormat::BGRA8;
+                case TextureFormat::RGBA16F:
+                    return bgfx::TextureFormat::RGBA16F;
+                case TextureFormat::RGBA32F:
+                    return bgfx::TextureFormat::RGBA32F;
+                case TextureFormat::D24S8:
+                    return bgfx::TextureFormat::D24S8;
+            }
+            return bgfx::TextureFormat::Unknown;
+        }
+    } // namespace detail
+
     u32 BGFXDevice::encode_buffer(const BufferKind kind, const u16 index) {
         return (static_cast<u32>(kind) << 16) | index;
     }
@@ -114,16 +114,14 @@ namespace star::graphics {
         m_context.reset();
 
         if (const bgfx::Stats* stats = bgfx::getStats()) {
-            const u32 alive = stats->numTextures + stats->numFrameBuffers + stats->numPrograms +
-                              stats->numShaders + stats->numVertexBuffers + stats->numIndexBuffers +
-                              stats->numUniforms;
+            const u32 alive = stats->numTextures + stats->numFrameBuffers + stats->numPrograms + stats->numShaders +
+                              stats->numVertexBuffers + stats->numIndexBuffers + stats->numUniforms;
             if (alive > 0) {
                 STAR_LOG_WARN(LogCategory::Graphics,
                               "GPU resources alive at shutdown: {} textures, {} framebuffers, {} programs, "
                               "{} shaders, {} vb, {} ib, {} uniforms",
                               stats->numTextures, stats->numFrameBuffers, stats->numPrograms, stats->numShaders,
                               stats->numVertexBuffers, stats->numIndexBuffers, stats->numUniforms);
-
             }
         }
 
@@ -140,22 +138,22 @@ namespace star::graphics {
         STAR_LOG_INFO(LogCategory::Graphics, "GPU profiling {}", enabled ? "enabled" : "disabled");
     }
 
-    ResourceHandle<Buffer> BGFXDevice::create_buffer(BufferDescriptor& buffer_descriptor) {
+    Handle<Buffer> BGFXDevice::create_buffer(const BufferDescriptor& descriptor) {
         const bgfx::Memory* mem = nullptr;
-        if (buffer_descriptor.initial_data != nullptr) {
-            mem = bgfx::copy(buffer_descriptor.initial_data, buffer_descriptor.size_in_bytes);
+        if (descriptor.initial_data != nullptr) {
+            mem = bgfx::copy(descriptor.initial_data, descriptor.size_in_bytes);
         }
 
         u32 handle_id = 0;
-        const auto is_dynamic = buffer_descriptor.usage != BufferDescriptor::Usage::Static;
+        const auto is_dynamic = descriptor.usage != BufferDescriptor::Usage::Static;
 
-        switch (buffer_descriptor.type) {
+        switch (descriptor.type) {
             case BufferDescriptor::Type::Vertex: {
                 const auto layout = create_standard_vertex_layout();
 
                 bgfx::VertexBufferHandle bgfx_handle{};
                 if (is_dynamic) {
-                    const auto num_vertices = static_cast<u32>(buffer_descriptor.size_in_bytes / sizeof(Vertex));
+                    const auto num_vertices = static_cast<u32>(descriptor.size_in_bytes / sizeof(Vertex));
                     auto dynamic_handle = bgfx::createDynamicVertexBuffer(num_vertices, layout);
 
                     if (mem) {
@@ -166,14 +164,14 @@ namespace star::graphics {
                 } else {
                     if (!mem) {
                         STAR_LOG_ERROR(LogCategory::Graphics, "Static vertex buffer requires initial data");
-                        return ResourceHandle<Buffer>{};
+                        return Handle<Buffer>{};
                     }
                     bgfx_handle = bgfx::createVertexBuffer(mem, layout);
                 }
 
                 if (!bgfx::isValid(bgfx_handle)) {
                     STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create vertex buffer");
-                    return ResourceHandle<Buffer>{};
+                    return Handle<Buffer>{};
                 }
 
                 handle_id =
@@ -183,12 +181,12 @@ namespace star::graphics {
 
             case BufferDescriptor::Type::Index16:
             case BufferDescriptor::Type::Index32: {
-                const bool is_32bit = buffer_descriptor.type == BufferDescriptor::Type::Index32;
+                const bool is_32bit = descriptor.type == BufferDescriptor::Type::Index32;
                 const u32 flags = is_32bit ? BGFX_BUFFER_INDEX32 : 0;
 
                 bgfx::IndexBufferHandle bgfx_handle;
                 if (is_dynamic) {
-                    const auto num_indices = static_cast<u32>(buffer_descriptor.size_in_bytes / (is_32bit ? 4 : 2));
+                    const auto num_indices = static_cast<u32>(descriptor.size_in_bytes / (is_32bit ? 4 : 2));
                     auto dynamic_handle = bgfx::createDynamicIndexBuffer(num_indices, flags);
                     if (mem) {
                         bgfx::update(dynamic_handle, 0, mem);
@@ -197,14 +195,14 @@ namespace star::graphics {
                 } else {
                     if (!mem) {
                         STAR_LOG_ERROR(LogCategory::Graphics, "Static index buffer requires initial data");
-                        return ResourceHandle<Buffer>{};
+                        return Handle<Buffer>{};
                     }
                     bgfx_handle = bgfx::createIndexBuffer(mem, flags);
                 }
 
                 if (!bgfx::isValid(bgfx_handle)) {
                     STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create index buffer");
-                    return ResourceHandle<Buffer>{};
+                    return Handle<Buffer>{};
                 }
 
                 handle_id =
@@ -214,56 +212,54 @@ namespace star::graphics {
 
             default:
                 STAR_LOG_ERROR(LogCategory::Graphics, "Unsupported buffer type");
-                return ResourceHandle<Buffer>{};
+                return Handle<Buffer>{};
         }
 
         STAR_LOG_DEBUG(LogCategory::Graphics, "Created buffer (handle: {}, size: {} bytes)", handle_id,
-                       buffer_descriptor.size_in_bytes);
+                       descriptor.size_in_bytes);
 
-        return ResourceHandle<Buffer>{handle_id, 0};
+        return Handle<Buffer>{handle_id, 0};
     }
 
-    ResourceHandle<Texture> BGFXDevice::create_texture(TextureDescriptor& texture_descriptor) {
+    Handle<Texture> BGFXDevice::create_texture(const TextureDescriptor& descriptor) {
         const bgfx::Memory* mem = nullptr;
-        if (texture_descriptor.initial_data != nullptr) {
-            mem = bgfx::copy(texture_descriptor.initial_data, texture_descriptor.size_in_bytes);
+        if (descriptor.initial_data != nullptr) {
+            mem = bgfx::copy(descriptor.initial_data, descriptor.size_in_bytes);
         }
 
-        const bgfx::TextureFormat::Enum bgfx_format = to_bgfx_format(texture_descriptor.format);
+        const bgfx::TextureFormat::Enum bgfx_format = detail::to_bgfx_format(descriptor.format);
 
         u64 flags = BGFX_TEXTURE_NONE | BGFX_SAMPLER_NONE;
-        if (has_flag(texture_descriptor.usage, TextureUsage::RenderTarget))
+        if (descriptor.usage == TextureUsage::RenderTarget)
             flags |= BGFX_TEXTURE_RT;
 
         const bgfx::TextureHandle bgfx_handle =
-            bgfx::createTexture2D(static_cast<u16>(texture_descriptor.width),
-                                  static_cast<u16>(texture_descriptor.height), texture_descriptor.mip_levels > 1,
-                                  1, // Layers
-                                  bgfx_format, flags, mem);
+            bgfx::createTexture2D(static_cast<u16>(descriptor.width), static_cast<u16>(descriptor.height),
+                                  descriptor.mip_levels > 1, 1, bgfx_format, flags, mem);
 
         if (!bgfx::isValid(bgfx_handle)) {
-            STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create texture ({}x{})", texture_descriptor.width,
-                           texture_descriptor.height);
-            return ResourceHandle<Texture>{};
+            STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create texture ({}x{})", descriptor.width,
+                           descriptor.height);
+            return Handle<Texture>{};
         }
 
-        return ResourceHandle<Texture>{bgfx_handle.idx, 0};
+        return Handle<Texture>{bgfx_handle.idx, 0};
     }
 
-    ResourceHandle<Texture> BGFXDevice::create_readback_texture(const u16 width, const u16 height) {
+    Handle<Texture> BGFXDevice::create_readback_texture(const u16 width, const u16 height) {
         const bgfx::TextureHandle handle = bgfx::createTexture2D(width, height, false, 1, bgfx::TextureFormat::RGBA8,
                                                                  BGFX_TEXTURE_BLIT_DST | BGFX_TEXTURE_READ_BACK);
         if (!bgfx::isValid(handle)) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create read-back texture ({}x{})", width, height);
-            return ResourceHandle<Texture>{};
+            return Handle<Texture>{};
         }
-        return ResourceHandle<Texture>{handle.idx, 0};
+        return Handle<Texture>{handle.idx, 0};
     }
 
-    ResourceHandle<Shader> BGFXDevice::create_shader(ShaderDescriptor& shader_descriptor) {
-        if (shader_descriptor.stages.empty()) {
+    Handle<Shader> BGFXDevice::create_shader(const ShaderDescriptor& descriptor) {
+        if (descriptor.stages.empty()) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Shader descriptor has no stages");
-            return ResourceHandle<Shader>{};
+            return Handle<Shader>{};
         }
 
         bgfx::ShaderHandle vertex_shader = BGFX_INVALID_HANDLE;
@@ -271,7 +267,7 @@ namespace star::graphics {
         bgfx::ShaderHandle compute_shader = BGFX_INVALID_HANDLE;
 
         u32 uniform_bytes = 0;
-        for (const auto& stage : shader_descriptor.stages) {
+        for (const auto& stage : descriptor.stages) {
             if (stage.bytecode.empty()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "Shader stage has no bytecode");
                 continue;
@@ -291,7 +287,7 @@ namespace star::graphics {
                 if (bgfx::isValid(compute_shader))
                     bgfx::destroy(compute_shader);
 
-                return ResourceHandle<Shader>{};
+                return Handle<Shader>{};
             }
 
             switch (stage.stage) {
@@ -322,23 +318,22 @@ namespace star::graphics {
             if (bgfx::isValid(compute_shader))
                 bgfx::destroy(compute_shader);
 
-            return ResourceHandle<Shader>{};
+            return Handle<Shader>{};
         }
 
         if (!bgfx::isValid(program)) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create shader program");
-            return ResourceHandle<Shader>{};
+            return Handle<Shader>{};
         }
 
-        STAR_LOG_DEBUG(LogCategory::Graphics, "Created shader program '{}' (handle: {})", shader_descriptor.name,
-                       program.idx);
+        STAR_LOG_DEBUG(LogCategory::Graphics, "Created shader program '{}' (handle: {})", descriptor.name, program.idx);
 
-        const ResourceHandle<Shader> handle{program.idx, 0};
+        const Handle<Shader> handle{program.idx, 0};
         static_cast<BGFXDeviceContext&>(*m_context).set_uniform_cost(handle, uniform_bytes);
         return handle;
     }
 
-    void BGFXDevice::destroy_buffer(ResourceHandle<Buffer> handle) {
+    void BGFXDevice::destroy_buffer(Handle<Buffer> handle) {
         if (!handle.is_valid()) {
             return;
         }
@@ -370,7 +365,7 @@ namespace star::graphics {
         STAR_LOG_DEBUG(LogCategory::Graphics, "Destroyed buffer (id: {}, idx: {})", handle.id, idx);
     }
 
-    void BGFXDevice::destroy_texture(const ResourceHandle<Texture> handle) {
+    void BGFXDevice::destroy_texture(const Handle<Texture> handle) {
         if (!handle.is_valid()) {
             return;
         }
@@ -382,7 +377,7 @@ namespace star::graphics {
         }
     }
 
-    void BGFXDevice::destroy_shader(const ResourceHandle<Shader> handle) {
+    void BGFXDevice::destroy_shader(const Handle<Shader> handle) {
         if (!handle.is_valid()) {
             return;
         }
@@ -394,49 +389,27 @@ namespace star::graphics {
         }
     }
 
-    ResourceHandle<Framebuffer> BGFXDevice::create_framebuffer(FramebufferDescriptor& framebuffer_descriptor) {
-        if (framebuffer_descriptor.width == 0 || framebuffer_descriptor.height == 0) {
+    Handle<Framebuffer> BGFXDevice::create_framebuffer(const FramebufferDescriptor& descriptor) {
+        if (descriptor.width == 0 || descriptor.height == 0) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Invalid framebuffer dimensions");
-            return ResourceHandle<Framebuffer>{};
-        }
-
-        if (framebuffer_descriptor.color_attachments.empty() && !framebuffer_descriptor.has_depth) {
-            STAR_LOG_ERROR(LogCategory::Graphics, "Framebuffer must have at least one attachment");
-            return ResourceHandle<Framebuffer>{};
+            return Handle<Framebuffer>{};
         }
 
         std::vector<bgfx::TextureHandle> bgfx_attachments;
-        bgfx_attachments.reserve(framebuffer_descriptor.color_attachments.size() +
-                                 (framebuffer_descriptor.has_depth ? 1 : 0));
-        for (const auto& attachment : framebuffer_descriptor.color_attachments) {
-            if (!attachment.texture.is_valid()) {
+        bgfx_attachments.reserve(descriptor.colors.size() + 1);
+        for (const auto color : descriptor.colors) {
+            if (!color.is_valid()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "Invalid color attachment texture");
-                return ResourceHandle<Framebuffer>{};
+                return {};
             }
-
-            bgfx::TextureHandle tex_handle{static_cast<u16>(attachment.texture.id)};
-            if (!bgfx::isValid(tex_handle)) {
-                STAR_LOG_ERROR(LogCategory::Graphics, "Invalid BGFX texture handle for color attachment");
-                return ResourceHandle<Framebuffer>{};
-            }
-
-            bgfx_attachments.push_back(tex_handle);
+            bgfx_attachments.push_back({static_cast<u16>(color.id)});
         }
+        if (descriptor.depth.is_valid())
+            bgfx_attachments.push_back({static_cast<u16>(descriptor.depth.id)});
 
-        if (framebuffer_descriptor.has_depth) {
-            if (!framebuffer_descriptor.depth_stencil_attachment.texture.is_valid()) {
-                STAR_LOG_ERROR(LogCategory::Graphics, "Invalid depth attachment texture");
-                return ResourceHandle<Framebuffer>{};
-            }
-
-            const bgfx::TextureHandle depth_handle{
-                static_cast<u16>(framebuffer_descriptor.depth_stencil_attachment.texture.id)};
-            if (!bgfx::isValid(depth_handle)) {
-                STAR_LOG_ERROR(LogCategory::Graphics, "Invalid BGFX texture handle for depth attachment");
-                return ResourceHandle<Framebuffer>{};
-            }
-
-            bgfx_attachments.push_back(depth_handle);
+        if (bgfx_attachments.empty()) {
+            STAR_LOG_ERROR(LogCategory::Graphics, "Framebuffer must have at least one attachment");
+            return {};
         }
 
         const auto num_attachments = static_cast<u8>(bgfx_attachments.size());
@@ -444,17 +417,17 @@ namespace star::graphics {
 
         if (!bgfx::isValid(fb_handle)) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create framebuffer ({}x{}, {} attachments)",
-                           framebuffer_descriptor.width, framebuffer_descriptor.height, num_attachments);
-            return ResourceHandle<Framebuffer>{};
+                           descriptor.width, descriptor.height, num_attachments);
+            return Handle<Framebuffer>{};
         }
 
         STAR_LOG_DEBUG(LogCategory::Graphics, "Created framebuffer (handle: {}, size: {}x{}, attachments: {})",
-                       fb_handle.idx, framebuffer_descriptor.width, framebuffer_descriptor.height, num_attachments);
+                       fb_handle.idx, descriptor.width, descriptor.height, num_attachments);
 
-        return ResourceHandle<Framebuffer>{fb_handle.idx, 0};
+        return Handle<Framebuffer>{fb_handle.idx, 0};
     }
 
-    void BGFXDevice::destroy_framebuffer(const ResourceHandle<Framebuffer> handle) {
+    void BGFXDevice::destroy_framebuffer(const Handle<Framebuffer> handle) {
         if (!handle.is_valid()) {
             return;
         }

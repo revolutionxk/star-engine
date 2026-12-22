@@ -27,19 +27,19 @@ TEST_CASE("World runs a registered system every progress", "[ecs][world]") {
     world.add_system<Position, const Velocity>("Move", Phase::OnUpdate,
                                                [](Position& p, const Velocity& v) { p.x += v.dx; });
 
-    const auto entity = world.native().entity().set<Position>({0.0f}).set<Velocity>({5.0f});
+    const auto entity = world.create().set<Position>({0.0f}).set<Velocity>({5.0f});
 
     world.progress(1.0f);
-    REQUIRE(entity.try_get<Position>()->x == 5.0f);
+    REQUIRE(entity.get<Position>()->x == 5.0f);
 
     world.progress(1.0f);
-    REQUIRE(entity.try_get<Position>()->x == 10.0f);
+    REQUIRE(entity.get<Position>()->x == 10.0f);
 }
 
 TEST_CASE("World phases run in order within a single progress", "[ecs][world]") {
     World world;
 
-    const auto entity = world.native().entity().set<Counter>({0});
+    const auto entity = world.create().set<Counter>({0});
 
     i32 seen_in_pre = -1;
     world.add_system<const Counter>("Observe", Phase::PreUpdate, [&](const Counter& c) { seen_in_pre = c.ticks; });
@@ -48,7 +48,7 @@ TEST_CASE("World phases run in order within a single progress", "[ecs][world]") 
     world.progress(1.0f);
 
     REQUIRE(seen_in_pre == 0);
-    REQUIRE(entity.try_get<Counter>()->ticks == 1);
+    REQUIRE(entity.get<Counter>()->ticks == 1);
 }
 
 TEST_CASE("A scene does not open the flecs explorer port on its own", "[ecs][explorer]") {

@@ -5,7 +5,7 @@
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/rendering/render_scene.hpp"
-#include "star/rendering/systems/render_system.hpp"
+#include "star/rendering/render_system.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/resource_manager.hpp"
 
@@ -22,7 +22,7 @@ static rendering::RenderScene scene_with_cube_at(const resources::ResourceManage
     return scene;
 }
 
-static f32 previous_x(systems::RenderSystem& system, test::RecordingContext& context,
+static f32 previous_x(rendering::RenderSystem& system, test::RecordingContext& context,
                       const rendering::RenderScene& scene, rendering::Viewport& viewport) {
     context.clear_recording();
     system.render(scene, context, 0, &viewport);
@@ -36,7 +36,7 @@ TEST_CASE("Every view remembers where an object was in its own last frame", "[re
 
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};
-    systems::RenderSystem system{device, resources};
+    rendering::RenderSystem system{device, resources};
     auto& context = device.recording();
 
     rendering::Viewport scene_view{device};

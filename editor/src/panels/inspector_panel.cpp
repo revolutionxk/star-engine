@@ -6,111 +6,83 @@
 #include <imgui.h>
 
 #include "../core/commands/entity_commands.hpp"
-#include "star/core/logger.hpp"
+#include "../editor_window.hpp"
 #include "star/resources/material/material.hpp"
 #include "star/resources/resource_manager.hpp"
 
 namespace star::editor {
-    void InspectorPanel::on_attach() {
-        EditorEventBus::instance().subscribe(EditorEventType::EntitySelected, [this](const EditorEvent& event) {
-            if (const auto* data = event.get_data<NodeSelectedEvent>()) {
-                m_selected_entity = data->node;
-                m_selected_material.reset();
-            }
-        });
-        EditorEventBus::instance().subscribe(EditorEventType::MaterialAssetSelected, [this](const EditorEvent& event) {
-            if (const auto* path = event.get_data<std::string>()) {
-                m_selected_material = *path;
-                m_selected_entity.reset();
-            }
-        });
-    }
-
     void InspectorPanel::on_imgui_render() {
         if (!m_is_open)
             return;
 
         ImGui::Begin(m_name.c_str(), &m_is_open);
 
-        if (m_selected_material.has_value())
-            render_material_editor();
-        else if (has_valid_entity())
-            render_entity_contents();
+        if (const auto* material = m_editor.selection().material())
+            render_material(*material);
+        else if (const auto entity = m_editor.selection().entity(); entity.is_valid())
+            render_entity(entity);
         else
             render_empty_state();
 
         ImGui::End();
     }
 
-    bool InspectorPanel::has_valid_entity() const {
-        return m_selected_entity.has_value() && m_selected_entity.value();
-    }
-
-    void InspectorPanel::render_entity_contents() const {
-        const auto entity = *m_selected_entity;
+    void InspectorPanel::render_entity(const ecs::Entity& entity) {
         render_entity_header(entity);
 
         ImGui::Separator();
         ImGui::Spacing();
 
-        m_inspector->draw_components(entity);
+        m_components.draw_components(entity);
 
         ImGui::Spacing();
-        m_inspector->draw_add_popup(entity);
+        m_components.draw_add_popup(entity);
     }
 
-    void InspectorPanel::render_material_editor() const {
-        auto* rm = m_inspector->resource_manager();
-        const std::string& path = *m_selected_material;
+    void InspectorPanel::render_material(const std::string& name) const {
+        auto& resources = m_editor.resources();
 
         ImGui::TextDisabled("Material  ");
         ImGui::SameLine();
-        ImGui::TextUnformatted(std::filesystem::path(path).stem().string().c_str());
+        ImGui::TextUnformatted(std::filesystem::path{name}.stem().string().c_str());
         ImGui::Separator();
         ImGui::Spacing();
 
-        if (!rm) {
-            ImGui::TextDisabled("No resource manager.");
+        const auto handle = resources.load_material({.name = name});
+        if (!handle) {
+            ImGui::TextWrapped("%s", describe(handle.error()).c_str());
             return;
         }
+        auto* material = resources.get(*handle);
 
-        const auto handle = rm->get_or_load_material({.name = path});
-        auto* material = rm->get_material(handle);
-        if (!material) {
-            ImGui::TextDisabled("Could not load '%s'.", path.c_str());
-            return;
-        }
-        
         ImGui::ColorEdit4("Albedo", &material->albedo_color.x);
         ImGui::SliderFloat("Metallic", &material->metallic, 0.0f, 1.0f);
         ImGui::SliderFloat("Roughness", &material->roughness, 0.0f, 1.0f);
         ImGui::ColorEdit4("Emissive", &material->emissive_color.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
 
-        const std::string texture = rm->texture_name(material->albedo_texture);
+        const std::string texture = resources.id_of(material->albedo_texture).name;
         ImGui::Spacing();
         ImGui::TextDisabled("Albedo Texture: %s", texture.empty() ? "(none)" : texture.c_str());
 
         ImGui::Spacing();
         ImGui::Separator();
         if (ImGui::Button("Save", ImVec2(120.0f, 0.0f))) {
-            if (rm->save_material(handle, path))
-                STAR_LOG_INFO(LogCategory::Editor, "Saved material '{}'", path);
+            if (const auto saved = resources.save_material(*handle, name))
+                m_editor.notifications().info("Material saved");
+            else
+                m_editor.notifications().error("The material was not saved", describe(saved.error()));
         }
     }
 
-    void InspectorPanel::render_entity_header(const flecs::entity entity) const {
+    void InspectorPanel::render_entity_header(const ecs::Entity& entity) const {
         ImGui::TextDisabled("Entity  ");
         ImGui::SameLine();
 
         static char name_buf[256]{};
-        std::strncpy(name_buf, entity_name(entity).c_str(), sizeof(name_buf) - 1);
+        std::snprintf(name_buf, sizeof(name_buf), "%s", std::string{entity.name()}.c_str());
         ImGui::SetNextItemWidth(-1.0f);
         if (ImGui::InputText("##name", name_buf, sizeof(name_buf), ImGuiInputTextFlags_EnterReturnsTrue)) {
-            if (m_command_stack)
-                m_command_stack->push(std::make_unique<RenameEntityCommand>(entity, name_buf, "Rename Entity"));
-            else
-                entity.set_name(name_buf);
-            STAR_LOG_INFO(LogCategory::Editor, "Renamed entity to '{}'", name_buf);
+            m_editor.commands().push(std::make_unique<RenameEntityCommand>(entity, name_buf, "Rename Entity"));
         }
     }
 

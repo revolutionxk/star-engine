@@ -7,15 +7,15 @@
 #include "star/graphics/device_context.hpp"
 #include "star/rendering/frustum.hpp"
 #include "star/rendering/render_scene.hpp"
-#include "star/rendering/systems/render_system.hpp"
+#include "star/rendering/render_system.hpp"
+#include "star/rendering/view_allocator.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/mesh/mesh.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/shader/shader.hpp"
 
 namespace star::rendering {
-    ShadowPass::ShadowPass(graphics::Device& device, resources::ResourceManager& resources,
-                           systems::RenderSystem& render_system)
+    ShadowPass::ShadowPass(graphics::Device& device, resources::ResourceManager& resources, RenderSystem& render_system)
         : m_device(device), m_resources(resources), m_render_system(render_system) {}
 
     ShadowPass::~ShadowPass() {
@@ -108,8 +108,7 @@ namespace star::rendering {
         const Vector3 eye = center - light_dir * (radius * 2.0f);
 
         const Matrix4 light_view = Matrix4::look_at(eye, center, up);
-        Matrix4 light_proj =
-            Matrix4::orthographic(-radius, radius, -radius, radius, 0.0f, radius * 4.0f, homogeneous);
+        Matrix4 light_proj = Matrix4::orthographic(-radius, radius, -radius, radius, 0.0f, radius * 4.0f, homogeneous);
 
         const Matrix4 unsnapped = light_proj * light_view;
         const Vector4 origin = unsnapped * Vector4{0.0f, 0.0f, 0.0f, 1.0f};
@@ -128,7 +127,7 @@ namespace star::rendering {
     }
 
     void ShadowPass::render(const RenderContext& ctx) {
-        systems::RenderSystem::ShadowState state;
+        RenderSystem::ShadowState state;
         state.enabled = false;
 
         const RenderScene* scene = ctx.frame.scene;
@@ -149,18 +148,14 @@ namespace star::rendering {
         }
         const Vector3 light_dir = sun_travel_dir.normalized();
 
-        if (!m_shadow_shader.is_valid()) {
-            const auto res = m_resources.register_builtin_shader("__shadow_shader", resources::BuiltinShader::Shadow);
-            if (const auto* shader = m_resources.get_shader(res))
-                m_shadow_shader = shader->handle;
-        }
-        if (!m_shadow_shader.is_valid()) {
+        const auto shadow_shader = m_resources.program(resources::BuiltinShader::Shadow);
+        if (!shadow_shader.is_valid()) {
             m_render_system.set_shadow(state);
             return;
         }
 
         if (!m_target.is_valid())
-            m_target.create(&m_device, ATLAS_SIZE, ATLAS_SIZE, graphics::TextureFormat::RGBA16F, true);
+            m_target.create(m_device, ATLAS_SIZE, ATLAS_SIZE, {graphics::TextureFormat::RGBA16F}, true);
         if (!m_target.is_valid()) {
             m_render_system.set_shadow(state);
             return;
@@ -202,16 +197,16 @@ namespace star::rendering {
                 if (renderable.has_bounds &&
                     !lit_volume.intersects_aabb_world(renderable.bounds, renderable.model_matrix))
                     continue;
-                const auto* mesh = m_resources.get_mesh(renderable.mesh);
+                const auto* mesh = m_resources.get(renderable.mesh);
                 if (!mesh || !mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid())
                     continue;
-                if (!gpu.has_room_for(m_shadow_shader))
+                if (!gpu.has_room_for(shadow_shader))
                     continue;
 
                 gpu.set_transform(renderable.model_matrix);
                 gpu.set_vertex_buffer(0, mesh->vertex_buffer);
                 gpu.set_index_buffer(mesh->index_buffer);
-                gpu.submit(view, m_shadow_shader);
+                gpu.submit(view, shadow_shader);
             }
 
             state.cascades[c].view_proj = cascade.view_proj;

@@ -19,16 +19,16 @@ namespace star::rendering {
             return;
         }
 
-        STAR_LOG_INFO(LogCategory::Rendering, "RenderGraph: adding pass '{}' (priority {})", pass->get_name(),
-                      pass->get_priority());
+        STAR_LOG_INFO(LogCategory::Rendering, "RenderGraph: adding pass '{}' (priority {})", pass->name(),
+                      pass->priority());
 
         m_passes.push_back(std::move(pass));
         m_dirty = true;
     }
 
     void RenderGraph::remove_pass(std::string_view name) {
-        const auto erased = std::erase_if(
-            m_passes, [name](const std::unique_ptr<IRenderPass>& pass) { return pass->get_name() == name; });
+        const auto erased =
+            std::erase_if(m_passes, [name](const std::unique_ptr<IRenderPass>& pass) { return pass->name() == name; });
 
         if (erased > 0) {
             STAR_LOG_INFO(LogCategory::Rendering, "RenderGraph: removed pass '{}'", name);
@@ -36,12 +36,6 @@ namespace star::rendering {
         } else {
             STAR_LOG_WARN(LogCategory::Rendering, "RenderGraph: pass '{}' not found", name);
         }
-    }
-
-    void RenderGraph::clear() {
-        m_passes.clear();
-        m_ordered.clear();
-        m_dirty = false;
     }
 
     void RenderGraph::compile() {
@@ -52,10 +46,10 @@ namespace star::rendering {
         m_ordered.clear();
         m_ordered.reserve(m_passes.size());
 
-        std::unordered_map<std::string, std::size_t> name_to_index;
+        std::unordered_map<std::string_view, std::size_t> name_to_index;
         name_to_index.reserve(m_passes.size());
         for (std::size_t i = 0; i < m_passes.size(); ++i) {
-            name_to_index.emplace(m_passes[i]->get_name(), i);
+            name_to_index.emplace(m_passes[i]->name(), i);
         }
 
         std::vector<std::vector<std::size_t>> adj(m_passes.size());
@@ -63,11 +57,11 @@ namespace star::rendering {
 
         for (std::size_t i = 0; i < m_passes.size(); ++i) {
             for (const auto dep_name : m_passes[i]->dependencies()) {
-                const auto it = name_to_index.find(std::string(dep_name));
+                const auto it = name_to_index.find(dep_name);
                 if (it == name_to_index.end()) {
                     STAR_LOG_WARN(LogCategory::Rendering,
                                   "RenderGraph: pass '{}' depends on missing pass '{}', edge ignored",
-                                  m_passes[i]->get_name(), dep_name);
+                                  m_passes[i]->name(), dep_name);
                     continue;
                 }
                 adj[it->second].push_back(i);
@@ -76,8 +70,8 @@ namespace star::rendering {
         }
 
         const auto priority_cmp = [this](const std::size_t a, const std::size_t b) {
-            const u8 pa = m_passes[a]->get_priority();
-            const u8 pb = m_passes[b]->get_priority();
+            const u8 pa = m_passes[a]->priority();
+            const u8 pb = m_passes[b]->priority();
             if (pa != pb) {
                 return pa > pb;
             }
@@ -118,14 +112,13 @@ namespace star::rendering {
             for (const auto& pass : m_passes) {
                 m_ordered.push_back(pass.get());
             }
-            std::ranges::sort(m_ordered, [](const IRenderPass* a, const IRenderPass* b) {
-                return a->get_priority() < b->get_priority();
-            });
+            std::ranges::sort(m_ordered,
+                              [](const IRenderPass* a, const IRenderPass* b) { return a->priority() < b->priority(); });
         }
 
         STAR_LOG_DEBUG(LogCategory::Rendering, "RenderGraph: compiled {} passes", m_ordered.size());
         for (const auto* pass : m_ordered) {
-            STAR_LOG_DEBUG(LogCategory::Rendering, "  - {} (priority {})", pass->get_name(), pass->get_priority());
+            STAR_LOG_DEBUG(LogCategory::Rendering, "  - {} (priority {})", pass->name(), pass->priority());
         }
 
         m_dirty = false;
@@ -140,18 +133,17 @@ namespace star::rendering {
         }
     }
 
-    void RenderGraph::execute_scope(const PassScope scope, const FrameContext& frame,
-                                    graphics::DeviceContext& context) {
+    void RenderGraph::execute(const PassScope scope, const FrameContext& frame, graphics::DeviceContext& context) {
         compile();
         for (auto* pass : m_ordered) {
             if (!pass->is_enabled() || pass->scope() != scope)
                 continue;
-            const RenderContext ctx{frame, context, frame.views.acquire(pass->get_name())};
+            const RenderContext ctx{frame, context, frame.views.acquire(pass->name())};
             pass->render(ctx);
         }
     }
 
-    void RenderGraph::post_render(const FrameContext& frame) const {
+    void RenderGraph::post_render(const FrameContext& frame) {
         for (auto* pass : m_ordered) {
             if (pass->is_enabled()) {
                 pass->post_render(frame);
@@ -159,7 +151,7 @@ namespace star::rendering {
         }
     }
 
-    void RenderGraph::on_resize(const u32 width, const u32 height) {
+    void RenderGraph::resize(const u32 width, const u32 height) {
         compile();
         for (auto* pass : m_ordered) {
             pass->on_resize(width, height);

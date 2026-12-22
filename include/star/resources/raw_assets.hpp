@@ -1,7 +1,6 @@
 #pragma once
 
 #include <filesystem>
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -17,7 +16,7 @@ namespace star::resources {
         std::string name;
         u32 width{0};
         u32 height{0};
-        TextureFormat format{TextureFormat::RGBA8};
+        graphics::TextureFormat format{graphics::TextureFormat::RGBA8};
         TextureUse use{TextureUse::Color};
         std::vector<u8> pixels;
     };
@@ -40,17 +39,17 @@ namespace star::resources {
         std::vector<u32> indices;
     };
 
-    struct RawPrimitive {
-        i32 mesh{-1};
+    struct ModelPrimitive {
+        u32 mesh{0};
         i32 material{-1};
     };
 
-    struct RawNode {
+    struct ModelNode {
         std::string name;
         Vector3 position{0.0f, 0.0f, 0.0f};
         Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
         Vector3 scale{1.0f, 1.0f, 1.0f};
-        std::vector<RawPrimitive> primitives;
+        std::vector<ModelPrimitive> primitives;
         std::vector<u32> children;
     };
 
@@ -60,11 +59,10 @@ namespace star::resources {
         std::vector<RawTexture> textures;
         std::vector<RawMaterial> materials;
         std::vector<RawMesh> meshes;
-        std::vector<RawNode> nodes;
+        std::vector<ModelNode> nodes;
         std::vector<u32> roots;
-        bool ok{false};
     };
 
-    [[nodiscard]] std::unique_ptr<Mesh> to_mesh(RawMesh raw);
-    [[nodiscard]] std::unique_ptr<Texture> to_texture(RawTexture raw);
+    [[nodiscard]] Mesh to_mesh(RawMesh raw);
+    [[nodiscard]] Texture to_texture(RawTexture raw);
 } // namespace star::resources

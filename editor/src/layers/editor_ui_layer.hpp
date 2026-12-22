@@ -3,15 +3,10 @@
 
 #include <memory>
 
-#include "../core/commands/command_stack.hpp"
 #include "../core/editor_input_manager.hpp"
-#include "../core/entity_gizmos.hpp"
-#include "../core/gizmo_system.hpp"
 #include "../core/panel_manager.hpp"
 #include "../core/viewport_camera_system.hpp"
 #include "../dialogs/build_dialog.hpp"
-#include "../panels/component_inspector.hpp"
-#include "editor_window.hpp"
 #include "star/application/layer.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -23,9 +18,13 @@ namespace star::rendering {
 } // namespace star::rendering
 
 namespace star::editor {
+    class EditorWindow;
+    class GamePanel;
+    class ScenePanel;
+
     class EditorUILayer final : public application::Layer {
       public:
-        explicit EditorUILayer(EditorWindow* editor_window);
+        explicit EditorUILayer(EditorWindow& editor);
         ~EditorUILayer() override = default;
 
         EditorUILayer(const EditorUILayer&) = delete;
@@ -45,11 +44,12 @@ namespace star::editor {
         static void build_default_layout(unsigned dockspace_id);
         void render_main_menu_bar();
         void render_toolbar() const;
-        void render_visible_views_only();
+        void render_visible_views_only() const;
         void render_import_progress() const;
+        void render_notifications() const;
         void render_project_browser();
         void resolve_pending_pick() const;
-        void initialize_panels();
+        void add_panels();
 
         bool m_rebuild_layout = false;
 
@@ -58,7 +58,7 @@ namespace star::editor {
         char m_new_project_location[512]{};
         char m_open_project_path[512]{};
 
-        EditorWindow* m_editor_window = nullptr;
+        EditorWindow& m_editor;
 
         std::unique_ptr<rendering::Viewport> m_scene_viewport;
         std::unique_ptr<rendering::Viewport> m_game_viewport;
@@ -69,13 +69,11 @@ namespace star::editor {
         rendering::ViewId m_game_view = rendering::INVALID_VIEW;
         rendering::PickingPass* m_picking_pass = nullptr;
 
-        PanelManager m_panel_manager;
-        ComponentInspector m_component_inspector;
+        PanelManager m_panels;
+        ScenePanel* m_scene_panel{nullptr};
+        GamePanel* m_game_panel{nullptr};
         EditorInputManager m_input_manager;
         ViewportCameraSystem m_camera_system;
-        GizmoSystem m_gizmo_system;
-        CommandStack m_command_stack;
-        EntityGizmos m_entity_gizmos;
         BuildDialog m_build_dialog;
     };
 } // namespace star::editor

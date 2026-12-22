@@ -32,17 +32,21 @@ namespace star::platform::sdl {
 
         Vector2 size() const override;
         f32 pixel_density() const override;
+        void show() override;
+        void hide() override;
+        void focus() override;
+        bool is_focused() const override;
         void set_title(const std::string& title) const override;
         void set_size(int width, int height) override;
 
-        void set_input_manager(Input* input_manager) override;
+        void set_input(Input* input) override;
         void set_relative_mouse_mode(bool enabled) override;
 
       private:
         static int s_ref_count;
 
         SDL_Window* m_window = nullptr;
-        SDLInput* m_input_manager = nullptr;
+        SDLInput* m_input = nullptr;
 #ifdef STAR_PLATFORM_MACOS
         SDL_MetalView m_metal_view = nullptr;
 #endif

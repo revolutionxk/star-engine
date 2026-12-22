@@ -43,10 +43,6 @@ namespace star::reflection::attr {
 
     struct Transient {};
 
-    struct SerialName {
-        std::string_view name;
-    };
-
     template<typename A>
     concept Attribute = std::is_trivially_copyable_v<A>;
 

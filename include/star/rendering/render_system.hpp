@@ -1,14 +1,14 @@
 #pragma once
 #include <array>
 
+#include "star/core/handle.hpp"
 #include "star/core/job_system.hpp"
 #include "star/core/types.hpp"
-#include "star/graphics/resource_handle.hpp"
 #include "star/math/matrix.hpp"
 #include "star/rendering/light_environment.hpp"
 #include "star/rendering/render_queue.hpp"
-#include "star/rendering/passes/shadow_pass.hpp"
 #include "star/rendering/shader_uniforms.hpp"
+#include "star/rendering/shadow_settings.hpp"
 #include "star/rendering/sky/atmosphere_solver.hpp"
 
 namespace star::graphics {
@@ -28,16 +28,15 @@ namespace star::rendering {
     struct CameraSnapshot;
 } // namespace star::rendering
 
-namespace star::systems {
+namespace star::rendering {
     class RenderSystem {
       public:
-        RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager);
-        ~RenderSystem();
+        RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs = nullptr);
 
-        void render(const rendering::RenderScene& scene, graphics::DeviceContext& context, u32 view_id,
-                    rendering::Viewport* viewport = nullptr);
+        void render(const RenderScene& scene, graphics::DeviceContext& context, u32 view_id,
+                    Viewport* viewport = nullptr);
 
-        void apply_atmospheric_lighting(const rendering::AtmosphericLighting& lighting) {
+        void apply_atmospheric_lighting(const AtmosphericLighting& lighting) {
             m_atmospheric = lighting;
         }
 
@@ -54,8 +53,8 @@ namespace star::systems {
         };
 
         struct ShadowState {
-            graphics::ResourceHandle<graphics::Texture> map{};
-            std::array<CascadeState, rendering::MAX_SHADOW_CASCADES> cascades{};
+            Handle<graphics::Texture> map{};
+            std::array<CascadeState, MAX_SHADOW_CASCADES> cascades{};
             u32 cascade_count{0};
             bool enabled{false};
             f32 bias{0.0025f};
@@ -71,7 +70,7 @@ namespace star::systems {
         }
 
         struct EnvironmentState {
-            graphics::ResourceHandle<graphics::Texture> map{};
+            Handle<graphics::Texture> map{};
             u32 width{0};
             u32 height{0};
             f32 max_mip{0.0f};
@@ -79,9 +78,9 @@ namespace star::systems {
         };
 
         struct IblState {
-            graphics::ResourceHandle<graphics::Texture> irradiance{};
-            graphics::ResourceHandle<graphics::Texture> specular{};
-            graphics::ResourceHandle<graphics::Texture> brdf_lut{};
+            Handle<graphics::Texture> irradiance{};
+            Handle<graphics::Texture> specular{};
+            Handle<graphics::Texture> brdf_lut{};
             f32 specular_levels{0.0f};
             f32 specular_strip_pad{0.0f};
 
@@ -90,11 +89,7 @@ namespace star::systems {
             }
         };
 
-        void set_job_system(JobSystem* jobs) noexcept {
-            m_jobs = jobs;
-        }
-
-        void set_environment(graphics::ResourceHandle<resources::Texture> texture, f32 intensity);
+        void set_environment(Handle<resources::Texture> texture, f32 intensity);
 
         [[nodiscard]] const EnvironmentState& environment() const {
             return m_environment;
@@ -108,24 +103,23 @@ namespace star::systems {
             return m_ibl;
         }
 
-        [[nodiscard]] const rendering::RenderQueue& render_queue() const {
+        [[nodiscard]] const RenderQueue& render_queue() const {
             return m_render_queue;
         }
 
       private:
-        void collect_renderables(const rendering::RenderScene& scene, const rendering::Viewport* viewport);
-        void collect_lights(const rendering::RenderScene& scene);
+        void collect_renderables(const RenderScene& scene, const Viewport* viewport);
+        void collect_lights(const RenderScene& scene);
         void submit_lighting(graphics::DeviceContext& context, bool receive_shadow) const;
-        void execute_render_queue(graphics::DeviceContext& context, u32 view_id, rendering::Viewport& viewport) const;
-        void submit_draw_calls(graphics::DeviceContext& context, u32 view_id, rendering::Viewport& viewport,
-                               const Vector4& cam_pos, const std::vector<rendering::DrawCall>& commands,
-                               bool transparent) const;
+        void execute_render_queue(graphics::DeviceContext& context, u32 view_id, Viewport& viewport) const;
+        void submit_draw_calls(graphics::DeviceContext& context, u32 view_id, Viewport& viewport,
+                               const Vector4& cam_pos, const std::vector<DrawCall>& commands, bool transparent) const;
 
         graphics::Device& m_device;
         resources::ResourceManager& m_resource_manager;
-        rendering::RenderQueue m_render_queue;
-        rendering::LightEnvironment m_light_env;
-        rendering::AtmosphericLighting m_atmospheric;
+        RenderQueue m_render_queue;
+        LightEnvironment m_light_env;
+        AtmosphericLighting m_atmospheric;
         ShadowState m_shadow;
         EnvironmentState m_environment;
         IblState m_ibl;
@@ -133,7 +127,7 @@ namespace star::systems {
         static constexpr u32 CULL_GRAIN = 128;
 
         JobSystem* m_jobs{nullptr};
-        rendering::uniforms::SceneUniforms m_uniforms;
+        uniforms::SceneUniforms m_uniforms;
         std::vector<u8> m_visible;
     };
-} // namespace star::systems
+} // namespace star::rendering

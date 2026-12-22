@@ -27,20 +27,13 @@ namespace star::editor {
         return {0.42f, 0.82f, 0.50f, 1.0f};
     }
 
-    MetricsPanel::MetricsPanel() : Panel("Metrics") {
-        m_frame_times.fill(0.0f);
-    }
+    MetricsPanel::MetricsPanel(graphics::Device& device) : Panel("Metrics"), m_device(device) {}
 
     void MetricsPanel::on_update(const f32 dt) {
         update_frame_history(dt);
 
-        if (!m_device) {
-            return;
-        }
-        if (const auto* context = m_device->context()) {
-            m_stats = context->frame_stats();
-            context->collect_view_stats(m_views);
-        }
+        m_stats = m_device.context()->frame_stats();
+        m_device.context()->collect_view_stats(m_views);
     }
 
     void MetricsPanel::on_imgui_render() {
@@ -110,10 +103,9 @@ namespace star::editor {
     void MetricsPanel::render_pass_table() const {
         ImGui::SeparatorText("Per pass");
 
-        bool profiling = m_device && m_device->gpu_profiling();
-        if (ImGui::Checkbox("GPU timings", &profiling) && m_device) {
-            m_device->set_gpu_profiling(profiling);
-        }
+        bool profiling = m_device.gpu_profiling();
+        if (ImGui::Checkbox("GPU timings", &profiling))
+            m_device.set_gpu_profiling(profiling);
         ImGui::SetItemTooltip("Issues a GPU timer query per view. Costs a little; leave off unless profiling.");
 
         if (m_views.empty()) {

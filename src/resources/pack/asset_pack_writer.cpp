@@ -59,7 +59,7 @@ namespace star::resources {
         return m_names.contains({kind, name});
     }
 
-    bool AssetPackWriter::finish() {
+    Result<void, PackError> AssetPackWriter::finish() {
         detail::ByteWriter table;
         for (const auto& entry : m_entries) {
             table.write(entry.kind);
@@ -81,11 +81,13 @@ namespace star::resources {
         detail::write_raw(m_file, &header, 1);
         m_file.flush();
         if (!m_file)
-            return false;
+            return fail(PackError::WriteFailed, m_path.string());
         m_file.close();
 
         std::error_code ec;
         std::filesystem::rename(m_partial_path, m_path, ec);
-        return !ec;
+        if (ec)
+            return fail(PackError::WriteFailed, m_path.string(), ec.message());
+        return {};
     }
 } // namespace star::resources

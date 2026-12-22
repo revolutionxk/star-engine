@@ -9,12 +9,13 @@ namespace star::resources {
 
         [[nodiscard]] std::optional<AssetId> resolve(const AssetId& id) override;
 
-        [[nodiscard]] std::optional<RawMesh> load_mesh(const std::string& name) override;
-        [[nodiscard]] std::optional<RawTexture> load_texture(const std::string& name, TextureUse use) override;
-        [[nodiscard]] std::optional<nlohmann::json> load_document(AssetKind kind, const std::string& name) override;
+        [[nodiscard]] Result<RawMesh, AssetError> load_mesh(const std::string& name) override;
+        [[nodiscard]] Result<RawTexture, AssetError> load_texture(const std::string& name, TextureUse use) override;
+        [[nodiscard]] Result<nlohmann::json, AssetError> load_document(AssetKind kind,
+                                                                       const std::string& name) override;
 
       private:
-        [[nodiscard]] std::optional<std::vector<u8>> read(AssetKind kind, const std::string& name) const;
+        [[nodiscard]] Result<std::vector<u8>, AssetError> read(AssetKind kind, const std::string& name) const;
 
         AssetPack m_pack;
     };

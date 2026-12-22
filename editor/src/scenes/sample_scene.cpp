@@ -3,9 +3,9 @@
 #include <memory>
 #include <string>
 
+#include "star/core/handle.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
-#include "star/graphics/resource_handle.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/project/project.hpp"
@@ -17,7 +17,7 @@
 #include "star/scene/scene.hpp"
 
 namespace star::editor {
-    void build_empty_scene(const scene::Scene& scene) {
+    void build_empty_scene(scene::Scene& scene) {
         scene.create_entity("Main Camera")
             .set<components::Transform>({.position = Vector3{0.0f, 2.5f, 8.0f}})
             .set<components::Camera>({})
@@ -42,24 +42,24 @@ namespace star::editor {
             });
     }
 
-    void build_sample_scene(const scene::Scene& scene, resources::ResourceManager& resources) {
+    void build_sample_scene(scene::Scene& scene, resources::ResourceManager& resources) {
         const auto cube_mesh = resources.cube_mesh();
         const auto plane_mesh = resources.plane_mesh();
         const auto sphere_mesh = resources.sphere_mesh();
 
         const auto material = [&](const std::string& name, const Vector4& albedo, const f32 metallic,
                                   const f32 roughness, const Vector4& emissive = {0.0f, 0.0f, 0.0f, 0.0f}) {
-            auto asset = std::make_unique<resources::Material>();
-            asset->shader = resources.default_shader();
-            asset->albedo_color = albedo;
-            asset->emissive_color = emissive;
-            asset->metallic = metallic;
-            asset->roughness = roughness;
-
             const std::string path =
                 std::string{project::layout::MATERIALS} + "/" + name + std::string{project::layout::MATERIAL_EXTENSION};
-            const auto handle = resources.create_material(path, std::move(asset));
-            (void)resources.save_material(handle, path);
+            const auto handle = resources.add(path, resources::Material{
+                                                        .shader = resources.default_shader(),
+                                                        .albedo_color = albedo,
+                                                        .emissive_color = emissive,
+                                                        .metallic = metallic,
+                                                        .roughness = roughness,
+                                                    });
+            if (const auto saved = resources.save_material(handle, path); !saved)
+                STAR_LOG_WARN(LogCategory::Editor, "{}", describe(saved.error()));
             return handle;
         };
 
@@ -104,7 +104,7 @@ namespace star::editor {
                                   .scale = Vector3{0.8f, 0.8f, 0.8f},
                               })
                               .set<components::MeshRenderer>({.mesh = cube_mesh, .material = hero_mat});
-        
+
         const auto satellite_mat = material("HeroSatellite", Vector4{0.95f, 0.85f, 0.2f, 1.0f}, 1.0f, 0.25f);
         scene.create_entity("Satellite_L")
             .set<components::Transform>({.position = Vector3{-1.6f, 1.4f, 0.0f}, .scale = Vector3{0.35f, 0.35f, 0.35f}})

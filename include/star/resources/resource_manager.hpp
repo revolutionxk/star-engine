@@ -1,81 +1,32 @@
 #pragma once
+
+#include <array>
 #include <filesystem>
 #include <memory>
 #include <string>
-#include <unordered_map>
-#include <vector>
+#include <type_traits>
 
-#include "material/material.hpp"
-#include "mesh/mesh.hpp"
-#include "shader/builtin_shaders.hpp"
-#include "source/asset_source.hpp"
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/core/uuid.hpp"
-#include "star/graphics/buffer.hpp"
-#include "star/graphics/device.hpp"
-#include "star/graphics/resource_handle.hpp"
-#include "star/graphics/shader.hpp"
-#include "texture/texture.hpp"
+#include "star/resources/asset_error.hpp"
+#include "star/resources/assets.hpp"
+#include "star/resources/material/material.hpp"
+#include "star/resources/mesh/mesh.hpp"
+#include "star/resources/shader/builtin_shaders.hpp"
+#include "star/resources/shader/shader.hpp"
+#include "star/resources/source/asset_source.hpp"
+#include "star/resources/texture/texture.hpp"
 
 namespace star::graphics {
-    struct Mesh;
-    struct Texture;
-    struct Shader;
+    class Device;
+    struct ShaderDescriptor;
 } // namespace star::graphics
 
 namespace star::resources {
-    struct Shader;
-
     template<typename T>
-    struct ResourceStorage {
-        struct Entry {
-            std::unique_ptr<T> resource;
-            std::string name;
-            UUID uuid;
-            u32 generation = 1;
-            u32 ref_count = 0;
-        };
-
-        std::unordered_map<u32, Entry> resources;
-        std::unordered_map<std::string, u32> path_to_id;
-        std::unordered_map<UUID, u32> uuid_to_id;
-        std::vector<u32> free_slots;
-        std::unordered_map<u32, u32> generations;
-        u32 next_id = 1;
-
-        u32 allocate_id() {
-            if (!free_slots.empty()) {
-                const auto id = free_slots.back();
-                free_slots.pop_back();
-                return id;
-            }
-            return next_id++;
-        }
-
-        [[nodiscard]] u32 generation_of(const u32 id) const {
-            const auto it = generations.find(id);
-            return it != generations.end() ? it->second : 1;
-        }
-
-        void release_id(const u32 id) {
-            generations[id] = generation_of(id) + 1;
-            free_slots.push_back(id);
-        }
-
-        [[nodiscard]] UUID uuid_of(const u32 id) const {
-            const auto it = resources.find(id);
-            return it != resources.end() ? it->second.uuid : UUID{};
-        }
-
-        [[nodiscard]] graphics::ResourceHandle<T> by_uuid(const UUID& uuid) const {
-            const auto it = uuid_to_id.find(uuid);
-            if (it == uuid_to_id.end()) {
-                return {};
-            }
-            const auto entry = resources.find(it->second);
-            return graphics::ResourceHandle<T>{it->second, entry != resources.end() ? entry->second.generation : 1};
-        }
-    };
+    concept Asset = std::is_same_v<T, Mesh> || std::is_same_v<T, Texture> || std::is_same_v<T, Material> ||
+                    std::is_same_v<T, Shader>;
 
     class ResourceManager {
       public:
@@ -89,96 +40,123 @@ namespace star::resources {
         void set_asset_source(std::unique_ptr<AssetSource> source);
         void release_asset_cache() const;
 
-        graphics::ResourceHandle<Mesh> create_mesh(const std::string& name, std::unique_ptr<Mesh> mesh, UUID uuid = {});
-        graphics::ResourceHandle<Mesh> get_or_load_mesh(const AssetId& id);
-        Mesh* get_mesh(const graphics::ResourceHandle<Mesh>& handle);
-        void destroy_mesh(const graphics::ResourceHandle<Mesh>& handle);
+        [[nodiscard]] Result<Handle<Mesh>, AssetError> load_mesh(const AssetId& id);
+        [[nodiscard]] Result<Handle<Texture>, AssetError> load_texture(const AssetId& id, TextureUse use);
+        [[nodiscard]] Result<Handle<Material>, AssetError> load_material(const AssetId& id);
+        [[nodiscard]] Result<Handle<Shader>, AssetError> load_shader(const std::filesystem::path& vertex_file,
+                                                                     const std::filesystem::path& fragment_file);
 
-        graphics::ResourceHandle<Texture> get_or_load_texture(const AssetId& id, TextureUse use);
-        graphics::ResourceHandle<Texture> create_texture(const std::string& name, std::unique_ptr<Texture> texture, UUID uuid = {});
-        Texture* get_texture(const graphics::ResourceHandle<Texture>& handle);
-        void destroy_texture(const graphics::ResourceHandle<Texture>& handle);
-        graphics::ResourceHandle<Material> create_material(const std::string& name, std::unique_ptr<Material> material, UUID uuid = {});
-        Material* get_material(const graphics::ResourceHandle<Material>& handle);
-        void destroy_material(const graphics::ResourceHandle<Material>& handle);
+        [[nodiscard]] Result<void, AssetError> save_material(Handle<Material> handle, const std::string& name) const;
+        [[nodiscard]] Result<void, AssetError> reload_shader(Handle<Shader> handle);
 
-        graphics::ResourceHandle<Material> get_or_load_material(const AssetId& id);
-        bool save_material(const graphics::ResourceHandle<Material>& handle, const std::string& relative_path);
+        Handle<Mesh> add(const std::string& name, Mesh mesh, const UUID& uuid = {});
+        Handle<Texture> add(const std::string& name, Texture texture, const UUID& uuid = {});
+        Handle<Material> add(const std::string& name, Material material, const UUID& uuid = {});
 
-        graphics::ResourceHandle<graphics::Shader> load_shader(const std::string& vertex_path, const std::string& fragment_path);
-        graphics::ResourceHandle<graphics::Shader> register_builtin_shader(const std::string& name, BuiltinShader id);
-        Shader* get_shader(const graphics::ResourceHandle<graphics::Shader>& handle);
+        template<Asset T>
+        [[nodiscard]] T* get(const Handle<T> handle) noexcept {
+            return assets<T>().get(handle);
+        }
 
-        bool reload_shader_from_disk(const graphics::ResourceHandle<graphics::Shader>& handle);
+        template<Asset T>
+        [[nodiscard]] const T* get(const Handle<T> handle) const noexcept {
+            return assets<T>().get(handle);
+        }
 
-        void destroy_all_resources();
-        void garbage_collect();
+        template<Asset T>
+        [[nodiscard]] AssetId id_of(const Handle<T> handle) const {
+            return assets<T>().id_of(handle);
+        }
 
-        [[nodiscard]] std::string mesh_name(const graphics::ResourceHandle<Mesh>& handle) const;
-        [[nodiscard]] graphics::ResourceHandle<Mesh> mesh_by_name(const std::string& name) const;
-        [[nodiscard]] std::string texture_name(const graphics::ResourceHandle<Texture>& handle) const;
-        [[nodiscard]] graphics::ResourceHandle<Texture> texture_by_name(const std::string& name, TextureUse use) const;
-        [[nodiscard]] std::string material_name(const graphics::ResourceHandle<Material>& handle) const;
-        [[nodiscard]] graphics::ResourceHandle<Material> material_by_name(const std::string& name) const;
-        [[nodiscard]] std::string shader_name(const graphics::ResourceHandle<graphics::Shader>& handle) const;
+        template<Asset T>
+        [[nodiscard]] Handle<T> find(const std::string& name) const {
+            return assets<T>().find(name);
+        }
 
-        [[nodiscard]] UUID mesh_uuid(const graphics::ResourceHandle<Mesh>& handle) const;
-        [[nodiscard]] UUID texture_uuid(const graphics::ResourceHandle<Texture>& handle) const;
-        [[nodiscard]] UUID material_uuid(const graphics::ResourceHandle<Material>& handle) const;
+        [[nodiscard]] Handle<Texture> find_texture(const std::string& name, TextureUse use) const;
 
-        [[nodiscard]] graphics::ResourceHandle<Mesh> mesh_by_uuid(const UUID& uuid) const;
-        [[nodiscard]] graphics::ResourceHandle<Texture> texture_by_uuid(const UUID& uuid) const;
-        [[nodiscard]] graphics::ResourceHandle<Material> material_by_uuid(const UUID& uuid) const;
-        [[nodiscard]] graphics::ResourceHandle<graphics::Shader> shader_by_name(const std::string& name) const;
+        template<Asset T>
+        void remove(const Handle<T> handle) {
+            if (const auto asset = assets<T>().remove(handle))
+                release(*asset);
+        }
 
-        graphics::ResourceHandle<Mesh> cube_mesh() const {
+        [[nodiscard]] Handle<graphics::Shader> program(BuiltinShader shader);
+
+        [[nodiscard]] Handle<Mesh> cube_mesh() const noexcept {
             return m_cube_mesh;
         }
 
-        graphics::ResourceHandle<Mesh> sphere_mesh() const {
+        [[nodiscard]] Handle<Mesh> sphere_mesh() const noexcept {
             return m_sphere_mesh;
         }
 
-        graphics::ResourceHandle<Material> default_material() const {
-            return m_default_material;
-        }
-
-        graphics::ResourceHandle<Mesh> plane_mesh() const {
+        [[nodiscard]] Handle<Mesh> plane_mesh() const noexcept {
             return m_plane_mesh;
         }
 
-        graphics::ResourceHandle<Texture> white_texture() const {
+        [[nodiscard]] Handle<Texture> white_texture() const noexcept {
             return m_white_texture;
         }
 
-        graphics::ResourceHandle<Texture> black_texture() const {
+        [[nodiscard]] Handle<Texture> black_texture() const noexcept {
             return m_black_texture;
         }
 
-        graphics::ResourceHandle<graphics::Shader> default_shader() const {
+        [[nodiscard]] Handle<Material> default_material() const noexcept {
+            return m_default_material;
+        }
+
+        [[nodiscard]] Handle<Shader> default_shader() const noexcept {
             return m_default_shader;
         }
 
       private:
-        void upload_mesh_to_gpu(Mesh& mesh) const;
-        void upload_texture_to_gpu(Texture& texture);
-        void init_default_resources();
-        void unload_project_assets();
+        template<Asset T, typename Self>
+        [[nodiscard]] auto& assets(this Self& self) noexcept {
+            if constexpr (std::is_same_v<T, Mesh>)
+                return self.m_meshes;
+            else if constexpr (std::is_same_v<T, Texture>)
+                return self.m_textures;
+            else if constexpr (std::is_same_v<T, Material>)
+                return self.m_materials;
+            else
+                return self.m_shaders;
+        }
+
+        template<Asset T, typename Load>
+        [[nodiscard]] Result<Handle<T>, AssetError> load(const AssetId& id, std::string_view variant,
+                                                         const Load& read_and_add);
+
+        [[nodiscard]] bool upload(Mesh& mesh) const;
+        [[nodiscard]] bool upload(Texture& texture) const;
+
+        void release(const Mesh& mesh) const;
+        void release(const Texture& texture) const;
+        void release(const Shader& shader) const;
+
+        void release(const Material&) const noexcept {}
+
+        template<Asset T, typename Predicate>
+        void remove_if(const Predicate& predicate);
+
+        void create_default_assets();
 
         graphics::Device& m_device;
 
-        ResourceStorage<Mesh> m_meshes;
-        ResourceStorage<Texture> m_textures;
-        ResourceStorage<Shader> m_shaders;
-        ResourceStorage<Material> m_materials;
+        Assets<Mesh> m_meshes;
+        Assets<Texture> m_textures;
+        Assets<Material> m_materials;
+        Assets<Shader> m_shaders;
+        std::array<Handle<graphics::Shader>, static_cast<std::size_t>(BuiltinShader::Count)> m_programs{};
 
-        graphics::ResourceHandle<Mesh> m_cube_mesh;
-        graphics::ResourceHandle<Mesh> m_sphere_mesh;
-        graphics::ResourceHandle<Mesh> m_plane_mesh;
-        graphics::ResourceHandle<Texture> m_white_texture;
-        graphics::ResourceHandle<Texture> m_black_texture;
-        graphics::ResourceHandle<Material> m_default_material;
-        graphics::ResourceHandle<graphics::Shader> m_default_shader;
+        Handle<Mesh> m_cube_mesh;
+        Handle<Mesh> m_sphere_mesh;
+        Handle<Mesh> m_plane_mesh;
+        Handle<Texture> m_white_texture;
+        Handle<Texture> m_black_texture;
+        Handle<Material> m_default_material;
+        Handle<Shader> m_default_shader;
 
         std::filesystem::path m_asset_root;
         std::unique_ptr<AssetSource> m_asset_source;

@@ -6,6 +6,7 @@
 #include <flecs.h>
 
 #include "star/core/types.hpp"
+#include "star/ecs/entity.hpp"
 
 namespace star::ecs {
     enum class Phase {
@@ -19,6 +20,47 @@ namespace star::ecs {
     class World {
       public:
         World() = default;
+
+        World(const World&) = delete;
+        World& operator=(const World&) = delete;
+
+        Entity create(const std::string& name = {}) {
+            const Entity entity = m_world.entity();
+            if (!name.empty())
+                entity.rename(name);
+            return entity;
+        }
+
+        [[nodiscard]] Entity entity(const u64 id) const {
+            return id != 0 ? Entity{m_world.entity(id)} : Entity{};
+        }
+
+        [[nodiscard]] bool can_revive(const u64 id) const {
+            if (id == 0)
+                return false;
+            const flecs::entity_t current = ecs_get_alive(m_world, static_cast<u32>(id));
+            return current == 0 || current == id;
+        }
+
+        Entity revive(const u64 id) {
+            return m_world.make_alive(id);
+        }
+
+        template<typename... Components, typename Fn>
+        void each(Fn&& fn) const {
+            m_world.query<Components...>().each(
+                [&fn](const flecs::entity entity, Components&... components) { fn(Entity{entity}, components...); });
+        }
+
+        template<typename Component>
+        [[nodiscard]] i32 count() const {
+            return m_world.count<Component>();
+        }
+
+        template<typename Fn>
+        void defer(Fn&& fn) {
+            m_world.defer(std::forward<Fn>(fn));
+        }
 
         template<typename... Components, typename Fn>
         void add_system(const std::string_view name, const Phase phase, Fn&& fn) {

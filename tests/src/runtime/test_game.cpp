@@ -26,17 +26,20 @@ static void write_pack(const std::filesystem::path& file, const std::optional<nl
     REQUIRE(writer.finish());
 }
 
-static std::optional<resources::PackError> error_of(const std::expected<runtime::Game, resources::PackError>& game) {
-    return game ? std::nullopt : std::optional{game.error()};
+static std::optional<resources::PackError> error_of(const Result<runtime::Game, resources::PackError>& game) {
+    return game ? std::nullopt : std::optional{game.error().code};
 }
 
 static nlohmann::json scene_with_falling_box() {
-    const scene::Scene scene{"Main"};
+    REQUIRE(test::HeadlessBgfx::ready());
+    test::HeadlessDevice device;
+    const resources::ResourceManager resources{device};
+    scene::Scene scene{"Main"};
     scene.create_entity("Box")
         .set<components::Transform>({.position = {0.0f, 10.0f, 0.0f}})
         .set<components::RigidBody>({.motion = physics::MotionType::Dynamic})
         .set<components::Collider>({.shape = physics::ColliderShape::Box, .half_extents = {0.5f, 0.5f, 0.5f}});
-    return scene::serialize_scene(scene);
+    return scene::serialize_scene(scene, resources);
 }
 
 TEST_CASE("A game starts from its pack and runs its physics", "[runtime]") {
@@ -57,7 +60,7 @@ TEST_CASE("A game starts from its pack and runs its physics", "[runtime]") {
     for (int i = 0; i < 30; ++i)
         game->step(scene, 1.0f / 60.0f);
 
-    CHECK(scene.find_entity("Box").try_get<components::Transform>()->position.y < 9.5f);
+    CHECK(scene.find_entity("Box").get<components::Transform>()->position.y < 9.5f);
 }
 
 TEST_CASE("A game without a usable pack is refused", "[runtime]") {
@@ -91,5 +94,8 @@ TEST_CASE("A game whose first scene is missing does not start", "[runtime]") {
     auto game = runtime::Game::open(file);
     REQUIRE(game.has_value());
     scene::Scene scene{"Game"};
-    CHECK_FALSE(game->start(scene, resources));
+    const auto started = game->start(scene, resources);
+    REQUIRE_FALSE(started);
+    CHECK(started.error() == scene::SceneError::NotFound);
+    CHECK(started.error().subject == MAIN_SCENE);
 }

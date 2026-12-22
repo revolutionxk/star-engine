@@ -106,10 +106,6 @@ file(GLOB_RECURSE STAR_IMGUI_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/imgui/*.cpp" "${SRC_DIR}/imgui/*.hpp" "${SRC_DIR}/imgui/*.h"
         "${INCLUDE_DIR}/star/imgui/*.hpp" "${INCLUDE_DIR}/star/imgui/*.h"
 )
-file(GLOB_RECURSE STAR_UTILS_SRC CONFIGURE_DEPENDS
-        "${SRC_DIR}/utils/*.cpp" "${SRC_DIR}/utils/*.hpp" "${SRC_DIR}/utils/*.h"
-        "${INCLUDE_DIR}/star/utils/*.hpp" "${INCLUDE_DIR}/star/utils/*.h"
-)
 
 file(GLOB_RECURSE STAR_PHYSICS_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/physics/*.cpp" "${SRC_DIR}/physics/*.hpp" "${SRC_DIR}/physics/*.h"
@@ -172,7 +168,7 @@ target_sources(star_math INTERFACE ${STAR_MATH_HEADERS})
 target_include_directories(star_math INTERFACE "${INCLUDE_DIR}")
 
 star_add_module(star_core
-        SOURCES ${STAR_CORE_SRC} ${STAR_UTILS_SRC}
+        SOURCES ${STAR_CORE_SRC}
         INCLUDES "${spdlog_SOURCE_DIR}/include"
         DEPS spdlog::spdlog star_math
 )
@@ -308,7 +304,7 @@ endforeach ()
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 set(_STAR_ALL_MODULE_FILES
-        ${STAR_CORE_SRC} ${STAR_UTILS_SRC} ${STAR_PLATFORM_SRC} ${STAR_GRAPHICS_SRC}
+        ${STAR_CORE_SRC} ${STAR_PLATFORM_SRC} ${STAR_GRAPHICS_SRC}
         ${STAR_RESOURCES_SRC} ${STAR_ECS_SRC} ${STAR_RENDERING_SRC}
         ${STAR_IMGUI_SRC}
         ${STAR_SCENE_SRC} ${STAR_APPLICATION_SRC} ${STAR_PHYSICS_SRC}

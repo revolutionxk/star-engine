@@ -1,24 +1,24 @@
 #pragma once
-#include <memory>
+
 #include <string>
-#include <vector>
 
-#include <flecs.h>
-
+#include "star/ecs/entity.hpp"
 #include "star/ecs/world.hpp"
 #include "star/rendering/render_settings.hpp"
-#include "star/scene/entity.hpp"
 
 namespace star::scene {
     class Scene {
       public:
-        explicit Scene(const std::string& name);
+        explicit Scene(std::string name);
 
-        [[nodiscard]] Entity create_entity(const std::string& name = "") const;
-        [[nodiscard]] Entity create_entity(const std::string& name, const Entity& parent) const;
-        [[nodiscard]] Entity find_entity(const std::string& name) const;
+        Scene(const Scene&) = delete;
+        Scene& operator=(const Scene&) = delete;
 
-        void update(float dt);
+        ecs::Entity create_entity(const std::string& name = {});
+        ecs::Entity create_entity(const std::string& name, const ecs::Entity& parent);
+        [[nodiscard]] ecs::Entity find_entity(const std::string& name) const;
+
+        void update(f32 delta_time);
 
         [[nodiscard]] const std::string& name() const {
             return m_name;
@@ -32,11 +32,15 @@ namespace star::scene {
             m_active = active;
         }
 
-        ecs::World& world() {
+        [[nodiscard]] ecs::World& world() noexcept {
             return m_world;
         }
 
-        [[nodiscard]] flecs::entity root() const {
+        [[nodiscard]] const ecs::World& world() const noexcept {
+            return m_world;
+        }
+
+        [[nodiscard]] ecs::Entity root() const {
             return m_root;
         }
 
@@ -51,7 +55,7 @@ namespace star::scene {
       private:
         std::string m_name;
         ecs::World m_world;
-        flecs::entity m_root;
+        ecs::Entity m_root;
         rendering::RenderSettings m_render_settings;
 
         bool m_active{true};

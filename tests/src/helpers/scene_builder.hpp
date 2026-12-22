@@ -22,7 +22,7 @@ namespace test {
                                           .mesh = resources.cube_mesh(),
                                           .entity_id = scene.renderables.size() + 1,
                                           .has_bounds = true,
-                                          .bounds = resources.get_mesh(resources.cube_mesh())->bounds});
+                                          .bounds = resources.get(resources.cube_mesh())->bounds});
     }
 
     inline void add_sun(rendering::RenderScene& scene) {

@@ -2,8 +2,8 @@
 
 #include <algorithm>
 
+#include "star/core/file.hpp"
 #include "star/core/logger.hpp"
-#include "star/utils/file_utils.hpp"
 
 namespace star::editor {
     namespace detail {
@@ -15,7 +15,7 @@ namespace star::editor {
         bool same_content(const std::filesystem::path& a, const std::filesystem::path& b) {
             std::error_code ec;
             return std::filesystem::file_size(a, ec) == std::filesystem::file_size(b, ec) &&
-                   utils::read_binary_file(a) == utils::read_binary_file(b);
+                   read_file(a) == read_file(b);
         }
 
         bool accepts(const std::filesystem::path& folder, const std::vector<FileCopy>& copies) {
@@ -29,31 +29,38 @@ namespace star::editor {
             return !relative.empty() && !relative.has_root_path() && *relative.begin() != "..";
         }
 
-        bool copy_into(const std::filesystem::path& folder, const std::vector<FileCopy>& copies) {
+        Result<void, ImportError> copy_into(const std::filesystem::path& folder, const std::vector<FileCopy>& copies) {
             for (const auto& [from, to] : copies) {
                 const auto target = folder / to;
                 std::error_code ec;
                 std::filesystem::create_directories(target.parent_path(), ec);
                 if (!ec)
                     std::filesystem::copy_file(from, target, std::filesystem::copy_options::skip_existing, ec);
-                if (ec) {
-                    STAR_LOG_ERROR(LogCategory::Editor, "Failed to copy '{}' into the project: {}", from.string(),
-                                   ec.message());
-                    return false;
-                }
+                if (ec)
+                    return fail(ImportError::CopyFailed, from.string(), ec.message());
             }
-            return true;
+            return {};
         }
     } // namespace detail
 
-    std::optional<std::string> import_asset(const project::Project& project, const std::filesystem::path& source,
-                                            const std::string_view folder,
-                                            const std::vector<std::filesystem::path>& dependencies) {
-        std::error_code ec;
-        if (!std::filesystem::is_regular_file(source, ec)) {
-            STAR_LOG_ERROR(LogCategory::Editor, "Cannot import '{}': file not found", source.string());
-            return std::nullopt;
+    std::string_view describe(const ImportError error) {
+        switch (error) {
+            case ImportError::SourceMissing:
+                return "the file does not exist";
+            case ImportError::OutsideItsFolder:
+                return "it uses a file outside its own folder";
+            case ImportError::CopyFailed:
+                return "it could not be copied into the project";
         }
+        return "unknown error";
+    }
+
+    Result<std::string, ImportError> import_asset(const project::Project& project, const std::filesystem::path& source,
+                                                  const std::string_view folder,
+                                                  const std::vector<std::filesystem::path>& dependencies) {
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(source, ec))
+            return fail(ImportError::SourceMissing, source.string());
 
         const auto existing = project.to_relative(source).generic_string();
         if (existing.starts_with(std::string{project::layout::ASSETS} + '/') && !existing.contains('#'))
@@ -66,11 +73,8 @@ namespace star::editor {
         std::vector<detail::FileCopy> copies{{source, file_name}};
         for (const auto& dependency : dependencies) {
             const auto relative = dependency.lexically_normal();
-            if (!detail::stays_inside(relative)) {
-                STAR_LOG_ERROR(LogCategory::Editor, "Cannot import '{}': it uses '{}', outside its folder",
-                               source.string(), dependency.string());
-                return std::nullopt;
-            }
+            if (!detail::stays_inside(relative))
+                return fail(ImportError::OutsideItsFolder, source.string(), dependency.string());
 
             const auto from = source.parent_path() / relative;
             if (std::filesystem::is_regular_file(from, ec))
@@ -84,8 +88,8 @@ namespace star::editor {
         for (u32 number = 2; !detail::accepts(project.root() / target, copies); ++number)
             target = std::filesystem::path{folder} / (name + "_" + std::to_string(number));
 
-        if (!detail::copy_into(project.root() / target, copies))
-            return std::nullopt;
-        return (target / file_name).generic_string();
+        return detail::copy_into(project.root() / target, copies).transform([&] {
+            return (target / file_name).generic_string();
+        });
     }
 } // namespace star::editor

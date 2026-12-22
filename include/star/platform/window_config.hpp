@@ -27,6 +27,5 @@ namespace star::platform {
     struct WindowConfiguration {
         std::string title = "Star Engine Application";
         VideoMode video_mode{};
-        bool is_main = false;
     };
 } // namespace star::platform

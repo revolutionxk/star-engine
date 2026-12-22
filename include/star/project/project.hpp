@@ -1,9 +1,11 @@
 #pragma once
 
 #include <filesystem>
-#include <optional>
 #include <string>
 #include <string_view>
+
+#include "star/core/result.hpp"
+#include "star/core/types.hpp"
 
 namespace star::project {
     namespace layout {
@@ -20,13 +22,23 @@ namespace star::project {
         inline constexpr std::string_view BUILDS = "Builds";
     } // namespace layout
 
+    enum class ProjectError : u8 {
+        NameMissing,
+        AlreadyExists,
+        NotFound,
+        Malformed,
+        WriteFailed
+    };
+
+    [[nodiscard]] std::string_view describe(ProjectError error);
+
     class Project {
       public:
-        [[nodiscard]] static std::optional<Project> create(const std::filesystem::path& parent_dir,
-                                                           std::string_view name);
+        [[nodiscard]] static Result<Project, ProjectError> create(const std::filesystem::path& parent_dir,
+                                                                  std::string_view name);
 
-        [[nodiscard]] static std::optional<Project> load(const std::filesystem::path& path);
-        [[nodiscard]] bool save() const;
+        [[nodiscard]] static Result<Project, ProjectError> load(const std::filesystem::path& path);
+        [[nodiscard]] Result<void, ProjectError> save() const;
 
         [[nodiscard]] const std::string& name() const {
             return m_name;
@@ -56,7 +68,7 @@ namespace star::project {
 
         [[nodiscard]] std::filesystem::path resolve(const std::filesystem::path& relative) const;
         [[nodiscard]] std::filesystem::path to_relative(const std::filesystem::path& absolute) const;
-        
+
         [[nodiscard]] const std::string& default_scene() const {
             return m_default_scene;
         }

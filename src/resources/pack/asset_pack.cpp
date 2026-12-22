@@ -18,31 +18,31 @@ namespace star::resources {
             return offset <= size && length <= size - offset;
         }
 
-        [[nodiscard]] std::expected<std::vector<u8>, PackError> read(const u64 offset, const u64 length) {
+        [[nodiscard]] Result<std::vector<u8>, PackError> read(const u64 offset, const u64 length) {
             if (!holds(offset, length))
-                return std::unexpected(PackError::Corrupt);
+                return fail(PackError::Corrupt);
 
             std::vector<u8> bytes(length);
             const std::lock_guard lock{mutex};
             stream.clear();
             stream.seekg(static_cast<std::streamoff>(offset));
             if (!stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(length)))
-                return std::unexpected(PackError::Corrupt);
+                return fail(PackError::Corrupt);
             return bytes;
         }
 
-        [[nodiscard]] std::expected<std::vector<u8>, PackError> unpack(const u64 offset, const u64 stored_size,
-                                                                       const u64 size_unpacked) {
+        [[nodiscard]] Result<std::vector<u8>, PackError> unpack(const u64 offset, const u64 stored_size,
+                                                                const u64 size_unpacked) {
             const auto stored = read(offset, stored_size);
             if (!stored)
                 return std::unexpected(stored.error());
             const u64 frame_size = ZSTD_getFrameContentSize(stored->data(), stored->size());
             if (frame_size >= ZSTD_CONTENTSIZE_ERROR || frame_size != size_unpacked)
-                return std::unexpected(PackError::Corrupt);
+                return fail(PackError::Corrupt);
 
             std::vector<u8> bytes(size_unpacked);
             if (ZSTD_decompress(bytes.data(), bytes.size(), stored->data(), stored->size()) != size_unpacked)
-                return std::unexpected(PackError::Corrupt);
+                return fail(PackError::Corrupt);
             return bytes;
         }
     };
@@ -80,9 +80,11 @@ namespace star::resources {
             case PackError::UnsupportedVersion:
                 return "the pack was made by another version of the engine";
             case PackError::Corrupt:
-            default:
                 return "the file is damaged";
+            case PackError::WriteFailed:
+                return "the file could not be written";
         }
+        return "unknown error";
     }
 
     AssetPack::AssetPack() = default;
@@ -90,37 +92,37 @@ namespace star::resources {
     AssetPack::AssetPack(AssetPack&&) noexcept = default;
     AssetPack& AssetPack::operator=(AssetPack&&) noexcept = default;
 
-    std::expected<AssetPack, PackError> AssetPack::open(const std::filesystem::path& path) {
+    Result<AssetPack, PackError> AssetPack::open(const std::filesystem::path& path) {
         AssetPack pack;
         pack.m_file = std::make_unique<File>();
         File& file = *pack.m_file;
 
         file.stream.open(path, std::ios::binary | std::ios::ate);
         if (!file.stream)
-            return std::unexpected(PackError::NotFound);
+            return fail(PackError::NotFound, path.string());
         file.size = static_cast<u64>(file.stream.tellg());
 
         const auto magic = file.read(0, detail::PACK_MAGIC.size());
         if (!magic || std::memcmp(magic->data(), detail::PACK_MAGIC.data(), magic->size()) != 0)
-            return std::unexpected(PackError::NotAPack);
+            return fail(PackError::NotAPack, path.string());
 
         const auto header_bytes = file.read(0, sizeof(detail::PackHeader));
         if (!header_bytes)
-            return std::unexpected(header_bytes.error());
+            return fail(header_bytes.error().code, path.string());
         detail::PackHeader header;
         std::memcpy(&header, header_bytes->data(), sizeof(header));
         if (header.version != detail::PACK_VERSION)
-            return std::unexpected(PackError::UnsupportedVersion);
+            return fail(PackError::UnsupportedVersion, path.string());
 
         const auto table_bytes = file.unpack(header.table_offset, header.table_stored_size, header.table_size);
         if (!table_bytes)
-            return std::unexpected(table_bytes.error());
+            return fail(table_bytes.error().code, path.string());
 
         detail::ByteReader table{*table_bytes};
         while (!table.at_end()) {
             PackEntry entry;
             if (!detail::read_entry(table, entry) || !file.holds(entry.offset, entry.stored_size))
-                return std::unexpected(PackError::Corrupt);
+                return fail(PackError::Corrupt, path.string());
 
             const std::size_t index = pack.m_entries.size();
             pack.m_by_name.emplace(std::pair{entry.kind, entry.name}, index);
@@ -149,7 +151,10 @@ namespace star::resources {
         return it != m_uuids.end() ? std::optional{it->second} : std::nullopt;
     }
 
-    std::expected<std::vector<u8>, PackError> AssetPack::read(const PackEntry& entry) const {
-        return m_file->unpack(entry.offset, entry.stored_size, entry.size);
+    Result<std::vector<u8>, PackError> AssetPack::read(const PackEntry& entry) const {
+        auto bytes = m_file->unpack(entry.offset, entry.stored_size, entry.size);
+        if (!bytes)
+            bytes.error().subject = entry.name;
+        return bytes;
     }
 } // namespace star::resources

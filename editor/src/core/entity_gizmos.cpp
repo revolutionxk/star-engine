@@ -11,7 +11,7 @@
 #include "star/rendering/debug_renderer.hpp"
 #include "star/scene/scene.hpp"
 
-namespace star::editor {
+namespace star::editor::detail {
     constexpr f32 DEG2RAD = 0.01745329252f;
 
     void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
@@ -20,31 +20,8 @@ namespace star::editor {
         b = n.cross(a).normalized();
     }
 
-    Vector3 EntityGizmos::world_position(const flecs::entity entity) {
-        return ecs::world_position(entity);
-    }
-
-    void EntityGizmos::draw(scene::Scene& scene, rendering::DebugRenderer& debug,
-                            const std::optional<flecs::entity>& selected) {
-        const flecs::world& world = scene.world().native();
-        const u64 sel = selected && selected->is_valid() ? selected->id() : 0;
-
-        world.query<const components::Camera, const components::Transform>().each(
-            [&](const flecs::entity e, const components::Camera&, const components::Transform&) {
-                draw_camera(e, debug, e.id() == sel);
-            });
-
-        world.query<const components::Light, const components::Transform>().each(
-            [&](const flecs::entity e, const components::Light&, const components::Transform&) {
-                draw_light(e, debug, e.id() == sel);
-            });
-    }
-
-    void EntityGizmos::draw_camera(const flecs::entity entity, rendering::DebugRenderer& debug, const bool selected) {
-        const auto* cam = entity.try_get<components::Camera>();
-        if (!cam)
-            return;
-
+    void draw_camera(const ecs::Entity& entity, const components::Camera& camera, rendering::DebugRenderer& debug,
+                     const bool selected) {
         const Vector3 position = ecs::world_position(entity);
         const Quaternion rotation = ecs::world_rotation(entity);
         const Vector3 fwd = (rotation * Vector3::forward()).normalized();
@@ -53,11 +30,11 @@ namespace star::editor {
 
         const Color4 color = selected ? Color4{1.0f, 0.85f, 0.2f, 1.0f} : Color4{0.35f, 0.8f, 1.0f, 1.0f};
 
-        const f32 tan_half = std::tan(cam->fov_y * DEG2RAD * 0.5f);
-        const f32 n = cam->near_plane;
-        const f32 f = std::min(cam->far_plane, n + 6.0f);
-        const f32 hn = tan_half * n, wn = hn * cam->aspect_ratio;
-        const f32 hf = tan_half * f, wf = hf * cam->aspect_ratio;
+        const f32 tan_half = std::tan(camera.fov_y * DEG2RAD * 0.5f);
+        const f32 n = camera.near_plane;
+        const f32 f = std::min(camera.far_plane, n + 6.0f);
+        const f32 hn = tan_half * n, wn = hn * camera.aspect_ratio;
+        const f32 hf = tan_half * f, wf = hf * camera.aspect_ratio;
 
         const Vector3 cn = position + fwd * n;
         const Vector3 cf = position + fwd * f;
@@ -80,23 +57,20 @@ namespace star::editor {
         debug.draw_line(near_c[1], fin, color);
     }
 
-    void EntityGizmos::draw_light(const flecs::entity entity, rendering::DebugRenderer& debug, const bool selected) {
-        const auto* light = entity.try_get<components::Light>();
-        if (!light)
-            return;
-
+    void draw_light(const ecs::Entity& entity, const components::Light& light, rendering::DebugRenderer& debug,
+                    const bool selected) {
         const Vector3 position = ecs::world_position(entity);
-        Vector3 dir = light->direction;
+        Vector3 dir = light.direction;
         const f32 len_sq = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
         dir = len_sq > 1e-6f ? dir.normalized() : Vector3{0.0f, -1.0f, 0.0f};
-        if (const flecs::entity parent = entity.parent(); parent.is_valid())
+        if (const auto parent = entity.parent(); parent.is_valid())
             dir = ecs::world_rotation(parent) * dir;
 
         const Color4 color = selected ? Color4{1.0f, 0.9f, 0.35f, 1.0f}
-                                      : Color4{std::max(light->color.r, 0.45f), std::max(light->color.g, 0.4f),
-                                               std::max(light->color.b, 0.2f), 1.0f};
+                                      : Color4{std::max(light.color.r, 0.45f), std::max(light.color.g, 0.4f),
+                                               std::max(light.color.b, 0.2f), 1.0f};
 
-        switch (light->type) {
+        switch (light.type) {
             case components::Light::Type::Directional: {
                 Vector3 a, b;
                 perpendicular_basis(dir, a, b);
@@ -111,12 +85,12 @@ namespace star::editor {
                 break;
             }
             case components::Light::Type::Point: {
-                debug.draw_sphere(position, light->range, color, 24);
+                debug.draw_sphere(position, light.range, color, 24);
                 break;
             }
             case components::Light::Type::Spot: {
-                const f32 half = light->outer_cone_angle_deg * DEG2RAD;
-                const f32 length = light->range;
+                const f32 half = light.outer_cone_angle_deg * DEG2RAD;
+                const f32 length = light.range;
                 const f32 base_r = std::tan(half) * length;
                 const Vector3 base = position + dir * length;
                 Vector3 a, b;
@@ -136,5 +110,18 @@ namespace star::editor {
                 break;
             }
         }
+    }
+} // namespace star::editor::detail
+
+namespace star::editor {
+    void draw_entity_gizmos(const scene::Scene& scene, rendering::DebugRenderer& debug, const ecs::Entity& selected) {
+        scene.world().each<const components::Camera, const components::Transform>(
+            [&](const ecs::Entity& entity, const components::Camera& camera, const components::Transform&) {
+                detail::draw_camera(entity, camera, debug, entity == selected);
+            });
+        scene.world().each<const components::Light, const components::Transform>(
+            [&](const ecs::Entity& entity, const components::Light& light, const components::Transform&) {
+                detail::draw_light(entity, light, debug, entity == selected);
+            });
     }
 } // namespace star::editor

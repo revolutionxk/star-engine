@@ -7,6 +7,8 @@
 
 #include "../core/commands/entity_commands.hpp"
 #include "../core/icon_registry.hpp"
+#include "../editor_window.hpp"
+#include "star/resources/resource_manager.hpp"
 
 namespace star::editor {
     struct ComponentVisual {
@@ -32,15 +34,13 @@ namespace star::editor {
         return {"component", ImVec4(0.78f, 0.78f, 0.82f, 1.0f)};
     }
 
-    void ComponentInspector::draw_components(const flecs::entity entity) {
-        if (m_edit_entity.has_value() && *m_edit_entity != entity) {
-            m_edit_entity.reset();
+    void ComponentInspector::draw_components(const ecs::Entity& entity) {
+        if (m_edit_entity != entity)
             m_edit_before.reset();
-        }
 
         const auto& type_registry = star::reflection::TypeRegistry::instance();
         for (const auto& type_info : type_registry.all_types()) {
-            const auto* ecs = type_registry.get_extension<ecs::EcsComponentInfo>(type_info.type);
+            const auto* ecs = type_registry.extension<ecs::EcsComponentInfo>(type_info.type);
             if (!ecs || !ecs->has(entity))
                 continue;
 
@@ -54,21 +54,19 @@ namespace star::editor {
             const std::string header_label = "     " + std::string(type_info.name);
             const bool open = ImGui::CollapsingHeader(header_label.c_str(), header_flags);
 
-            if (m_icons) {
-                const ImVec2 rect_min = ImGui::GetItemRectMin();
-                const float row_h = ImGui::GetItemRectSize().y;
-                const float icon_sz = ImGui::GetTextLineHeight();
-                const float icon_x = rect_min.x + ImGui::GetTreeNodeToLabelSpacing();
-                const float icon_y = rect_min.y + (row_h - icon_sz) * 0.5f;
-                ImGui::GetWindowDrawList()->AddImage(m_icons->icon(visual.icon), {icon_x, icon_y},
-                                                     {icon_x + icon_sz, icon_y + icon_sz}, {0, 0}, {1, 1},
-                                                     ImGui::ColorConvertFloat4ToU32(visual.tint));
-            }
+            const ImVec2 rect_min = ImGui::GetItemRectMin();
+            const float row_h = ImGui::GetItemRectSize().y;
+            const float icon_sz = ImGui::GetTextLineHeight();
+            const float icon_x = rect_min.x + ImGui::GetTreeNodeToLabelSpacing();
+            const float icon_y = rect_min.y + (row_h - icon_sz) * 0.5f;
+            ImGui::GetWindowDrawList()->AddImage(m_editor.icons().icon(visual.icon), {icon_x, icon_y},
+                                                 {icon_x + icon_sz, icon_y + icon_sz}, {0, 0}, {1, 1},
+                                                 ImGui::ColorConvertFloat4ToU32(visual.tint));
 
             if (can_remove && ImGui::BeginPopupContextItem()) {
-                if (ImGui::MenuItem("Remove Component") && m_command_stack)
-                    m_command_stack->push(std::make_unique<RemoveComponentCommand>(entity, type_info.type,
-                                                                                    std::string{type_info.name}));
+                if (ImGui::MenuItem("Remove Component"))
+                    m_editor.commands().push(
+                        std::make_unique<RemoveComponentCommand>(entity, type_info.type, std::string{type_info.name}));
                 ImGui::EndPopup();
             }
 
@@ -76,7 +74,7 @@ namespace star::editor {
                 continue;
 
             ImGui::PushID(type_info.name.data());
-            if (void* ptr = ecs->get_mut_ptr(entity)) {
+            if (void* ptr = ecs->data(entity)) {
                 const bool tracking_before =
                     m_edit_before.has_value() && m_edit_entity == entity && m_edit_type == type_info.type;
 
@@ -90,7 +88,7 @@ namespace star::editor {
                     m_edit_entity = entity;
                     m_edit_type = type_info.type;
                     m_edit_before = before_candidate.has_value() ? std::move(before_candidate)
-                                                                  : clone_component(entity, type_info.type);
+                                                                 : clone_component(entity, type_info.type);
                 }
 
                 const bool tracking =
@@ -98,18 +96,15 @@ namespace star::editor {
 
                 if (tracking && (result.committed || result.changed)) {
                     std::any after = clone_component(entity, type_info.type);
-                    if (after.has_value() && m_command_stack)
-                        m_command_stack->push(std::make_unique<SetComponentCommand>(
-                            entity, type_info.type, std::move(m_edit_before), std::move(after),
+                    if (after.has_value())
+                        m_editor.commands().push(std::make_unique<SetComponentCommand>(
+                            entity, type_info.type, std::exchange(m_edit_before, {}), std::move(after),
                             std::string{type_info.name}));
-                    m_edit_entity.reset();
-                    m_edit_before.reset();
                 }
 
                 if (type_info.name == "MaterialInstance") {
                     auto* inst = static_cast<components::MaterialInstance*>(ptr);
-                    const resources::Material* mat = resolve_material(entity, *inst);
-                    ui::material_instance(*inst, mat);
+                    ui::material_instance(*inst, material_of(entity, *inst));
                 }
             }
             ImGui::PopID();
@@ -117,7 +112,7 @@ namespace star::editor {
         }
     }
 
-    void ComponentInspector::draw_add_popup(const flecs::entity entity) const {
+    void ComponentInspector::draw_add_popup(const ecs::Entity& entity) const {
         if (ImGui::Button("Add Component", {-1.0f, 0.0f}))
             ImGui::OpenPopup("##AddComponent");
 
@@ -130,16 +125,15 @@ namespace star::editor {
         bool any = false;
         const auto& type_registry = star::reflection::TypeRegistry::instance();
         for (const auto& type_info : type_registry.all_types()) {
-            const auto* ecs = type_registry.get_extension<ecs::EcsComponentInfo>(type_info.type);
+            const auto* ecs = type_registry.extension<ecs::EcsComponentInfo>(type_info.type);
             if (!ecs || ecs::has_flag(ecs->flags, ecs::RegistrationFlags::Hidden))
                 continue;
             if (ecs->has(entity))
                 continue;
 
             if (ImGui::MenuItem(type_info.name.data())) {
-                if (m_command_stack)
-                    m_command_stack->push(std::make_unique<AddComponentCommand>(entity, type_info.type,
-                                                                                 std::string{type_info.name}));
+                m_editor.commands().push(
+                    std::make_unique<AddComponentCommand>(entity, type_info.type, std::string{type_info.name}));
                 ImGui::CloseCurrentPopup();
             }
             any = true;
@@ -151,14 +145,12 @@ namespace star::editor {
         ImGui::EndPopup();
     }
 
-    const resources::Material* ComponentInspector::resolve_material(const flecs::entity entity,
-                                                                    const components::MaterialInstance& inst) const {
-        if (!m_resource_manager)
-            return nullptr;
-        if (inst.material.is_valid())
-            return m_resource_manager->get_material(inst.material);
-        if (const auto* mr = entity.try_get<components::MeshRenderer>())
-            return m_resource_manager->get_material(mr->material);
-        return nullptr;
+    const resources::Material* ComponentInspector::material_of(const ecs::Entity& entity,
+                                                               const components::MaterialInstance& instance) const {
+        const auto& resources = m_editor.resources();
+        if (instance.material.is_valid())
+            return resources.get(instance.material);
+        const auto* renderer = entity.get<components::MeshRenderer>();
+        return renderer ? resources.get(renderer->material) : nullptr;
     }
 } // namespace star::editor

@@ -2,8 +2,6 @@
 
 #include <vector>
 
-#include <flecs.h>
-
 #include "commands/entity_commands.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -13,7 +11,7 @@ namespace star::editor {
         return {{typeid(components::Transform), components::Transform{}}};
     }
 
-    inline std::vector<SavedComponent> camera_components(const flecs::world& world) {
+    inline std::vector<SavedComponent> camera_components(const ecs::World& world) {
         auto saved = empty_entity_components();
         saved.push_back({typeid(components::Camera), components::Camera{}});
         if (world.count<components::PrimaryCamera>() == 0)

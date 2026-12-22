@@ -6,10 +6,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "star/core/file.hpp"
 #include "star/resources/pack/asset_codec.hpp"
 #include "star/resources/pack/asset_pack.hpp"
 #include "star/resources/pack/asset_pack_writer.hpp"
-#include "star/utils/file_utils.hpp"
 
 using namespace star;
 using namespace star::resources;
@@ -97,13 +97,13 @@ static std::size_t table_offset(const std::vector<u8>& pack) {
 }
 
 TEST_CASE("Opening something that is not a usable pack says why", "[resources][pack]") {
-    const auto good = utils::read_binary_file(sample_pack("good.starpak"));
+    const auto good = read_file(sample_pack("good.starpak")).value();
     const auto file = pack_file("bad.starpak");
     const auto error_for = [&](const std::vector<u8>& bytes) {
         write_bytes(file, bytes);
         const auto pack = AssetPack::open(file);
         REQUIRE_FALSE(pack.has_value());
-        return pack.error();
+        return pack.error().code;
     };
 
     const auto missing = AssetPack::open(pack_file("missing.starpak"));
@@ -137,7 +137,7 @@ TEST_CASE("Opening something that is not a usable pack says why", "[resources][p
 
 TEST_CASE("A damaged asset is reported and does not spoil the others", "[resources][pack]") {
     const auto file = sample_pack("damaged.starpak");
-    auto bytes = utils::read_binary_file(file);
+    auto bytes = read_file(file).value();
     const auto offset = AssetPack::open(file)->find(AssetKind::Mesh, "Assets/a.glb#m0")->offset;
     bytes[offset + 60] ^= 0x01;
     write_bytes(file, bytes);
@@ -169,7 +169,7 @@ TEST_CASE("An abandoned write keeps the previous pack", "[resources][pack]") {
 TEST_CASE("A pack that cannot be written fails instead of pretending", "[resources][pack]") {
     AssetPackWriter writer{std::filesystem::temp_directory_path() / "star_no_such_dir" / "x.starpak"};
     writer.add(AssetKind::Mesh, {}, "m", bytes_of(10, 0));
-    CHECK_FALSE(writer.finish());
+    CHECK(writer.finish().error() == PackError::WriteFailed);
 }
 
 TEST_CASE("Several threads can read one pack", "[resources][pack]") {
@@ -207,12 +207,13 @@ TEST_CASE("Meshes, textures and documents survive the pack encoding", "[resource
     CHECK(decoded_mesh->vertices[1].position == mesh.vertices[1].position);
     CHECK(decoded_mesh->vertices[1].bitangent == mesh.vertices[1].bitangent);
 
-    const RawTexture texture{.width = 2, .height = 1, .format = TextureFormat::RGBA32F, .pixels = bytes_of(48, 0)};
+    const RawTexture texture{
+        .width = 2, .height = 1, .format = graphics::TextureFormat::RGBA32F, .pixels = bytes_of(48, 0)};
     const auto decoded_texture = decode_texture(encode_texture(texture));
     REQUIRE(decoded_texture.has_value());
     CHECK(decoded_texture->width == 2);
     CHECK(decoded_texture->height == 1);
-    CHECK(decoded_texture->format == TextureFormat::RGBA32F);
+    CHECK(decoded_texture->format == graphics::TextureFormat::RGBA32F);
     CHECK(decoded_texture->pixels == texture.pixels);
 
     const nlohmann::json document{{"name", "Cenário"}, {"value", 0.1f}, {"list", {1, 2, 3}}};

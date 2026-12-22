@@ -4,34 +4,32 @@
 #include "world_module.hpp"
 
 namespace star::scene {
-    Scene::Scene(const std::string& name) : m_name(name) {
+    Scene::Scene(std::string name) : m_name(std::move(name)) {
         STAR_LOG_INFO(LogCategory::Scene, "Creating scene '{}'", m_name);
 
         auto& world = m_world.native();
-        world.import <WorldModule>();
+        world.import<WorldModule>();
 
         m_root = world.entity((m_name + "_Root").c_str());
     }
 
-    Entity Scene::create_entity(const std::string& name) const {
-        return create_entity(name, Entity{m_root});
+    ecs::Entity Scene::create_entity(const std::string& name) {
+        return create_entity(name, m_root);
     }
 
-    Entity Scene::create_entity(const std::string& name, const Entity& parent) const {
-        const auto entity = m_world.native().entity();
-        ecs::reparent(entity, parent.id(), name);
-        return Entity{entity};
+    ecs::Entity Scene::create_entity(const std::string& name, const ecs::Entity& parent) {
+        const auto entity = m_world.create();
+        ecs::reparent(entity.native(), parent.id(), name);
+        return entity;
     }
 
-    Entity Scene::find_entity(const std::string& name) const {
+    ecs::Entity Scene::find_entity(const std::string& name) const {
         const auto& world = m_world.native();
-        return Entity{world.entity(ecs_lookup_child(world, m_root, name.c_str()))};
+        return m_world.entity(ecs_lookup_child(world, m_root.id(), name.c_str()));
     }
 
-    void Scene::update(const float dt) {
-        if (!m_active)
-            return;
-
-        m_world.progress(dt);
+    void Scene::update(const f32 delta_time) {
+        if (m_active)
+            m_world.progress(delta_time);
     }
 } // namespace star::scene

@@ -1,47 +1,38 @@
 #pragma once
+
 #include <memory>
 #include <unordered_map>
-#include <vector>
 
+#include "star/core/types.hpp"
 #include "star/platform/window.hpp"
 #include "star/platform/window_config.hpp"
 
 namespace star::platform {
     class Input;
-}
+} // namespace star::platform
 
 namespace star::application {
     using WindowId = u32;
-    constexpr WindowId INVALID_WINDOW_ID = 0;
+    inline constexpr WindowId INVALID_WINDOW_ID = 0;
 
     class WindowManager {
       public:
-        WindowManager() = default;
-        ~WindowManager() = default;
+        explicit WindowManager(platform::Input& input) : m_input(input) {}
 
         WindowManager(const WindowManager&) = delete;
         WindowManager& operator=(const WindowManager&) = delete;
 
         WindowId create_window(const platform::WindowConfiguration& config);
+        void destroy_window(WindowId id);
 
-        bool destroy_window(WindowId window_id);
+        [[nodiscard]] platform::Window* window(WindowId id) const;
+        [[nodiscard]] bool has_open_windows() const;
 
-        platform::Window* get_window(WindowId window_id) const;
-        bool has_open_windows() const;
         void poll_events() const;
-        void destroy_all();
-
-        void set_input_manager(platform::Input* input_manager);
 
       private:
-        struct WindowData {
-            std::unique_ptr<platform::Window> window;
-            bool is_main = false;
-        };
-
-        std::unordered_map<WindowId, WindowData> m_windows;
-        WindowId m_main_window_id = INVALID_WINDOW_ID;
-        WindowId m_next_window_id = 1;
-        platform::Input* m_input_manager = nullptr;
+        platform::Input& m_input;
+        std::unordered_map<WindowId, std::unique_ptr<platform::Window>> m_windows;
+        WindowId m_next_id{INVALID_WINDOW_ID + 1};
     };
 } // namespace star::application

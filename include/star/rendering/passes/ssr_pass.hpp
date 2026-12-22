@@ -7,11 +7,11 @@ namespace star::rendering {
       public:
         SsrPass(graphics::Device& device, resources::ResourceManager& resources, const PostProcessSettings& settings);
 
-        [[nodiscard]] std::string get_name() const override {
+        [[nodiscard]] std::string_view name() const override {
             return "Ssr";
         }
 
-        [[nodiscard]] u8 get_priority() const override {
+        [[nodiscard]] u8 priority() const override {
             return 208;
         }
 

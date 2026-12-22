@@ -1,10 +1,13 @@
 #pragma once
+
 #include <string>
 #include <vector>
 
+#include "star/core/types.hpp"
+
 namespace star::graphics {
     struct ShaderDescriptor {
-        enum class Stage {
+        enum class Stage : u8 {
             Vertex,
             Fragment,
             Compute
@@ -13,14 +16,11 @@ namespace star::graphics {
         struct ShaderStage {
             Stage stage;
             std::vector<u8> bytecode;
-            std::string entry_point = "main";
         };
 
         std::vector<ShaderStage> stages;
         std::string name;
     };
 
-    struct Shader {
-        virtual ~Shader() = default;
-    };
+    struct Shader;
 } // namespace star::graphics

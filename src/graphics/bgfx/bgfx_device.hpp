@@ -20,16 +20,16 @@ namespace star::graphics {
             return "BGFX";
         }
 
-        ResourceHandle<Buffer> create_buffer(BufferDescriptor& buffer_descriptor) override;
-        ResourceHandle<Texture> create_texture(TextureDescriptor& texture_descriptor) override;
-        ResourceHandle<Texture> create_readback_texture(u16 width, u16 height) override;
-        ResourceHandle<Shader> create_shader(ShaderDescriptor& shader_descriptor) override;
-        ResourceHandle<Framebuffer> create_framebuffer(FramebufferDescriptor& framebuffer_descriptor) override;
+        Handle<Buffer> create_buffer(const BufferDescriptor& descriptor) override;
+        Handle<Texture> create_texture(const TextureDescriptor& descriptor) override;
+        Handle<Texture> create_readback_texture(u16 width, u16 height) override;
+        Handle<Shader> create_shader(const ShaderDescriptor& descriptor) override;
+        Handle<Framebuffer> create_framebuffer(const FramebufferDescriptor& descriptor) override;
 
-        void destroy_buffer(ResourceHandle<Buffer> handle) override;
-        void destroy_texture(ResourceHandle<Texture> handle) override;
-        void destroy_shader(ResourceHandle<Shader> handle) override;
-        void destroy_framebuffer(ResourceHandle<Framebuffer> handle) override;
+        void destroy_buffer(Handle<Buffer> handle) override;
+        void destroy_texture(Handle<Texture> handle) override;
+        void destroy_shader(Handle<Shader> handle) override;
+        void destroy_framebuffer(Handle<Framebuffer> handle) override;
 
         void set_gpu_profiling(bool enabled) override;
 

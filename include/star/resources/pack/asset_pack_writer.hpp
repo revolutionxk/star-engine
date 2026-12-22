@@ -21,7 +21,7 @@ namespace star::resources {
 
         void add(AssetKind kind, const UUID& uuid, const std::string& name, std::span<const u8> bytes);
         [[nodiscard]] bool contains(AssetKind kind, const std::string& name) const;
-        [[nodiscard]] bool finish();
+        [[nodiscard]] Result<void, PackError> finish();
 
       private:
         std::filesystem::path m_path;

@@ -12,7 +12,7 @@ namespace star::application {
         u32 max_fixed_steps{5};
         u32 target_fps{0};
     };
-    
+
     class GameLoop {
       public:
         using FixedUpdateCallback = std::function<void(f32 fixed_dt)>;

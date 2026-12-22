@@ -5,14 +5,13 @@
 namespace star::rendering {
     class SsaoPass final : public PostPass {
       public:
-        SsaoPass(graphics::Device& device, resources::ResourceManager& resources,
-                 const PostProcessSettings& settings);
+        SsaoPass(graphics::Device& device, resources::ResourceManager& resources, const PostProcessSettings& settings);
 
-        [[nodiscard]] std::string get_name() const override {
+        [[nodiscard]] std::string_view name() const override {
             return "Ssao";
         }
 
-        [[nodiscard]] u8 get_priority() const override {
+        [[nodiscard]] u8 priority() const override {
             return 205;
         }
 
@@ -20,8 +19,6 @@ namespace star::rendering {
 
       private:
         void resolve_uniforms(graphics::DeviceContext& gpu) override;
-
-        graphics::ResourceHandle<graphics::Shader> m_blur_shader;
 
         graphics::UniformId m_inv_proj;
         graphics::UniformId m_proj;

@@ -13,19 +13,18 @@ TEST_CASE("A dynamic body falls under gravity and syncs back to its Transform", 
     ecs::World world;
     physics::PhysicsSystem physics;
 
-    const auto entity = world.native()
-                            .entity()
+    const auto entity = world.create()
                             .set<components::Transform>({.position = {0.0f, 10.0f, 0.0f}})
                             .set<components::RigidBody>({.motion = physics::MotionType::Dynamic})
                             .set<components::Collider>({.shape = physics::ColliderShape::Box});
 
-    const f32 start_y = entity.try_get<components::Transform>()->position.y;
+    const f32 start_y = entity.get<components::Transform>()->position.y;
 
     for (int i = 0; i < 60; ++i) {
         physics.update(world, 1.0f / 60.0f);
     }
 
-    const f32 end_y = entity.try_get<components::Transform>()->position.y;
+    const f32 end_y = entity.get<components::Transform>()->position.y;
     REQUIRE(end_y < start_y - 1.0f);
 }
 
@@ -33,8 +32,7 @@ TEST_CASE("A static body stays put", "[physics][system]") {
     ecs::World world;
     physics::PhysicsSystem physics;
 
-    const auto entity = world.native()
-                            .entity()
+    const auto entity = world.create()
                             .set<components::Transform>({.position = {0.0f, 3.0f, 0.0f}})
                             .set<components::RigidBody>({.motion = physics::MotionType::Static})
                             .set<components::Collider>({.shape = physics::ColliderShape::Box});
@@ -43,7 +41,7 @@ TEST_CASE("A static body stays put", "[physics][system]") {
         physics.update(world, 1.0f / 60.0f);
     }
 
-    REQUIRE(entity.try_get<components::Transform>()->position.y == 3.0f);
+    REQUIRE(entity.get<components::Transform>()->position.y == 3.0f);
 }
 
 static void simulate(physics::PhysicsSystem& physics, ecs::World& world, const int steps) {
@@ -51,24 +49,22 @@ static void simulate(physics::PhysicsSystem& physics, ecs::World& world, const i
         physics.update(world, 1.0f / 60.0f);
 }
 
-static flecs::entity spawn_platform(ecs::World& world, const Vector3& position) {
-    return world.native()
-        .entity()
+static ecs::Entity spawn_platform(ecs::World& world, const Vector3& position) {
+    return world.create()
         .set<components::Transform>({.position = position})
         .set<components::RigidBody>({.motion = physics::MotionType::Static})
         .set<components::Collider>({.shape = physics::ColliderShape::Box, .half_extents = {5.0f, 0.5f, 5.0f}});
 }
 
-static flecs::entity spawn_crate(ecs::World& world, const Vector3& position) {
-    return world.native()
-        .entity()
+static ecs::Entity spawn_crate(ecs::World& world, const Vector3& position) {
+    return world.create()
         .set<components::Transform>({.position = position})
         .set<components::RigidBody>({.motion = physics::MotionType::Dynamic})
         .set<components::Collider>({.shape = physics::ColliderShape::Box});
 }
 
-static f32 height(const flecs::entity entity) {
-    return entity.try_get<components::Transform>()->position.y;
+static f32 height(const ecs::Entity& entity) {
+    return entity.get<components::Transform>()->position.y;
 }
 
 TEST_CASE("Destroying an entity takes its body out of the simulation", "[physics][system]") {
@@ -80,7 +76,7 @@ TEST_CASE("Destroying an entity takes its body out of the simulation", "[physics
     simulate(physics, world, 30);
     REQUIRE(height(crate) == Catch::Approx(1.0f).margin(0.05));
 
-    platform.destruct();
+    platform.destroy();
     simulate(physics, world, 60);
     CHECK(height(crate) < -1.0f);
 }
@@ -115,7 +111,7 @@ TEST_CASE("reset clears bodies whose entities are already gone", "[physics][syst
     const auto platform = spawn_platform(world, {0.0f, 0.0f, 0.0f});
     simulate(physics, world, 1);
 
-    platform.destruct();
+    platform.destroy();
     physics.reset(world);
 
     const auto crate = spawn_crate(world, {0.0f, 1.0f, 0.0f});
@@ -129,20 +125,20 @@ TEST_CASE("A RigidBody restored with an old body handle is simulated again", "[p
     const auto original = spawn_crate(world, {0.0f, 10.0f, 0.0f});
     simulate(physics, world, 1);
 
-    const auto saved = *original.try_get<components::RigidBody>();
+    const auto saved = *original.get<components::RigidBody>();
     const auto copy = spawn_crate(world, {20.0f, 10.0f, 0.0f});
     copy.set<components::RigidBody>(saved);
 
     simulate(physics, world, 60);
     CHECK(height(copy) < 9.0f);
-    CHECK(copy.try_get<components::Transform>()->position.x == Catch::Approx(20.0f));
+    CHECK(copy.get<components::Transform>()->position.x == Catch::Approx(20.0f));
 }
 
 TEST_CASE("A parented body is simulated in world space", "[physics][system]") {
     ecs::World world;
     physics::PhysicsSystem physics;
 
-    const auto parent = world.native().entity().set<components::Transform>({
+    const auto parent = world.create().set<components::Transform>({
         .position = {100.0f, 10.0f, 0.0f},
         .rotation = Quaternion::from_euler(0.0f, radians(90.0f), 0.0f),
         .scale = {2.0f, 2.0f, 2.0f},
@@ -153,7 +149,7 @@ TEST_CASE("A parented body is simulated in world space", "[physics][system]") {
 
     simulate(physics, world, 20);
     CHECK(10.0f + 2.0f * height(child) == Catch::Approx(height(twin)).margin(0.01));
-    CHECK(child.try_get<components::Transform>()->position.x == Catch::Approx(3.0f).margin(0.01));
+    CHECK(child.get<components::Transform>()->position.x == Catch::Approx(3.0f).margin(0.01));
 
     simulate(physics, world, 100);
     CHECK(10.0f + 2.0f * height(child) == Catch::Approx(9.0f).margin(0.05));
@@ -178,7 +174,7 @@ TEST_CASE("A static body follows its parent", "[physics][system]") {
     ecs::World world;
     physics::PhysicsSystem physics;
 
-    const auto lift = world.native().entity().set<components::Transform>({});
+    const auto lift = world.create().set<components::Transform>({});
     spawn_platform(world, {0.0f, 0.0f, 0.0f}).child_of(lift);
     const auto crate = spawn_crate(world, {0.0f, 1.0f, 0.0f});
     simulate(physics, world, 30);

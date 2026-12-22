@@ -63,13 +63,13 @@ TEST_CASE("a capsule body is created and falls", "[physics][world]") {
 
     Vector3 start;
     Quaternion rotation;
-    world.body_transform(body, start, rotation);
+    (void)world.body_transform(body, start, rotation);
 
     for (int i = 0; i < 30; ++i) {
         world.step(1.0f / 60.0f);
     }
 
     Vector3 end;
-    world.body_transform(body, end, rotation);
+    (void)world.body_transform(body, end, rotation);
     REQUIRE(end.y < start.y);
 }

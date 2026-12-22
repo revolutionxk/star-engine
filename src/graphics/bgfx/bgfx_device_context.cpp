@@ -104,14 +104,14 @@ namespace star::graphics {
         m_out_of_uniform_space = rejected > 0;
     }
 
-    void BGFXDeviceContext::blit(const u32 view_id, const ResourceHandle<Texture> dst, const u16 dst_x, const u16 dst_y,
-                                 const ResourceHandle<Texture> src, const u16 src_x, const u16 src_y, const u16 width,
+    void BGFXDeviceContext::blit(const u32 view_id, const Handle<Texture> dst, const u16 dst_x, const u16 dst_y,
+                                 const Handle<Texture> src, const u16 src_x, const u16 src_y, const u16 width,
                                  const u16 height) {
         bgfx::blit(static_cast<bgfx::ViewId>(view_id), bgfx::TextureHandle{static_cast<u16>(dst.id)}, dst_x, dst_y,
                    bgfx::TextureHandle{static_cast<u16>(src.id)}, src_x, src_y, width, height);
     }
 
-    u32 BGFXDeviceContext::read_texture(const ResourceHandle<Texture> texture, void* data) {
+    u32 BGFXDeviceContext::read_texture(const Handle<Texture> texture, void* data) {
         return bgfx::readTexture(bgfx::TextureHandle{static_cast<u16>(texture.id)}, data);
     }
 
@@ -155,7 +155,7 @@ namespace star::graphics {
         bgfx::setViewTransform(static_cast<bgfx::ViewId>(view_id), view.data(), projection.data());
     }
 
-    void BGFXDeviceContext::set_view_framebuffer(const u32 view_id, const ResourceHandle<Framebuffer> handle) {
+    void BGFXDeviceContext::set_view_framebuffer(const u32 view_id, const Handle<Framebuffer> handle) {
         if (!handle.is_valid()) {
             bgfx::setViewFrameBuffer(static_cast<bgfx::ViewId>(view_id), BGFX_INVALID_HANDLE);
             return;
@@ -168,7 +168,7 @@ namespace star::graphics {
         }
     }
 
-    void BGFXDeviceContext::set_vertex_buffer(const u8 stream, const ResourceHandle<Buffer> handle) {
+    void BGFXDeviceContext::set_vertex_buffer(const u8 stream, const Handle<Buffer> handle) {
         if (!handle.is_valid()) {
             STAR_LOG_WARN(LogCategory::Graphics, "Attempted to set invalid vertex buffer");
             return;
@@ -183,7 +183,7 @@ namespace star::graphics {
         }
     }
 
-    void BGFXDeviceContext::set_index_buffer(const ResourceHandle<Buffer> handle) {
+    void BGFXDeviceContext::set_index_buffer(const Handle<Buffer> handle) {
         if (!handle.is_valid()) {
             STAR_LOG_WARN(LogCategory::Graphics, "Attempted to set invalid index buffer");
             return;
@@ -198,8 +198,7 @@ namespace star::graphics {
         }
     }
 
-    void BGFXDeviceContext::set_texture(const UniformId sampler, const u8 stage,
-                                        const ResourceHandle<Texture> handle) {
+    void BGFXDeviceContext::set_texture(const UniformId sampler, const u8 stage, const Handle<Texture> handle) {
         if (!handle.is_valid() || !sampler.is_valid()) {
             return;
         }
@@ -322,8 +321,7 @@ namespace star::graphics {
         m_next_state = flags;
     }
 
-    u32 BGFXDeviceContext::submit_internal(const u32 view_id, const ResourceHandle<Shader> program,
-                                           const u8 discard_flags) {
+    u32 BGFXDeviceContext::submit_internal(const u32 view_id, const Handle<Shader> program, const u8 discard_flags) {
         if (!program.is_valid()) {
             STAR_LOG_WARN(LogCategory::Graphics, "Attempted to submit with invalid shader program");
             return 0;
@@ -346,15 +344,15 @@ namespace star::graphics {
         return 1;
     }
 
-    void BGFXDeviceContext::set_uniform_cost(const ResourceHandle<Shader> program, const u32 bytes) {
+    void BGFXDeviceContext::set_uniform_cost(const Handle<Shader> program, const u32 bytes) {
         m_uniform_budget.set_cost(program.id, bytes);
     }
 
-    bool BGFXDeviceContext::has_room_for(const ResourceHandle<Shader> program) {
+    bool BGFXDeviceContext::has_room_for(const Handle<Shader> program) {
         return m_uniform_budget.has_room_for(program.id);
     }
 
-    u32 BGFXDeviceContext::submit(const u32 view_id, const ResourceHandle<Shader> program) {
+    u32 BGFXDeviceContext::submit(const u32 view_id, const Handle<Shader> program) {
         return submit_internal(view_id, program, BGFX_DISCARD_ALL);
     }
 

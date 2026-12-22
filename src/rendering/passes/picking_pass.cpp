@@ -42,13 +42,8 @@ namespace star::rendering {
         if (!viewport || !scene)
             return;
 
-        if (!m_pick_shader.is_valid()) {
-            const auto shader_res =
-                m_resources.register_builtin_shader("__pick_shader", resources::BuiltinShader::Picking);
-            if (const auto* shader = m_resources.get_shader(shader_res))
-                m_pick_shader = shader->handle;
-        }
-        if (!m_pick_shader.is_valid())
+        const auto pick_shader = m_resources.program(resources::BuiltinShader::Picking);
+        if (!pick_shader.is_valid())
             return;
 
         const u32 width = viewport->width();
@@ -57,7 +52,7 @@ namespace star::rendering {
             return;
 
         if (!m_target.is_valid() || m_target.width() != width || m_target.height() != height)
-            m_target.create(&m_device, width, height, graphics::TextureFormat::RGBA8, true);
+            m_target.create(m_device, width, height, {graphics::TextureFormat::RGBA8}, true);
         if (!m_readback.is_valid())
             m_readback = m_device.create_readback_texture(1, 1);
         if (!m_target.is_valid() || !m_readback.is_valid())
@@ -79,10 +74,10 @@ namespace star::rendering {
         for (const auto& renderable : scene->renderables) {
             if (!renderable.mesh.is_valid())
                 continue;
-            const auto* mesh = m_resources.get_mesh(renderable.mesh);
+            const auto* mesh = m_resources.get(renderable.mesh);
             if (!mesh || !mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid())
                 continue;
-            if (!gpu.has_room_for(m_pick_shader))
+            if (!gpu.has_room_for(pick_shader))
                 continue;
 
             gpu.set_transform(renderable.model_matrix);
@@ -91,7 +86,7 @@ namespace star::rendering {
 
             const Vector4 id_color = encode_id(index);
             gpu.set_uniform(m_pick_id_uniform, &id_color);
-            gpu.submit(view, m_pick_shader);
+            gpu.submit(view, pick_shader);
 
             m_ids.push_back(renderable.entity_id);
             ++index;

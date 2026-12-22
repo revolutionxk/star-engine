@@ -1,10 +1,8 @@
 #pragma once
 
-#include <string_view>
-
 #include <bgfx/embedded_shader.h>
 
-#include "star/graphics/resource_handle.hpp"
+#include "star/core/handle.hpp"
 #include "star/graphics/shader.hpp"
 #include "star/resources/shader/builtin_shaders.hpp"
 
@@ -20,6 +18,5 @@ namespace star::resources::detail {
 
     [[nodiscard]] EmbeddedShaderPair embedded_pair_for(BuiltinShader id) noexcept;
 
-    [[nodiscard]] graphics::ResourceHandle<graphics::Shader>
-    create_embedded_program(graphics::Device& device, BuiltinShader id, std::string_view name);
+    [[nodiscard]] Handle<graphics::Shader> create_embedded_program(graphics::Device& device, BuiltinShader id);
 } // namespace star::resources::detail

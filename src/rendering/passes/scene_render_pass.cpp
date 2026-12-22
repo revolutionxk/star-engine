@@ -2,12 +2,12 @@
 
 #include "star/graphics/device_context.hpp"
 #include "star/rendering/render_scene.hpp"
-#include "star/rendering/systems/render_system.hpp"
+#include "star/rendering/render_system.hpp"
 #include "star/rendering/viewport.hpp"
 
 namespace star::rendering {
 
-    SceneRenderPass::SceneRenderPass(systems::RenderSystem& render_system) : m_render_system(render_system) {}
+    SceneRenderPass::SceneRenderPass(RenderSystem& render_system) : m_render_system(render_system) {}
 
     void SceneRenderPass::render(const RenderContext& ctx) {
         Viewport* viewport = ctx.frame.viewport;
@@ -22,6 +22,5 @@ namespace star::rendering {
 
         m_render_system.render(*scene, ctx.gpu, ctx.view_id, viewport);
     }
-
 
 } // namespace star::rendering

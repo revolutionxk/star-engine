@@ -1,11 +1,8 @@
 #include "project_manager.hpp"
 
 #include <cstdlib>
-#include <exception>
-#include <fstream>
 
-#include <nlohmann/json.hpp>
-
+#include "star/core/json_file.hpp"
 #include "star/core/logger.hpp"
 
 namespace star::editor {
@@ -23,26 +20,31 @@ namespace star::editor {
         load_recent();
     }
 
-    bool ProjectManager::open(const std::filesystem::path& path) {
-        auto loaded = project::Project::load(path);
-        if (!loaded)
-            return false;
-        m_active = std::move(loaded);
-        remember(m_active->root());
-        return true;
+    Result<void, project::ProjectError> ProjectManager::open(const std::filesystem::path& path) {
+        return project::Project::load(path).transform(
+            [this](project::Project project) { activate(std::move(project)); });
     }
 
-    bool ProjectManager::create(const std::filesystem::path& parent_dir, const std::string_view name) {
-        auto created = project::Project::create(parent_dir, name);
-        if (!created)
-            return false;
-        m_active = std::move(created);
-        remember(m_active->root());
-        return true;
+    Result<void, project::ProjectError> ProjectManager::create(const std::filesystem::path& parent_dir,
+                                                               const std::string_view name) {
+        return project::Project::create(parent_dir, name).transform([this](project::Project project) {
+            activate(std::move(project));
+        });
     }
 
-    void ProjectManager::close() {
-        m_active.reset();
+    Result<void, project::ProjectError> ProjectManager::set_default_scene(const std::filesystem::path& path) {
+        if (!m_active)
+            return {};
+        auto name = m_active->to_relative(path).generic_string();
+        if (name == m_active->default_scene())
+            return {};
+        m_active->set_default_scene(std::move(name));
+        return m_active->save();
+    }
+
+    void ProjectManager::activate(project::Project project) {
+        m_active = std::move(project);
+        remember(m_active->root());
     }
 
     void ProjectManager::remember(const std::filesystem::path& root) {
@@ -84,20 +86,11 @@ namespace star::editor {
     }
 
     void ProjectManager::load_recent() {
-        std::ifstream in(recent_file());
-        if (!in)
+        const auto document = read_json(recent_file());
+        if (!document || !document->is_array())
             return;
 
-        nlohmann::json doc;
-        try {
-            in >> doc;
-        } catch (const std::exception&) {
-            return;
-        }
-        if (!doc.is_array())
-            return;
-
-        for (const auto& entry : doc) {
+        for (const auto& entry : *document) {
             if (!entry.is_string())
                 continue;
             std::filesystem::path root = entry.get<std::string>();
@@ -108,16 +101,10 @@ namespace star::editor {
     }
 
     void ProjectManager::save_recent() const {
-        std::error_code ec;
-        std::filesystem::create_directories(config_dir(), ec);
-
-        std::ofstream out(recent_file());
-        if (!out)
-            return;
-
-        nlohmann::json doc = nlohmann::json::array();
+        auto document = nlohmann::json::array();
         for (const auto& root : m_recent)
-            doc.push_back(root.generic_string());
-        out << doc.dump(2);
+            document.push_back(root.generic_string());
+        if (const auto error = write_file(recent_file(), document.dump(2)))
+            STAR_LOG_WARN(LogCategory::Editor, "The recent projects were not saved. {}", error.message());
     }
 } // namespace star::editor

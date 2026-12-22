@@ -79,15 +79,14 @@ TEST_CASE("Imported models upload every mip level of their textures", "[resource
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};
 
-    auto model = resources::parse_gltf(std::filesystem::path{STAR_TEST_ASSET_DIR} / "models/test_textured.glb");
+    auto model = resources::parse_gltf(std::filesystem::path{STAR_TEST_ASSET_DIR} / "models/test_textured.glb").value();
     model.source_path.clear();
-    REQUIRE(model.ok);
     REQUIRE(model.textures.size() == 1);
     const auto& checker = model.textures.front();
     const std::size_t base_size = static_cast<std::size_t>(checker.width) * checker.height * 4;
     REQUIRE(checker.pixels.size() > base_size);
 
-    resources::upload_gltf(resources, model);
+    (void)resources::upload_gltf(resources, model);
 
     CHECK(device.last_texture().mip_levels == std::bit_width(checker.width));
     const auto expected =
@@ -105,8 +104,7 @@ TEST_CASE("Material textures loaded from disk get mipmaps", "[resources][mipmaps
     const auto [slot, expected] =
         GENERATE(std::pair{"albedo_texture", 188}, std::pair{"emissive_texture", 188}, std::pair{"normal_texture", 128},
                  std::pair{"metallic_roughness_texture", 128});
-    resources::Material material;
-    resources::material_from_json({{slot, file.string()}}, material, resources);
+    const auto material = resources::material_from_json({{slot, file.string()}}, resources);
 
     CHECK(device.last_texture().mip_levels == 3);
     CHECK(last_level_red(device.last_texture().bytes) == expected);
@@ -123,17 +121,18 @@ TEST_CASE("One image used as colour and as data gets a mip chain for each", "[re
     const auto file = write_checker_tga(dir / "shared.tga");
 
     SECTION("in a material asset") {
-        resources::Material material;
-        resources::material_from_json({{"albedo_texture", file.string()}, {"normal_texture", file.string()}}, material,
-                                      resources);
+        const auto material = resources::material_from_json(
+            {{"albedo_texture", file.string()}, {"normal_texture", file.string()}}, resources);
 
         REQUIRE(material.albedo_texture.is_valid());
         REQUIRE(material.normal_texture.is_valid());
         CHECK(material.albedo_texture != material.normal_texture);
-        CHECK(last_level_red(resources.get_texture(material.albedo_texture)->data) == 188);
-        CHECK(last_level_red(resources.get_texture(material.normal_texture)->data) == 128);
-        CHECK(resources.texture_name(material.albedo_texture) == file.string());
-        CHECK(resources.texture_name(material.normal_texture) == file.string());
+        const auto& uploads = device.uploaded_textures();
+        REQUIRE(uploads.size() >= 2);
+        CHECK(last_level_red(uploads[uploads.size() - 2].bytes) == 188);
+        CHECK(last_level_red(uploads.back().bytes) == 128);
+        CHECK(resources.id_of(material.albedo_texture).name == file.string());
+        CHECK(resources.id_of(material.normal_texture).name == file.string());
     }
 
     SECTION("in a glTF material") {
@@ -146,8 +145,7 @@ TEST_CASE("One image used as colour and as data gets a mip chain for each", "[re
                            "normalTexture": {"index": 0}}]
         })";
 
-        const auto model = resources::parse_gltf(model_file);
-        REQUIRE(model.ok);
+        const auto model = resources::parse_gltf(model_file).value();
         const auto& material = model.materials.front();
         REQUIRE(material.albedo_texture >= 0);
         REQUIRE(material.normal_texture >= 0);
@@ -164,7 +162,6 @@ TEST_CASE("Built-in textures are found for any use", "[resources][mipmaps]") {
     resources::ResourceManager resources{device};
     const auto white = resources.white_texture();
 
-    resources::Material material;
-    resources::material_from_json({{"normal_texture", resources.texture_name(white)}}, material, resources);
+    const auto material = resources::material_from_json({{"normal_texture", resources.id_of(white).name}}, resources);
     CHECK(material.normal_texture == white);
 }

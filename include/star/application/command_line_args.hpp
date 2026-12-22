@@ -1,7 +1,11 @@
 #pragma once
+
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
+
+#include "star/core/types.hpp"
 
 namespace star::application {
     class CommandLineArgs {
@@ -11,41 +15,33 @@ namespace star::application {
 
         void parse(int argc, const char* argv[]);
 
-        bool has_flag(const std::string& flag) const;
+        [[nodiscard]] bool has_flag(const std::string& name) const;
 
-        std::string get_value(const std::string& key, const std::string& default_value = "") const;
+        [[nodiscard]] std::string value(const std::string& name, const std::string& fallback) const;
+        [[nodiscard]] std::string value(const std::string& name, const char* fallback) const;
+        [[nodiscard]] i32 value(const std::string& name, i32 fallback) const;
+        [[nodiscard]] f32 value(const std::string& name, f32 fallback) const;
+        [[nodiscard]] bool value(const std::string& name, bool fallback) const;
 
-        i32 get_int(const std::string& key, i32 default_value = 0) const;
-
-        f32 get_float(const std::string& key, f32 default_value = 0.0f) const;
-
-        bool get_bool(const std::string& key, bool default_value = false) const;
-
-        const std::vector<std::string>& get_positional() const {
-            return m_positional_args;
+        [[nodiscard]] const std::vector<std::string>& positional() const noexcept {
+            return m_positional;
         }
 
-        const std::vector<std::string>& get_all() const {
-            return m_all_args;
+        [[nodiscard]] const std::vector<std::string>& all() const noexcept {
+            return m_all;
         }
 
-        const std::string& get_executable_path() const {
+        [[nodiscard]] const std::string& executable_path() const noexcept {
             return m_executable_path;
         }
 
-        bool empty() const {
-            return m_all_args.empty();
-        }
-
-        size_t size() const {
-            return m_all_args.size();
-        }
-
       private:
+        [[nodiscard]] const std::string* find(const std::string& name) const;
+
         std::string m_executable_path;
-        std::vector<std::string> m_all_args;
-        std::vector<std::string> m_positional_args;
-        std::unordered_map<std::string, std::string> m_key_value_args;
-        std::unordered_map<std::string, bool> m_flags;
+        std::vector<std::string> m_all;
+        std::vector<std::string> m_positional;
+        std::unordered_map<std::string, std::string> m_values;
+        std::unordered_set<std::string> m_flags;
     };
 } // namespace star::application

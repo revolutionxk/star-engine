@@ -9,11 +9,11 @@
 using namespace star;
 using namespace star::editor;
 
-static flecs::entity create_camera(scene::Scene& scene) {
-    const auto& world = scene.world().native();
+static ecs::Entity create_camera(scene::Scene& scene) {
+    auto& world = scene.world();
     CreateEntityCommand command{world, "Camera", scene.root(), "Create Camera", camera_components(world)};
     command.execute();
-    return world.entity(command.created_id());
+    return command.created();
 }
 
 TEST_CASE("The first camera created in a scene drives the game view", "[editor][presets]") {

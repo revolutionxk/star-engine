@@ -5,6 +5,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "star/resources/asset_error.hpp"
 #include "star/resources/pack/asset_pack.hpp"
 #include "star/resources/raw_assets.hpp"
 #include "star/resources/source/asset_id.hpp"
@@ -16,9 +17,10 @@ namespace star::resources {
 
         [[nodiscard]] virtual std::optional<AssetId> resolve(const AssetId& id) = 0;
 
-        [[nodiscard]] virtual std::optional<RawMesh> load_mesh(const std::string& name) = 0;
-        [[nodiscard]] virtual std::optional<RawTexture> load_texture(const std::string& name, TextureUse use) = 0;
-        [[nodiscard]] virtual std::optional<nlohmann::json> load_document(AssetKind kind, const std::string& name) = 0;
+        [[nodiscard]] virtual Result<RawMesh, AssetError> load_mesh(const std::string& name) = 0;
+        [[nodiscard]] virtual Result<RawTexture, AssetError> load_texture(const std::string& name, TextureUse use) = 0;
+        [[nodiscard]] virtual Result<nlohmann::json, AssetError> load_document(AssetKind kind,
+                                                                               const std::string& name) = 0;
 
         virtual void release_cache() {}
     };

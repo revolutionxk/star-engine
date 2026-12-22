@@ -5,9 +5,9 @@
 
 #include "core/asset_importer.hpp"
 #include "helpers/project_folder.hpp"
+#include "star/core/file.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/import/gltf_importer.hpp"
-#include "star/utils/file_utils.hpp"
 
 using namespace star;
 
@@ -33,8 +33,9 @@ namespace {
 
     std::optional<std::string> import_model(const project::Project& project, const std::filesystem::path& source) {
         const auto dependencies = resources::gltf_dependencies(source);
-        return dependencies ? editor::import_asset(project, source, project::layout::MODELS, *dependencies)
-                            : std::nullopt;
+        const auto name = dependencies ? editor::import_asset(project, source, project::layout::MODELS, *dependencies)
+                                       : fail(editor::ImportError::SourceMissing);
+        return name ? std::optional{*name} : std::nullopt;
     }
 
     std::size_t files_in(const std::filesystem::path& folder) {
@@ -53,7 +54,7 @@ TEST_CASE("Importing a model copies it into the project", "[editor][import]") {
     const auto name = import_model(project, source);
 
     REQUIRE(name == "Assets/Models/robot/robot.glb");
-    CHECK(utils::read_binary_file(project.root() / *name) == utils::read_binary_file(source));
+    CHECK(read_file(project.root() / *name) == read_file(source));
 }
 
 TEST_CASE("Importing a glTF brings its buffers and images along", "[editor][import]") {
@@ -67,9 +68,9 @@ TEST_CASE("Importing a glTF brings its buffers and images along", "[editor][impo
 
     REQUIRE(name == "Assets/Models/robot/robot.gltf");
     const auto model = resources::parse_gltf(project.root() / *name, *name);
-    REQUIRE(model.ok);
-    CHECK(model.meshes.size() == 1);
-    CHECK(model.textures.size() == 1);
+    REQUIRE(model);
+    CHECK(model->meshes.size() == 1);
+    CHECK(model->textures.size() == 1);
     CHECK(files_in(project.root() / "Assets/Models") == 3);
 }
 
@@ -107,8 +108,8 @@ TEST_CASE("Importing another file with a taken name keeps both", "[editor][impor
 
     REQUIRE(first == "Assets/Models/robot/robot.glb");
     REQUIRE(second == "Assets/Models/robot_2/robot.glb");
-    CHECK(utils::read_binary_file(project.root() / *first) == utils::read_binary_file(cube));
-    CHECK(utils::read_binary_file(project.root() / *second) == utils::read_binary_file(textured));
+    CHECK(read_file(project.root() / *first) == read_file(cube));
+    CHECK(read_file(project.root() / *second) == read_file(textured));
 }
 
 TEST_CASE("A file already in the project is used where it is", "[editor][import]") {

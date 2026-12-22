@@ -1,5 +1,11 @@
 #pragma once
-#include "resource_handle.hpp"
+
+#include <memory>
+#include <string>
+
+#include "star/core/handle.hpp"
+#include "star/core/types.hpp"
+#include "star/math/math.hpp"
 #include "star/platform/platform_data.hpp"
 
 namespace star::graphics {
@@ -43,7 +49,11 @@ namespace star::graphics {
 
     class Device {
       public:
-        virtual ~Device() = default;
+        Device();
+        virtual ~Device();
+
+        Device(const Device&) = delete;
+        Device& operator=(const Device&) = delete;
 
         virtual std::string name() const = 0;
 
@@ -51,26 +61,17 @@ namespace star::graphics {
             return m_caps;
         }
 
-        virtual ResourceHandle<Buffer> create_buffer(BufferDescriptor& buffer_descriptor) = 0;
-        virtual ResourceHandle<Texture> create_texture(TextureDescriptor& buffer_descriptor) = 0;
-        
-        virtual ResourceHandle<Texture> create_readback_texture(u16 width, u16 height) = 0;
-        virtual ResourceHandle<Shader> create_shader(ShaderDescriptor& buffer_descriptor) = 0;
-        virtual ResourceHandle<Framebuffer> create_framebuffer(FramebufferDescriptor& framebuffer_descriptor) = 0;
+        virtual Handle<Buffer> create_buffer(const BufferDescriptor& descriptor) = 0;
+        virtual Handle<Texture> create_texture(const TextureDescriptor& descriptor) = 0;
 
-        virtual void destroy_buffer(ResourceHandle<Buffer> handle) = 0;
-        virtual void destroy_texture(ResourceHandle<Texture> handle) = 0;
-        virtual void destroy_shader(ResourceHandle<Shader> handle) = 0;
-        virtual void destroy_framebuffer(ResourceHandle<Framebuffer> handle) = 0;
+        virtual Handle<Texture> create_readback_texture(u16 width, u16 height) = 0;
+        virtual Handle<Shader> create_shader(const ShaderDescriptor& descriptor) = 0;
+        virtual Handle<Framebuffer> create_framebuffer(const FramebufferDescriptor& descriptor) = 0;
 
-        virtual ResourceHandle<Shader> reload_shader(const ResourceHandle<Shader> old_handle,
-                                                     ShaderDescriptor& descriptor) {
-            const auto new_handle = create_shader(descriptor);
-            if (new_handle.is_valid() && old_handle.is_valid()) {
-                destroy_shader(old_handle);
-            }
-            return new_handle;
-        }
+        virtual void destroy_buffer(Handle<Buffer> handle) = 0;
+        virtual void destroy_texture(Handle<Texture> handle) = 0;
+        virtual void destroy_shader(Handle<Shader> handle) = 0;
+        virtual void destroy_framebuffer(Handle<Framebuffer> handle) = 0;
 
         virtual void set_gpu_profiling(bool enabled) = 0;
 
@@ -86,13 +87,13 @@ namespace star::graphics {
             return m_context.get();
         }
 
-        static std::shared_ptr<Device> create(const GraphicsDeviceConfig& config);
+        [[nodiscard]] static std::unique_ptr<Device> create(const GraphicsDeviceConfig& config);
 
       protected:
         bool m_initialized = false;
         GraphicsDeviceConfig m_config;
         DeviceCaps m_caps;
         bool m_gpu_profiling = false;
-        std::shared_ptr<DeviceContext> m_context;
+        std::unique_ptr<DeviceContext> m_context;
     };
 } // namespace star::graphics

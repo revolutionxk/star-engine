@@ -9,6 +9,6 @@ namespace star::resources {
 } // namespace star::resources
 
 namespace star::editor {
-    void build_empty_scene(const scene::Scene& scene);
-    void build_sample_scene(const scene::Scene& scene, resources::ResourceManager& resources);
+    void build_empty_scene(scene::Scene& scene);
+    void build_sample_scene(scene::Scene& scene, resources::ResourceManager& resources);
 } // namespace star::editor

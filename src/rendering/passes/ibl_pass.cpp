@@ -6,46 +6,26 @@
 #include "star/core/common.hpp"
 #include "star/graphics/device.hpp"
 #include "star/graphics/pipeline_state.hpp"
-#include "star/rendering/systems/render_system.hpp"
+#include "star/rendering/render_system.hpp"
+#include "star/rendering/view_allocator.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/shader/shader.hpp"
 
 namespace star::rendering {
-    IblPass::IblPass(graphics::Device& device, resources::ResourceManager& resources,
-                     systems::RenderSystem& render_system)
+    IblPass::IblPass(graphics::Device& device, resources::ResourceManager& resources, RenderSystem& render_system)
         : m_device(device), m_resources(resources), m_render_system(render_system) {}
 
     IblPass::~IblPass() = default;
 
-    bool IblPass::ensure_ready(graphics::DeviceContext& gpu) {
-        const auto load = [this](const char* name, const resources::BuiltinShader id,
-                                 graphics::ResourceHandle<graphics::Shader>& out) {
-            if (out.is_valid())
-                return;
-            if (const auto res = m_resources.register_builtin_shader(name, id); res.is_valid()) {
-                if (const auto* shader = m_resources.get_shader(res))
-                    out = shader->handle;
-            }
-        };
-
-        load("__ibl_brdf_shader", resources::BuiltinShader::IblBrdf, m_brdf_shader);
-        load("__ibl_irradiance_shader", resources::BuiltinShader::IblIrradiance, m_irradiance_shader);
-        load("__ibl_prefilter_shader", resources::BuiltinShader::IblPrefilter, m_prefilter_shader);
-
-        if (!m_brdf_shader.is_valid() || !m_irradiance_shader.is_valid() || !m_prefilter_shader.is_valid())
-            return false;
-
-        if (!m_uniforms_resolved) {
-            m_post_params = gpu.uniform("u_postParams", graphics::UniformType::Vec4);
-            m_bake_params = gpu.uniform("u_iblBake", graphics::UniformType::Vec4);
-            m_s_src = gpu.uniform("s_src", graphics::UniformType::Sampler);
-            m_uniforms_resolved = true;
-        }
-        return true;
+    void IblPass::resolve_uniforms(graphics::DeviceContext& gpu) {
+        if (m_post_params.is_valid())
+            return;
+        m_post_params = gpu.uniform("u_postParams", graphics::UniformType::Vec4);
+        m_bake_params = gpu.uniform("u_iblBake", graphics::UniformType::Vec4);
+        m_s_src = gpu.uniform("s_src", graphics::UniformType::Sampler);
     }
 
-    void IblPass::draw(graphics::DeviceContext& gpu, const u32 view_id,
-                       const graphics::ResourceHandle<graphics::Shader> shader) const {
+    void IblPass::draw(graphics::DeviceContext& gpu, const u32 view_id, const resources::BuiltinShader shader) const {
         static constexpr f32 k_tri[6] = {-1.0f, -1.0f, 3.0f, -1.0f, -1.0f, 3.0f};
         constexpr graphics::PipelineState state{
             .blend_mode = graphics::BlendMode::Opaque,
@@ -55,12 +35,12 @@ namespace star::rendering {
         };
         gpu.set_pipeline_state(state);
         gpu.set_transient_vertex_buffer(0, k_tri, 3, graphics::VertexLayoutType::ScreenPos);
-        gpu.submit(view_id, shader);
+        gpu.submit(view_id, m_resources.program(shader));
     }
 
     void IblPass::bake_brdf(const RenderContext& ctx) {
         if (!m_brdf.is_valid() &&
-            !m_brdf.create(&m_device, BRDF_SIZE, BRDF_SIZE, graphics::TextureFormat::RGBA16F, false))
+            !m_brdf.create(m_device, BRDF_SIZE, BRDF_SIZE, {graphics::TextureFormat::RGBA16F}, false))
             return;
 
         auto& gpu = ctx.gpu;
@@ -71,19 +51,19 @@ namespace star::rendering {
         gpu.set_view_rect(view, 0, 0, static_cast<u16>(BRDF_SIZE), static_cast<u16>(BRDF_SIZE));
         gpu.set_view_clear(view, graphics::ClearFlags::None, 0, 1.0f, 0);
         gpu.set_uniform(m_post_params, &post);
-        draw(gpu, view, m_brdf_shader);
+        draw(gpu, view, resources::BuiltinShader::IblBrdf);
 
         m_brdf_ready = true;
     }
 
-    bool IblPass::bake_environment(const RenderContext& ctx, const graphics::ResourceHandle<graphics::Texture> source,
+    bool IblPass::bake_environment(const RenderContext& ctx, const Handle<graphics::Texture> source,
                                    const u32 source_width, const u32 source_height) {
-        if (!m_irradiance.is_valid() && !m_irradiance.create(&m_device, IRRADIANCE_WIDTH, IRRADIANCE_HEIGHT,
-                                                             graphics::TextureFormat::RGBA16F, false))
+        if (!m_irradiance.is_valid() && !m_irradiance.create(m_device, IRRADIANCE_WIDTH, IRRADIANCE_HEIGHT,
+                                                             {graphics::TextureFormat::RGBA16F}, false))
             return false;
         if (!m_specular.is_valid() &&
-            !m_specular.create(&m_device, SPECULAR_WIDTH, SPECULAR_STRIP_HEIGHT * SPECULAR_LEVELS,
-                               graphics::TextureFormat::RGBA16F, false))
+            !m_specular.create(m_device, SPECULAR_WIDTH, SPECULAR_STRIP_HEIGHT * SPECULAR_LEVELS,
+                               {graphics::TextureFormat::RGBA16F}, false))
             return false;
 
         auto& gpu = ctx.gpu;
@@ -105,7 +85,7 @@ namespace star::rendering {
             gpu.set_uniform(m_post_params, &post);
             gpu.set_uniform(m_bake_params, &bake);
             gpu.set_texture(m_s_src, 0, source);
-            draw(gpu, view, m_irradiance_shader);
+            draw(gpu, view, resources::BuiltinShader::IblIrradiance);
         }
 
         for (u32 level = 0; level < SPECULAR_LEVELS; ++level) {
@@ -120,7 +100,7 @@ namespace star::rendering {
             gpu.set_uniform(m_post_params, &post);
             gpu.set_uniform(m_bake_params, &bake);
             gpu.set_texture(m_s_src, 0, source);
-            draw(gpu, view, m_prefilter_shader);
+            draw(gpu, view, resources::BuiltinShader::IblPrefilter);
         }
 
         return true;
@@ -143,8 +123,7 @@ namespace star::rendering {
             return;
         }
 
-        if (!ensure_ready(ctx.gpu))
-            return;
+        resolve_uniforms(ctx.gpu);
 
         if (!m_brdf_ready)
             bake_brdf(ctx);
@@ -152,7 +131,7 @@ namespace star::rendering {
         if (!bake_environment(ctx, env.map, env.width, env.height))
             return;
 
-        systems::RenderSystem::IblState state;
+        RenderSystem::IblState state;
         state.irradiance = m_irradiance.color_texture(0);
         state.specular = m_specular.color_texture(0);
         state.brdf_lut = m_brdf.color_texture(0);

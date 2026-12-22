@@ -158,7 +158,7 @@ namespace star::platform {
         virtual InputListenerHandle add_scroll_listener(MouseScrollEventHandler handler, i32 priority = 0) = 0;
         virtual void remove_scroll_listener(InputListenerHandle handle) = 0;
 
-        virtual void update() = 0;
+        virtual void begin_frame() = 0;
 
         static std::unique_ptr<Input> create();
 

@@ -7,7 +7,7 @@
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/frame_context.hpp"
 #include "star/rendering/passes/shadow_pass.hpp"
-#include "star/rendering/systems/render_system.hpp"
+#include "star/rendering/render_system.hpp"
 #include "star/rendering/view_allocator.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/scene/scene.hpp"
@@ -25,7 +25,7 @@ TEST_CASE("Every view gets shadows around its own camera", "[rendering][shadows]
 
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};
-    systems::RenderSystem system{device, resources};
+    rendering::RenderSystem system{device, resources};
     rendering::ShadowPass shadows{device, resources, system};
     auto& context = device.recording();
 
@@ -69,7 +69,7 @@ TEST_CASE("Only objects that cast shadows are drawn into the shadow map", "[rend
 
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};
-    systems::RenderSystem system{device, resources};
+    rendering::RenderSystem system{device, resources};
     rendering::ShadowPass shadows{device, resources, system};
     auto& context = device.recording();
 
@@ -94,7 +94,7 @@ TEST_CASE("Objects that do not receive shadows are lit without them", "[renderin
 
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};
-    systems::RenderSystem system{device, resources};
+    rendering::RenderSystem system{device, resources};
     system.set_shadow({.cascade_count = 3, .enabled = true});
     auto& context = device.recording();
 
@@ -119,7 +119,7 @@ TEST_CASE("Shadow maps skip objects that cannot shade the view", "[rendering][sh
 
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};
-    systems::RenderSystem system{device, resources};
+    rendering::RenderSystem system{device, resources};
     rendering::ShadowPass shadows{device, resources, system};
     auto& context = device.recording();
 

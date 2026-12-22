@@ -22,5 +22,5 @@ namespace star::resources {
 
     [[nodiscard]] nlohmann::json material_to_json(const Material& material, const ResourceManager& resources);
     [[nodiscard]] nlohmann::json material_to_json(const RawMaterial& material, const RawModel& model);
-    void material_from_json(const nlohmann::json& document, Material& material, ResourceManager& resources);
+    [[nodiscard]] Material material_from_json(const nlohmann::json& document, ResourceManager& resources);
 } // namespace star::resources

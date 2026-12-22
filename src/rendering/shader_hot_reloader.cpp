@@ -9,19 +9,19 @@
 namespace star::rendering {
     ShaderHotReloader::ShaderHotReloader(resources::ResourceManager& rm) : m_resource_manager(rm) {}
 
-    void ShaderHotReloader::watch(const graphics::ResourceHandle<graphics::Shader> handle) {
+    void ShaderHotReloader::watch(const Handle<resources::Shader> handle) {
         if (!handle.is_valid())
             return;
 
-        auto* shader = m_resource_manager.get_shader(handle);
+        const auto* shader = m_resource_manager.get(handle);
         if (!shader) {
             STAR_LOG_WARN(LogCategory::Resources, "ShaderHotReloader::watch: invalid shader handle");
             return;
         }
 
-        if (shader->disk_vertex_path.empty() || shader->disk_fragment_path.empty()) {
+        if (shader->vertex_file.empty()) {
             STAR_LOG_DEBUG(LogCategory::Resources, "ShaderHotReloader::watch: skipping embedded shader '{}'",
-                           shader->m_path);
+                           m_resource_manager.id_of(handle).name);
             return;
         }
 
@@ -32,8 +32,8 @@ namespace star::rendering {
 
         Entry entry;
         entry.handle = handle;
-        entry.vertex_path = shader->disk_vertex_path;
-        entry.fragment_path = shader->disk_fragment_path;
+        entry.vertex_path = shader->vertex_file;
+        entry.fragment_path = shader->fragment_file;
 
         std::error_code ec;
         entry.vertex_mtime = std::filesystem::last_write_time(entry.vertex_path, ec);
@@ -44,10 +44,11 @@ namespace star::rendering {
             entry.fragment_mtime = {};
 
         m_entries.push_back(std::move(entry));
-        STAR_LOG_INFO(LogCategory::Resources, "ShaderHotReloader: watching '{}'", shader->m_path);
+        STAR_LOG_INFO(LogCategory::Resources, "ShaderHotReloader: watching '{}'",
+                      m_resource_manager.id_of(handle).name);
     }
 
-    void ShaderHotReloader::unwatch(const graphics::ResourceHandle<graphics::Shader> handle) {
+    void ShaderHotReloader::unwatch(const Handle<resources::Shader> handle) {
         std::erase_if(m_entries, [&](const Entry& e) {
             return e.handle.id == handle.id && e.handle.generation == handle.generation;
         });
@@ -79,9 +80,11 @@ namespace star::rendering {
             vertex_mtime = vmtime;
             fragment_mtime = fmtime;
 
-            if (m_resource_manager.reload_shader_from_disk(handle)) {
-                STAR_LOG_INFO(LogCategory::Resources, "ShaderHotReloader: reloaded shader (id {})", handle.id);
-            }
+            const auto name = m_resource_manager.id_of(handle).name;
+            if (const auto reloaded = m_resource_manager.reload_shader(handle))
+                STAR_LOG_INFO(LogCategory::Resources, "Reloaded the shader '{}'", name);
+            else
+                STAR_LOG_ERROR(LogCategory::Resources, "Kept the old shader. {}", describe(reloaded.error()));
         }
     }
 

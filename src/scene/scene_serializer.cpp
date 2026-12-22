@@ -1,111 +1,126 @@
 #include "star/scene/scene_serializer.hpp"
 
-#include <fstream>
-#include <functional>
-#include <vector>
-
-#include "star/core/common.hpp"
+#include "star/core/json_file.hpp"
 #include "star/ecs/component_registry.hpp"
 #include "star/resources/resource_manager.hpp"
-#include "star/resources/resource_resolver.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::scene {
-    nlohmann::json serialize_scene(const Scene& scene) {
-        std::function<nlohmann::json(flecs::entity)> serialize_node = [&](const flecs::entity entity) {
-            nlohmann::json node;
-            node["name"] = entity.name().c_str();
-            node["components"] = ecs::serialize_entity(entity);
-
-            nlohmann::json children = nlohmann::json::array();
-            entity.children([&](const flecs::entity child) { children.push_back(serialize_node(child)); });
-            if (!children.empty())
-                node["children"] = std::move(children);
-
-            return node;
-        };
-
-        nlohmann::json entities = nlohmann::json::array();
-        scene.root().children([&](const flecs::entity entity) {
-            try {
-                entities.push_back(serialize_node(entity));
-            } catch (const std::exception& e) {
-                STAR_LOG_WARN(LogCategory::Scene, "Skipped entity '{}' while saving: {}", entity.name().c_str(),
-                              e.what());
+    namespace detail {
+        nlohmann::json serialize_children(const ecs::Entity& parent, const ecs::WriteContext& context) {
+            auto nodes = nlohmann::json::array();
+            for (const auto& entity : parent.children()) {
+                nlohmann::json node{{"name", entity.name()},
+                                    {"components", ecs::serialize_components(entity, context)}};
+                if (auto children = serialize_children(entity, context); !children.empty())
+                    node["children"] = std::move(children);
+                nodes.push_back(std::move(node));
             }
-        });
-
-        nlohmann::json document;
-        document["scene"] = scene.name();
-        document["render"] = to_json(scene.render_settings());
-        document["entities"] = std::move(entities);
-        return document;
-    }
-
-    void load_scene(Scene& scene, const nlohmann::json& document) {
-        std::vector<flecs::entity> existing;
-        scene.root().children([&](const flecs::entity entity) { existing.push_back(entity); });
-        for (const auto& entity : existing) {
-            entity.destruct();
+            return nodes;
         }
 
+        void deserialize_children(Scene& scene, const nlohmann::json& nodes, const ecs::Entity& parent,
+                                  ecs::ReadContext& context) {
+            if (!nodes.is_array()) {
+                context.report("the list of entities is damaged and was left out");
+                return;
+            }
+
+            for (const auto& node : nodes) {
+                if (!node.is_object()) {
+                    context.report("a damaged entity was left out");
+                    continue;
+                }
+
+                const auto name = node.find("name");
+                const auto entity = scene.create_entity(
+                    name != node.end() && name->is_string() ? name->get<std::string>() : std::string{}, parent);
+                context.place = std::string{entity.name()};
+                if (const auto components = node.find("components"); components != node.end())
+                    ecs::deserialize_components(entity, *components, context);
+                if (const auto children = node.find("children"); children != node.end())
+                    deserialize_children(scene, *children, entity, context);
+            }
+        }
+
+        void clear(const Scene& scene) {
+            for (const auto& entity : scene.root().children())
+                entity.destroy();
+        }
+    } // namespace detail
+
+    std::string_view describe(const SceneError error) {
+        switch (error) {
+            case SceneError::NotFound:
+                return "the scene does not exist or cannot be opened";
+            case SceneError::Malformed:
+                return "the scene file is damaged";
+            case SceneError::NewerVersion:
+                return "the scene was saved by a newer version of the engine";
+            case SceneError::WriteFailed:
+                return "the scene could not be saved";
+        }
+        return "unknown error";
+    }
+
+    nlohmann::json serialize_scene(const Scene& scene, const resources::ResourceManager& resources) {
+        const ecs::WriteContext context{resources};
+        return {
+            {"version", SCENE_VERSION},
+            {"scene", scene.name()},
+            {"render", to_json(scene.render_settings(), context)},
+            {"entities", detail::serialize_children(scene.root(), context)},
+        };
+    }
+
+    Result<SceneReport, SceneError> deserialize_scene(Scene& scene, nlohmann::json document,
+                                                      resources::ResourceManager& resources) {
+        const auto upgraded = upgrade_scene(std::move(document));
+        if (!upgraded)
+            return std::unexpected(upgraded.error());
+
+        detail::clear(scene);
         scene.render_settings() = {};
-        if (document.contains("render"))
-            from_json(document.at("render"), scene.render_settings());
 
-        if (!document.contains("entities")) {
-            return;
+        ecs::ReadContext context{resources};
+        if (const auto render = upgraded->find("render"); render != upgraded->end()) {
+            context.place = "render settings";
+            try {
+                from_json(*render, scene.render_settings(), context);
+            } catch (const nlohmann::json::exception& error) {
+                context.report(error.what());
+            }
+            context.place.clear();
         }
+        if (const auto entities = upgraded->find("entities"); entities != upgraded->end())
+            detail::deserialize_children(scene, *entities, scene.root(), context);
 
-        std::function<void(const nlohmann::json&, const Entity*)> load_node = [&](const nlohmann::json& node,
-                                                                                  const Entity* parent) {
-            const auto name = node.value("name", std::string{});
-            const Entity entity = parent ? scene.create_entity(name, *parent) : scene.create_entity(name);
-            if (node.contains("components"))
-                ecs::deserialize_entity(entity.raw(), node.at("components"));
-            if (node.contains("children"))
-                for (const auto& child : node.at("children"))
-                    load_node(child, &entity);
-        };
-
-        for (const auto& node : document.at("entities"))
-            load_node(node, nullptr);
-
-        if (const auto* resources = resources::ResourceResolver::active())
-            resources->release_asset_cache();
+        resources.release_asset_cache();
+        return SceneReport{std::move(context.problems)};
     }
 
-    bool save_scene_to_file(Scene& scene, const std::filesystem::path& path) {
+    Result<void, SceneError> save_scene(const Scene& scene, const std::filesystem::path& path,
+                                        const resources::ResourceManager& resources) {
         try {
-            std::ofstream file(path);
-            if (!file) {
-                STAR_LOG_ERROR(LogCategory::Scene, "Could not open '{}' for writing", path.string());
-                return false;
-            }
-            file << serialize_scene(scene).dump(2);
-            STAR_LOG_INFO(LogCategory::Scene, "Saved scene to '{}'", path.string());
-            return true;
-        } catch (const std::exception& e) {
-            STAR_LOG_ERROR(LogCategory::Scene, "Failed to save scene: {}", e.what());
-            return false;
+            if (const auto error = write_file(path, serialize_scene(scene, resources).dump(2)))
+                return fail(SceneError::WriteFailed, path.string(), error.message());
+        } catch (const std::exception& error) {
+            return fail(SceneError::WriteFailed, path.string(), error.what());
         }
+        return {};
     }
 
-    bool load_scene_from_file(Scene& scene, const std::filesystem::path& path) {
-        try {
-            std::ifstream file(path);
-            if (!file) {
-                STAR_LOG_ERROR(LogCategory::Scene, "Could not open '{}' for reading", path.string());
-                return false;
-            }
-            nlohmann::json document;
-            file >> document;
-            load_scene(scene, document);
-            STAR_LOG_INFO(LogCategory::Scene, "Loaded scene from '{}'", path.string());
-            return true;
-        } catch (const std::exception& e) {
-            STAR_LOG_ERROR(LogCategory::Scene, "Failed to load scene: {}", e.what());
-            return false;
+    Result<SceneReport, SceneError> load_scene(Scene& scene, const std::filesystem::path& path,
+                                               resources::ResourceManager& resources) {
+        auto document = read_json(path);
+        if (!document) {
+            const auto code = document.error() == JsonError::Unreadable ? SceneError::NotFound : SceneError::Malformed;
+            return fail(code, path.string(), document.error().detail);
         }
+
+        auto report = deserialize_scene(scene, std::move(*document), resources);
+        if (!report)
+            report.error().subject = path.string();
+        return report;
     }
 } // namespace star::scene

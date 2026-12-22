@@ -2,28 +2,28 @@
 #include <filesystem>
 #include <vector>
 
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
-#include "star/graphics/resource_handle.hpp"
-#include "star/graphics/shader.hpp"
 
 namespace star::resources {
     class ResourceManager;
-}
+    struct Shader;
+} // namespace star::resources
 
 namespace star::rendering {
     class ShaderHotReloader {
       public:
         explicit ShaderHotReloader(resources::ResourceManager& rm);
 
-        void watch(graphics::ResourceHandle<graphics::Shader> handle);
-        void unwatch(graphics::ResourceHandle<graphics::Shader> handle);
+        void watch(Handle<resources::Shader> handle);
+        void unwatch(Handle<resources::Shader> handle);
         void clear();
-        
+
         void tick(f32 delta_time, f32 poll_interval_seconds = 0.5f);
 
       private:
         struct Entry {
-            graphics::ResourceHandle<graphics::Shader> handle;
+            Handle<resources::Shader> handle;
             std::filesystem::path vertex_path;
             std::filesystem::path fragment_path;
             std::filesystem::file_time_type vertex_mtime{};

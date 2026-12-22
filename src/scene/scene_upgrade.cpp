@@ -1,0 +1,107 @@
+#include <cctype>
+#include <string>
+
+#include "star/scene/scene_serializer.hpp"
+
+namespace star::scene {
+    namespace detail {
+        std::string snake_case(const std::string& label) {
+            std::string key;
+            char previous = 0;
+            for (const char c : label) {
+                const auto byte = static_cast<unsigned char>(c);
+                if (std::isalnum(byte)) {
+                    if (std::isupper(byte) && (std::islower(static_cast<unsigned char>(previous)) != 0 ||
+                                               std::isdigit(static_cast<unsigned char>(previous)) != 0))
+                        key += '_';
+                    key += static_cast<char>(std::tolower(byte));
+                } else if (!key.empty() && key.back() != '_') {
+                    key += '_';
+                }
+                previous = c;
+            }
+            while (!key.empty() && key.back() == '_')
+                key.pop_back();
+            return key;
+        }
+
+        nlohmann::json with_snake_case_keys(const nlohmann::json& object) {
+            if (!object.is_object())
+                return object;
+            auto renamed = nlohmann::json::object();
+            for (const auto& [label, value] : object.items())
+                renamed[snake_case(label)] = value;
+            return renamed;
+        }
+
+        void join_asset_reference(nlohmann::json& fields, const std::string& key) {
+            const std::string uuid_key = key + "_uuid";
+            if (!fields.contains(key) && !fields.contains(uuid_key))
+                return;
+
+            auto reference = nlohmann::json::object();
+            if (fields.contains(key))
+                reference["name"] = std::move(fields[key]);
+            if (fields.contains(uuid_key))
+                reference["uuid"] = std::move(fields[uuid_key]);
+            fields.erase(uuid_key);
+            fields[key] = std::move(reference);
+        }
+
+        nlohmann::json upgraded_component(const nlohmann::json& component) {
+            auto fields = with_snake_case_keys(component);
+            if (!fields.is_object())
+                return fields;
+
+            join_asset_reference(fields, "mesh");
+            join_asset_reference(fields, "material");
+            if (const auto parameters = fields.find("parameters"); parameters != fields.end())
+                for (auto& parameter : *parameters)
+                    parameter = with_snake_case_keys(parameter);
+            return fields;
+        }
+
+        void upgrade_entity(nlohmann::json& entity) {
+            if (!entity.is_object())
+                return;
+            if (const auto components = entity.find("components"); components != entity.end())
+                for (auto& component : *components)
+                    component = upgraded_component(component);
+            if (const auto children = entity.find("children"); children != entity.end())
+                for (auto& child : *children)
+                    upgrade_entity(child);
+        }
+
+        void upgrade_labels_to_keys(nlohmann::json& document) {
+            if (const auto render = document.find("render"); render != document.end() && render->is_object()) {
+                *render = with_snake_case_keys(*render);
+                join_asset_reference(*render, "environment");
+                for (const char* section : {"post", "shadows"})
+                    if (const auto it = render->find(section); it != render->end())
+                        *it = with_snake_case_keys(*it);
+            }
+            if (const auto entities = document.find("entities"); entities != document.end())
+                for (auto& entity : *entities)
+                    upgrade_entity(entity);
+        }
+    } // namespace detail
+
+    Result<nlohmann::json, SceneError> upgrade_scene(nlohmann::json document) {
+        if (!document.is_object())
+            return fail(SceneError::Malformed);
+
+        const auto version_field = document.find("version");
+        const bool has_version = version_field != document.end();
+        if (has_version && !version_field->is_number_unsigned())
+            return fail(SceneError::Malformed, {}, "the version is not a number");
+
+        const u64 version = has_version ? version_field->get<u64>() : 0;
+        if (version > SCENE_VERSION)
+            return fail(SceneError::NewerVersion, {}, "version " + std::to_string(version));
+        if (version < 1)
+            detail::upgrade_labels_to_keys(document);
+
+        document["version"] = SCENE_VERSION;
+        return document;
+    }
+} // namespace star::scene

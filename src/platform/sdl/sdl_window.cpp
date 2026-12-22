@@ -6,7 +6,7 @@
 #include "sdl_input.hpp"
 
 #ifdef STAR_PLATFORM_WINDOWS
-#  include "star/core/platform_win32.hpp"
+    #include "star/core/platform_win32.hpp"
 #endif
 
 namespace star::platform::sdl {
@@ -102,13 +102,13 @@ namespace star::platform::sdl {
             if (ImGui::GetCurrentContext() && (!in_relative_mode || is_release))
                 ImGui_ImplSDL3_ProcessEvent(&event); // TODO: temp fix, move to ImGui backend later with proper checks
 
-            if (m_input_manager) {
-                m_input_manager->process_event(event);
+            if (m_input) {
+                m_input->process_event(event);
             }
 
             switch (event.type) {
                 case SDL_EVENT_QUIT:
-                    m_opened = false;
+                    m_open = false;
                     break;
 
                 case SDL_EVENT_WINDOW_RESIZED:
@@ -142,7 +142,7 @@ namespace star::platform::sdl {
 
                 case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                     STAR_LOG_INFO(LogCategory::Platform, "Window close requested");
-                    m_opened = false;
+                    m_open = false;
                     break;
 
                 default:
@@ -243,6 +243,25 @@ namespace star::platform::sdl {
         return density > 0.0f ? density : 1.0f;
     }
 
+    void SDLWindow::show() {
+        if (m_window)
+            SDL_ShowWindow(m_window);
+    }
+
+    void SDLWindow::hide() {
+        if (m_window)
+            SDL_HideWindow(m_window);
+    }
+
+    void SDLWindow::focus() {
+        if (m_window)
+            SDL_RaiseWindow(m_window);
+    }
+
+    bool SDLWindow::is_focused() const {
+        return m_window && (SDL_GetWindowFlags(m_window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    }
+
     void SDLWindow::set_title(const std::string& title) const {
         if (!m_window) {
             return;
@@ -259,8 +278,8 @@ namespace star::platform::sdl {
         SDL_SetWindowSize(m_window, width, height);
     }
 
-    void SDLWindow::set_input_manager(Input* input_manager) {
-        m_input_manager = dynamic_cast<SDLInput*>(input_manager);
+    void SDLWindow::set_input(Input* input) {
+        m_input = dynamic_cast<SDLInput*>(input);
     }
 
     void SDLWindow::set_relative_mouse_mode(const bool enabled) {

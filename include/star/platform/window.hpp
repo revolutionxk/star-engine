@@ -16,8 +16,12 @@ namespace star::platform {
         virtual void destroy() = 0;
         virtual void poll_events() = 0;
 
-        virtual bool is_opened() const {
-            return m_opened;
+        [[nodiscard]] bool is_open() const noexcept {
+            return m_open;
+        }
+
+        void close() noexcept {
+            m_open = false;
         }
 
         virtual void* handle() const = 0;
@@ -39,10 +43,15 @@ namespace star::platform {
             return 1.0f;
         }
 
+        virtual void show() = 0;
+        virtual void hide() = 0;
+        virtual void focus() = 0;
+        [[nodiscard]] virtual bool is_focused() const = 0;
+
         virtual void set_title(const std::string& title) const = 0;
         virtual void set_size(int width, int height) = 0;
 
-        virtual void set_input_manager(Input* input_manager) {}
+        virtual void set_input(Input* input) {}
 
         virtual void set_relative_mouse_mode(bool enabled) {}
 
@@ -55,7 +64,7 @@ namespace star::platform {
         static std::unique_ptr<Window> create();
 
       protected:
-        bool m_opened = true;
+        bool m_open = true;
         WindowConfiguration m_configuration{};
         ResizeCallback m_resize_callback;
     };

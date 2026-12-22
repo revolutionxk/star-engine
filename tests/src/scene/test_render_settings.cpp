@@ -3,7 +3,7 @@
 #include "helpers/headless_device.hpp"
 #include "helpers/project_folder.hpp"
 #include "star/rendering/render_scene.hpp"
-#include "star/rendering/systems/render_system.hpp"
+#include "star/rendering/render_system.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_render_extractor.hpp"
@@ -30,16 +30,16 @@ TEST_CASE("A scene is saved with its render settings", "[scene][render_settings]
         settings.post.taa_enabled = false;
         settings.shadows.cascade_count = 2;
         settings.shadows.visualize_cascades = true;
-        settings.environment = resources.get_or_load_texture({.name = SKY}, resources::TextureUse::Environment);
+        settings.environment = resources.load_texture({.name = SKY}, resources::TextureUse::Environment).value();
         settings.environment_intensity = 0.25f;
-        document = scene::serialize_scene(scene);
+        document = scene::serialize_scene(scene, resources);
     }
 
     project.move(SKY, "Assets/night.hdr");
     resources::ResourceManager resources{device};
     resources.set_asset_root(project.root());
     scene::Scene scene{"Loaded"};
-    scene::load_scene(scene, document);
+    REQUIRE(scene::deserialize_scene(scene, document, resources));
 
     const auto& settings = scene.render_settings();
     CHECK(settings.post.exposure == 2.5f);
@@ -47,16 +47,19 @@ TEST_CASE("A scene is saved with its render settings", "[scene][render_settings]
     CHECK_FALSE(settings.post.taa_enabled);
     CHECK(settings.shadows.cascade_count == 2);
     CHECK_FALSE(settings.shadows.visualize_cascades);
-    CHECK(resources.texture_name(settings.environment) == "Assets/night.hdr");
+    CHECK(resources.id_of(settings.environment).name == "Assets/night.hdr");
     CHECK(settings.environment_intensity == 0.25f);
 }
 
 TEST_CASE("Loading a scene without render settings restores the defaults", "[scene][render_settings]") {
+    REQUIRE(test::HeadlessBgfx::ready());
+    test::HeadlessDevice device;
+    resources::ResourceManager resources{device};
     scene::Scene scene{"Plain"};
     scene.render_settings().post.exposure = 4.0f;
     scene.render_settings().environment_intensity = 3.0f;
 
-    scene::load_scene(scene, nlohmann::json::object());
+    REQUIRE(scene::deserialize_scene(scene, nlohmann::json::object(), resources));
 
     CHECK(scene.render_settings().post.exposure == 1.0f);
     CHECK(scene.render_settings().environment_intensity == 1.0f);
@@ -79,8 +82,8 @@ TEST_CASE("The environment is dropped once its texture is gone", "[scene][render
     project.add_environment(SKY);
     resources::ResourceManager resources{device};
     resources.set_asset_root(project.root());
-    systems::RenderSystem system{device, resources};
-    const auto sky = resources.get_or_load_texture({.name = SKY}, resources::TextureUse::Environment);
+    rendering::RenderSystem system{device, resources};
+    const auto sky = resources.load_texture({.name = SKY}, resources::TextureUse::Environment).value();
 
     system.set_environment(sky, 0.5f);
     CHECK(system.environment().map.is_valid());

@@ -29,8 +29,6 @@ namespace star::editor {
         void render_toolbar();
         void render_log_content();
         [[nodiscard]] bool should_display_log(LogLevel level) const noexcept;
-        [[nodiscard]] static constexpr ImVec4 get_log_color(LogLevel level) noexcept;
-        [[nodiscard]] static constexpr const char* get_log_prefix(LogLevel level) noexcept;
         void clear_logs();
 
         std::shared_ptr<spdlog::sinks::sink> m_sink;

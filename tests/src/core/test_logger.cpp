@@ -1,8 +1,9 @@
 #include <memory>
 #include <string>
 
-#include <catch2/catch_test_macros.hpp>
 #include <spdlog/sinks/ringbuffer_sink.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include "star/core/logger.hpp"
 

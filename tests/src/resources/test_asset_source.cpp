@@ -10,7 +10,6 @@
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/source/pack_asset_source.hpp"
 #include "star/resources/source/project_asset_source.hpp"
-#include "star/scene/entity.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_serializer.hpp"
 
@@ -23,25 +22,25 @@ static nlohmann::json scene_with_model(graphics::Device& device, const std::file
     ResourceManager resources{device};
     resources.set_asset_root(root);
     const auto model = import_gltf(resources, root / MODEL, MODEL);
-    REQUIRE(model.valid());
+    REQUIRE(model);
 
-    const scene::Scene scene{"Main"};
-    for (const auto& node : model.nodes)
+    scene::Scene scene{"Main"};
+    for (const auto& node : model->nodes)
         for (const auto& primitive : node.primitives)
             scene.create_entity("Checker").set<components::MeshRenderer>(
-                {.mesh = primitive.mesh, .material = primitive.material});
-    return scene::serialize_scene(scene);
+                {.mesh = model->meshes[primitive.mesh], .material = model->materials[primitive.material]});
+    return scene::serialize_scene(scene, resources);
 }
 
 static void check_model_is_complete(const scene::Scene& scene, ResourceManager& resources) {
-    const auto* renderer = scene.find_entity("Checker").raw().try_get<components::MeshRenderer>();
+    const auto* renderer = scene.find_entity("Checker").get<components::MeshRenderer>();
     REQUIRE(renderer);
-    const auto* mesh = resources.get_mesh(renderer->mesh);
+    const auto* mesh = resources.get(renderer->mesh);
     REQUIRE(mesh);
     CHECK(mesh->vertices.size() == 24);
-    const auto* material = resources.get_material(renderer->material);
+    const auto* material = resources.get(renderer->material);
     REQUIRE(material);
-    const auto* texture = resources.get_texture(material->albedo_texture);
+    const auto* texture = resources.get(material->albedo_texture);
     REQUIRE(texture);
     CHECK(texture->handle.is_valid());
 }
@@ -61,8 +60,8 @@ TEST_CASE("An imported model is back when the project is reopened", "[resources]
 
     SECTION("from a scene that only has names") {
         auto& renderer = document["entities"][0]["components"]["MeshRenderer"];
-        renderer.erase("MeshUuid");
-        renderer.erase("MaterialUuid");
+        renderer["mesh"].erase("uuid");
+        renderer["material"].erase("uuid");
     }
 
     SECTION("after its meta file was lost") {
@@ -75,8 +74,8 @@ TEST_CASE("An imported model is back when the project is reopened", "[resources]
             ResourceManager resources{device};
             resources.set_asset_root(project.root());
             scene::Scene scene{"Main"};
-            scene::load_scene(scene, document);
-            document = scene::serialize_scene(scene);
+            REQUIRE(scene::deserialize_scene(scene, document, resources));
+            document = scene::serialize_scene(scene, resources);
         }
         project.move(MODEL, "Assets/Props/box.glb");
     }
@@ -84,7 +83,9 @@ TEST_CASE("An imported model is back when the project is reopened", "[resources]
     ResourceManager resources{device};
     resources.set_asset_root(project.root());
     scene::Scene scene{"Main"};
-    scene::load_scene(scene, document);
+    const auto report = scene::deserialize_scene(scene, document, resources);
+    REQUIRE(report);
+    CHECK(report->problems.empty());
     check_model_is_complete(scene, resources);
 }
 
@@ -98,18 +99,14 @@ TEST_CASE("Two models with the same file name stay apart", "[resources][source]"
     ResourceManager resources{device};
     resources.set_asset_root(project.root());
     const auto a = import_gltf(resources, project.root() / "Assets/a/model.glb", "Assets/a/model.glb");
+    REQUIRE(a);
     const auto b = import_gltf(resources, project.root() / "Assets/b/model.glb", "Assets/b/model.glb");
-    CHECK(a.name == "model.glb");
+    REQUIRE(b);
+    CHECK(a->name == "model.glb");
 
-    const auto first_mesh = [](const ImportedModel& model) {
-        for (const auto& node : model.nodes)
-            if (!node.primitives.empty())
-                return node.primitives.front().mesh;
-        return graphics::ResourceHandle<Mesh>{};
-    };
-    REQUIRE(first_mesh(a).is_valid());
-    REQUIRE(first_mesh(b).is_valid());
-    CHECK(first_mesh(a) != first_mesh(b));
+    REQUIRE_FALSE(a->meshes.empty());
+    REQUIRE_FALSE(b->meshes.empty());
+    CHECK(a->meshes.front() != b->meshes.front());
 }
 
 TEST_CASE("Opening another project does not reuse assets of the previous one", "[resources][source]") {
@@ -122,19 +119,19 @@ TEST_CASE("Opening another project does not reuse assets of the previous one", "
 
     ResourceManager resources{device};
     resources.set_asset_root(first.root());
-    const auto old = resources.get_or_load_material({.name = "Assets/M.starmat"});
-    REQUIRE(resources.get_material(old));
-    CHECK(resources.get_material(old)->metallic == 0.25f);
-    const auto old_uuid = resources.material_uuid(old);
+    const auto old = resources.load_material({.name = "Assets/M.starmat"}).value();
+    REQUIRE(resources.get(old));
+    CHECK(resources.get(old)->metallic == 0.25f);
+    const auto old_uuid = resources.id_of(old).uuid;
 
     resources.set_asset_root(second.root());
-    CHECK_FALSE(resources.get_material(old));
-    CHECK_FALSE(resources.material_by_uuid(old_uuid).is_valid());
-    const auto fresh = resources.get_or_load_material({.name = "Assets/M.starmat"});
-    REQUIRE(resources.get_material(fresh));
-    CHECK(resources.get_material(fresh)->metallic == 0.75f);
-    CHECK(resources.get_mesh(resources.cube_mesh()));
-    CHECK(resources.get_texture(resources.white_texture()));
+    CHECK_FALSE(resources.get(old));
+    CHECK_FALSE(resources.load_material({.uuid = old_uuid}));
+    const auto fresh = resources.load_material({.name = "Assets/M.starmat"}).value();
+    REQUIRE(resources.get(fresh));
+    CHECK(resources.get(fresh)->metallic == 0.75f);
+    CHECK(resources.get(resources.cube_mesh()));
+    CHECK(resources.get(resources.white_texture()));
 }
 
 TEST_CASE("A saved material keeps its identity", "[resources][source]") {
@@ -144,18 +141,18 @@ TEST_CASE("A saved material keeps its identity", "[resources][source]") {
     ResourceManager resources{device};
     resources.set_asset_root(project.root());
 
-    const auto handle = resources.create_material("Assets/New.starmat", std::make_unique<Material>());
-    const auto uuid = resources.material_uuid(handle);
+    const auto handle = resources.add("Assets/New.starmat", Material{});
+    const auto uuid = resources.id_of(handle).uuid;
     REQUIRE(resources.save_material(handle, "Assets/New.starmat"));
 
     project.move("Assets/New.starmat", "Assets/Moved.starmat");
     resources.set_asset_root(project.root());
-    const auto reloaded = resources.get_or_load_material({.uuid = uuid, .name = "Assets/New.starmat"});
-    REQUIRE(resources.get_material(reloaded));
-    CHECK(resources.material_name(reloaded) == "Assets/Moved.starmat");
+    const auto reloaded = resources.load_material({.uuid = uuid, .name = "Assets/New.starmat"}).value();
+    REQUIRE(resources.get(reloaded));
+    CHECK(resources.id_of(reloaded).name == "Assets/Moved.starmat");
 }
 
-TEST_CASE("Missing assets give empty handles", "[resources][source]") {
+TEST_CASE("An asset that cannot be loaded says why", "[resources][source]") {
     REQUIRE(test::HeadlessBgfx::ready());
     test::HeadlessDevice device;
     const test::ProjectFolder project{"missing"};
@@ -163,16 +160,29 @@ TEST_CASE("Missing assets give empty handles", "[resources][source]") {
     project.add_text("Assets/broken.starmat", "{ not json");
     project.add_text("Assets/broken.glb", "glTF?");
     project.add_text("Assets/broken.png", "png?");
+    project.add_material("Assets/odd.starmat", {{"metallic", "very"}});
 
     ResourceManager resources{device};
     resources.set_asset_root(project.root());
-    CHECK_FALSE(resources.get_or_load_mesh({}).is_valid());
-    CHECK_FALSE(resources.get_or_load_mesh({.uuid = {5, 5}, .name = "Assets/none.glb#m0_p0"}).is_valid());
-    CHECK_FALSE(resources.get_or_load_mesh({.name = "Assets/cube.glb#m9_p9"}).is_valid());
-    CHECK_FALSE(resources.get_or_load_mesh({.name = "Assets/broken.glb#m0_p0"}).is_valid());
-    CHECK_FALSE(resources.get_or_load_material({.name = "Assets/broken.starmat"}).is_valid());
-    CHECK_FALSE(resources.get_or_load_texture({.name = "Assets/broken.png"}, TextureUse::Color).is_valid());
-    CHECK_FALSE(resources.get_or_load_texture({.name = "Assets/none.png"}, TextureUse::Data).is_valid());
+
+    const auto check = [](const auto& result, const AssetError code, const std::string& subject) {
+        REQUIRE_FALSE(result);
+        CHECK(result.error() == code);
+        CHECK(result.error().subject == subject);
+    };
+    check(resources.load_mesh({.uuid = {5, 5}, .name = "Assets/none.glb#m0_p0"}), AssetError::NotFound,
+          "Assets/none.glb#m0_p0");
+    check(resources.load_mesh({.uuid = {5, 5}}), AssetError::NotFound, UUID{5, 5}.to_string());
+    check(resources.load_mesh({.name = "Assets/cube.glb#m9_p9"}), AssetError::NotFound, "Assets/cube.glb#m9_p9");
+    check(resources.load_mesh({.name = "Assets/broken.glb#m0_p0"}), AssetError::Malformed,
+          (project.root() / "Assets/broken.glb").string());
+    check(resources.load_material({.name = "Assets/broken.starmat"}), AssetError::Malformed, "Assets/broken.starmat");
+    check(resources.load_material({.name = "Assets/odd.starmat"}), AssetError::Malformed, "Assets/odd.starmat");
+    check(resources.load_texture({.name = "Assets/broken.png"}, TextureUse::Color), AssetError::Malformed,
+          "Assets/broken.png");
+    check(resources.load_texture({.name = "Assets/none.png"}, TextureUse::Data), AssetError::NotFound,
+          "Assets/none.png");
+    check(resources.load_mesh({.name = "__no_such_builtin"}), AssetError::NotFound, "__no_such_builtin");
 }
 
 TEST_CASE("An environment is loaded with its mip levels", "[resources][source]") {
@@ -183,15 +193,15 @@ TEST_CASE("An environment is loaded with its mip levels", "[resources][source]")
     ResourceManager resources{device};
     resources.set_asset_root(project.root());
 
-    const auto handle = resources.get_or_load_texture({.name = "Assets/sky.hdr"}, TextureUse::Environment);
-    const auto* texture = resources.get_texture(handle);
+    const auto handle = resources.load_texture({.name = "Assets/sky.hdr"}, TextureUse::Environment).value();
+    const auto* texture = resources.get(handle);
     REQUIRE(texture);
-    CHECK(texture->desc.format == TextureFormat::RGBA32F);
-    CHECK(texture->mipmap_count() == 3);
+    CHECK(texture->format == graphics::TextureFormat::RGBA32F);
+    CHECK(texture->mip_levels == 3);
     CHECK(device.last_texture().mip_levels == 3);
     CHECK(device.last_texture().bytes.size() == (4 * 2 + 2 * 1 + 1) * 16);
-    CHECK(texture->data.empty());
-    CHECK(resources.texture_name(handle) == "Assets/sky.hdr");
+    CHECK(texture->pixels.empty());
+    CHECK(resources.id_of(handle).name == "Assets/sky.hdr");
 
     const auto* first = reinterpret_cast<const f32*>(device.last_texture().bytes.data());
     const auto* last = reinterpret_cast<const f32*>(device.last_texture().bytes.data()) + 10 * 4;
@@ -210,11 +220,11 @@ TEST_CASE("An environment is found by its identity before its old name", "[resou
 
     ResourceManager resources{device};
     resources.set_asset_root(project.root());
-    const auto replacement = resources.get_or_load_texture({.name = "Assets/sky.hdr"}, TextureUse::Environment);
-    const auto original = resources.get_or_load_texture(saved, TextureUse::Environment);
+    const auto replacement = resources.load_texture({.name = "Assets/sky.hdr"}, TextureUse::Environment).value();
+    const auto original = resources.load_texture(saved, TextureUse::Environment).value();
 
-    CHECK(resources.texture_name(replacement) == "Assets/sky.hdr");
-    CHECK(resources.texture_name(original) == "Assets/old_sky.hdr");
+    CHECK(resources.id_of(replacement).name == "Assets/sky.hdr");
+    CHECK(resources.id_of(original).name == "Assets/old_sky.hdr");
 }
 
 TEST_CASE("Destroying one use of an image keeps the other one reachable", "[resources][source]") {
@@ -225,15 +235,16 @@ TEST_CASE("Destroying one use of an image keeps the other one reachable", "[reso
     ResourceManager resources{device};
     resources.set_asset_root(project.root());
 
-    const auto data = resources.get_or_load_texture({.name = "Assets/wall.tga"}, TextureUse::Data);
-    const auto color = resources.get_or_load_texture({.name = "Assets/wall.tga"}, TextureUse::Color);
+    const auto data = resources.load_texture({.name = "Assets/wall.tga"}, TextureUse::Data).value();
+    const auto color = resources.load_texture({.name = "Assets/wall.tga"}, TextureUse::Color).value();
     REQUIRE(color.is_valid());
     REQUIRE(data != color);
-    const auto uuid = resources.texture_uuid(color);
+    const auto id = resources.id_of(color);
 
-    resources.destroy_texture(data);
+    resources.remove(data);
 
-    CHECK(resources.texture_by_uuid(uuid) == color);
+    CHECK(resources.load_texture({.uuid = id.uuid}, TextureUse::Color) == color);
+    CHECK_FALSE(resources.get(data));
 }
 
 TEST_CASE("A pack serves the same assets as the project folder", "[resources][source]") {
@@ -247,7 +258,7 @@ TEST_CASE("A pack serves the same assets as the project folder", "[resources][so
     {
         ProjectAssetSource source{project.root()};
         AssetPackWriter writer{file};
-        const auto model = parse_gltf(project.root() / MODEL, MODEL);
+        const auto model = parse_gltf(project.root() / MODEL, MODEL).value();
         for (const auto& mesh : model.meshes) {
             const auto id = source.resolve({.name = mesh.name});
             REQUIRE(id);
@@ -274,7 +285,9 @@ TEST_CASE("A pack serves the same assets as the project folder", "[resources][so
     ResourceManager resources{device};
     resources.set_asset_source(std::make_unique<PackAssetSource>(std::move(*pack)));
     scene::Scene scene{"Main"};
-    scene::load_scene(scene, document);
+    const auto report = scene::deserialize_scene(scene, document, resources);
+    REQUIRE(report);
+    CHECK(report->problems.empty());
     check_model_is_complete(scene, resources);
-    CHECK_FALSE(resources.get_or_load_mesh({.name = "Assets/none.glb#m0_p0"}).is_valid());
+    CHECK(resources.load_mesh({.name = "Assets/none.glb#m0_p0"}).error() == AssetError::NotFound);
 }

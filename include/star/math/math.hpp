@@ -17,7 +17,6 @@ namespace star {
     using math::Color4;
     using math::degrees;
     using math::lerp;
-    using math::Matrix3;
     using math::Matrix4;
     using math::Quaternion;
     using math::radians;

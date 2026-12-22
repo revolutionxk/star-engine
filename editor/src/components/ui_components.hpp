@@ -170,7 +170,7 @@ namespace star::editor::ui {
         if (!ref.is_valid())
             return status;
 
-        const char* label = field.name.data();
+        const char* label = field.label.data();
 
         if (field.has_attr<star::reflection::attr::HideInEditor>())
             return status;

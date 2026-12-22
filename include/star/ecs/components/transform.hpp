@@ -60,9 +60,9 @@ namespace star {
         static constexpr bool is_component = true;
         static constexpr bool required = true;
         static constexpr auto fields = std::make_tuple(
-            field("Position", &components::Transform::position) | attr::Speed{0.1f},
-            field("Rotation", &components::Transform::rotation) | attr::Speed{0.5f},
-            field("Scale", &components::Transform::scale) | attr::Speed{0.05f} | attr::Range{0.001f, 1000.f});
+            field("position", "Position", &components::Transform::position) | attr::Speed{0.1f},
+            field("rotation", "Rotation", &components::Transform::rotation) | attr::Speed{0.5f},
+            field("scale", "Scale", &components::Transform::scale) | attr::Speed{0.05f} | attr::Range{0.001f, 1000.f});
     };
 } // namespace star
 

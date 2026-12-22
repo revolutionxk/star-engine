@@ -23,7 +23,7 @@ namespace {
         }
 
         void update(const f32 delta_time) override {
-            const auto& input = application::Application::instance().input_manager();
+            const auto& input = application::Application::instance().input();
             const auto delta = input.mouse_delta();
 
             m_mouse_delta_max.x = std::max(m_mouse_delta_max.x, std::abs(delta.x));
@@ -61,7 +61,7 @@ namespace {
         void render_input_window() {
             ImGui::Begin("Input");
 
-            const auto& input = application::Application::instance().input_manager();
+            const auto& input = application::Application::instance().input();
             const auto position = input.mouse_position();
             const auto delta = input.mouse_delta();
 
@@ -129,11 +129,7 @@ namespace {
 
       protected:
         bool on_initialize() override {
-            if (!create_window<ImGuiSampleWindow>()) {
-                STAR_LOG_ERROR(LogCategory::Application, "Failed to create sample window");
-                return false;
-            }
-            return true;
+            return create_window<ImGuiSampleWindow>() != nullptr;
         }
     };
 } // namespace

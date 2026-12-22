@@ -19,8 +19,10 @@ TEST_CASE("A model loaded in the background is registered under its asset name",
     loader.enqueue(folder.add_model("test_cube.glb", "Assets/cube.glb"), "Assets/cube.glb");
     jobs.wait_idle();
 
-    CHECK(loader.poll().size() == 1);
-    CHECK(manager.mesh_by_name("Assets/cube.glb#m0_p0").is_valid());
+    const auto completed = loader.poll();
+    REQUIRE(completed.size() == 1);
+    REQUIRE(completed.front().model);
+    CHECK(manager.find<resources::Mesh>("Assets/cube.glb#m0_p0").is_valid());
 }
 
 TEST_CASE("Discarded model loads never arrive", "[resources][import]") {
@@ -36,5 +38,22 @@ TEST_CASE("Discarded model loads never arrive", "[resources][import]") {
     jobs.wait_idle();
 
     CHECK(loader.poll().empty());
-    CHECK_FALSE(manager.mesh_by_name("Assets/cube.glb#m0_p0").is_valid());
+    CHECK_FALSE(manager.find<resources::Mesh>("Assets/cube.glb#m0_p0").is_valid());
+}
+
+TEST_CASE("A model that cannot be read arrives with its error", "[resources][import]") {
+    REQUIRE(test::HeadlessBgfx::ready());
+    const test::ProjectFolder folder{"async_broken"};
+    test::HeadlessDevice device;
+    resources::ResourceManager manager{device};
+    JobSystem jobs;
+    resources::AsyncModelLoader loader{jobs, manager};
+
+    loader.enqueue(folder.add_text("Assets/broken.glb", "glTF?"), "Assets/broken.glb");
+    jobs.wait_idle();
+
+    const auto completed = loader.poll();
+    REQUIRE(completed.size() == 1);
+    CHECK(completed.front().model.error() == resources::AssetError::Malformed);
+    CHECK(loader.in_flight() == 0);
 }

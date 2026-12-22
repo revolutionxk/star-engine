@@ -35,7 +35,7 @@ namespace star::resources {
             return result;
         }
 
-        std::optional<RawTexture> decode_environment(const std::span<const u8> bytes) {
+        Result<RawTexture, AssetError> decode_environment(const std::span<const u8> bytes) {
             int width = 0;
             int height = 0;
             int channels = 0;
@@ -43,7 +43,7 @@ namespace star::resources {
                                                               &height, &channels, CHANNELS),
                                        &stbi_image_free};
             if (!pixels)
-                return std::nullopt;
+                return fail(AssetError::Malformed, {}, stbi_failure_reason());
 
             std::vector level(pixels.get(), pixels.get() + static_cast<std::size_t>(width) * height * CHANNELS);
             const auto shrink = [&] {
@@ -56,7 +56,7 @@ namespace star::resources {
 
             RawTexture texture{.width = static_cast<u32>(width),
                                .height = static_cast<u32>(height),
-                               .format = TextureFormat::RGBA32F,
+                               .format = graphics::TextureFormat::RGBA32F,
                                .use = TextureUse::Environment};
             texture.pixels.reserve(mip_chain_size(texture.width, texture.height, CHANNELS * sizeof(f32)));
             while (true) {
@@ -69,7 +69,7 @@ namespace star::resources {
         }
     } // namespace detail
 
-    std::optional<RawTexture> decode_image(const std::span<const u8> bytes, const TextureUse use) {
+    Result<RawTexture, AssetError> decode_image(const std::span<const u8> bytes, const TextureUse use) {
         if (use == TextureUse::Environment)
             return detail::decode_environment(bytes);
 
@@ -80,7 +80,7 @@ namespace star::resources {
                                                                    &height, &channels, detail::CHANNELS),
                                              &stbi_image_free};
         if (!pixels)
-            return std::nullopt;
+            return fail(AssetError::Malformed, {}, stbi_failure_reason());
 
         RawTexture texture{.width = static_cast<u32>(width), .height = static_cast<u32>(height), .use = use};
         texture.pixels = build_mip_chain({pixels.get(), static_cast<std::size_t>(width) * height * detail::CHANNELS},

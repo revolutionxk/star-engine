@@ -1,15 +1,45 @@
 #pragma once
 
 #include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
+#include "star/core/result.hpp"
+#include "star/core/types.hpp"
+
+namespace star::resources {
+    class ResourceManager;
+} // namespace star::resources
+
 namespace star::scene {
     class Scene;
-    
-    [[nodiscard]] nlohmann::json serialize_scene(const Scene& scene);
-    void load_scene(Scene& scene, const nlohmann::json& document);
 
-    [[nodiscard]] bool save_scene_to_file(Scene& scene, const std::filesystem::path& path);
-    [[nodiscard]] bool load_scene_from_file(Scene& scene, const std::filesystem::path& path);
+    inline constexpr u32 SCENE_VERSION = 1;
+
+    enum class SceneError : u8 {
+        NotFound,
+        Malformed,
+        NewerVersion,
+        WriteFailed
+    };
+
+    [[nodiscard]] std::string_view describe(SceneError error);
+
+    struct SceneReport {
+        std::vector<std::string> problems;
+    };
+
+    [[nodiscard]] Result<nlohmann::json, SceneError> upgrade_scene(nlohmann::json document);
+
+    [[nodiscard]] nlohmann::json serialize_scene(const Scene& scene, const resources::ResourceManager& resources);
+    [[nodiscard]] Result<SceneReport, SceneError> deserialize_scene(Scene& scene, nlohmann::json document,
+                                                                    resources::ResourceManager& resources);
+
+    [[nodiscard]] Result<void, SceneError> save_scene(const Scene& scene, const std::filesystem::path& path,
+                                                      const resources::ResourceManager& resources);
+    [[nodiscard]] Result<SceneReport, SceneError> load_scene(Scene& scene, const std::filesystem::path& path,
+                                                             resources::ResourceManager& resources);
 } // namespace star::scene

@@ -7,62 +7,74 @@
 #include <string_view>
 #include <vector>
 
+#include "core/commands/command_stack.hpp"
+#include "core/editor_events.hpp"
 #include "core/file_dialog.hpp"
+#include "core/notifications.hpp"
 #include "core/project_manager.hpp"
 #include "core/scene_snapshot.hpp"
-#include "star/resources/import/async_model_loader.hpp"
+#include "core/selection.hpp"
 #include "star/application/app_window.hpp"
 #include "star/physics/physics_system.hpp"
-
-namespace star::scene {
-    class Scene;
-} // namespace star::scene
+#include "star/resources/import/async_model_loader.hpp"
+#include "star/scene/scene_serializer.hpp"
 
 namespace star::editor {
     class IconRegistry;
 
-    enum class PlayState {
+    enum class PlayState : u8 {
         Editing,
         Playing,
-        Paused,
+        Paused
     };
 
-    class EditorWindow : public application::AppWindow {
+    class EditorWindow final : public application::AppWindow {
       public:
-        explicit EditorWindow();
+        EditorWindow();
         ~EditorWindow() override;
 
         void play();
         void pause();
         void stop();
 
-        [[nodiscard]] PlayState play_state() const {
+        [[nodiscard]] PlayState play_state() const noexcept {
             return m_play_state;
         }
 
-        [[nodiscard]] ProjectManager& projects() {
+        [[nodiscard]] scene::Scene& scene() const;
+        [[nodiscard]] IconRegistry& icons();
+
+        [[nodiscard]] const ProjectManager& projects() const noexcept {
             return m_projects;
         }
 
-        [[nodiscard]] IconRegistry& icons();
+        [[nodiscard]] Selection& selection() noexcept {
+            return m_selection;
+        }
 
-        [[nodiscard]] bool has_project() const {
-            return m_projects.has_active();
+        [[nodiscard]] CommandStack& commands() noexcept {
+            return m_commands;
+        }
+
+        [[nodiscard]] Notifications& notifications() noexcept {
+            return m_notifications;
+        }
+
+        [[nodiscard]] EditorEvents& events() noexcept {
+            return m_events;
         }
 
         void open_file_dialog(FileRequest request);
-        void queue_model_import(const std::filesystem::path& path);
+        void import_model(const std::filesystem::path& path);
         void load_environment(const std::filesystem::path& path);
-
-        [[nodiscard]] u32 imports_in_flight() const;
-        [[nodiscard]] std::vector<std::string> imports_in_flight_names() const;
+        [[nodiscard]] std::vector<std::string> imports_in_flight() const;
 
         bool create_project(const std::filesystem::path& parent_dir, std::string_view name);
         bool open_project(const std::filesystem::path& path);
 
-        bool save_active_scene();
-        bool open_scene_file(const std::filesystem::path& path);
         void new_scene();
+        bool save_scene();
+        bool open_scene(const std::filesystem::path& path);
 
       protected:
         bool on_initialize() override;
@@ -72,18 +84,29 @@ namespace star::editor {
 
       private:
         void enter_project(const project::Project& project);
-        void load_project_scene();
-        void update_window_title();
+        void leave_scene();
+        void enter_scene(std::filesystem::path path);
+        void reset_scene();
+        bool load_scene(const std::filesystem::path& path);
+        void remember_scene(const std::filesystem::path& path);
+        void collect_file_requests();
+        void collect_imported_models();
+        void update_window_title() const;
 
         EditorFileDialogs m_file_dialogs;
         std::unique_ptr<resources::AsyncModelLoader> m_model_loader;
+        std::unique_ptr<IconRegistry> m_icons;
+
         physics::PhysicsSystem m_physics;
-        PlayState m_play_state = PlayState::Editing;
+        PlayState m_play_state{PlayState::Editing};
         std::optional<SceneSnapshot> m_scene_snapshot;
 
         ProjectManager m_projects;
-        std::string m_active_scene_path;
+        std::filesystem::path m_scene_path;
 
-        std::unique_ptr<IconRegistry> m_icons;
+        Selection m_selection;
+        CommandStack m_commands;
+        Notifications m_notifications;
+        EditorEvents m_events;
     };
 } // namespace star::editor

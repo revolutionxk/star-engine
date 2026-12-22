@@ -1,6 +1,5 @@
 #pragma once
 
-#include <expected>
 #include <future>
 #include <mutex>
 #include <optional>
@@ -13,7 +12,7 @@ namespace star::editor {
 
     class BuildDialog {
       public:
-        explicit BuildDialog(EditorWindow* editor_window);
+        explicit BuildDialog(EditorWindow& editor);
 
         void open() {
             m_open_requested = true;
@@ -22,7 +21,7 @@ namespace star::editor {
         void render();
 
       private:
-        using Result = std::expected<publish::ExportedGame, publish::ExportError>;
+        using Export = Result<publish::ExportedGame, publish::ExportError>;
 
         struct Progress {
             std::mutex mutex;
@@ -36,13 +35,13 @@ namespace star::editor {
         void render_progress();
         void render_result() const;
 
-        EditorWindow* m_editor_window;
+        EditorWindow& m_editor;
         std::filesystem::path m_players;
         publish::System m_system{publish::System::Linux};
         bool m_open_requested{false};
 
         Progress m_progress;
-        std::optional<Result> m_result;
-        std::future<Result> m_task;
+        std::optional<Export> m_result;
+        std::future<Export> m_task;
     };
 } // namespace star::editor

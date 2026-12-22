@@ -1,4 +1,4 @@
-#include "star/rendering/systems/render_system.hpp"
+#include "star/rendering/render_system.hpp"
 
 #include "star/core/common.hpp"
 #include "star/ecs/components/camera.hpp"
@@ -15,9 +15,7 @@
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/shader/shader.hpp"
 
-using namespace star;
-
-namespace star::systems::detail {
+namespace star::rendering::detail {
     constexpr f32 MAX_SPOT_INNER_HALF_ANGLE_DEG = 89.0f;
     constexpr f32 MAX_SPOT_OUTER_HALF_ANGLE_DEG = 89.9f;
     constexpr f32 MIN_SPOT_ANGLE_GAP_DEG = 0.1f;
@@ -33,20 +31,20 @@ namespace star::systems::detail {
         OverrideEmissive = 1u << 2,
     };
 
-    [[nodiscard]] u32 collect_overrides(const std::vector<rendering::MaterialProperty>& params) {
+    [[nodiscard]] u32 collect_overrides(const std::vector<MaterialProperty>& params) {
         u32 mask = OverrideNone;
         for (const auto& p : params) {
-            if (p.name == rendering::uniforms::BASE_COLOR)
+            if (p.name == uniforms::BASE_COLOR)
                 mask |= OverrideBaseColor;
-            else if (p.name == rendering::uniforms::MATERIAL_PARAMS)
+            else if (p.name == uniforms::MATERIAL_PARAMS)
                 mask |= OverrideMaterialParams;
-            else if (p.name == rendering::uniforms::EMISSIVE_COLOR)
+            else if (p.name == uniforms::EMISSIVE_COLOR)
                 mask |= OverrideEmissive;
         }
         return mask;
     }
 
-    void upload_property(graphics::DeviceContext& ctx, const rendering::MaterialProperty& prop) {
+    void upload_property(graphics::DeviceContext& ctx, const MaterialProperty& prop) {
         std::visit(
             [&]<typename Value>(const Value& v) {
                 using T = std::decay_t<Value>;
@@ -69,7 +67,7 @@ namespace star::systems::detail {
                 } else if constexpr (std::is_same_v<T, Matrix4>) {
                     ctx.set_uniform(ctx.uniform(prop.name, graphics::UniformType::Mat4), &v);
 
-                } else if constexpr (std::is_same_v<T, graphics::ResourceHandle<graphics::Texture>>) {
+                } else if constexpr (std::is_same_v<T, Handle<graphics::Texture>>) {
                     if (v.is_valid())
                         ctx.set_texture(ctx.uniform(prop.name, graphics::UniformType::Sampler), prop.texture_stage, v);
                 }
@@ -77,8 +75,8 @@ namespace star::systems::detail {
             prop.value);
     }
 
-    void submit_material(graphics::DeviceContext& ctx, const rendering::uniforms::SceneUniforms& ids,
-                         const resources::Material& mat, const std::vector<rendering::MaterialProperty>& params,
+    void submit_material(graphics::DeviceContext& ctx, const uniforms::SceneUniforms& ids,
+                         const resources::Material& mat, const std::vector<MaterialProperty>& params,
                          resources::ResourceManager& rm, const bool transparent) {
         graphics::PipelineState state = mat.pipeline_state;
         if (transparent) {
@@ -103,25 +101,21 @@ namespace star::systems::detail {
             ctx.set_uniform(ids.emissive_color, &mat.emissive_color);
 
         const auto bind_stage = [&](const graphics::UniformId sampler, const u8 stage,
-                                    const graphics::ResourceHandle<resources::Texture>& handle) {
+                                    const Handle<resources::Texture>& handle) {
             if (handle.is_valid())
-                if (const auto* tex = rm.get_texture(handle)) {
+                if (const auto* tex = rm.get(handle)) {
                     ctx.set_texture(sampler, stage, tex->handle);
                     return true;
                 }
-            if (const auto* white = rm.get_texture(rm.white_texture()))
+            if (const auto* white = rm.get(rm.white_texture()))
                 ctx.set_texture(sampler, stage, white->handle);
             return false;
         };
 
-        const bool has_albedo =
-            bind_stage(ids.sampler_albedo, rendering::uniforms::STAGE_ALBEDO, mat.albedo_texture);
-        const bool has_normal =
-            bind_stage(ids.sampler_normal, rendering::uniforms::STAGE_NORMAL, mat.normal_texture);
-        const bool has_mr =
-            bind_stage(ids.sampler_mr, rendering::uniforms::STAGE_MR, mat.metallic_roughness_texture);
-        const bool has_emissive =
-            bind_stage(ids.sampler_emissive, rendering::uniforms::STAGE_EMISSIVE, mat.emissive_texture);
+        const bool has_albedo = bind_stage(ids.sampler_albedo, uniforms::STAGE_ALBEDO, mat.albedo_texture);
+        const bool has_normal = bind_stage(ids.sampler_normal, uniforms::STAGE_NORMAL, mat.normal_texture);
+        const bool has_mr = bind_stage(ids.sampler_mr, uniforms::STAGE_MR, mat.metallic_roughness_texture);
+        const bool has_emissive = bind_stage(ids.sampler_emissive, uniforms::STAGE_EMISSIVE, mat.emissive_texture);
 
         const Vector4 tex_flags{has_albedo ? 1.0f : 0.0f, has_normal ? 1.0f : 0.0f, has_mr ? 1.0f : 0.0f,
                                 has_emissive ? 1.0f : 0.0f};
@@ -131,49 +125,42 @@ namespace star::systems::detail {
             upload_property(ctx, prop);
     }
 
-    [[nodiscard]] graphics::ResourceHandle<graphics::Shader> shader_for(const resources::Material* material,
-                                                                        resources::ResourceManager& rm) {
+    [[nodiscard]] Handle<graphics::Shader> shader_for(const resources::Material* material,
+                                                      resources::ResourceManager& rm) {
         if (material && material->shader.is_valid()) {
-            if (const auto* shader = rm.get_shader(material->shader); shader && shader->handle.is_valid())
+            if (const auto* shader = rm.get(material->shader); shader && shader->handle.is_valid())
                 return shader->handle;
         }
-        if (const auto* fallback = rm.get_shader(rm.default_shader()))
+        if (const auto* fallback = rm.get(rm.default_shader()))
             return fallback->handle;
         return {};
     }
-} // namespace star::systems::detail
+} // namespace star::rendering::detail
 
-namespace star::systems {
-    RenderSystem::RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager)
-        : m_device(device), m_resource_manager(resource_manager) {
-        STAR_LOG_INFO(LogCategory::Rendering, "RenderSystem initialized");
-    }
+namespace star::rendering {
+    RenderSystem::RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs)
+        : m_device(device), m_resource_manager(resource_manager), m_jobs(jobs) {}
 
-    RenderSystem::~RenderSystem() {
-        STAR_LOG_INFO(LogCategory::Rendering, "RenderSystem shutdown");
-    }
-
-    void RenderSystem::set_environment(const graphics::ResourceHandle<resources::Texture> texture,
-                                       const f32 intensity) {
+    void RenderSystem::set_environment(const Handle<resources::Texture> texture, const f32 intensity) {
         m_environment = {};
-        if (const auto* map = m_resource_manager.get_texture(texture)) {
+        if (const auto* map = m_resource_manager.get(texture)) {
             m_environment = {
                 .map = map->handle,
-                .width = map->desc.width,
-                .height = map->desc.height,
-                .max_mip = static_cast<f32>(std::max(map->mipmap_count(), 1u) - 1),
+                .width = map->width,
+                .height = map->height,
+                .max_mip = static_cast<f32>(map->mip_levels - 1),
                 .intensity = intensity,
             };
         }
     }
 
-    void RenderSystem::collect_lights(const rendering::RenderScene& scene) {
+    void RenderSystem::collect_lights(const RenderScene& scene) {
         m_light_env = {};
         auto& [pos_type, dir_range, color_int, cone, count] = m_light_env.lights;
 
         bool scene_has_directional = false;
         for (const auto& light : scene.lights) {
-            if (light.type == rendering::LightSnapshot::Type::Directional) {
+            if (light.type == LightSnapshot::Type::Directional) {
                 scene_has_directional = true;
                 break;
             }
@@ -185,7 +172,7 @@ namespace star::systems {
 
         const auto push_light = [&](const Vector3& pos, const Vector3& dir, const Color4& color, const f32 intensity,
                                     const f32 type, const f32 range, const f32 inner_cos, const f32 outer_cos) {
-            if (count >= rendering::uniforms::MAX_LIGHTS)
+            if (count >= uniforms::MAX_LIGHTS)
                 return;
             const u32 i = count++;
             pos_type[i] = {pos.x, pos.y, pos.z, type};
@@ -228,7 +215,7 @@ namespace star::systems {
             f32 inner_cone_cos = 0.0f;
             f32 outer_cone_cos = 0.0f;
             switch (light.type) {
-                case rendering::LightSnapshot::Type::Directional:
+                case LightSnapshot::Type::Directional:
                     if (directional_consumed)
                         continue;
                     type_id = 0.0f;
@@ -244,17 +231,17 @@ namespace star::systems {
                         m_light_env.sky_luminance_rgb = m_light_env.ambient_color;
                     }
                     break;
-                case rendering::LightSnapshot::Type::Point:
+                case LightSnapshot::Type::Point:
                     type_id = 1.0f;
                     break;
-                case rendering::LightSnapshot::Type::Spot:
+                case LightSnapshot::Type::Spot:
                     type_id = 2.0f;
                     {
                         const f32 inner_angle =
                             std::clamp(light.inner_cone_angle_deg, 0.0f, detail::MAX_SPOT_INNER_HALF_ANGLE_DEG);
-                        const f32 outer_angle =
-                            std::clamp(std::max(light.outer_cone_angle_deg, inner_angle + detail::MIN_SPOT_ANGLE_GAP_DEG),
-                                       inner_angle + detail::MIN_SPOT_ANGLE_GAP_DEG, detail::MAX_SPOT_OUTER_HALF_ANGLE_DEG);
+                        const f32 outer_angle = std::clamp(
+                            std::max(light.outer_cone_angle_deg, inner_angle + detail::MIN_SPOT_ANGLE_GAP_DEG),
+                            inner_angle + detail::MIN_SPOT_ANGLE_GAP_DEG, detail::MAX_SPOT_OUTER_HALF_ANGLE_DEG);
                         inner_cone_cos = detail::spot_half_angle_cos(inner_angle);
                         outer_cone_cos = detail::spot_half_angle_cos(outer_angle);
                     }
@@ -269,7 +256,7 @@ namespace star::systems {
     void RenderSystem::submit_lighting(graphics::DeviceContext& context, const bool receive_shadow) const {
         const auto& packed = m_light_env.lights;
         const auto& ids = m_uniforms;
-        constexpr u16 max = rendering::uniforms::MAX_LIGHTS;
+        constexpr u16 max = uniforms::MAX_LIGHTS;
 
         context.set_uniform(ids.lights_pos_type, packed.pos_type.data(), max);
         context.set_uniform(ids.lights_dir_range, packed.dir_range.data(), max);
@@ -304,25 +291,25 @@ namespace star::systems {
                                     m_shadow.texel_size, m_shadow.origin_bottom_left ? 1.0f : 0.0f};
         context.set_uniform(ids.shadow_params, &shadow_params);
 
-        const Vector4 shadow_params2{m_shadow.atlas_scale, m_shadow.normal_bias,
-                                     m_shadow.visualize ? 1.0f : 0.0f, 0.0f};
+        const Vector4 shadow_params2{m_shadow.atlas_scale, m_shadow.normal_bias, m_shadow.visualize ? 1.0f : 0.0f,
+                                     0.0f};
         context.set_uniform(ids.shadow_params2, &shadow_params2);
 
-        std::array<Matrix4, rendering::MAX_SHADOW_CASCADES> cascade_vp{};
-        std::array<Vector4, rendering::MAX_SHADOW_CASCADES> cascade_offsets{};
+        std::array<Matrix4, MAX_SHADOW_CASCADES> cascade_vp{};
+        std::array<Vector4, MAX_SHADOW_CASCADES> cascade_offsets{};
         Vector4 cascade_splits{};
-        for (u32 i = 0; i < rendering::MAX_SHADOW_CASCADES; ++i) {
+        for (u32 i = 0; i < MAX_SHADOW_CASCADES; ++i) {
             cascade_vp[i] = m_shadow.cascades[i].view_proj;
             cascade_offsets[i] = {m_shadow.cascades[i].atlas_offset.x, m_shadow.cascades[i].atlas_offset.y,
                                   m_shadow.cascades[i].texel_world_size,
                                   1.0f / std::max(m_shadow.cascades[i].depth_range, 1e-3f)};
             (&cascade_splits.x)[i] = m_shadow.cascades[i].split_far;
         }
-        context.set_uniform(ids.cascade_view_proj, cascade_vp.data(), rendering::MAX_SHADOW_CASCADES);
-        context.set_uniform(ids.cascade_offsets, cascade_offsets.data(), rendering::MAX_SHADOW_CASCADES);
+        context.set_uniform(ids.cascade_view_proj, cascade_vp.data(), MAX_SHADOW_CASCADES);
+        context.set_uniform(ids.cascade_offsets, cascade_offsets.data(), MAX_SHADOW_CASCADES);
         context.set_uniform(ids.cascade_splits, &cascade_splits);
         if (m_shadow.map.is_valid())
-            context.set_texture(ids.sampler_shadow, rendering::uniforms::STAGE_SHADOW, m_shadow.map);
+            context.set_texture(ids.sampler_shadow, uniforms::STAGE_SHADOW, m_shadow.map);
 
         const bool ibl_enabled = m_environment.map.is_valid() && m_ibl.is_valid();
         const Vector4 ibl_params{ibl_enabled ? 1.0f : 0.0f, m_environment.max_mip, m_environment.intensity, 0.0f};
@@ -331,19 +318,18 @@ namespace star::systems {
         const Vector4 ibl_params2{m_ibl.specular_levels, m_ibl.specular_strip_pad, 0.0f, 0.0f};
         context.set_uniform(ids.ibl_params2, &ibl_params2);
 
-        const auto* black = m_resource_manager.get_texture(m_resource_manager.black_texture());
-        const auto fallback = black ? black->handle : graphics::ResourceHandle<graphics::Texture>{};
+        const auto* black = m_resource_manager.get(m_resource_manager.black_texture());
+        const auto fallback = black ? black->handle : Handle<graphics::Texture>{};
 
-        context.set_texture(ids.sampler_specular_env, rendering::uniforms::STAGE_SPECULAR_ENV,
+        context.set_texture(ids.sampler_specular_env, uniforms::STAGE_SPECULAR_ENV,
                             ibl_enabled ? m_ibl.specular : fallback);
-        context.set_texture(ids.sampler_irradiance_env, rendering::uniforms::STAGE_IRRADIANCE_ENV,
+        context.set_texture(ids.sampler_irradiance_env, uniforms::STAGE_IRRADIANCE_ENV,
                             ibl_enabled ? m_ibl.irradiance : fallback);
-        context.set_texture(ids.sampler_brdf_lut, rendering::uniforms::STAGE_BRDF_LUT,
-                            ibl_enabled ? m_ibl.brdf_lut : fallback);
+        context.set_texture(ids.sampler_brdf_lut, uniforms::STAGE_BRDF_LUT, ibl_enabled ? m_ibl.brdf_lut : fallback);
     }
 
-    void RenderSystem::render(const rendering::RenderScene& scene, graphics::DeviceContext& context, const u32 view_id,
-                              rendering::Viewport* viewport) {
+    void RenderSystem::render(const RenderScene& scene, graphics::DeviceContext& context, const u32 view_id,
+                              Viewport* viewport) {
         if (!scene.active) {
             return;
         }
@@ -370,14 +356,13 @@ namespace star::systems {
         execute_render_queue(context, view_id, *viewport);
     }
 
-    void RenderSystem::collect_renderables(const rendering::RenderScene& scene, const rendering::Viewport* viewport) {
+    void RenderSystem::collect_renderables(const RenderScene& scene, const Viewport* viewport) {
         if (!viewport) {
             return;
         }
 
         const auto& camera_position = viewport->camera_position();
-        const rendering::Frustum frustum =
-            rendering::Frustum::extract(viewport->projection_matrix() * viewport->view_matrix());
+        const Frustum frustum = Frustum::extract(viewport->projection_matrix() * viewport->view_matrix());
 
         const auto count = static_cast<u32>(scene.renderables.size());
         if (count == 0) {
@@ -410,7 +395,7 @@ namespace star::systems {
 
             const auto& item = scene.renderables[i];
 
-            rendering::DrawCall draw_call;
+            DrawCall draw_call;
             draw_call.model_matrix = item.model_matrix;
             draw_call.mesh = item.mesh;
             draw_call.material = item.material;
@@ -422,7 +407,7 @@ namespace star::systems {
 
             draw_call.is_transparent = item.is_transparent;
             if (!draw_call.is_transparent && item.material.is_valid()) {
-                if (const auto* material = m_resource_manager.get_material(item.material)) {
+                if (const auto* material = m_resource_manager.get(item.material)) {
                     draw_call.is_transparent = material->pipeline_state.blend_mode != graphics::BlendMode::Opaque;
                 }
             }
@@ -432,7 +417,7 @@ namespace star::systems {
     }
 
     void RenderSystem::execute_render_queue(graphics::DeviceContext& context, const u32 view_id,
-                                            rendering::Viewport& viewport) const {
+                                            Viewport& viewport) const {
         viewport.bind(context, view_id);
         const Vector3& cp = viewport.camera_position();
         const Vector4 cam_pos{cp.x, cp.y, cp.z, 0.0f};
@@ -441,16 +426,15 @@ namespace star::systems {
         submit_draw_calls(context, view_id, viewport, cam_pos, m_render_queue.transparent_commands(), true);
     }
 
-    void RenderSystem::submit_draw_calls(graphics::DeviceContext& context, const u32 view_id,
-                                         rendering::Viewport& viewport, const Vector4& cam_pos,
-                                         const std::vector<rendering::DrawCall>& commands,
+    void RenderSystem::submit_draw_calls(graphics::DeviceContext& context, const u32 view_id, Viewport& viewport,
+                                         const Vector4& cam_pos, const std::vector<DrawCall>& commands,
                                          const bool transparent) const {
         for (const auto& command : commands) {
             if (!command.mesh.is_valid()) {
                 continue;
             }
 
-            const auto* mesh = m_resource_manager.get_mesh(command.mesh);
+            const auto* mesh = m_resource_manager.get(command.mesh);
             if (!mesh) {
                 STAR_LOG_WARN(LogCategory::Rendering, "Failed to get mesh from handle");
                 continue;
@@ -461,8 +445,7 @@ namespace star::systems {
                 continue;
             }
 
-            const auto* material =
-                command.material.is_valid() ? m_resource_manager.get_material(command.material) : nullptr;
+            const auto* material = command.material.is_valid() ? m_resource_manager.get(command.material) : nullptr;
             const auto shader = detail::shader_for(material, m_resource_manager);
             if (!shader.is_valid()) {
                 STAR_LOG_WARN(LogCategory::Rendering, "No valid shader available for rendering");
@@ -490,4 +473,4 @@ namespace star::systems {
             context.submit(view_id, shader);
         }
     }
-} // namespace star::systems
+} // namespace star::rendering

@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
-#include "star/graphics/resource_handle.hpp"
 #include "star/math/math.hpp"
 #include "star/rendering/material_property.hpp"
 #include "star/rendering/render_settings.hpp"
@@ -57,8 +57,8 @@ namespace star::rendering {
     struct RenderableSnapshot {
         Matrix4 model_matrix{Matrix4::identity()};
         Vector3 world_position{};
-        graphics::ResourceHandle<resources::Mesh> mesh{};
-        graphics::ResourceHandle<resources::Material> material{};
+        Handle<resources::Mesh> mesh{};
+        Handle<resources::Material> material{};
         std::vector<MaterialProperty> parameters{};
         u64 entity_id{0};
         u32 layer{0};

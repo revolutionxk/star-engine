@@ -2,7 +2,7 @@
 #include <string>
 #include <variant>
 
-#include "star/graphics/resource_handle.hpp"
+#include "star/core/handle.hpp"
 #include "star/math/math.hpp"
 
 namespace star::graphics {
@@ -11,8 +11,7 @@ namespace star::graphics {
 
 namespace star::rendering {
     struct MaterialProperty {
-        using Value =
-            std::variant<float, Vector2, Vector3, Vector4, Matrix4, graphics::ResourceHandle<graphics::Texture>>;
+        using Value = std::variant<float, Vector2, Vector3, Vector4, Matrix4, Handle<graphics::Texture>>;
 
         std::string name;
         Value value;

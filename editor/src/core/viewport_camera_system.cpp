@@ -2,8 +2,6 @@
 
 #include <cmath>
 
-#include <flecs.h>
-
 #include "star/math/math.hpp"
 
 namespace star::editor {

@@ -7,27 +7,24 @@
 
 #include "star/imgui/imgui_platform_backend.hpp"
 #include "star/imgui/imgui_renderer.hpp"
-#include "star/rendering/renderer.hpp"
+#include "star/rendering/render_pass.hpp"
 
-namespace star::graphics {
-    class Device;
-    class DeviceContext;
-} // namespace star::graphics
+namespace star::platform {
+    class Window;
+} // namespace star::platform
 
 namespace star::rendering {
     class ImGuiRenderPass final : public IRenderPass {
-        using Super = IRenderPass;
-
       public:
         ImGuiRenderPass(std::unique_ptr<platform::IImGuiPlatformBackend> platform_backend,
                         std::unique_ptr<platform::IImGuiRenderer> renderer);
         ~ImGuiRenderPass() override;
 
-        [[nodiscard]] std::string get_name() const override {
+        [[nodiscard]] std::string_view name() const override {
             return "ImGuiRenderPass";
         }
 
-        [[nodiscard]] u8 get_priority() const override {
+        [[nodiscard]] u8 priority() const override {
             return 255;
         }
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "star/core/types.hpp"
+#include "star/ecs/entity.hpp"
 
 namespace star::scene {
     class Scene;
@@ -11,5 +11,5 @@ namespace star::resources {
 } // namespace star::resources
 
 namespace star::editor {
-    u64 instantiate_model(const scene::Scene& scene, const resources::ImportedModel& model);
+    ecs::Entity instantiate_model(scene::Scene& scene, const resources::ImportedModel& model);
 } // namespace star::editor

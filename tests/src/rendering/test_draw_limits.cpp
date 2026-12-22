@@ -7,7 +7,7 @@
 #include "star/rendering/frame_context.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
 #include "star/rendering/passes/shadow_pass.hpp"
-#include "star/rendering/systems/render_system.hpp"
+#include "star/rendering/render_system.hpp"
 #include "star/rendering/view_allocator.hpp"
 #include "star/rendering/viewport.hpp"
 
@@ -18,7 +18,7 @@ TEST_CASE("Scenes larger than the frame can hold are cut short instead of overfl
 
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};
-    systems::RenderSystem system{device, resources};
+    rendering::RenderSystem system{device, resources};
     auto& context = device.recording();
 
     rendering::Viewport viewport{device};

@@ -2,6 +2,7 @@
 
 #include "star/graphics/device.hpp"
 #include "star/rendering/render_target.hpp"
+#include "star/rendering/view_allocator.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/shader/shader.hpp"
@@ -9,7 +10,7 @@
 namespace star::rendering {
     SsaoPass::SsaoPass(graphics::Device& device, resources::ResourceManager& resources,
                        const PostProcessSettings& settings)
-        : PostPass(device, resources, settings, "__ssao_shader", resources::BuiltinShader::Ssao) {}
+        : PostPass(device, resources, settings, resources::BuiltinShader::Ssao) {}
 
     void SsaoPass::resolve_uniforms(graphics::DeviceContext& gpu) {
         using graphics::UniformType;
@@ -33,12 +34,8 @@ namespace star::rendering {
         if (!ensure_ready(gpu))
             return;
 
-        if (!m_blur_shader.is_valid()) {
-            const auto res = m_resources.register_builtin_shader("__ssao_blur_shader", resources::BuiltinShader::SsaoBlur);
-            if (const auto* shader = m_resources.get_shader(res))
-                m_blur_shader = shader->handle;
-        }
-        if (!m_blur_shader.is_valid())
+        const auto blur_shader = m_resources.program(resources::BuiltinShader::SsaoBlur);
+        if (!blur_shader.is_valid())
             return;
 
         auto& res = viewport->resources();
@@ -78,7 +75,7 @@ namespace star::rendering {
         gpu.set_uniform(m_blur_params, &blur);
         gpu.set_texture(m_s_ao, 0, raw->color_texture(0));
         gpu.set_texture(m_s_depth, 1, depth);
-        draw_fullscreen(gpu, blur_view, m_blur_shader);
+        draw_fullscreen(gpu, blur_view, blur_shader);
 
         res.publish(resource_names::AO, blurred->color_texture(0));
     }

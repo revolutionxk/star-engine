@@ -1,125 +1,100 @@
 #include "star/application/command_line_args.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
-#include <sstream>
+#include <charconv>
+#include <cstdlib>
 #include <string_view>
 
 namespace star::application {
+    namespace detail {
+        bool is_option(const std::string_view token) {
+            if (token.size() < 2 || token[0] != '-')
+                return false;
+            return token[1] != '.' && std::isdigit(static_cast<unsigned char>(token[1])) == 0;
+        }
+    } // namespace detail
+
     CommandLineArgs::CommandLineArgs(const int argc, const char* argv[]) {
         parse(argc, argv);
     }
 
     void CommandLineArgs::parse(const int argc, const char* argv[]) {
-        m_all_args.clear();
-        m_positional_args.clear();
-        m_key_value_args.clear();
-        m_flags.clear();
-
-        if (argc <= 0 || !argv) {
+        *this = {};
+        if (argc <= 0 || !argv)
             return;
-        }
 
         m_executable_path = argv[0];
-        for (int i = 1; i < argc; ++i) {
-            std::string arg = argv[i];
-            m_all_args.push_back(arg);
-
-            if (arg.empty()) {
+        m_all.assign(argv + 1, argv + argc);
+        for (std::size_t i = 0; i < m_all.size(); ++i) {
+            const std::string& token = m_all[i];
+            if (!detail::is_option(token)) {
+                if (!token.empty())
+                    m_positional.push_back(token);
                 continue;
             }
 
-            if (arg[0] == '-') {
-                std::string key = arg;
-                size_t dash_count = 0;
-                while (dash_count < key.length() && key[dash_count] == '-') {
-                    ++dash_count;
-                }
-                key = key.substr(dash_count);
-
-                if (const size_t equals_pos = key.find('='); equals_pos != std::string::npos) {
-                    std::string value = key.substr(equals_pos + 1);
-                    key = key.substr(0, equals_pos);
-                    m_key_value_args[key] = value;
-                } else {
-                    bool consumed_value = false;
-                    if (i + 1 < argc) {
-                        // A leading '-' followed by a digit or '.' is a negative number, not another option.
-                        const std::string_view next = argv[i + 1];
-                        const bool next_is_option =
-                            !next.empty() && next[0] == '-' &&
-                            !(next.size() > 1 && (std::isdigit(static_cast<unsigned char>(next[1])) || next[1] == '.'));
-                        if (!next_is_option) {
-                            m_key_value_args[key] = next;
-                            ++i; // consume the value token
-                            m_all_args.emplace_back(argv[i]);
-                            consumed_value = true;
-                        }
-                    }
-                    if (!consumed_value) {
-                        m_flags[key] = true;
-                    }
-                }
-            } else {
-                m_positional_args.push_back(arg);
-            }
+            const std::string name = token.substr(std::min(token.find_first_not_of('-'), token.size()));
+            if (const auto equals = name.find('='); equals != std::string::npos)
+                m_values[name.substr(0, equals)] = name.substr(equals + 1);
+            else if (i + 1 < m_all.size() && !detail::is_option(m_all[i + 1]))
+                m_values[name] = m_all[++i];
+            else
+                m_flags.insert(name);
         }
     }
 
-    bool CommandLineArgs::has_flag(const std::string& flag) const {
-        const auto it = m_flags.find(flag);
-        return it != m_flags.end() && it->second;
+    const std::string* CommandLineArgs::find(const std::string& name) const {
+        const auto it = m_values.find(name);
+        return it != m_values.end() ? &it->second : nullptr;
     }
 
-    std::string CommandLineArgs::get_value(const std::string& key, const std::string& default_value) const {
-        const auto it = m_key_value_args.find(key);
-        return it != m_key_value_args.end() ? it->second : default_value;
+    bool CommandLineArgs::has_flag(const std::string& name) const {
+        return m_flags.contains(name);
     }
 
-    i32 CommandLineArgs::get_int(const std::string& key, i32 default_value) const {
-        auto it = m_key_value_args.find(key);
-        if (it == m_key_value_args.end()) {
-            return default_value;
-        }
-
-        try {
-            return std::stoi(it->second);
-        } catch (...) {
-            return default_value;
-        }
+    std::string CommandLineArgs::value(const std::string& name, const std::string& fallback) const {
+        const auto* text = find(name);
+        return text ? *text : fallback;
     }
 
-    f32 CommandLineArgs::get_float(const std::string& key, f32 default_value) const {
-        auto it = m_key_value_args.find(key);
-        if (it == m_key_value_args.end()) {
-            return default_value;
-        }
-
-        try {
-            return std::stof(it->second);
-        } catch (...) {
-            return default_value;
-        }
+    std::string CommandLineArgs::value(const std::string& name, const char* fallback) const {
+        return value(name, std::string{fallback});
     }
 
-    bool CommandLineArgs::get_bool(const std::string& key, const bool default_value) const {
-        const auto it = m_key_value_args.find(key);
-        if (it == m_key_value_args.end()) {
-            return default_value;
-        }
+    i32 CommandLineArgs::value(const std::string& name, const i32 fallback) const {
+        const auto* text = find(name);
+        if (!text)
+            return fallback;
+        i32 number = 0;
+        const char* end = text->data() + text->size();
+        const auto [parsed, error] = std::from_chars(text->data(), end, number);
+        return error == std::errc{} && parsed == end ? number : fallback;
+    }
 
-        // Convert string to lowercase for comparison
-        std::string value = it->second;
-        std::ranges::transform(value, value.begin(),
-                               [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    f32 CommandLineArgs::value(const std::string& name, const f32 fallback) const {
+        const auto* text = find(name);
+        if (!text || text->empty())
+            return fallback;
+        char* parsed = nullptr;
+        const f32 number = std::strtof(text->c_str(), &parsed);
+        return *parsed == '\0' ? number : fallback;
+    }
 
-        if (value == "true" || value == "1" || value == "yes" || value == "on") {
+    bool CommandLineArgs::value(const std::string& name, const bool fallback) const {
+        if (has_flag(name))
             return true;
-        }
-        if (value == "false" || value == "0" || value == "no" || value == "off") {
-            return false;
-        }
+        const auto* text = find(name);
+        if (!text)
+            return fallback;
 
-        return default_value;
+        std::string word = *text;
+        std::ranges::transform(word, word.begin(), [](const unsigned char c) { return std::tolower(c); });
+        constexpr std::array<std::string_view, 4> yes{"true", "1", "yes", "on"};
+        constexpr std::array<std::string_view, 4> no{"false", "0", "no", "off"};
+        if (std::ranges::contains(yes, word))
+            return true;
+        return std::ranges::contains(no, word) ? false : fallback;
     }
 } // namespace star::application

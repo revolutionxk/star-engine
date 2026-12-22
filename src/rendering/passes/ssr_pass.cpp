@@ -2,12 +2,13 @@
 
 #include "star/graphics/device.hpp"
 #include "star/rendering/render_target.hpp"
+#include "star/rendering/view_allocator.hpp"
 #include "star/rendering/viewport.hpp"
 
 namespace star::rendering {
     SsrPass::SsrPass(graphics::Device& device, resources::ResourceManager& resources,
                      const PostProcessSettings& settings)
-        : PostPass(device, resources, settings, "__ssr_shader", resources::BuiltinShader::Ssr) {}
+        : PostPass(device, resources, settings, resources::BuiltinShader::Ssr) {}
 
     void SsrPass::resolve_uniforms(graphics::DeviceContext& gpu) {
         using graphics::UniformType;

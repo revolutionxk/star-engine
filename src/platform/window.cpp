@@ -6,7 +6,7 @@
 namespace star::platform {
     bool Window::create(const WindowConfiguration& config) {
         m_configuration = config;
-        m_opened = true;
+        m_open = true;
         return true;
     }
 

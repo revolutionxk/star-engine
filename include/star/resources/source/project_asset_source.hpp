@@ -13,18 +13,19 @@ namespace star::resources {
 
         [[nodiscard]] std::optional<AssetId> resolve(const AssetId& id) override;
 
-        [[nodiscard]] std::optional<RawMesh> load_mesh(const std::string& name) override;
-        [[nodiscard]] std::optional<RawTexture> load_texture(const std::string& name, TextureUse use) override;
-        [[nodiscard]] std::optional<nlohmann::json> load_document(AssetKind kind, const std::string& name) override;
+        [[nodiscard]] Result<RawMesh, AssetError> load_mesh(const std::string& name) override;
+        [[nodiscard]] Result<RawTexture, AssetError> load_texture(const std::string& name, TextureUse use) override;
+        [[nodiscard]] Result<nlohmann::json, AssetError> load_document(AssetKind kind,
+                                                                       const std::string& name) override;
 
         void release_cache() override;
 
       private:
         void index_metas();
-        [[nodiscard]] const RawModel& model(const std::string& file);
+        [[nodiscard]] const Result<RawModel, AssetError>& model(const std::string& file);
 
         std::filesystem::path m_root;
         std::unordered_map<UUID, std::string> m_names;
-        std::unordered_map<std::string, RawModel> m_models;
+        std::unordered_map<std::string, Result<RawModel, AssetError>> m_models;
     };
 } // namespace star::resources

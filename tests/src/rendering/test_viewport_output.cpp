@@ -57,7 +57,7 @@ TEST_CASE_METHOD(OutputFixture, "A texture viewport ends in the texture it shows
     finish(viewport);
 
     REQUIRE(context.draw_count() > 0);
-    CHECK(viewport.get_color_texture().is_valid());
+    CHECK(viewport.color_texture().is_valid());
     CHECK(viewport.display_framebuffer().is_valid());
     CHECK(context.last_drawn_framebuffer() == viewport.display_framebuffer());
 }

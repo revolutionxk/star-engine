@@ -1,11 +1,11 @@
 #pragma once
 
-#include <memory>
+#include <vector>
 
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/graphics/device.hpp"
 #include "star/graphics/framebuffer.hpp"
-#include "star/graphics/resource_handle.hpp"
 #include "star/graphics/texture.hpp"
 
 namespace star::rendering {
@@ -14,28 +14,25 @@ namespace star::rendering {
         RenderTarget() = default;
         ~RenderTarget();
 
-        bool create(graphics::Device* device, u32 width, u32 height,
-                    graphics::TextureFormat color_format = graphics::TextureFormat::RGBA8, bool has_depth = true);
-
-        bool create_mrt(graphics::Device* device, u32 width, u32 height, const graphics::TextureFormat* color_formats,
-                        u32 num_color_attachments, bool has_depth = true);
+        bool create(graphics::Device& device, u32 width, u32 height, std::vector<graphics::TextureFormat> color_formats,
+                    bool has_depth);
 
         void destroy();
 
         bool resize(u32 width, u32 height);
 
-        [[nodiscard]] graphics::ResourceHandle<graphics::Framebuffer> framebuffer() const {
+        [[nodiscard]] Handle<graphics::Framebuffer> framebuffer() const {
             return m_framebuffer;
         }
 
-        [[nodiscard]] graphics::ResourceHandle<graphics::Texture> color_texture(const u32 index = 0) const {
+        [[nodiscard]] Handle<graphics::Texture> color_texture(const u32 index = 0) const {
             if (index < m_color_textures.size()) {
                 return m_color_textures[index];
             }
-            return graphics::ResourceHandle<graphics::Texture>{};
+            return {};
         }
 
-        [[nodiscard]] graphics::ResourceHandle<graphics::Texture> depth_texture() const {
+        [[nodiscard]] Handle<graphics::Texture> depth_texture() const {
             return m_depth_texture;
         }
 
@@ -57,9 +54,9 @@ namespace star::rendering {
 
       private:
         graphics::Device* m_device{nullptr};
-        graphics::ResourceHandle<graphics::Framebuffer> m_framebuffer{};
-        std::vector<graphics::ResourceHandle<graphics::Texture>> m_color_textures;
-        graphics::ResourceHandle<graphics::Texture> m_depth_texture{};
+        Handle<graphics::Framebuffer> m_framebuffer{};
+        std::vector<Handle<graphics::Texture>> m_color_textures;
+        Handle<graphics::Texture> m_depth_texture{};
 
         std::vector<graphics::TextureFormat> m_color_formats;
         bool m_has_depth{false};

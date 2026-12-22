@@ -2,19 +2,16 @@
 
 #include <array>
 #include <filesystem>
-#include <memory>
 #include <vector>
 
 #include "panel.hpp"
 
 namespace star::editor {
     class EditorWindow;
-    class IconRegistry;
 
     class ContentBrowserPanel final : public Panel {
       public:
-        explicit ContentBrowserPanel(EditorWindow* editor_window);
-        ~ContentBrowserPanel() override;
+        explicit ContentBrowserPanel(EditorWindow& editor);
 
         void on_imgui_render() override;
 
@@ -32,8 +29,7 @@ namespace star::editor {
         void activate(const std::filesystem::directory_entry& entry, bool is_dir);
         void select(const std::filesystem::directory_entry& entry);
 
-        EditorWindow* m_editor_window;
-        IconRegistry* m_icons{};
+        EditorWindow& m_editor;
 
         std::filesystem::path m_root;
         std::filesystem::path m_current;

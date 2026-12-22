@@ -4,11 +4,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <optional>
 #include <utility>
 
 #include <cgltf.h>
 
+#include "star/core/file.hpp"
 #include "star/core/logger.hpp"
 #include "star/graphics/vertex.hpp"
 #include "star/resources/asset_meta.hpp"
@@ -18,7 +20,6 @@
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/texture/image.hpp"
 #include "star/resources/texture/texture.hpp"
-#include "star/utils/file_utils.hpp"
 
 namespace star::resources {
     namespace detail {
@@ -94,6 +95,41 @@ namespace star::resources {
             }
         }
 
+        using Document = std::unique_ptr<cgltf_data, decltype(&cgltf_free)>;
+
+        std::string_view reason(const cgltf_result result) {
+            switch (result) {
+                case cgltf_result_data_too_short:
+                    return "the file ends too early";
+                case cgltf_result_unknown_format:
+                    return "not a glTF file";
+                case cgltf_result_invalid_json:
+                    return "invalid JSON";
+                case cgltf_result_invalid_gltf:
+                    return "invalid glTF";
+                case cgltf_result_file_not_found:
+                    return "a buffer file is missing";
+                case cgltf_result_legacy_gltf:
+                    return "glTF 1.0";
+                default:
+                    return "the file could not be read";
+            }
+        }
+
+        Result<Document, AssetError> open(const std::filesystem::path& path) {
+            const cgltf_options options{};
+            cgltf_data* data = nullptr;
+            const auto result = cgltf_parse_file(&options, path.string().c_str(), &data);
+            Document document{data, &cgltf_free};
+            if (result == cgltf_result_success)
+                return document;
+
+            const auto code = result == cgltf_result_file_not_found ? AssetError::NotFound
+                              : result == cgltf_result_legacy_gltf  ? AssetError::Unsupported
+                                                                    : AssetError::Malformed;
+            return fail(code, path.string(), code == AssetError::NotFound ? "" : std::string{reason(result)});
+        }
+
         using TextureCache = std::map<std::pair<cgltf_size, TextureUse>, i32>;
 
         std::optional<std::filesystem::path> external_file(const char* uri) {
@@ -105,22 +141,26 @@ namespace star::resources {
             return file.c_str();
         }
 
-        std::optional<RawTexture> decode_image(const cgltf_image* image, const std::filesystem::path& dir,
-                                               const TextureUse use) {
+        Result<RawTexture, AssetError> decode_image(const cgltf_image* image, const std::filesystem::path& dir,
+                                                    const TextureUse use) {
             if (image->buffer_view) {
                 const cgltf_buffer_view* view = image->buffer_view;
                 return resources::decode_image({static_cast<const u8*>(view->buffer->data) + view->offset, view->size},
                                                use);
             }
             if (!image->uri)
-                return std::nullopt;
+                return fail(AssetError::Malformed, {}, "the image has no source");
 
-            if (const auto file = external_file(image->uri))
-                return resources::decode_image(utils::read_binary_file(dir / *file), use);
+            if (const auto file = external_file(image->uri)) {
+                const auto bytes = read_file(dir / *file);
+                if (!bytes)
+                    return fail(AssetError::NotFound, (dir / *file).string());
+                return resources::decode_image(*bytes, use);
+            }
 
             const char* comma = std::strchr(image->uri, ',');
             if (!comma)
-                return std::nullopt;
+                return fail(AssetError::Malformed, {}, "the embedded image has no data");
             const char* b64 = comma + 1;
             const cgltf_size len = std::strlen(b64);
             cgltf_size size = len / 4 * 3;
@@ -131,7 +171,7 @@ namespace star::resources {
             constexpr cgltf_options opt{};
             void* decoded = nullptr;
             if (cgltf_load_buffer_base64(&opt, size, b64, &decoded) != cgltf_result_success || !decoded)
-                return std::nullopt;
+                return fail(AssetError::Malformed, {}, "the embedded image is not base64");
             auto texture = resources::decode_image({static_cast<const u8*>(decoded), size}, use);
             std::free(decoded);
             return texture;
@@ -151,7 +191,7 @@ namespace star::resources {
             const std::string name = base + "#img" + std::to_string(img) + "_" + slot;
             auto raw = decode_image(view.texture->image, dir, use);
             if (!raw) {
-                STAR_LOG_WARN(LogCategory::Resources, "glTF image '{}' could not be decoded", name);
+                STAR_LOG_WARN(LogCategory::Resources, "Skipped the image '{}'. {}", name, describe(raw.error()));
                 cache.emplace(key, -1);
                 return -1;
             }
@@ -245,48 +285,38 @@ namespace star::resources {
         return names;
     }
 
-    std::optional<std::vector<std::filesystem::path>> gltf_dependencies(const std::filesystem::path& path) {
-        const cgltf_options options{};
-        cgltf_data* data = nullptr;
-        if (cgltf_parse_file(&options, path.string().c_str(), &data) != cgltf_result_success) {
-            STAR_LOG_ERROR(LogCategory::Resources, "glTF parse failed: {}", path.string());
-            return std::nullopt;
-        }
+    Result<std::vector<std::filesystem::path>, AssetError> gltf_dependencies(const std::filesystem::path& path) {
+        const auto data = detail::open(path);
+        if (!data)
+            return std::unexpected(data.error());
 
         std::vector<std::filesystem::path> files;
         const auto add = [&files](const char* uri) {
             if (auto file = detail::external_file(uri))
                 files.push_back(std::move(*file));
         };
-        for (cgltf_size i = 0; i < data->buffers_count; ++i)
-            add(data->buffers[i].uri);
-        for (cgltf_size i = 0; i < data->images_count; ++i)
-            add(data->images[i].uri);
-
-        cgltf_free(data);
+        const cgltf_data& document = **data;
+        for (cgltf_size i = 0; i < document.buffers_count; ++i)
+            add(document.buffers[i].uri);
+        for (cgltf_size i = 0; i < document.images_count; ++i)
+            add(document.images[i].uri);
         return files;
     }
 
-    RawModel parse_gltf(const std::filesystem::path& path, const std::string& asset_name) {
-        const std::string path_str = path.string();
-        cgltf_options options{};
-        cgltf_data* data = nullptr;
+    Result<RawModel, AssetError> parse_gltf(const std::filesystem::path& path, const std::string& asset_name) {
+        const auto document = detail::open(path);
+        if (!document)
+            return std::unexpected(document.error());
+
+        cgltf_data* data = document->get();
+        const cgltf_options options{};
+        if (const auto result = cgltf_load_buffers(&options, data, path.string().c_str());
+            result != cgltf_result_success)
+            return fail(AssetError::Malformed, path.string(), std::string{detail::reason(result)});
+        if (cgltf_validate(data) != cgltf_result_success)
+            STAR_LOG_WARN(LogCategory::Resources, "'{}' breaks some rules of the glTF format", path.string());
 
         RawModel model;
-
-        if (cgltf_parse_file(&options, path_str.c_str(), &data) != cgltf_result_success) {
-            STAR_LOG_ERROR(LogCategory::Resources, "glTF parse failed: {}", path_str);
-            return model;
-        }
-        if (cgltf_load_buffers(&options, data, path_str.c_str()) != cgltf_result_success) {
-            STAR_LOG_ERROR(LogCategory::Resources, "glTF buffer load failed: {}", path_str);
-            cgltf_free(data);
-            return model;
-        }
-        if (cgltf_validate(data) != cgltf_result_success) {
-            STAR_LOG_WARN(LogCategory::Resources, "glTF validation warnings: {}", path_str);
-        }
-
         const std::string base = asset_name.empty() ? path.filename().string() : asset_name;
         const std::filesystem::path dir = path.parent_path();
         model.name = path.filename().string();
@@ -299,7 +329,7 @@ namespace star::resources {
                 detail::parse_material(data, &data->materials[m], base, dir, model.textures, texture_cache));
         }
 
-        std::vector<std::vector<RawPrimitive>> mesh_prims(data->meshes_count);
+        std::vector<std::vector<ModelPrimitive>> mesh_prims(data->meshes_count);
         for (cgltf_size mi = 0; mi < data->meshes_count; ++mi) {
             const cgltf_mesh& gmesh = data->meshes[mi];
             for (cgltf_size pi = 0; pi < gmesh.primitives_count; ++pi) {
@@ -365,11 +395,10 @@ namespace star::resources {
                 for (cgltf_size k = 0; k + 2 < mesh.indices.size(); k += 3)
                     std::swap(mesh.indices[k + 1], mesh.indices[k + 2]);
 
-                const auto mesh_index = static_cast<i32>(model.meshes.size());
+                const auto mesh_index = static_cast<u32>(model.meshes.size());
                 model.meshes.push_back(std::move(mesh));
 
-                const i32 material_index =
-                    prim.material ? static_cast<i32>(prim.material - data->materials) : -1;
+                const i32 material_index = prim.material ? static_cast<i32>(prim.material - data->materials) : -1;
                 mesh_prims[mi].push_back({mesh_index, material_index});
             }
         }
@@ -377,7 +406,7 @@ namespace star::resources {
         model.nodes.resize(data->nodes_count);
         for (cgltf_size ni = 0; ni < data->nodes_count; ++ni) {
             const cgltf_node& gn = data->nodes[ni];
-            RawNode& node = model.nodes[ni];
+            ModelNode& node = model.nodes[ni];
             node.name = gn.name ? gn.name : ("node_" + std::to_string(ni));
 
             if (gn.has_matrix) {
@@ -411,85 +440,49 @@ namespace star::resources {
                     model.roots.push_back(static_cast<u32>(ni));
         }
 
-        STAR_LOG_INFO(LogCategory::Resources,
-                      "Parsed glTF '{}': {} nodes, {} meshes, {} materials, {} textures", base, model.nodes.size(),
-                      model.meshes.size(), model.materials.size(), model.textures.size());
+        STAR_LOG_INFO(LogCategory::Resources, "Parsed glTF '{}': {} nodes, {} meshes, {} materials, {} textures", base,
+                      model.nodes.size(), model.meshes.size(), model.materials.size(), model.textures.size());
 
-        cgltf_free(data);
-        model.ok = true;
         return model;
     }
 
     ImportedModel upload_gltf(ResourceManager& resources, const RawModel& raw) {
-        ImportedModel model;
-        if (!raw.ok)
-            return model;
-
-        model.name = raw.name;
-        model.roots = raw.roots;
-
         const UUID model_uuid =
             raw.source_path.empty() ? UUID::generate() : ensure_asset_uuid(raw.source_path, part_names(raw));
 
-        for (const RawTexture& raw_texture : raw.textures) {
-            if (resources.texture_by_name(raw_texture.name, raw_texture.use).is_valid())
-                continue;
-            resources.create_texture(raw_texture.name, to_texture(raw_texture),
-                                     asset_part_uuid(model_uuid, raw_texture.name));
+        for (const RawTexture& texture : raw.textures)
+            if (!resources.find_texture(texture.name, texture.use).is_valid())
+                resources.add(texture.name, to_texture(texture), asset_part_uuid(model_uuid, texture.name));
+
+        ImportedModel model{.name = raw.name, .nodes = raw.nodes, .roots = raw.roots};
+        for (const RawMaterial& material : raw.materials) {
+            const auto existing = resources.find<Material>(material.name);
+            model.materials.push_back(
+                existing.is_valid()
+                    ? existing
+                    : resources.add(material.name, material_from_json(material_to_json(material, raw), resources),
+                                    asset_part_uuid(model_uuid, material.name)));
+        }
+        for (const RawMesh& mesh : raw.meshes) {
+            const auto existing = resources.find<Mesh>(mesh.name);
+            model.meshes.push_back(
+                existing.is_valid() ? existing
+                                    : resources.add(mesh.name, to_mesh(mesh), asset_part_uuid(model_uuid, mesh.name)));
         }
 
-        std::vector<graphics::ResourceHandle<Material>> materials(raw.materials.size());
-        for (std::size_t i = 0; i < raw.materials.size(); ++i) {
-            const RawMaterial& raw_material = raw.materials[i];
-            if (const auto existing = resources.material_by_name(raw_material.name); existing.is_valid()) {
-                materials[i] = existing;
-                continue;
-            }
-
-            auto material = std::make_unique<Material>();
-            material_from_json(material_to_json(raw_material, raw), *material, resources);
-            materials[i] = resources.create_material(raw_material.name, std::move(material),
-                                                     asset_part_uuid(model_uuid, raw_material.name));
-        }
-
-        std::vector<graphics::ResourceHandle<Mesh>> meshes(raw.meshes.size());
-        for (std::size_t i = 0; i < raw.meshes.size(); ++i) {
-            const RawMesh& raw_mesh = raw.meshes[i];
-            if (const auto existing = resources.mesh_by_name(raw_mesh.name); existing.is_valid()) {
-                meshes[i] = existing;
-                continue;
-            }
-
-            meshes[i] =
-                resources.create_mesh(raw_mesh.name, to_mesh(raw_mesh), asset_part_uuid(model_uuid, raw_mesh.name));
-        }
-
-        model.nodes.resize(raw.nodes.size());
-        for (std::size_t i = 0; i < raw.nodes.size(); ++i) {
-            const RawNode& raw_node = raw.nodes[i];
-            ImportedNode& node = model.nodes[i];
-            node.name = raw_node.name;
-            node.position = raw_node.position;
-            node.rotation = raw_node.rotation;
-            node.scale = raw_node.scale;
-            node.children = raw_node.children;
-
-            node.primitives.reserve(raw_node.primitives.size());
-            for (const auto& [mesh_index, material_index] : raw_node.primitives) {
-                if (mesh_index < 0 || static_cast<std::size_t>(mesh_index) >= meshes.size())
-                    continue;
-                const auto material = material_index >= 0 && static_cast<std::size_t>(material_index) < materials.size()
-                                          ? materials[material_index]
-                                          : resources.default_material();
-                node.primitives.push_back({meshes[mesh_index], material});
-            }
-        }
-
+        const auto default_material = static_cast<i32>(model.materials.size());
+        model.materials.push_back(resources.default_material());
+        for (ModelNode& node : model.nodes)
+            for (ModelPrimitive& primitive : node.primitives)
+                if (primitive.material < 0)
+                    primitive.material = default_material;
         return model;
     }
 
-    ImportedModel import_gltf(ResourceManager& resources, const std::filesystem::path& path,
-                              const std::string& asset_name) {
-        return upload_gltf(resources, parse_gltf(path, asset_name));
+    Result<ImportedModel, AssetError> import_gltf(ResourceManager& resources, const std::filesystem::path& path,
+                                                  const std::string& asset_name) {
+        return parse_gltf(path, asset_name).transform([&resources](const RawModel& raw) {
+            return upload_gltf(resources, raw);
+        });
     }
 } // namespace star::resources

@@ -7,9 +7,7 @@
 #include "../core/file_dialog.hpp"
 #include "../editor_window.hpp"
 #include "star/resources/resource_manager.hpp"
-#include "star/resources/texture/texture.hpp"
 #include "star/scene/scene.hpp"
-#include "star/scene/scene_manager.hpp"
 
 namespace star::editor {
     void RenderSettingsPanel::on_imgui_render() {
@@ -18,13 +16,7 @@ namespace star::editor {
 
         ImGui::Begin(m_name.c_str(), &m_is_open);
 
-        auto* scene = m_editor_window->scene_manager().get_active_scene();
-        if (!scene) {
-            ImGui::TextDisabled("No scene open.");
-            ImGui::End();
-            return;
-        }
-        auto& settings = scene->render_settings();
+        auto& settings = m_editor.scene().render_settings();
 
         {
             ImGui::SeparatorText("Directional Shadows");
@@ -36,7 +28,8 @@ namespace star::editor {
             ImGui::DragFloat("Depth Bias", &s.depth_bias, 0.0001f, 0.0f, 0.02f, "%.4f");
             ImGui::SetItemTooltip("Raise to remove shadow acne (stripes); lower if shadows detach (peter-panning).");
             ImGui::DragFloat("Normal Bias", &s.normal_bias, 0.002f, 0.0f, 0.5f, "%.3f");
-            ImGui::SetItemTooltip("Offsets the sample along the surface normal. Kills acne on slopes without peter-panning.");
+            ImGui::SetItemTooltip(
+                "Offsets the sample along the surface normal. Kills acne on slopes without peter-panning.");
 
             int cascades = static_cast<int>(s.cascade_count);
             if (ImGui::SliderInt("Cascades", &cascades, 1, 4))
@@ -72,10 +65,13 @@ namespace star::editor {
             ImGui::SetItemTooltip("Clamps adaptation so a dark corner or the sun cannot drive it to an extreme.");
             ImGui::EndDisabled();
 
-            int tonemap = static_cast<int>(p.tonemap);
-            if (ImGui::Combo("Tonemap", &tonemap, rendering::TONEMAP_NAMES,
-                             IM_ARRAYSIZE(rendering::TONEMAP_NAMES)))
-                p.tonemap = static_cast<rendering::Tonemap>(tonemap);
+            const auto& tonemaps = rendering::TONEMAPS.labels;
+            if (ImGui::BeginCombo("Tonemap", tonemaps[static_cast<std::size_t>(p.tonemap)].data())) {
+                for (std::size_t i = 0; i < tonemaps.size(); ++i)
+                    if (ImGui::Selectable(tonemaps[i].data(), i == static_cast<std::size_t>(p.tonemap)))
+                        p.tonemap = static_cast<rendering::Tonemap>(i);
+                ImGui::EndCombo();
+            }
             ImGui::SetItemTooltip("ACES is punchy, AgX keeps highlight hue, Reinhard is flat, GT7 is filmic.");
 
             ImGui::Checkbox("TAA", &p.taa_enabled);
@@ -100,7 +96,8 @@ namespace star::editor {
             ImGui::DragFloat("AO Power", &p.ssao_power, 0.05f, 0.1f, 6.0f, "%.2f");
             ImGui::SetItemTooltip("Contrast of the occlusion falloff.");
             ImGui::DragFloat("AO Fade Dist", &p.ssao_fade, 0.5f, 2.0f, 200.0f, "%.1f");
-            ImGui::SetItemTooltip("View distance where AO fades out (stops grazing far geometry from turning noisy/dark).");
+            ImGui::SetItemTooltip(
+                "View distance where AO fades out (stops grazing far geometry from turning noisy/dark).");
             ImGui::EndDisabled();
 
             ImGui::Checkbox("SSR", &p.ssr_enabled);
@@ -130,21 +127,21 @@ namespace star::editor {
 
         {
             ImGui::SeparatorText("Environment (IBL)");
-            auto& resources = m_editor_window->resources();
-            const auto* map = resources.get_texture(settings.environment);
-            const auto file = std::filesystem::path{resources.texture_name(settings.environment)}.filename().string();
+            const auto& resources = m_editor.resources();
+            const auto* map = resources.get(settings.environment);
+            const auto file = std::filesystem::path{resources.id_of(settings.environment).name}.filename().string();
             ImGui::Text("HDRI: %s", map ? file.c_str() : "none");
             ImGui::SetItemTooltip("Load an equirectangular .hdr; metals/PBR surfaces reflect it (roughness blurs it).");
 
             if (ImGui::Button("Load HDRI...")) {
-                m_editor_window->open_file_dialog(FileRequest::Environment);
+                m_editor.open_file_dialog(FileRequest::Environment);
             }
             if (map) {
                 ImGui::SameLine();
                 if (ImGui::Button("Clear Environment"))
                     settings.environment = {};
 
-                ImGui::Text("Source: %ux%u", map->desc.width, map->desc.height);
+                ImGui::Text("Source: %ux%u", map->width, map->height);
                 ImGui::SetItemTooltip("Irradiance, GGX specular and BRDF LUT are baked once when the HDRI loads.");
 
                 ImGui::DragFloat("IBL Intensity", &settings.environment_intensity, 0.02f, 0.0f, 8.0f, "%.2f");

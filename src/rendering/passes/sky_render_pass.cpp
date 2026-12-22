@@ -2,12 +2,12 @@
 
 #include "star/core/common.hpp"
 #include "star/rendering/render_scene.hpp"
+#include "star/rendering/render_system.hpp"
 #include "star/rendering/sky/atmosphere_solver.hpp"
-#include "star/rendering/systems/render_system.hpp"
 #include "star/rendering/viewport.hpp"
 
 namespace star::rendering {
-    SkyRenderPass::SkyRenderPass(systems::RenderSystem& render_system, resources::ResourceManager& resource_manager)
+    SkyRenderPass::SkyRenderPass(RenderSystem& render_system, resources::ResourceManager& resource_manager)
         : m_render_system(render_system) {
         m_sky.initialize(resource_manager);
         STAR_LOG_INFO(LogCategory::Rendering, "SkyRenderPass initialized");
@@ -37,8 +37,6 @@ namespace star::rendering {
     }
 
     void SkyRenderPass::render(const RenderContext& ctx) {
-        Super::render(ctx);
-
         const auto& env = m_render_system.environment();
         const bool use_env = env.map.is_valid();
         if (!m_has_sky_this_frame && !use_env) {
@@ -49,7 +47,6 @@ namespace star::rendering {
             viewport->bind_overlay(ctx.gpu, ctx.view_id);
         }
 
-        m_sky.draw(ctx.gpu, ctx.view_id, use_env ? env.map : graphics::ResourceHandle<graphics::Texture>{},
-                   env.intensity);
+        m_sky.draw(ctx.gpu, ctx.view_id, use_env ? env.map : Handle<graphics::Texture>{}, env.intensity);
     }
 } // namespace star::rendering

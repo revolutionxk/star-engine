@@ -3,6 +3,34 @@
 #include <imgui.h>
 
 namespace star::editor {
+    namespace detail {
+        constexpr ImVec4 log_color(const LogLevel level) noexcept {
+            switch (level) {
+                case LogLevel::Info:
+                    return {1.0f, 1.0f, 1.0f, 1.0f};
+                case LogLevel::Warning:
+                    return {1.0f, 0.8f, 0.0f, 1.0f};
+                case LogLevel::Error:
+                    return {1.0f, 0.2f, 0.2f, 1.0f};
+                default:
+                    return {1.0f, 1.0f, 1.0f, 1.0f};
+            }
+        }
+
+        constexpr const char* log_prefix(const LogLevel level) noexcept {
+            switch (level) {
+                case LogLevel::Info:
+                    return "Info";
+                case LogLevel::Warning:
+                    return "Warn";
+                case LogLevel::Error:
+                    return "Error";
+                default:
+                    return "Log";
+            }
+        }
+    } // namespace detail
+
     constexpr std::size_t MAX_LOG_ENTRIES = 2000;
 
     void ConsolePanel::on_attach() {
@@ -70,7 +98,7 @@ namespace star::editor {
             if (!should_display_log(level))
                 continue;
 
-            ImGui::TextColored(get_log_color(level), "[%s] %s", get_log_prefix(level), message.c_str());
+            ImGui::TextColored(detail::log_color(level), "[%s] %s", detail::log_prefix(level), message.c_str());
         }
 
         if (m_should_scroll_to_bottom && ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
@@ -91,32 +119,6 @@ namespace star::editor {
                 return m_show_errors;
             default:
                 return true;
-        }
-    }
-
-    constexpr ImVec4 ConsolePanel::get_log_color(const LogLevel level) noexcept {
-        switch (level) {
-            case LogLevel::Info:
-                return {1.0f, 1.0f, 1.0f, 1.0f};
-            case LogLevel::Warning:
-                return {1.0f, 0.8f, 0.0f, 1.0f};
-            case LogLevel::Error:
-                return {1.0f, 0.2f, 0.2f, 1.0f};
-            default:
-                return {1.0f, 1.0f, 1.0f, 1.0f};
-        }
-    }
-
-    constexpr const char* ConsolePanel::get_log_prefix(const LogLevel level) noexcept {
-        switch (level) {
-            case LogLevel::Info:
-                return "Info";
-            case LogLevel::Warning:
-                return "Warn";
-            case LogLevel::Error:
-                return "Error";
-            default:
-                return "Log";
         }
     }
 

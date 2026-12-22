@@ -63,7 +63,7 @@ namespace test {
             return static_cast<u32>(m_draws.size());
         }
 
-        [[nodiscard]] graphics::ResourceHandle<graphics::Framebuffer> last_drawn_framebuffer() {
+        [[nodiscard]] Handle<graphics::Framebuffer> last_drawn_framebuffer() {
             return m_framebuffers[m_draws.back()];
         }
 
@@ -104,16 +104,15 @@ namespace test {
 
         void set_view_transform(u32, const Matrix4&, const Matrix4&) override {}
 
-        void set_view_framebuffer(const u32 view_id,
-                                  const graphics::ResourceHandle<graphics::Framebuffer> framebuffer) override {
+        void set_view_framebuffer(const u32 view_id, const Handle<graphics::Framebuffer> framebuffer) override {
             m_framebuffers[view_id] = framebuffer;
         }
 
-        void set_vertex_buffer(u8, graphics::ResourceHandle<graphics::Buffer>) override {}
+        void set_vertex_buffer(u8, Handle<graphics::Buffer>) override {}
 
-        void set_index_buffer(graphics::ResourceHandle<graphics::Buffer>) override {}
+        void set_index_buffer(Handle<graphics::Buffer>) override {}
 
-        void set_texture(graphics::UniformId, u8, graphics::ResourceHandle<graphics::Texture>) override {}
+        void set_texture(graphics::UniformId, u8, Handle<graphics::Texture>) override {}
 
         void set_transient_vertex_buffer(u8, const void*, u32, graphics::VertexLayoutType) override {}
 
@@ -123,21 +122,20 @@ namespace test {
 
         void set_pipeline_state(const graphics::PipelineState&) override {}
 
-        void blit(u32, graphics::ResourceHandle<graphics::Texture>, u16, u16,
-                  graphics::ResourceHandle<graphics::Texture>, u16, u16, u16, u16) override {}
+        void blit(u32, Handle<graphics::Texture>, u16, u16, Handle<graphics::Texture>, u16, u16, u16, u16) override {}
 
         void collect_view_stats(std::vector<graphics::ViewStats>&) const override {}
 
-        bool has_room_for(graphics::ResourceHandle<graphics::Shader>) override {
+        bool has_room_for(Handle<graphics::Shader>) override {
             return m_draws.size() < m_draw_limit;
         }
 
-        u32 submit(const u32 view_id, graphics::ResourceHandle<graphics::Shader>) override {
+        u32 submit(const u32 view_id, Handle<graphics::Shader>) override {
             m_draws.push_back(view_id);
             return 1;
         }
 
-        u32 read_texture(graphics::ResourceHandle<graphics::Texture>, void*) override {
+        u32 read_texture(Handle<graphics::Texture>, void*) override {
             return 0;
         }
 
@@ -158,7 +156,7 @@ namespace test {
         std::vector<Uniform> m_uniforms;
         std::map<std::string, std::vector<Matrix4>> m_matrices;
         std::map<std::string, std::vector<Vector4>> m_vectors;
-        std::map<u32, graphics::ResourceHandle<graphics::Framebuffer>> m_framebuffers;
+        std::map<u32, Handle<graphics::Framebuffer>> m_framebuffers;
         std::vector<u32> m_draws;
         u32 m_draw_limit{std::numeric_limits<u32>::max()};
     };
@@ -166,7 +164,7 @@ namespace test {
     class HeadlessDevice final : public graphics::Device {
       public:
         HeadlessDevice() {
-            m_context = std::make_shared<RecordingContext>(this);
+            m_context = std::make_unique<RecordingContext>(this);
             m_initialized = true;
         }
 
@@ -178,7 +176,7 @@ namespace test {
             return "Headless";
         }
 
-        graphics::ResourceHandle<graphics::Buffer> create_buffer(graphics::BufferDescriptor&) override {
+        Handle<graphics::Buffer> create_buffer(const graphics::BufferDescriptor&) override {
             return {m_next_id++, 1};
         }
 
@@ -189,40 +187,48 @@ namespace test {
             std::vector<u8> bytes;
         };
 
+        [[nodiscard]] const std::vector<UploadedTexture>& uploaded_textures() const {
+            return m_uploaded_textures;
+        }
+
         [[nodiscard]] const UploadedTexture& last_texture() const {
-            return m_last_texture;
+            return m_uploaded_textures.back();
         }
 
-        graphics::ResourceHandle<graphics::Texture> create_texture(graphics::TextureDescriptor& desc) override {
-            const auto* bytes = static_cast<const u8*>(desc.initial_data);
-            m_last_texture = {desc.width, desc.height, desc.mip_levels, {bytes, bytes + desc.size_in_bytes}};
+        Handle<graphics::Texture> create_texture(const graphics::TextureDescriptor& descriptor) override {
+            const auto* bytes = static_cast<const u8*>(descriptor.initial_data);
+            if (descriptor.initial_data)
+                m_uploaded_textures.push_back({descriptor.width,
+                                               descriptor.height,
+                                               descriptor.mip_levels,
+                                               {bytes, bytes + descriptor.size_in_bytes}});
             return {m_next_id++, 1};
         }
 
-        graphics::ResourceHandle<graphics::Texture> create_readback_texture(u16, u16) override {
+        Handle<graphics::Texture> create_readback_texture(u16, u16) override {
             return {m_next_id++, 1};
         }
 
-        graphics::ResourceHandle<graphics::Shader> create_shader(graphics::ShaderDescriptor&) override {
+        Handle<graphics::Shader> create_shader(const graphics::ShaderDescriptor&) override {
             return {m_next_id++, 1};
         }
 
-        graphics::ResourceHandle<graphics::Framebuffer> create_framebuffer(graphics::FramebufferDescriptor&) override {
+        Handle<graphics::Framebuffer> create_framebuffer(const graphics::FramebufferDescriptor&) override {
             return {m_next_id++, 1};
         }
 
-        void destroy_buffer(graphics::ResourceHandle<graphics::Buffer>) override {}
+        void destroy_buffer(Handle<graphics::Buffer>) override {}
 
-        void destroy_texture(graphics::ResourceHandle<graphics::Texture>) override {}
+        void destroy_texture(Handle<graphics::Texture>) override {}
 
-        void destroy_shader(graphics::ResourceHandle<graphics::Shader>) override {}
+        void destroy_shader(Handle<graphics::Shader>) override {}
 
-        void destroy_framebuffer(graphics::ResourceHandle<graphics::Framebuffer>) override {}
+        void destroy_framebuffer(Handle<graphics::Framebuffer>) override {}
 
         void set_gpu_profiling(bool) override {}
 
       private:
-        UploadedTexture m_last_texture;
+        std::vector<UploadedTexture> m_uploaded_textures;
         u32 m_next_id{1};
     };
 } // namespace test

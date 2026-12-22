@@ -76,8 +76,6 @@ namespace star::rendering {
         }
 
         m_initialized = false;
-
-        Super::set_enabled(false);
     }
 
     void ImGuiRenderPass::pre_render(const FrameContext& /*frame*/) {

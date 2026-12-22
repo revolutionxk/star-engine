@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 
 namespace star::resources {
@@ -52,6 +53,10 @@ namespace star::resources {
                     3};
         }
     } // namespace detail
+
+    u32 mip_count(const u32 width, const u32 height) {
+        return static_cast<u32>(std::bit_width(std::max(width, height)));
+    }
 
     std::size_t mip_chain_size(u32 width, u32 height, const std::size_t texel_size) {
         std::size_t texels = static_cast<std::size_t>(width) * height;

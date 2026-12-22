@@ -23,5 +23,6 @@ namespace star::resources {
         IblPrefilter,
         LumReduce,
         Exposure,
+        Count
     };
 } // namespace star::resources

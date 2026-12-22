@@ -1,9 +1,7 @@
 #pragma once
 
 #include <memory>
-#include <string>
-#include <typeindex>
-#include <unordered_map>
+#include <type_traits>
 #include <vector>
 
 #include "../panels/panel.hpp"
@@ -21,44 +19,24 @@ namespace star::editor {
         PanelManager& operator=(PanelManager&&) = default;
 
         template<typename T, typename... Args>
-        T* register_panel(Args&&... args) {
+        T& add(Args&&... args) {
             static_assert(std::is_base_of_v<Panel, T>, "T must inherit from Panel");
-
             auto panel = std::make_unique<T>(std::forward<Args>(args)...);
-            T* ptr = panel.get();
-
-            const std::string& name = panel->name();
-            m_panels[name] = std::move(panel);
-            m_panel_order.push_back(ptr);
-            m_type_index[std::type_index(typeid(T))] = ptr;
-
-            ptr->on_attach();
-            return ptr;
+            T& added = *panel;
+            m_panels.push_back(std::move(panel));
+            added.on_attach();
+            return added;
         }
-
-        template<typename T>
-        [[nodiscard]] T* get_panel() {
-            static_assert(std::is_base_of_v<Panel, T>, "T must inherit from Panel");
-
-            auto it = m_type_index.find(std::type_index(typeid(T)));
-            if (it != m_type_index.end())
-                return static_cast<T*>(it->second);
-            return nullptr;
-        }
-
-        [[nodiscard]] Panel* get_panel_by_name(const std::string& name) const;
 
         void update_all(f32 dt) const;
         void render_all() const;
         void shutdown();
 
-        [[nodiscard]] const std::vector<Panel*>& get_all_panels() const {
-            return m_panel_order;
+        [[nodiscard]] const std::vector<std::unique_ptr<Panel>>& panels() const noexcept {
+            return m_panels;
         }
 
       private:
-        std::unordered_map<std::string, std::unique_ptr<Panel>> m_panels;
-        std::unordered_map<std::type_index, Panel*> m_type_index;
-        std::vector<Panel*> m_panel_order;
+        std::vector<std::unique_ptr<Panel>> m_panels;
     };
 } // namespace star::editor

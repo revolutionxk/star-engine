@@ -8,6 +8,7 @@
 
 #include "star/core/reflection/reflect.hpp"
 #include "star/core/types.hpp"
+#include "star/ecs/entity.hpp"
 #include "star/ecs/serialization.hpp"
 
 namespace star::ecs {
@@ -29,12 +30,12 @@ namespace star::ecs {
         RegistrationFlags flags{RegistrationFlags::None};
         bool is_empty{false};
 
-        std::function<bool(flecs::entity)> has;
-        std::function<void(flecs::entity)> add;
-        std::function<void(flecs::entity)> remove;
-        std::function<void*(flecs::entity)> get_mut_ptr;
-        std::function<nlohmann::json(flecs::entity)> serialize;
-        std::function<void(flecs::entity, const nlohmann::json&)> deserialize;
+        std::function<bool(const Entity&)> has;
+        std::function<void(const Entity&)> add;
+        std::function<void(const Entity&)> remove;
+        std::function<void*(const Entity&)> data;
+        std::function<nlohmann::json(const Entity&, const WriteContext&)> serialize;
+        std::function<void(const Entity&, const nlohmann::json&, ReadContext&)> deserialize;
         std::function<void(flecs::world&, std::string_view)> register_world;
     };
 
@@ -49,62 +50,71 @@ namespace star::ecs {
         EcsComponentInfo info;
         info.flags = flags;
         info.is_empty = std::is_empty_v<T>;
-        info.has = [](flecs::entity e) { return e.has<T>(); };
-        info.add = [](flecs::entity e) { e.add<T>(); };
-        info.remove = [](flecs::entity e) { e.remove<T>(); };
-        info.get_mut_ptr = [](flecs::entity e) -> void* {
+        info.has = [](const Entity& e) { return e.has<T>(); };
+        info.add = [](const Entity& e) { Entity{e}.add<T>(); };
+        info.remove = [](const Entity& e) { Entity{e}.remove<T>(); };
+        info.data = [](const Entity& e) -> void* {
             if constexpr (std::is_empty_v<T>)
                 return nullptr;
             else
-                return e.try_get_mut<T>();
+                return e.get_mut<T>();
         };
-        info.serialize = [](flecs::entity e) -> nlohmann::json {
+        info.serialize = [](const Entity& e, const WriteContext& context) -> nlohmann::json {
             if constexpr (std::is_empty_v<T>) {
                 return nlohmann::json::object();
             } else {
-                if (const auto* c = e.try_get<T>())
-                    return to_json(*c);
+                if (const auto* c = e.get<T>())
+                    return to_json(*c, context);
                 return nullptr;
             }
         };
-        info.deserialize = [](flecs::entity e, const nlohmann::json& j) {
+        info.deserialize = [](const Entity& e, const nlohmann::json& j, ReadContext& context) {
             if (!e.has<T>())
-                e.add<T>();
+                Entity{e}.add<T>();
             if constexpr (!std::is_empty_v<T>)
-                from_json(j, *e.try_get_mut<T>());
+                from_json(j, *e.get_mut<T>(), context);
         };
         info.register_world = [](flecs::world& w, std::string_view name) { w.component<T>(name.data()); };
 
         reflection::TypeRegistry::instance().extend<EcsComponentInfo>(typeid(T), std::move(info));
     }
 
-    inline nlohmann::json serialize_entity(flecs::entity entity) {
-        nlohmann::json j;
-        for (const auto& type_info : reflection::TypeRegistry::instance().all_types()) {
-            const auto* ecs = reflection::TypeRegistry::instance().get_extension<EcsComponentInfo>(type_info.type);
-            if (!ecs || !ecs->has(entity))
-                continue;
-            auto comp_json = ecs->serialize(entity);
-            if (!comp_json.is_null())
-                j[std::string{type_info.name}] = std::move(comp_json);
+    [[nodiscard]] inline nlohmann::json serialize_components(const Entity& entity, const WriteContext& context) {
+        const auto& registry = reflection::TypeRegistry::instance();
+        nlohmann::json j = nlohmann::json::object();
+        for (const auto& type : registry.all_types()) {
+            const auto* ecs = registry.extension<EcsComponentInfo>(type.type);
+            if (ecs && ecs->has(entity))
+                j[std::string{type.name}] = ecs->serialize(entity, context);
         }
         return j;
     }
 
-    inline void deserialize_entity(flecs::entity entity, const nlohmann::json& j) {
-        for (const auto& type_info : reflection::TypeRegistry::instance().all_types()) {
-            const auto* ecs = reflection::TypeRegistry::instance().get_extension<EcsComponentInfo>(type_info.type);
-            if (!ecs || !j.contains(std::string{type_info.name}))
+    inline void deserialize_components(const Entity& entity, const nlohmann::json& components, ReadContext& context) {
+        const auto& registry = reflection::TypeRegistry::instance();
+        const std::string owner = context.place;
+        for (const auto& [name, fields] : components.items()) {
+            context.place = owner.empty() ? name : owner + "/" + name;
+
+            const auto* type = registry.find(name);
+            const auto* ecs = type ? registry.extension<EcsComponentInfo>(type->type) : nullptr;
+            if (!ecs) {
+                context.report("this component does not exist and was left out");
                 continue;
-            if (!ecs->has(entity))
-                ecs->add(entity);
-            ecs->deserialize(entity, j.at(std::string{type_info.name}));
+            }
+
+            try {
+                ecs->deserialize(entity, fields, context);
+            } catch (const nlohmann::json::exception& error) {
+                context.report(error.what());
+            }
         }
+        context.place = owner;
     }
 
     inline void register_world_components(flecs::world& world) {
         for (const auto& type_info : reflection::TypeRegistry::instance().all_types()) {
-            const auto* ecs = reflection::TypeRegistry::instance().get_extension<EcsComponentInfo>(type_info.type);
+            const auto* ecs = reflection::TypeRegistry::instance().extension<EcsComponentInfo>(type_info.type);
             if (!ecs)
                 continue;
             ecs->register_world(world, type_info.name);

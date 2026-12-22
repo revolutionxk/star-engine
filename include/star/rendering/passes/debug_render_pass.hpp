@@ -1,20 +1,18 @@
 #pragma once
-#include "star/rendering/renderer.hpp"
+#include "star/rendering/render_pass.hpp"
 
 namespace star::rendering {
     class DebugRenderer;
 
     class DebugRenderPass final : public IRenderPass {
-        using Super = IRenderPass;
-
       public:
         explicit DebugRenderPass(DebugRenderer& debug_renderer);
 
-        std::string get_name() const override {
+        std::string_view name() const override {
             return "Debug";
         }
 
-        u8 get_priority() const override {
+        u8 priority() const override {
             return 200;
         }
 
@@ -22,8 +20,8 @@ namespace star::rendering {
             return {"SceneRenderPass"};
         }
 
-        void pre_render(const FrameContext& frame) override;
         void render(const RenderContext& ctx) override;
+        void post_render(const FrameContext& frame) override;
 
       private:
         DebugRenderer& m_debug_renderer;

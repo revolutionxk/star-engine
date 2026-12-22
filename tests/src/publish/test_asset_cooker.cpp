@@ -29,17 +29,17 @@ static void save_scene(const project::Project& project, graphics::Device& device
     scene::Scene scene{"Main"};
 
     const auto model = resources::import_gltf(resources, project.root() / MODEL, MODEL);
-    REQUIRE(model.valid());
-    for (const auto& node : model.nodes)
+    REQUIRE(model);
+    for (const auto& node : model->nodes)
         for (const auto& primitive : node.primitives)
             scene.create_entity("Checker").set<components::MeshRenderer>(
-                {.mesh = primitive.mesh, .material = primitive.material});
+                {.mesh = model->meshes[primitive.mesh], .material = model->materials[primitive.material]});
     scene.create_entity("Ground").set<components::MeshRenderer>(
         {.mesh = resources.plane_mesh(), .material = resources.default_material()});
     scene.render_settings().environment =
-        resources.get_or_load_texture({.name = SKY}, resources::TextureUse::Environment);
+        resources.load_texture({.name = SKY}, resources::TextureUse::Environment).value();
 
-    REQUIRE(scene::save_scene_to_file(scene, project.resolve(project.default_scene())));
+    REQUIRE(scene::save_scene(scene, project.resolve(project.default_scene()), resources));
 }
 
 static std::size_t count_of(const resources::AssetPack& pack, const resources::AssetKind kind) {
@@ -83,14 +83,14 @@ TEST_CASE("A cooked project holds what its first scene uses and nothing else", "
     resources::ResourceManager resources{device};
     scene::Scene scene{"Playing"};
     REQUIRE(game->start(scene, resources));
-    const auto* renderer = scene.find_entity("Checker").try_get<components::MeshRenderer>();
+    const auto* renderer = scene.find_entity("Checker").get<components::MeshRenderer>();
     REQUIRE(renderer);
-    CHECK(resources.get_mesh(renderer->mesh));
-    const auto* material = resources.get_material(renderer->material);
+    CHECK(resources.get(renderer->mesh));
+    const auto* material = resources.get(renderer->material);
     REQUIRE(material);
-    CHECK(resources.get_texture(material->albedo_texture));
-    CHECK(resources.get_texture(scene.render_settings().environment));
-    CHECK(scene.find_entity("Ground").try_get<components::MeshRenderer>()->mesh == resources.plane_mesh());
+    CHECK(resources.get(material->albedo_texture));
+    CHECK(resources.get(scene.render_settings().environment));
+    CHECK(scene.find_entity("Ground").get<components::MeshRenderer>()->mesh == resources.plane_mesh());
 }
 
 TEST_CASE("Cooking tells which used assets are missing", "[publish][cook]") {
@@ -139,7 +139,7 @@ TEST_CASE("A project without a saved first scene cannot be cooked", "[publish][c
     const auto project = *project::Project::create(folder.root(), "Game");
     const auto pack_file = folder.root() / runtime::PACK_FILE;
 
-    CHECK((publish::cook_project(project, pack_file) == std::unexpected(publish::CookError::SceneMissing)));
+    CHECK(publish::cook_project(project, pack_file).error() == publish::CookError::SceneMissing);
     CHECK_FALSE(std::filesystem::exists(pack_file));
 }
 
@@ -148,6 +148,6 @@ TEST_CASE("Cooking reports a pack that cannot be written", "[publish][cook]") {
     const auto project = *project::Project::create(folder.root(), "Game");
     folder.add_text(in_game(project.default_scene()), R"({"entities": []})");
 
-    CHECK((publish::cook_project(project, folder.root() / "nowhere" / "game.starpak") ==
-           std::unexpected(publish::CookError::WriteFailed)));
+    CHECK(publish::cook_project(project, folder.root() / "nowhere" / "game.starpak").error() ==
+          publish::CookError::WriteFailed);
 }

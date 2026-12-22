@@ -1,32 +1,30 @@
 #pragma once
 
-#include "star/rendering/renderer.hpp"
+#include "star/rendering/render_pass.hpp"
 
-namespace star::systems {
+namespace star::rendering {
     class RenderSystem;
 }
 
 namespace star::rendering {
 
     class SceneRenderPass final : public IRenderPass {
-        using Super = IRenderPass;
-
       public:
-        explicit SceneRenderPass(systems::RenderSystem& render_system);
+        explicit SceneRenderPass(RenderSystem& render_system);
         ~SceneRenderPass() override = default;
 
-        [[nodiscard]] std::string get_name() const override {
+        [[nodiscard]] std::string_view name() const override {
             return "SceneRenderPass";
         }
 
-        [[nodiscard]] u8 get_priority() const override {
+        [[nodiscard]] u8 priority() const override {
             return 100;
         }
 
         void render(const RenderContext& ctx) override;
 
       private:
-        systems::RenderSystem& m_render_system;
+        RenderSystem& m_render_system;
     };
 
 } // namespace star::rendering

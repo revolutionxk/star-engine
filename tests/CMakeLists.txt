@@ -16,6 +16,7 @@ set(TEST_TARGET "star_engine_tests")
 
 add_executable(${TEST_TARGET} ${TEST_SRC_FILES}
     "${CMAKE_SOURCE_DIR}/editor/src/core/asset_importer.cpp"
+    "${CMAKE_SOURCE_DIR}/editor/src/core/notifications.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/panels/game_panel.cpp"
 )
 

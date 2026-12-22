@@ -8,19 +8,10 @@
 
 namespace star::rendering {
     PostPass::PostPass(graphics::Device& device, resources::ResourceManager& resources,
-                       const PostProcessSettings& settings, const char* shader_name,
-                       const resources::BuiltinShader shader_id)
-        : m_device(device), m_resources(resources), m_settings(settings), m_shader_name(shader_name),
-          m_shader_id(shader_id) {}
+                       const PostProcessSettings& settings, const resources::BuiltinShader shader)
+        : m_device(device), m_resources(resources), m_settings(settings), m_shader(resources.program(shader)) {}
 
     bool PostPass::ensure_ready(graphics::DeviceContext& gpu) {
-        if (!m_shader.is_valid()) {
-            if (const auto res = m_resources.register_builtin_shader(m_shader_name, m_shader_id); res.is_valid()) {
-                if (const auto* shader = m_resources.get_shader(res)) {
-                    m_shader = shader->handle;
-                }
-            }
-        }
         if (!m_shader.is_valid()) {
             return false;
         }
@@ -39,7 +30,7 @@ namespace star::rendering {
     }
 
     void PostPass::begin_view(graphics::DeviceContext& gpu, const u32 view_id,
-                              const graphics::ResourceHandle<graphics::Framebuffer> framebuffer, const u16 width,
+                              const Handle<graphics::Framebuffer> framebuffer, const u16 width,
                               const u16 height) const {
         gpu.set_view_framebuffer(view_id, framebuffer);
         gpu.set_view_rect(view_id, 0, 0, width, height);
@@ -51,8 +42,7 @@ namespace star::rendering {
     }
 
     void PostPass::draw_fullscreen(graphics::DeviceContext& gpu, const u32 view_id,
-                                   const graphics::ResourceHandle<graphics::Shader> shader,
-                                   const graphics::BlendMode blend) {
+                                   const Handle<graphics::Shader> shader, const graphics::BlendMode blend) {
         static constexpr f32 k_tri[6] = {-1.0f, -1.0f, 3.0f, -1.0f, -1.0f, 3.0f};
         const graphics::PipelineState state{
             .blend_mode = blend,

@@ -60,7 +60,8 @@ namespace star::reflection {
     };
 
     struct RuntimeField {
-        std::string_view name;
+        std::string_view key;
+        std::string_view label;
         std::type_index value_type{typeid(void)};
         std::vector<AnyAttr> attributes;
         std::vector<std::string_view> enum_labels;
@@ -113,7 +114,8 @@ namespace star::reflection {
                 using ValueT = FD::value_type;
 
                 RuntimeField rf;
-                rf.name = field_desc.name;
+                rf.key = field_desc.key;
+                rf.label = field_desc.label;
 
                 rf.value_type = typeid(ValueT);
 
@@ -137,9 +139,7 @@ namespace star::reflection {
                 info.fields.emplace_back(std::move(rf));
             });
 
-            info.clone = [](const void* obj) -> std::any {
-                return std::any{*static_cast<const T*>(obj)};
-            };
+            info.clone = [](const void* obj) -> std::any { return std::any{*static_cast<const T*>(obj)}; };
             info.restore = [](void* obj, const std::any& boxed) -> bool {
                 const T* source = std::any_cast<T>(&boxed);
                 if (!source)
@@ -181,7 +181,7 @@ namespace star::reflection {
         }
 
         template<typename Ext>
-        [[nodiscard]] const Ext* get_extension(std::type_index id) const noexcept {
+        [[nodiscard]] const Ext* extension(std::type_index id) const noexcept {
             auto it = m_by_id.find(id);
             if (it == m_by_id.end())
                 return nullptr;
@@ -192,13 +192,13 @@ namespace star::reflection {
         }
 
         template<typename Ext, Reflected T>
-        [[nodiscard]] const Ext* get_extension() const noexcept {
-            return get_extension<Ext>(typeid(T));
+        [[nodiscard]] const Ext* extension() const noexcept {
+            return extension<Ext>(typeid(T));
         }
 
       private:
         TypeRegistry() = default;
-        
+
         std::unordered_map<std::type_index, RuntimeTypeInfo> m_by_id;
         std::unordered_map<std::string, const RuntimeTypeInfo*> m_by_name;
     };

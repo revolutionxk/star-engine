@@ -2,11 +2,11 @@
 
 #include <array>
 
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
-#include "star/graphics/resource_handle.hpp"
 #include "star/math/math.hpp"
+#include "star/rendering/render_pass.hpp"
 #include "star/rendering/render_target.hpp"
-#include "star/rendering/renderer.hpp"
 #include "star/rendering/shadow_settings.hpp"
 
 namespace star::graphics {
@@ -18,24 +18,21 @@ namespace star::resources {
     class ResourceManager;
 } // namespace star::resources
 
-namespace star::systems {
+namespace star::rendering {
     class RenderSystem;
-} // namespace star::systems
+} // namespace star::rendering
 
 namespace star::rendering {
-    inline constexpr u32 MAX_SHADOW_CASCADES = 4;
-
     class ShadowPass final : public IRenderPass {
       public:
-        ShadowPass(graphics::Device& device, resources::ResourceManager& resources,
-                   systems::RenderSystem& render_system);
+        ShadowPass(graphics::Device& device, resources::ResourceManager& resources, RenderSystem& render_system);
         ~ShadowPass() override;
 
-        [[nodiscard]] std::string get_name() const override {
+        [[nodiscard]] std::string_view name() const override {
             return "ShadowPass";
         }
 
-        [[nodiscard]] u8 get_priority() const override {
+        [[nodiscard]] u8 priority() const override {
             return 50;
         }
 
@@ -69,9 +66,8 @@ namespace star::rendering {
 
         graphics::Device& m_device;
         resources::ResourceManager& m_resources;
-        systems::RenderSystem& m_render_system;
+        RenderSystem& m_render_system;
 
-        graphics::ResourceHandle<graphics::Shader> m_shadow_shader;
         RenderTarget m_target;
         ShadowSettings m_settings;
     };

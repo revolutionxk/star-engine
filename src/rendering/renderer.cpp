@@ -1,11 +1,10 @@
 #include "star/rendering/renderer.hpp"
 
-#include "star/application/application.hpp"
-#include "star/core/logger.hpp"
+#include <algorithm>
+
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/graphics/device.hpp"
-#include "star/platform/window.hpp"
 #include "star/rendering/debug_renderer.hpp"
 #include "star/rendering/passes/auto_exposure_pass.hpp"
 #include "star/rendering/passes/bloom_pass.hpp"
@@ -20,113 +19,77 @@
 #include "star/rendering/passes/taa_pass.hpp"
 #include "star/rendering/passes/tonemap_pass.hpp"
 #include "star/rendering/render_scene.hpp"
-#include "star/rendering/systems/render_system.hpp"
+#include "star/rendering/render_system.hpp"
 #include "star/rendering/viewport.hpp"
 
 namespace star::rendering {
-    Renderer::Renderer(graphics::Device& device, platform::Window& window, resources::ResourceManager& resource_manager)
-        : m_device(&device), m_window(&window), m_resource_manager(&resource_manager) {
-        if (m_initialized) {
-            STAR_LOG_WARN(LogCategory::Rendering, "Renderer already initialized");
-        }
-
-        m_view_allocator = std::make_unique<ViewAllocator>(*m_device->context());
-        m_render_system = std::make_unique<systems::RenderSystem>(*m_device, *m_resource_manager);
-        if (application::Application::has_instance()) {
-            m_render_system->set_job_system(&application::Application::instance().jobs());
-        }
-        m_debug_renderer = std::make_unique<DebugRenderer>(*m_resource_manager);
-
-        add_render_pass(std::make_unique<IblPass>(*m_device, *m_resource_manager, *m_render_system));
-        add_render_pass(std::make_unique<ShadowPass>(*m_device, *m_resource_manager, *m_render_system));
-        add_render_pass(std::make_unique<SceneRenderPass>(*m_render_system));
-        add_render_pass(std::make_unique<SkyRenderPass>(*m_render_system, *m_resource_manager));
-        add_render_pass(std::make_unique<DebugRenderPass>(*m_debug_renderer));
-        add_render_pass(std::make_unique<SsaoPass>(*m_device, *m_resource_manager, m_post_settings));
-        add_render_pass(std::make_unique<SsrPass>(*m_device, *m_resource_manager, m_post_settings));
-        add_render_pass(std::make_unique<TaaPass>(*m_device, *m_resource_manager, m_post_settings));
-        add_render_pass(std::make_unique<AutoExposurePass>(*m_device, *m_resource_manager, m_post_settings));
-        add_render_pass(std::make_unique<BloomPass>(*m_device, *m_resource_manager, m_post_settings));
-        add_render_pass(std::make_unique<TonemapPass>(*m_device, *m_resource_manager, m_post_settings));
-        add_render_pass(std::make_unique<FxaaPass>(*m_device, *m_resource_manager, m_post_settings));
-        add_render_pass(std::make_unique<PickingPass>(*m_device, *m_resource_manager));
-
-        STAR_LOG_INFO(LogCategory::Rendering, "Window rendering setup complete");
-
-        m_initialized = true;
-        STAR_LOG_INFO(LogCategory::Rendering, "Renderer initialized successfully");
+    Renderer::Renderer(graphics::Device& device, resources::ResourceManager& resources, JobSystem& jobs)
+        : m_device(device), m_resources(resources),
+          m_view_allocator(std::make_unique<ViewAllocator>(*device.context())),
+          m_render_system(std::make_unique<RenderSystem>(device, resources, &jobs)),
+          m_debug_renderer(std::make_unique<DebugRenderer>(resources)) {
+        add_pass(std::make_unique<IblPass>(device, resources, *m_render_system));
+        add_pass(std::make_unique<ShadowPass>(device, resources, *m_render_system));
+        add_pass(std::make_unique<SceneRenderPass>(*m_render_system));
+        add_pass(std::make_unique<SkyRenderPass>(*m_render_system, resources));
+        add_pass(std::make_unique<DebugRenderPass>(*m_debug_renderer));
+        add_pass(std::make_unique<SsaoPass>(device, resources, m_post_settings));
+        add_pass(std::make_unique<SsrPass>(device, resources, m_post_settings));
+        add_pass(std::make_unique<TaaPass>(device, resources, m_post_settings));
+        add_pass(std::make_unique<AutoExposurePass>(device, resources, m_post_settings));
+        add_pass(std::make_unique<BloomPass>(device, resources, m_post_settings));
+        add_pass(std::make_unique<TonemapPass>(device, resources, m_post_settings));
+        add_pass(std::make_unique<FxaaPass>(device, resources, m_post_settings));
+        add_pass(std::make_unique<PickingPass>(device, resources));
     }
 
-    Renderer::~Renderer() {
-        if (!m_initialized) {
-            return;
-        }
+    Renderer::~Renderer() = default;
 
-        STAR_LOG_INFO(LogCategory::Rendering, "Shutting down Renderer");
+    void Renderer::render(const RenderScene* scene, const f32 delta_time) {
+        if (scene)
+            apply_settings(scene->settings);
 
-        const FrameContext empty{*m_device, *m_resource_manager, *m_view_allocator, nullptr,
-                                 nullptr,   nullptr,             0.0f,              m_frame_index};
-        for (auto* pass : m_graph.ordered_view()) {
-            pass->post_render(empty);
-        }
+        ++m_frame_index;
+        m_view_allocator->begin_frame();
+        const FrameContext frame{
+            .device = m_device,
+            .resources = m_resources,
+            .views = *m_view_allocator,
+            .scene = scene,
+            .delta_time = delta_time,
+            .frame_index = m_frame_index,
+        };
 
-        m_graph.clear();
-
-        m_render_system.reset();
-        m_debug_renderer.reset();
-        m_initialized = false;
+        auto& context = *m_device.context();
+        m_graph.pre_render(frame);
+        render_views(frame, context);
+        context.end_frame();
+        m_graph.post_render(frame);
     }
 
     void Renderer::apply_settings(const RenderSettings& settings) {
         m_post_settings = settings.post;
         m_render_system->set_environment(settings.environment, settings.environment_intensity);
-        if (auto* shadows = get_render_pass<ShadowPass>())
+        if (auto* shadows = pass<ShadowPass>())
             shadows->set_settings(settings.shadows);
     }
 
-    void Renderer::pre_render_passes(const FrameContext& frame) {
-        if (frame.scene)
-            apply_settings(frame.scene->settings);
-        m_graph.pre_render(frame);
-    }
-
-    void Renderer::submit_passes(const FrameContext& frame) {
-        const auto context = m_device->context();
-
-        Viewport* primary = nullptr;
-
-        if (!m_views.empty()) {
-            for (const auto& [id, view] : m_views) {
-                if (!view.enabled || !view.viewport)
-                    continue;
-                if (!primary)
-                    primary = view.viewport;
-
-                prepare_view(view, frame.scene);
-
-                FrameContext view_frame = frame;
-                view_frame.viewport = view.viewport;
-                view_frame.view = &view;
-                m_graph.execute_scope(PassScope::PerView, view_frame, *context);
-            }
-        } else if (m_active_viewport) {
-            const RenderView default_view{m_active_viewport, nullptr, nullptr, true, true};
-            primary = m_active_viewport;
-
-            prepare_view(default_view, frame.scene);
-
-            FrameContext view_frame = frame;
-            view_frame.viewport = m_active_viewport;
-            view_frame.view = &default_view;
-            m_graph.execute_scope(PassScope::PerView, view_frame, *context);
-        }
-
+    void Renderer::render_views(const FrameContext& frame, graphics::DeviceContext& context) {
         FrameContext global_frame = frame;
-        global_frame.viewport = primary ? primary : m_active_viewport;
-        global_frame.view = nullptr;
-        m_graph.execute_scope(PassScope::Global, global_frame, *context);
+        for (const auto& [id, view] : m_views) {
+            if (!view.enabled || !view.viewport)
+                continue;
 
-        context->end_frame();
+            prepare_view(view, frame.scene);
+            FrameContext view_frame = frame;
+            view_frame.viewport = view.viewport;
+            view_frame.view = &view;
+            m_graph.execute(PassScope::PerView, view_frame, context);
+
+            if (!global_frame.viewport)
+                global_frame.viewport = view.viewport;
+        }
+        m_graph.execute(PassScope::Global, global_frame, context);
     }
 
     void Renderer::prepare_view(const RenderView& view, const RenderScene* scene) const {
@@ -181,53 +144,15 @@ namespace star::rendering {
         return nullptr;
     }
 
-    void Renderer::clear_views() {
-        m_views.clear();
+    void Renderer::add_pass(std::unique_ptr<IRenderPass> pass) {
+        m_graph.add_pass(std::move(pass));
     }
 
-    void Renderer::post_render_passes(const FrameContext& frame) const {
-        m_graph.post_render(frame);
-    }
-
-    void Renderer::render_frame(const f32 delta_time) {
-        if (!m_initialized) {
-            return;
-        }
-
-        const FrameContext frame = make_frame_context(delta_time);
-
-        pre_render_passes(frame);
-        submit_passes(frame);
-        post_render_passes(frame);
-    }
-
-    FrameContext Renderer::make_frame_context(const f32 delta_time) {
-        ++m_frame_index;
-        m_view_allocator->begin_frame();
-        return FrameContext{
-            *m_device,   *m_resource_manager, *m_view_allocator, m_active_scene,
-            m_active_viewport, nullptr,       delta_time,        m_frame_index,
-        };
-    }
-
-    void Renderer::add_render_pass(std::unique_ptr<IRenderPass> render_pass) {
-        m_graph.add_pass(std::move(render_pass));
-    }
-
-    void Renderer::remove_render_pass(const char* name) {
+    void Renderer::remove_pass(const std::string_view name) {
         m_graph.remove_pass(name);
     }
 
-    void Renderer::reset_render_passes(const u32 width, const u32 height) {
-        if (!m_initialized) {
-            STAR_LOG_WARN(LogCategory::Rendering, "Cannot reset render passes - renderer not initialized");
-            return;
-        }
-
-        STAR_LOG_INFO(LogCategory::Rendering, "Resetting render passes with size: {}x{}", width, height);
-
-        m_graph.on_resize(width, height);
-
-        STAR_LOG_INFO(LogCategory::Rendering, "All render passes reset successfully");
+    void Renderer::resize(const u32 width, const u32 height) {
+        m_graph.resize(width, height);
     }
 } // namespace star::rendering

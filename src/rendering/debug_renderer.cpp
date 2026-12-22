@@ -12,17 +12,9 @@
 
 namespace star::rendering {
 
-    DebugRenderer::DebugRenderer(resources::ResourceManager& rm) : m_resource_manager(rm) {
+    DebugRenderer::DebugRenderer(resources::ResourceManager& resources)
+        : m_shader(resources.program(resources::BuiltinShader::Debug)) {
         m_verts.reserve(4096);
-
-        if (const auto slot = rm.register_builtin_shader("__debug_shader", resources::BuiltinShader::Debug); slot.is_valid()) {
-            if (const auto* shader = rm.get_shader(slot)) {
-                m_shader = shader->handle;
-                STAR_LOG_INFO(LogCategory::Rendering, "DebugRenderer shader loaded");
-            }
-        } else {
-            STAR_LOG_ERROR(LogCategory::Rendering, "DebugRenderer failed to load debug shader");
-        }
     }
 
     u32 DebugRenderer::pack_rgba(const Color4 c) noexcept {
@@ -157,8 +149,7 @@ namespace star::rendering {
         }
     }
 
-    void DebugRenderer::flush(graphics::DeviceContext& ctx, const u32 view_id, const Matrix4& /*view*/,
-                              const Matrix4& /*proj*/) {
+    void DebugRenderer::draw(graphics::DeviceContext& ctx, const u32 view_id) const {
         if (m_verts.empty() || !m_enabled || !m_shader.is_valid())
             return;
 
@@ -176,7 +167,7 @@ namespace star::rendering {
         ctx.submit(view_id, m_shader);
     }
 
-    void DebugRenderer::new_frame() {
+    void DebugRenderer::clear() {
         m_verts.clear();
     }
 

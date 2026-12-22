@@ -4,6 +4,8 @@
 #include "star/core/types.hpp"
 
 namespace star::rendering {
+    inline constexpr u32 MAX_SHADOW_CASCADES = 4;
+
     struct ShadowSettings {
         bool enabled = true;
         f32 depth_bias = 0.05f;
@@ -20,12 +22,12 @@ namespace star {
     struct reflection::TypeInfo<rendering::ShadowSettings> {
         static constexpr std::string_view name = "ShadowSettings";
         static constexpr auto fields = std::make_tuple(
-            field("Enabled", &rendering::ShadowSettings::enabled),
-            field("DepthBias", &rendering::ShadowSettings::depth_bias),
-            field("NormalBias", &rendering::ShadowSettings::normal_bias),
-            field("MaxDistance", &rendering::ShadowSettings::max_distance),
-            field("SplitLambda", &rendering::ShadowSettings::split_lambda),
-            field("CascadeCount", &rendering::ShadowSettings::cascade_count),
-            field("VisualizeCascades", &rendering::ShadowSettings::visualize_cascades) | attr::Transient{});
+            field("enabled", &rendering::ShadowSettings::enabled),
+            field("depth_bias", &rendering::ShadowSettings::depth_bias),
+            field("normal_bias", &rendering::ShadowSettings::normal_bias),
+            field("max_distance", &rendering::ShadowSettings::max_distance),
+            field("split_lambda", &rendering::ShadowSettings::split_lambda),
+            field("cascade_count", &rendering::ShadowSettings::cascade_count),
+            field("visualize_cascades", &rendering::ShadowSettings::visualize_cascades) | attr::Transient{});
     };
 } // namespace star

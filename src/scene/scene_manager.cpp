@@ -1,77 +1,59 @@
 #include "star/scene/scene_manager.hpp"
 
-#include "star/core/common.hpp"
+#include "star/core/logger.hpp"
 
 namespace star::scene {
-    Scene* SceneManager::create_scene(const std::string& name) {
-        if (m_scenes.contains(name)) {
-            STAR_LOG_WARN(LogCategory::Scene, "Scene '{}' already exists", name);
-            return m_scenes[name].get();
+    Scene& SceneManager::create_scene(const std::string& name) {
+        const auto [it, created] = m_scenes.try_emplace(name);
+        if (created) {
+            it->second = std::make_unique<Scene>(name);
+            if (!m_active_scene)
+                activate(it->second.get());
         }
-
-        STAR_LOG_INFO(LogCategory::Scene, "SceneManager: Creating scene '{}'", name);
-
-        auto scene = std::make_unique<Scene>(name);
-        Scene* ptr = scene.get();
-        m_scenes[name] = std::move(scene);
-
-        if (!m_active_scene) {
-            m_active_scene = ptr;
-            m_active_scene->set_active(true);
-            STAR_LOG_INFO(LogCategory::Scene, "Scene '{}' set as active (first scene)", name);
-        }
-
-        return ptr;
-    }
-
-    Scene* SceneManager::get_scene(const std::string& name) {
-        if (const auto it = m_scenes.find(name); it != m_scenes.end()) {
-            return it->second.get();
-        }
-        return nullptr;
-    }
-
-    void SceneManager::set_active_scene(const std::string& name) {
-        const auto it = m_scenes.find(name);
-        if (it == m_scenes.end()) {
-            STAR_LOG_ERROR(LogCategory::Scene, "Cannot set active scene: '{}' not found", name);
-            return;
-        }
-
-        if (m_active_scene) {
-            m_active_scene->set_active(false);
-            STAR_LOG_DEBUG(LogCategory::Scene, "Scene '{}' deactivated", m_active_scene->name());
-        }
-
-        m_active_scene = it->second.get();
-        m_active_scene->set_active(true);
-
-        STAR_LOG_INFO(LogCategory::Scene, "Scene '{}' is now active", name);
-
-        if (m_scene_changed_callback) {
-            m_scene_changed_callback(m_active_scene);
-        }
+        return *it->second;
     }
 
     void SceneManager::destroy_scene(const std::string& name) {
         const auto it = m_scenes.find(name);
-        if (it == m_scenes.end()) {
-            STAR_LOG_WARN(LogCategory::Scene, "Cannot destroy scene: '{}' not found", name);
+        if (it == m_scenes.end())
             return;
-        }
 
-        STAR_LOG_INFO(LogCategory::Scene, "Destroying scene '{}'", name);
-
-        if (m_active_scene == it->second.get()) {
-            m_active_scene = nullptr;
-        }
-
+        if (m_active_scene == it->second.get())
+            activate(nullptr);
         m_scenes.erase(it);
+        STAR_LOG_INFO(LogCategory::Scene, "Destroyed the scene '{}'", name);
     }
 
-    void SceneManager::update(const float delta_time) const {
-        if (m_active_scene && m_active_scene->is_active()) {
-            m_active_scene->update(delta_time);
+    Scene* SceneManager::scene(const std::string& name) const {
+        const auto it = m_scenes.find(name);
+        return it != m_scenes.end() ? it->second.get() : nullptr;
+    }
+
+    bool SceneManager::set_active_scene(const std::string& name) {
+        auto* target = scene(name);
+        if (!target) {
+            STAR_LOG_ERROR(LogCategory::Scene, "There is no scene '{}' to make active", name);
+            return false;
         }
+        if (target != m_active_scene)
+            activate(target);
+        return true;
+    }
+
+    void SceneManager::update(const f32 delta_time) const {
+        if (m_active_scene)
+            m_active_scene->update(delta_time);
+    }
+
+    void SceneManager::activate(Scene* scene) {
+        if (m_active_scene)
+            m_active_scene->set_active(false);
+        m_active_scene = scene;
+        if (m_active_scene) {
+            m_active_scene->set_active(true);
+            STAR_LOG_INFO(LogCategory::Scene, "The active scene is '{}'", m_active_scene->name());
+        }
+        if (m_active_scene_changed)
+            m_active_scene_changed(m_active_scene);
     }
 } // namespace star::scene

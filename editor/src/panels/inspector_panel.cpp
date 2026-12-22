@@ -59,16 +59,18 @@ namespace star::editor {
     }
 
     void InspectorPanel::update(const f32) {
-        if (!is_visible())
-            return;
         auto subject = current_subject();
         if (m_is_shown && subject == m_subject) {
-            m_sheet.refresh();
+            if (is_visible())
+                m_sheet.refresh();
             return;
         }
-        m_is_shown = true;
+        if (m_is_shown)
+            m_sheet.clear();
+        m_is_shown = is_visible();
+        if (!m_is_shown)
+            return;
         m_subject = std::move(subject);
-        m_sheet.clear();
         if (!m_subject.material.empty())
             show_material(m_subject.material);
         else if (m_subject.entity != 0)

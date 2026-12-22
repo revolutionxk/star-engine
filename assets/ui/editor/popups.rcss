@@ -53,10 +53,11 @@
 .entry { display: flex; align-items: center; height: 24dp; padding: 0 9dp; border-radius: var(--radius); white-space: nowrap; cursor: pointer; }
 .entry:hover, .entry.open { background-color: var(--accent); color: var(--accent-text); }
 .entry:hover svg, .entry.open svg { image-color: var(--accent-text); }
-.entry svg { width: 14dp; height: 14dp; margin-right: 9dp; }
-.entry .mark { width: 14dp; margin-right: 9dp; }
+.entry svg { flex: 0 0 auto; width: 14dp; height: 14dp; margin-right: 9dp; }
+.entry svg.more { margin: 0 0 0 18dp; }
+.entry .mark { flex: 0 0 auto; width: 14dp; margin-right: 9dp; }
 .entry .label { flex: 1 0 auto; }
-.entry .keys { margin-left: 28dp; color: var(--text-faint); }
+.entry .keys { flex: 0 0 auto; margin-left: 28dp; color: var(--text-faint); }
 .entry:hover .keys { color: var(--accent-text); }
 .entry.off { opacity: 0.38; pointer-events: none; }
 .entry-gap { height: 1dp; margin: 5dp 4dp; background-color: var(--line); }

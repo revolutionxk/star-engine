@@ -14,6 +14,16 @@ namespace star::editor {
         return std::to_string(static_cast<int>(value)) + "px";
     }
 
+    static void widen_to_entries(Rml::Element& menu) {
+        menu.GetContext()->Update();
+        f32 widest = 0.0f;
+        for (int i = 0; i < menu.GetNumChildren(); ++i)
+            if (auto* last = menu.GetChild(i)->GetLastChild())
+                widest = std::max(widest, ui::origin_of(*last).x + ui::size_of(*last).x - ui::origin_of(menu).x);
+        constexpr f32 RIGHT_PADDING = 15.0f;
+        menu.SetProperty("width", pixels(widest + RIGHT_PADDING * ui::scale_of(menu)));
+    }
+
     std::vector<MenuItem> Popups::with_icon_files(std::vector<MenuItem> items) {
         static const auto folder = platform::base_path() / "assets/icons/lucide";
         for (auto& item : items) {
@@ -58,6 +68,7 @@ namespace star::editor {
         auto& menu = ui::append(*m_root, "div", "popup");
         m_open.push_back({.shade = shade, .body = &menu, .closed = std::move(closed)});
         fill_menu(menu, items, m_open.size());
+        widen_to_entries(menu);
         place(menu, at);
     }
 
@@ -90,7 +101,7 @@ namespace star::editor {
                 continue;
             }
 
-            ui::append(entry, "svg").SetAttribute("src", "/icons/chevron-right.svg");
+            ui::append(entry, "svg", "more").SetAttribute("src", "/icons/chevron-right.svg");
             ui::on(entry, "mouseover", [this, &entry, depth, children = item.items](Rml::Event&) {
                 if (entry.IsClassSet("open"))
                     return;
@@ -99,6 +110,7 @@ namespace star::editor {
                 auto& child = ui::append(*m_root, "div", "popup");
                 m_open.push_back({.body = &child, .closed = [&entry] { entry.SetClass("open", false); }});
                 fill_menu(child, children, depth + 1);
+                widen_to_entries(child);
                 const auto origin = ui::origin_of(entry);
                 place(child, {origin.x + ui::size_of(entry).x, origin.y - 5.0f * ui::scale_of(entry)});
             });

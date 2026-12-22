@@ -7,6 +7,8 @@ SAMPLER2D(s_prev, 1);
 
 uniform vec4 u_exposureParams;
 
+#define MIDDLE_GREY 0.18
+
 void main()
 {
     float sum = 0.0;
@@ -26,5 +28,5 @@ void main()
     float prev = texture2D(s_prev, vec2(0.5, 0.5)).r;
     float blended = u_exposureParams.w > 0.5 ? ev : mix(prev, ev, u_exposureParams.z);
 
-    gl_FragColor = vec4(blended, 1.0 / (1.2 * exp2(blended)), 0.0, 1.0);
+    gl_FragColor = vec4(blended, 8.0 * MIDDLE_GREY / exp2(blended), 0.0, 1.0);
 }

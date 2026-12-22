@@ -22,27 +22,30 @@ vec3 sanitizeColor(vec3 c, float maxValue)
     return vec3(sanitizeScalar(c.x, maxValue), sanitizeScalar(c.y, maxValue), sanitizeScalar(c.z, maxValue));
 }
 
+float interleavedNoise(vec2 pixel)
+{
+    return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+}
+
 float luminance(vec3 c)
 {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
-float acesScalar(float x)
-{
-    const float a = 2.51;
-    const float b = 0.03;
-    const float c = 2.43;
-    const float d = 0.59;
-    const float e = 0.14;
-    return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
-}
-
 vec3 tonemapAces(vec3 x)
 {
-    float luma = luminance(x);
-    if (luma <= 0.000001)
-        return vec3_splat(0.0);
-    return sanitizeColor(x * (acesScalar(luma) / luma), 1.0);
+    x /= 0.6;
+    vec3 c = vec3(
+        dot(x, vec3(0.59719, 0.35458, 0.04823)),
+        dot(x, vec3(0.07600, 0.90834, 0.01566)),
+        dot(x, vec3(0.02840, 0.13383, 0.83777)));
+
+    c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081);
+
+    return saturate(vec3(
+        dot(c, vec3( 1.60475, -0.53108, -0.07367)),
+        dot(c, vec3(-0.10208,  1.10813, -0.00605)),
+        dot(c, vec3(-0.00327, -0.07276,  1.07602))));
 }
 
 vec3 tonemapReinhard(vec3 x)
@@ -146,5 +149,6 @@ void main()
 
     vec3 color = applyTonemap(hdr, int(u_tonemapParams.x));
     color = pow(max(color, vec3_splat(0.0)), vec3_splat(1.0 / 2.2));
+    color += (interleavedNoise(gl_FragCoord.xy) - 0.5) / 255.0;
     gl_FragColor = vec4(color, 1.0);
 }

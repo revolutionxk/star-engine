@@ -63,16 +63,8 @@ namespace star::rendering {
         bool is_two_sided{false};
     };
 
-    static f32 to_linear(const u8 value) {
-        const f32 c = static_cast<f32>(value) / 255.0f;
-        return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
-    }
-
     static Vector4 average_of(const resources::Texture* texture) {
-        if (!texture || texture->format != graphics::TextureFormat::RGBA8 || texture->pixels.size() < 4)
-            return {1.0f, 1.0f, 1.0f, 1.0f};
-        const u8* last = texture->pixels.data() + texture->pixels.size() - 4;
-        return {to_linear(last[0]), to_linear(last[1]), to_linear(last[2]), static_cast<f32>(last[3]) / 255.0f};
+        return texture ? texture->average : Vector4{1.0f, 1.0f, 1.0f, 1.0f};
     }
 
     static Shade shade_of(const RenderableSnapshot& renderable, const resources::ResourceManager& resources) {

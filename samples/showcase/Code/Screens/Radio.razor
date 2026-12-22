@@ -1,0 +1,78 @@
+@inherits Screen
+
+<div class="radio">
+	<div class="log">
+		@foreach (var line in _lines.TakeLast(9))
+		{
+			<p class="@(line.Who == Me ? "mine" : "")" @key="line"><b>@line.Who</b> @line.Text</p>
+		}
+	</div>
+	<input type="text" placeholder="Press Enter to talk" @ref="_field" @bind="_text" @bind:event="oninput"
+	       @onkeydown="OnKey" @onkeydown:preventDefault="_isBusy"/>
+	<p class="hint">@(_isBusy ? "The harbour is talking, wait for your turn" : "Enter sends, the arrows bring back what you said")</p>
+</div>
+
+@code {
+	private const string Me = "Longshore";
+
+	private static readonly string[] Answers =
+	[
+		"Go ahead, Longshore.",
+		"Copy that. Berth four is free, keep the red light on your left.",
+		"The wind is turning north west, twelve knots and rising.",
+		"Say again? You broke up in the middle.",
+		"Understood. Tie up and come in for coffee. Harbour out.",
+	];
+
+	private readonly List<Line> _lines = [];
+	private readonly List<string> _said = [];
+	private ElementReference _field;
+	private string _text = "";
+	private int _recalled;
+	private int _answer;
+	private bool _isBusy;
+
+	private sealed class Line(string who, string text = "")
+	{
+		public string Who { get; } = who;
+		public string Text { get; set; } = text;
+	}
+
+	protected override async void OnUpdate()
+	{
+		if (Input.Pressed(Key.Enter))
+			await _field.FocusAsync();
+	}
+
+	private async Task OnKey(KeyboardEventArgs key)
+	{
+		if (_isBusy)
+			return;
+		if (key.Key == "Enter" && _text.Trim().Length > 0)
+			await Talk(_text.Trim());
+		else if (key.Key is "ArrowUp" or "ArrowDown" && _said.Count > 0)
+		{
+			_recalled = Math.Clamp(_recalled + (key.Key == "ArrowUp" ? -1 : 1), 0, _said.Count - 1);
+			_text = _said[_recalled];
+		}
+	}
+
+	private async Task Talk(string text)
+	{
+		_lines.Add(new Line(Me, text));
+		_said.Add(text);
+		_recalled = _said.Count;
+		_text = "";
+
+		_isBusy = true;
+		await Time.Wait(0.9f);
+		var line = new Line("Harbour");
+		_lines.Add(line);
+		foreach (var word in Answers[_answer++ % Answers.Length].Split(' '))
+		{
+			line.Text += word + " ";
+			await Time.Wait(0.14f);
+		}
+		_isBusy = false;
+	}
+}

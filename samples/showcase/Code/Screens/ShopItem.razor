@@ -1,0 +1,19 @@
+@inject Purse Purse
+
+<div class="item">
+	<div class="about">
+		<h3>@Goods.Name</h3>
+		<p>@Goods.Use</p>
+	</div>
+	@if (Owned > 0)
+	{
+		<p class="owned">@Owned on board</p>
+	}
+	<button disabled="@(Purse.Coins < Goods.Price)" @onclick="() => OnBuy.InvokeAsync(Goods)">@Goods.Price</button>
+</div>
+
+@code {
+	[Parameter] public Goods Goods { get; set; } = null!;
+	[Parameter] public int Owned { get; set; }
+	[Parameter] public EventCallback<Goods> OnBuy { get; set; }
+}

@@ -1,0 +1,77 @@
+@inherits Screen
+@inject Purse Purse
+
+<div class="shop">
+	<div class="head">
+		<h1>Chandlery</h1>
+		<p><b>@((int)Purse.Coins)</b> coins</p>
+	</div>
+	<input type="text" placeholder="Find something" @bind="_search" @bind:event="oninput"/>
+	@foreach (var goods in Found)
+	{
+		<ShopItem @key="goods.Name" Goods="goods" Owned="_hold.Count(goods.Equals)" OnBuy="Buy"/>
+	}
+	@if (!Found.Any())
+	{
+		<p class="none">Nothing here is called "@_search"</p>
+	}
+</div>
+
+<div class="boats">
+	@foreach (var boat in _boats)
+	{
+		<div class="boat" @key="boat">
+			<p>@boat.Goods.Name on its way</p>
+			<progress max="1" value="@boat.Way"/>
+		</div>
+	}
+</div>
+
+@if (_wanted != null)
+{
+	<Question Yes="Buy it" No="Keep the coins" OnAnswer="_answer.SetResult">
+		<h3>@_wanted.Name for @_wanted.Price coins?</h3>
+		<p>That leaves you with @((int)Purse.Coins - _wanted.Price).</p>
+	</Question>
+}
+
+@code {
+	private const int Expensive = 60;
+
+	private readonly List<Goods> _hold = [];
+	private readonly List<Boat> _boats = [];
+	private TaskCompletionSource<bool> _answer = new();
+	private Goods? _wanted;
+	private string _search = "";
+
+	private IEnumerable<Goods> Found => Goods.All.Where(goods => goods.Name.Contains(_search, StringComparison.OrdinalIgnoreCase));
+
+	private sealed class Boat(Goods goods)
+	{
+		private readonly float _start = Time.Now;
+
+		public Goods Goods { get; } = goods;
+		public float Way => (Time.Now - _start) / Goods.Delivery;
+	}
+
+	private async Task Buy(Goods goods)
+	{
+		if (goods.Price >= Expensive && !await Ask(goods))
+			return;
+		Purse.Pay(goods.Price);
+		var boat = new Boat(goods);
+		_boats.Add(boat);
+		await Time.Wait(goods.Delivery);
+		_boats.Remove(boat);
+		_hold.Add(goods);
+	}
+
+	private async Task<bool> Ask(Goods goods)
+	{
+		_wanted = goods;
+		_answer = new TaskCompletionSource<bool>();
+		var isYes = await _answer.Task;
+		_wanted = null;
+		return isYes;
+	}
+}

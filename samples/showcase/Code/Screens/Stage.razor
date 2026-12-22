@@ -1,0 +1,102 @@
+@inherits Screen
+
+<div class="panel">
+	<h2>@(_look.Name.Length > 0 ? _look.Name : "No name")</h2>
+
+	<div class="row">
+		<p>Name</p>
+		<input type="text" maxlength="18" disabled="@_isLocked" @bind="_look.Name" @bind:event="oninput"/>
+	</div>
+	<div class="row">
+		<p>Shape</p>
+		<select disabled="@_isLocked" @bind="_look.Shape">
+			@foreach (var shape in Shapes?.Children ?? [])
+			{
+				<option value="@shape.Name">@shape.Name</option>
+			}
+		</select>
+	</div>
+	<div class="row">
+		<p>Light</p>
+		<div>
+			@foreach (var color in Colors)
+			{
+				<Swatch @key="color" Color="color" IsChosen="color == _look.Color" OnChosen="() => Paint(color)"/>
+			}
+		</div>
+	</div>
+	<div class="row">
+		<p>Power</p>
+		<input type="range" min="0" max="40" step="1" disabled="@_isLocked" @bind="_look.Power" @bind:event="oninput"/>
+	</div>
+	<div class="row">
+		<p>Turn by itself</p>
+		<input type="checkbox" disabled="@_isLocked" @bind="_look.Turns"/>
+	</div>
+	<div class="row">
+		<p>Lock</p>
+		<input type="checkbox" checked="@_isLocked" @onclick="() => _isAsking = true" @onclick:preventDefault="true"/>
+	</div>
+
+	<div class="foot">
+		<p>Turned @((int)_angle)°</p>
+		<button disabled="@(_isLocked || _look == new Look())" @onclick="() => _look = new Look()">Restore</button>
+	</div>
+</div>
+
+@if (_isAsking)
+{
+	<Question Yes="@(_isLocked ? "Unlock" : "Lock")" No="Leave it" OnAnswer="Answer">
+		<h3>@(_isLocked ? "Unlock the stage?" : "Lock the stage?")</h3>
+		<p>@(_isLocked ? "Everything can be changed again." : "Nothing can be changed until you unlock it.")</p>
+	</Question>
+}
+
+@code {
+	private static readonly Color[] Colors = [new(1, 0.86f, 0.66f), new(1, 0.42f, 0.3f), new(0.45f, 0.85f, 0.55f), new(0.42f, 0.62f, 1)];
+
+	[Property, Tip("Its children are the shapes to choose from")] public Entity? Shapes;
+	[Property] public Entity? Lamp;
+
+	private Look _look = new();
+	private float _angle;
+	private bool _isLocked;
+	private bool _isAsking;
+
+	private sealed record Look
+	{
+		public string Name { get; set; } = "Monument";
+		public string Shape { get; set; } = "Cube";
+		public Color Color { get; set; } = Colors[0];
+		public float Power { get; set; } = 20;
+		public bool Turns { get; set; } = true;
+	}
+
+	private void Paint(Color color)
+	{
+		if (!_isLocked)
+			_look.Color = color;
+	}
+
+	private void Answer(bool isYes)
+	{
+		_isAsking = false;
+		_isLocked ^= isYes;
+	}
+
+	protected override void OnUpdate()
+	{
+		if (_look.Turns)
+			_angle = (_angle + 40 * Time.Delta) % 360;
+		foreach (var shape in Shapes?.Children ?? [])
+		{
+			shape.Get<MeshRenderer>()!.Visible = shape.Name == _look.Shape;
+			shape.Transform.Rotation = Quaternion.FromDegrees(0, _angle);
+		}
+		if (Lamp?.Get<Light>() is { } light)
+		{
+			light.Color = _look.Color;
+			light.Intensity = _look.Power;
+		}
+	}
+}

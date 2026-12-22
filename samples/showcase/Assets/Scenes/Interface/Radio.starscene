@@ -1,0 +1,314 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 4.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "name": "Sun",
+      "components": {
+        "Light": {
+          "ambient": 0.03,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.82,
+            "z": 0.62
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 0.1902207949230819,
+            "x": -0.01497070123398226,
+            "y": 0.9786011544426052,
+            "z": 0.07701758115517508
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      }
+    },
+    {
+      "name": "Sea",
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Water.starmat",
+            "uuid": "47eb170be93b45f56fb69c1599264b09"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -1.2,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": -0.0
+          },
+          "scale": {
+            "x": 120.0,
+            "y": 0.4,
+            "z": 120.0
+          }
+        }
+      }
+    },
+    {
+      "name": "Pier",
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Wood.starmat",
+            "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 5.5,
+            "y": -0.2,
+            "z": -6.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": -0.0
+          },
+          "scale": {
+            "x": 1.4,
+            "y": 0.12,
+            "z": 12.0
+          }
+        }
+      }
+    },
+    {
+      "name": "Post 1",
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Wood.starmat",
+            "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 4.2,
+            "y": 0.0,
+            "z": -2.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": -0.0
+          },
+          "scale": {
+            "x": 0.12,
+            "y": 1.0,
+            "z": 0.12
+          }
+        }
+      }
+    },
+    {
+      "name": "Post 2",
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Wood.starmat",
+            "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 4.2,
+            "y": 0.0,
+            "z": -8.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": -0.0
+          },
+          "scale": {
+            "x": 0.12,
+            "y": 1.0,
+            "z": 0.12
+          }
+        }
+      }
+    },
+    {
+      "name": "Post 3",
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Wood.starmat",
+            "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 4.2,
+            "y": 0.0,
+            "z": -14.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": -0.0
+          },
+          "scale": {
+            "x": 0.12,
+            "y": 1.0,
+            "z": 0.12
+          }
+        }
+      }
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 50.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 2.0,
+            "z": 6.0
+          },
+          "rotation": {
+            "w": 0.9993908270190958,
+            "x": -0.03489949670250097,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Main Camera"
+    },
+    {
+      "name": "Screen",
+      "components": {
+        "Game.Screens.Radio": {}
+      }
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Radio",
+  "version": 3
+}

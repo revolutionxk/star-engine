@@ -1,0 +1,8 @@
+.top { position: absolute; left: 0; top: 36dp; width: 100%; text-align: center; font-size: 26dp; color: #f3f1ea; }
+.status { display: inline-block; padding: 14dp 30dp 18dp 30dp; border-radius: 10dp; background-color: #12181fe8; }
+.lives { display: flex; justify-content: center; margin-top: 12dp; }
+.life { width: 30dp; height: 8dp; margin: 0 4dp; border-radius: 4dp; background-color: #ffcf70; transition: background-color 0.2s cubic-out, transform 0.2s quartic-out; }
+.life.lost { background-color: #ffffff30; transform: scale(0.8); }
+.countdown { position: absolute; left: 0; top: 30%; width: 100%; text-align: center; font-size: 130dp; font-weight: bold; color: #ffffff; animation: 0.5s quartic-out 1 count; }
+
+@keyframes count { from { opacity: 0; transform: scale(1.4); } to { opacity: 1; transform: scale(1); } }

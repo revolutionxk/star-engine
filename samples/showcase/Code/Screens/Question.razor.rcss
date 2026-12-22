@@ -1,0 +1,6 @@
+.veil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-color: #0a0f1499; pointer-events: auto; animation: 0.15s cubic-out 1 fade; }
+.question { width: 440dp; margin: 300dp auto 0 auto; padding: 26dp 28dp; box-sizing: border-box; border-radius: 10dp; background-color: #1a222bfa; animation: 0.22s quartic-out 1 rise; }
+.question h3 { font-size: 24dp; }
+.question p { margin-top: 6dp; font-size: 18dp; color: #ffffffb0; }
+.answers { margin-top: 22dp; }
+.answers button { margin-right: 10dp; padding: 9dp 22dp; font-size: 18dp; }

@@ -1,0 +1,6 @@
+.radio { position: absolute; left: 90dp; bottom: 80dp; width: 720dp; font-size: 20dp; color: #f3f1ea; pointer-events: auto; }
+.log p { margin-top: 8dp; padding: 9dp 16dp; border-radius: 8dp; background-color: #12181fd8; animation: 0.18s quartic-out 1 rise; }
+.log b { margin-right: 6dp; color: #7fd4c4; }
+.log .mine b { color: #ffb347; }
+.radio input.text { width: 100%; margin-top: 16dp; font-size: 20dp; }
+.hint { margin-top: 8dp; font-size: 16dp; color: #ffffffa0; }

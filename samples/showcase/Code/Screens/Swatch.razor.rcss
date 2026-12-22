@@ -1,0 +1,4 @@
+.swatch { display: inline-block; width: 26dp; height: 26dp; margin-left: 8dp; box-sizing: border-box; border: 2dp transparent; border-radius: 13dp; cursor: pointer; transition: transform 0.14s cubic-out, border-color 0.14s cubic-out; }
+.swatch:hover { transform: scale(1.12); }
+.swatch:active { transform: scale(0.95); }
+.swatch.chosen { border-color: #ffffff; }

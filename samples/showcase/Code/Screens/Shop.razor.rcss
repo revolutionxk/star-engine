@@ -1,0 +1,11 @@
+.shop { position: absolute; left: 90dp; top: 90dp; width: 640dp; padding: 30dp 34dp; box-sizing: border-box; border-radius: 10dp; font-size: 18dp; color: #f3f1ea; background-color: #12181fe8; pointer-events: auto; animation: 0.4s quartic-out 1 rise; }
+.head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18dp; }
+.head h1 { font-size: 40dp; }
+.head p { color: #ffffff90; }
+.head b { font-size: 26dp; color: #ffcf70; }
+.shop input.text { width: 100%; margin-bottom: 8dp; font-size: 18dp; }
+.none { padding: 24dp 0; color: #ffffff90; }
+
+.boats { position: absolute; right: 90dp; top: 90dp; width: 320dp; font-size: 18dp; color: #f3f1ea; }
+.boat { margin-bottom: 12dp; padding: 14dp 18dp 18dp 18dp; border-radius: 8dp; background-color: #12181fe8; animation: 0.25s quartic-out 1 rise; }
+.boat progress { width: 100%; height: 6dp; margin-top: 10dp; }

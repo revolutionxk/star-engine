@@ -72,7 +72,7 @@
     },
     {
       "components": {
-        "Game.LevelHud": {}
+        "Game.Screens.LevelHud": {}
       },
       "name": "Hud"
     },

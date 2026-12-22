@@ -1,0 +1,24 @@
+<div class="veil">
+	<div class="question">
+		@ChildContent
+		<div class="answers">
+			<button class="primary" @ref="_yes" @onclick="() => OnAnswer.InvokeAsync(true)">@Yes</button>
+			<button @onclick="() => OnAnswer.InvokeAsync(false)">@No</button>
+		</div>
+	</div>
+</div>
+
+@code {
+	private ElementReference _yes;
+
+	[Parameter] public string Yes { get; set; } = "Yes";
+	[Parameter] public string No { get; set; } = "No";
+	[Parameter] public RenderFragment? ChildContent { get; set; }
+	[Parameter] public EventCallback<bool> OnAnswer { get; set; }
+
+	protected override async Task OnAfterRenderAsync(bool isFirst)
+	{
+		if (isFirst)
+			await _yes.FocusAsync();
+	}
+}

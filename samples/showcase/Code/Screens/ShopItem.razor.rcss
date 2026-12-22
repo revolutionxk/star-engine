@@ -1,0 +1,6 @@
+.item { display: flex; align-items: center; padding: 12dp 0; border-bottom: 1dp #ffffff14; animation: 0.18s cubic-out 1 fade; }
+.about { flex: 1 1 0; }
+.about h3 { font-size: 21dp; }
+.about p { font-size: 16dp; color: #ffffff90; }
+.owned { margin-right: 18dp; font-size: 16dp; color: #7ed08a; }
+.item button { width: 96dp; padding: 9dp 0; font-size: 18dp; }

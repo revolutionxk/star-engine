@@ -25,13 +25,17 @@ cmake -P samples/showcase/fetch_models.cmake
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |
 | Physics/Playground | Press play: a wall, dominoes, bounciness and friction |
 | Performance/Crowd | 1600 objects in a handful of draws. Press play: one C# system moves them all |
-| Interface/Hud, Interface/Menu | Screens of a game, seen in the Game panel |
+| Interface/Hud, Interface/Menu | Screens of a game in RML, seen in the Game panel |
+| Interface/Stage | A Razor form that changes the scene as you type: `@bind`, a component with a callback, a box that asks before it is ticked |
+| Interface/Shop | A shop in Razor: a list with a search, a `GameSystem` through `@inject`, a question answered with `await`, goods that take time to arrive |
+| Interface/Radio | A talk over the radio: the keyboard, the focus, and a field that waits for its turn |
 | Characters/Course | Skinned models in their bind pose, with stairs, slopes and jumps |
 | Gameplay/Level | A small game in C#: walk with WASD, jump with space, open the door, take the coins, dodge the turret. Coins, crates and bullets are prefabs |
+| Gameplay/Storm | Dodge the crates, their shadows show where they land. The whole match is one `async` method |
 
 The code is in `Code`, and `Showcase.sln` opens it in your IDE. Change one while the game runs, and it goes on with the new code.
 
-The coin counter of the level is a screen in Razor: `LevelHud.razor` with its style in `LevelHud.razor.rcss`. Both reload while the game runs.
+The screens in Razor are in `Code/Screens`, each with its style beside it, such as `Shop.razor` and `Shop.razor.rcss`. Press play, change one and save. It reloads and keeps what you had done, even in the middle of an `await`.
 
 **Course** still needs skeletal animation and a character controller.
 

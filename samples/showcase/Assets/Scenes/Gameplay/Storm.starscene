@@ -1,0 +1,484 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 2.5
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "name": "Sun",
+      "components": {
+        "Light": {
+          "ambient": 0.03,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.97,
+            "z": 0.92
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 0.7318547857410421,
+            "x": -0.6589650089199635,
+            "y": 0.1290457446867585,
+            "z": 0.11619331041538383
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      }
+    },
+    {
+      "components": {
+        "Collider": {
+          "half_extents": {
+            "x": 0.5,
+            "y": 0.5,
+            "z": 0.5
+          },
+          "half_height": 0.4,
+          "radius": 0.4,
+          "shape": "Capsule",
+          "trigger": false
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/White.starmat",
+            "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+          },
+          "mesh": {
+            "name": "__default_capsule"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Player": {},
+        "RigidBody": {
+          "friction": 0.0,
+          "lock_rotation": true,
+          "motion": "Dynamic",
+          "restitution": 0.0
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.8,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.8,
+            "y": 0.8,
+            "z": 0.8
+          }
+        }
+      },
+      "name": "Player"
+    },
+    {
+      "name": "Ground",
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Stone.starmat",
+            "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -0.5,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": -0.0
+          },
+          "scale": {
+            "x": 40.0,
+            "y": 0.5,
+            "z": 40.0
+          }
+        },
+        "Collider": {
+          "half_extents": {
+            "x": 40.0,
+            "y": 0.5,
+            "z": 40.0
+          },
+          "half_height": 0.5,
+          "radius": 0.5,
+          "shape": "Box"
+        },
+        "RigidBody": {
+          "friction": 0.7,
+          "motion": "Static",
+          "restitution": 0.0
+        }
+      }
+    },
+    {
+      "name": "Walls",
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": -0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "children": [
+        {
+          "name": "North",
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.4,
+                "z": -6.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": -0.0
+              },
+              "scale": {
+                "x": 6.2,
+                "y": 0.4,
+                "z": 0.2
+              }
+            },
+            "Collider": {
+              "half_extents": {
+                "x": 6.2,
+                "y": 0.4,
+                "z": 0.2
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "RigidBody": {
+              "friction": 0.7,
+              "motion": "Static",
+              "restitution": 0.0
+            }
+          }
+        },
+        {
+          "name": "South",
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.4,
+                "z": 6.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": -0.0
+              },
+              "scale": {
+                "x": 6.2,
+                "y": 0.4,
+                "z": 0.2
+              }
+            },
+            "Collider": {
+              "half_extents": {
+                "x": 6.2,
+                "y": 0.4,
+                "z": 0.2
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "RigidBody": {
+              "friction": 0.7,
+              "motion": "Static",
+              "restitution": 0.0
+            }
+          }
+        },
+        {
+          "name": "West",
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -6.0,
+                "y": 0.4,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": -0.0
+              },
+              "scale": {
+                "x": 0.2,
+                "y": 0.4,
+                "z": 5.8
+              }
+            },
+            "Collider": {
+              "half_extents": {
+                "x": 0.2,
+                "y": 0.4,
+                "z": 5.8
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "RigidBody": {
+              "friction": 0.7,
+              "motion": "Static",
+              "restitution": 0.0
+            }
+          }
+        },
+        {
+          "name": "East",
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 6.0,
+                "y": 0.4,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": -0.0
+              },
+              "scale": {
+                "x": 0.2,
+                "y": 0.4,
+                "z": 5.8
+              }
+            },
+            "Collider": {
+              "half_extents": {
+                "x": 0.2,
+                "y": 0.4,
+                "z": 5.8
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "RigidBody": {
+              "friction": 0.7,
+              "motion": "Static",
+              "restitution": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 50.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 10.0
+          },
+          "rotation": {
+            "w": 0.9135454576426009,
+            "x": -0.4067366430758002,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "FollowCamera": {
+          "Target": "Player",
+          "Offset": {
+            "x": 0.0,
+            "y": 11.0,
+            "z": 8.5
+          }
+        }
+      },
+      "name": "Main Camera"
+    },
+    {
+      "name": "Storm",
+      "components": {
+        "Storm": {
+          "Crate": {
+            "prefab": {
+              "name": "Assets/Prefabs/Crate.starprefab",
+              "uuid": "10e8af20852e8e53392affa13db46876"
+            }
+          }
+        },
+        "Game.Screens.StormHud": {}
+      }
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Storm",
+  "version": 3
+}

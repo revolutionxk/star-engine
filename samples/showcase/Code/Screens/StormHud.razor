@@ -1,0 +1,42 @@
+@inherits Screen
+
+@if (_storm != null)
+{
+	<div class="top">
+		<div class="status">
+			<p>Wave @_storm.Wave of @_storm.Waves</p>
+			<div class="lives">
+				@for (var i = 0; i < _storm.Lives; ++i)
+				{
+					<div class="life @(i < _storm.Left ? "" : "lost")"></div>
+				}
+			</div>
+		</div>
+	</div>
+
+	@if (_storm.Countdown > 0)
+	{
+		<p class="countdown" @key="_storm.Countdown">@_storm.Countdown</p>
+	}
+	@if (_storm.IsOver)
+	{
+		<Question Yes="Play again" No="Leave" OnAnswer="Answer">
+			<h3>@(_storm.Left > 0 ? "The storm is over" : "The storm won")</h3>
+			<p>@(_storm.Left > 0 ? $"You stood through all {_storm.Waves} waves." : $"It took you in wave {_storm.Wave}.")</p>
+		</Question>
+	}
+}
+
+@code {
+	private Storm? _storm;
+
+	protected override void OnStart() => _storm = Scene.All<Storm>().FirstOrDefault();
+
+	private void Answer(bool isYes)
+	{
+		if (isYes)
+			_storm!.PlayAgain();
+		else
+			Scene.Load("Gameplay/Level");
+	}
+}

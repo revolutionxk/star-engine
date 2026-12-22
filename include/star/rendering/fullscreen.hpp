@@ -16,7 +16,8 @@ namespace star::rendering {
 
     [[nodiscard]] f32 flip_v(const graphics::Device& device);
 
-    void bind_target(graphics::DeviceContext& gpu, u32 view_id, const RenderTarget& target);
+    void bind_target(graphics::DeviceContext& gpu, u32 view_id, const RenderTarget& target,
+                     graphics::ClearFlags clear = graphics::ClearFlags::Color);
     void bind_target(graphics::DeviceContext& gpu, u32 view_id, Handle<graphics::Framebuffer> framebuffer, u32 width,
                      u32 height, u32 y = 0);
 

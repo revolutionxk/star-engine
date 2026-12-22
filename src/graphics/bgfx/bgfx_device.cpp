@@ -20,6 +20,8 @@ namespace star::graphics {
                 return bgfx::TextureFormat::RGB8;
             case TextureFormat::BGRA8:
                 return bgfx::TextureFormat::BGRA8;
+            case TextureFormat::R16F:
+                return bgfx::TextureFormat::R16F;
             case TextureFormat::RGBA16F:
                 return bgfx::TextureFormat::RGBA16F;
             case TextureFormat::RGBA32F:

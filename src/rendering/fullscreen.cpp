@@ -9,8 +9,10 @@ namespace star::rendering {
         return device.caps().origin_bottom_left ? 0.0f : 1.0f;
     }
 
-    void bind_target(graphics::DeviceContext& gpu, const u32 view_id, const RenderTarget& target) {
+    void bind_target(graphics::DeviceContext& gpu, const u32 view_id, const RenderTarget& target,
+                     const graphics::ClearFlags clear) {
         bind_target(gpu, view_id, target.framebuffer(), target.width(), target.height());
+        gpu.set_view_clear(view_id, clear, 0, 1.0f, 0);
     }
 
     void bind_target(graphics::DeviceContext& gpu, const u32 view_id, const Handle<graphics::Framebuffer> framebuffer,

@@ -90,7 +90,7 @@ namespace star::rendering {
 
         for (u32 i = mips - 1; i > 0; --i) {
             const u32 view = ctx.frame.views.acquire("BloomUp");
-            bind_target(gpu, view, *chain[i - 1]);
+            bind_target(gpu, view, *chain[i - 1], graphics::ClearFlags::None);
             gpu.set_uniform(m_post_params, &flip_only);
 
             const Vector4 texel{1.0f / static_cast<f32>(widths[i]), 1.0f / static_cast<f32>(heights[i]),

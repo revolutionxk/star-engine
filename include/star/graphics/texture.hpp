@@ -20,6 +20,7 @@ namespace star::graphics {
         RGBA8,
         RGB8,
         BGRA8,
+        R16F,
         RGBA16F,
         RGBA32F,
         D24S8

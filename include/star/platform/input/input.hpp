@@ -62,6 +62,7 @@ namespace star::platform {
         Right,
 
         Space = ' ',
+        Comma = ',',
         Enter = '\n',
         Tab = '\t',
         Escape = 0x001B,

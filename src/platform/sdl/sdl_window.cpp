@@ -8,12 +8,26 @@
 #ifdef STAR_PLATFORM_WINDOWS
     #include "star/core/platform_win32.hpp"
 #endif
+#ifdef STAR_PLATFORM_MACOS
+    #include "../macos/macos_menu.hpp"
+#endif
 
 namespace star::platform::sdl {
-    int SDLWindow::s_ref_count = 0;
+    constexpr int RESIZE_BORDER = 6;
+
+    std::vector<SDLWindow*> SDLWindow::s_windows;
+    bool SDLWindow::s_is_polling = false;
+
+#ifdef STAR_PLATFORM_MACOS
+    static void* cocoa_window(SDL_Window* window) {
+        return SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+    }
+#endif
 
     SDLWindow::SDLWindow() {
-        if (s_ref_count++ == 0) {
+        s_windows.push_back(this);
+        if (s_windows.size() == 1) {
+            SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
             if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
                 STAR_LOG_ERROR(LogCategory::Platform, "Failed to initialize SDL: {}", SDL_GetError());
             }
@@ -22,7 +36,8 @@ namespace star::platform::sdl {
 
     SDLWindow::~SDLWindow() {
         destroy();
-        if (--s_ref_count == 0) {
+        std::erase(s_windows, this);
+        if (s_windows.empty()) {
             SDL_Quit();
         }
     }
@@ -43,6 +58,10 @@ namespace star::platform::sdl {
                 break;
             case WindowMode::Windowed:
             default:
+#ifndef STAR_PLATFORM_MACOS
+                if (config.title_bar == TitleBar::Custom)
+                    flags |= SDL_WINDOW_BORDERLESS;
+#endif
                 break;
         }
 
@@ -66,7 +85,71 @@ namespace star::platform::sdl {
         STAR_LOG_INFO(LogCategory::Platform, "SDL window created: {}x{}", config.video_mode.size.x,
                       config.video_mode.size.y);
 
-        return Super::create(config);
+        Super::create(config);
+        SDL_AddEventWatch(&SDLWindow::on_event_pushed, this);
+#ifdef STAR_PLATFORM_MACOS
+        m_menu_frames = std::make_unique<macos::MenuFrames>([this] { draw_while_blocked(); });
+#endif
+        if (config.title_bar == TitleBar::Custom)
+            customize_title_bar();
+        return true;
+    }
+
+    void SDLWindow::customize_title_bar() {
+#ifdef STAR_PLATFORM_MACOS
+        m_title_bar = std::make_unique<macos::TitleBar>(cocoa_window(m_window), [this](const Vector2& point) {
+            return m_is_drag_area && m_is_drag_area(point * pixel_density());
+        });
+#else
+        SDL_SetWindowHitTest(m_window, &SDLWindow::hit_test, this);
+#endif
+    }
+
+    SDL_HitTestResult SDLWindow::hit_test(SDL_Window* window, const SDL_Point* point, void* user_data) {
+        const auto& self = *static_cast<SDLWindow*>(user_data);
+        const auto flags = SDL_GetWindowFlags(window);
+        if ((flags & SDL_WINDOW_RESIZABLE) && !(flags & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN))) {
+            int width = 0;
+            int height = 0;
+            SDL_GetWindowSize(window, &width, &height);
+            static constexpr SDL_HitTestResult EDGES[3][3]{
+                {SDL_HITTEST_RESIZE_TOPLEFT, SDL_HITTEST_RESIZE_TOP, SDL_HITTEST_RESIZE_TOPRIGHT},
+                {SDL_HITTEST_RESIZE_LEFT, SDL_HITTEST_NORMAL, SDL_HITTEST_RESIZE_RIGHT},
+                {SDL_HITTEST_RESIZE_BOTTOMLEFT, SDL_HITTEST_RESIZE_BOTTOM, SDL_HITTEST_RESIZE_BOTTOMRIGHT},
+            };
+            const auto edge = [](const int place, const int size) {
+                return place < RESIZE_BORDER ? 0 : place >= size - RESIZE_BORDER ? 2 : 1;
+            };
+            if (const auto result = EDGES[edge(point->y, height)][edge(point->x, width)]; result != SDL_HITTEST_NORMAL)
+                return result;
+        }
+        const Vector2 place{static_cast<f32>(point->x), static_cast<f32>(point->y)};
+        return self.m_is_drag_area && self.m_is_drag_area(place * self.pixel_density()) ? SDL_HITTEST_DRAGGABLE
+                                                                                        : SDL_HITTEST_NORMAL;
+    }
+
+    bool SDLWindow::on_event_pushed(void* user_data, SDL_Event* event) {
+        auto& self = *static_cast<SDLWindow*>(user_data);
+        if (event->type == SDL_EVENT_WINDOW_EXPOSED && event->window.windowID == SDL_GetWindowID(self.m_window))
+            self.draw_while_blocked();
+        return true;
+    }
+
+    void SDLWindow::draw_while_blocked() {
+        if (!s_is_polling || !m_blocked_callback)
+            return;
+        announce_size();
+        m_blocked_callback();
+    }
+
+    void SDLWindow::announce_size() {
+        const auto current = size();
+        if (current == m_announced_size)
+            return;
+        m_announced_size = current;
+        STAR_LOG_DEBUG(LogCategory::Platform, "Window resized to {}x{}", current.x, current.y);
+        if (m_resize_callback)
+            m_resize_callback(static_cast<u32>(current.x), static_cast<u32>(current.y));
     }
 
     void SDLWindow::destroy() {
@@ -74,7 +157,10 @@ namespace star::platform::sdl {
             return;
         }
 
+        SDL_RemoveEventWatch(&SDLWindow::on_event_pushed, this);
 #ifdef STAR_PLATFORM_MACOS
+        m_menu_frames.reset();
+        m_title_bar.reset();
         if (m_metal_view) {
             SDL_Metal_DestroyView(m_metal_view);
             m_metal_view = nullptr;
@@ -93,65 +179,64 @@ namespace star::platform::sdl {
     }
 
     void SDLWindow::poll_events() {
-        if (!m_window) {
+        if (!m_window)
             return;
-        }
 
+        s_is_polling = true;
         SDL_Event event;
+        while (SDL_PollEvent(&event))
+            if (auto* target = target_of(event))
+                target->process_event(event);
+        for (std::size_t i = 0; i < s_windows.size(); ++i)
+            s_windows[i]->run_pending_menu();
+        s_is_polling = false;
+    }
 
-        while (SDL_PollEvent(&event)) {
-            const bool in_relative_mode = SDL_GetWindowRelativeMouseMode(m_window);
-            const bool is_release = event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_KEY_UP;
-            if (ImGui::GetCurrentContext() && (!in_relative_mode || is_release))
-                ImGui_ImplSDL3_ProcessEvent(&event); // TODO: temp fix, move to ImGui backend later with proper checks
+    SDLWindow* SDLWindow::target_of(const SDL_Event& event) {
+        const auto* window = SDL_GetWindowFromEvent(&event);
+        const auto it = std::ranges::find(s_windows, window, [](const auto* known) { return known->m_window; });
+        if (it != s_windows.end())
+            return *it;
+        return window || s_windows.empty() ? nullptr : s_windows.front();
+    }
 
-            if (m_input) {
-                m_input->process_event(event);
-            }
+    void SDLWindow::process_event(const SDL_Event& event) {
+        const bool in_relative_mode = SDL_GetWindowRelativeMouseMode(m_window);
+        const bool is_release = event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_KEY_UP;
+        if (ImGui::GetCurrentContext() && (!in_relative_mode || is_release))
+            ImGui_ImplSDL3_ProcessEvent(&event);
+        if (m_input)
+            m_input->process_event(event);
 
-            switch (event.type) {
-                case SDL_EVENT_QUIT:
-                    m_open = false;
-                    break;
-
-                case SDL_EVENT_WINDOW_RESIZED:
-                case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: {
-                    const auto new_size = size();
-                    const auto width = static_cast<u32>(new_size.x);
-                    const auto height = static_cast<u32>(new_size.y);
-                    STAR_LOG_DEBUG(LogCategory::Platform, "Window resized to {}x{}", width, height);
-
-                    if (m_resize_callback) {
-                        m_resize_callback(width, height);
-                    }
-                    break;
-                }
-
-                case SDL_EVENT_WINDOW_MINIMIZED:
-                    STAR_LOG_DEBUG(LogCategory::Platform, "Window minimized");
-                    break;
-
-                case SDL_EVENT_WINDOW_MAXIMIZED:
-                    STAR_LOG_DEBUG(LogCategory::Platform, "Window maximized");
-                    break;
-
-                case SDL_EVENT_WINDOW_FOCUS_GAINED:
-                    STAR_LOG_TRACE(LogCategory::Platform, "Window gained focus");
-                    break;
-
-                case SDL_EVENT_WINDOW_FOCUS_LOST:
-                    STAR_LOG_TRACE(LogCategory::Platform, "Window lost focus");
-                    break;
-
-                case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                    STAR_LOG_INFO(LogCategory::Platform, "Window close requested");
-                    m_open = false;
-                    break;
-
-                default:
-                    break;
-            }
+        switch (event.type) {
+            case SDL_EVENT_QUIT:
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                STAR_LOG_INFO(LogCategory::Platform, "Window close requested");
+                request_close();
+                break;
+            case SDL_EVENT_WINDOW_RESIZED:
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+                announce_size();
+                break;
+            case SDL_EVENT_DROP_FILE:
+                if (m_drop_callback && event.drop.data)
+                    m_drop_callback(std::filesystem::path{reinterpret_cast<const char8_t*>(event.drop.data)});
+                break;
+            default:
+                break;
         }
+    }
+
+    void SDLWindow::run_pending_menu() {
+        if (!m_pending_menu)
+            return;
+        const auto menu = std::move(*m_pending_menu);
+        m_pending_menu.reset();
+#ifdef STAR_PLATFORM_MACOS
+        macos::run_menu(cocoa_window(m_window), menu.items, menu.at / pixel_density());
+#endif
+        if (menu.closed)
+            menu.closed();
     }
 
     void* SDLWindow::handle() const {
@@ -279,6 +364,62 @@ namespace star::platform::sdl {
         }
 
         SDL_SetWindowSize(m_window, width, height);
+    }
+
+    void SDLWindow::minimize() {
+        SDL_MinimizeWindow(m_window);
+    }
+
+    void SDLWindow::toggle_maximized() {
+        is_maximized() ? SDL_RestoreWindow(m_window) : SDL_MaximizeWindow(m_window);
+    }
+
+    bool SDLWindow::is_maximized() const {
+        return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED) != 0;
+    }
+
+    bool SDLWindow::has_system_buttons() const {
+#ifdef STAR_PLATFORM_MACOS
+        return true;
+#else
+        return Super::has_system_buttons();
+#endif
+    }
+
+    f32 SDLWindow::system_buttons_width() const {
+#ifdef STAR_PLATFORM_MACOS
+        if (m_title_bar)
+            return m_title_bar->buttons_width() * pixel_density();
+#endif
+        return 0.0f;
+    }
+
+    void SDLWindow::set_edited(const bool edited) {
+#ifdef STAR_PLATFORM_MACOS
+        macos::set_edited(cocoa_window(m_window), edited);
+#endif
+    }
+
+    void SDLWindow::request_attention() {
+        SDL_FlashWindow(m_window, SDL_FLASH_UNTIL_FOCUSED);
+    }
+
+    bool SDLWindow::has_system_menus() const {
+#ifdef STAR_PLATFORM_MACOS
+        return true;
+#else
+        return false;
+#endif
+    }
+
+    void SDLWindow::set_menu_bar(std::vector<Menu> menus) {
+#ifdef STAR_PLATFORM_MACOS
+        macos::set_menu_bar(std::move(menus));
+#endif
+    }
+
+    void SDLWindow::show_menu(std::vector<MenuItem> items, const Vector2& at, std::function<void()> closed) {
+        m_pending_menu.emplace(std::move(items), at, std::move(closed));
     }
 
     void SDLWindow::set_input(Input* input) {

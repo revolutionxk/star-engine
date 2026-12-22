@@ -11,6 +11,7 @@ namespace star::application {
         }
 
         window->set_input(&m_input);
+        window->set_blocked_callback(m_draw_while_blocked);
         const WindowId id = m_next_id++;
         m_windows.emplace(id, std::move(window));
         return id;

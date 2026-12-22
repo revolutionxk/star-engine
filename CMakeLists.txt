@@ -5,6 +5,9 @@ if (NOT CMAKE_OSX_DEPLOYMENT_TARGET)
 endif ()
 
 project(star_engine VERSION 0.1.0 DESCRIPTION "New gen StarFire game engine" LANGUAGES CXX)
+if (APPLE)
+    enable_language(OBJCXX)
+endif ()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -94,6 +97,14 @@ file(GLOB_RECURSE STAR_PLATFORM_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/platform/*.cpp" "${SRC_DIR}/platform/*.hpp" "${SRC_DIR}/platform/*.h"
         "${INCLUDE_DIR}/star/platform/*.hpp" "${INCLUDE_DIR}/star/platform/*.h"
 )
+if (APPLE)
+    file(GLOB STAR_MACOS_SRC CONFIGURE_DEPENDS "${SRC_DIR}/platform/macos/*.mm")
+    set_source_files_properties(${STAR_MACOS_SRC} PROPERTIES
+            COMPILE_OPTIONS "-fobjc-arc"
+            SKIP_PRECOMPILE_HEADERS ON
+    )
+    list(APPEND STAR_PLATFORM_SRC ${STAR_MACOS_SRC})
+endif ()
 file(GLOB_RECURSE STAR_GRAPHICS_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/graphics/*.cpp" "${SRC_DIR}/graphics/*.hpp" "${SRC_DIR}/graphics/*.h"
         "${INCLUDE_DIR}/star/graphics/*.hpp" "${INCLUDE_DIR}/star/graphics/*.h"
@@ -203,6 +214,10 @@ star_add_module(star_platform
                 "${freetype_SOURCE_DIR}/include"
         DEPS star_core SDL3::SDL3 imgui freetype
 )
+
+if (APPLE)
+    target_link_libraries(star_platform PUBLIC "-framework AppKit")
+endif ()
 
 star_add_module(star_graphics
         SOURCES ${STAR_GRAPHICS_SRC}

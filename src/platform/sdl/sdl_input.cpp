@@ -298,6 +298,8 @@ namespace star::platform::sdl {
                 return KeyCode::Left;
             case SDLK_RIGHT:
                 return KeyCode::Right;
+            case SDLK_COMMA:
+                return KeyCode::Comma;
             case SDLK_SPACE:
                 return KeyCode::Space;
             case SDLK_RETURN:

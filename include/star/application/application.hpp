@@ -81,6 +81,7 @@ namespace star::application {
         void update_frame(f32 delta_time);
         void fixed_update_frame(f32 fixed_dt);
         void render_frame(f32 alpha) const;
+        void draw_while_blocked();
 
         ApplicationConfig m_config;
 
@@ -91,6 +92,8 @@ namespace star::application {
         std::unique_ptr<JobSystem> m_jobs;
 
         bool m_running{true};
+        bool m_is_polling{false};
+        bool m_is_drawing_blocked{false};
         static Application* s_instance;
     };
 } // namespace star::application

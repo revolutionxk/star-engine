@@ -1,7 +1,9 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <unordered_map>
+#include <utility>
 
 #include "star/core/types.hpp"
 #include "star/platform/window.hpp"
@@ -17,7 +19,8 @@ namespace star::application {
 
     class WindowManager {
       public:
-        explicit WindowManager(platform::Input& input) : m_input(input) {}
+        WindowManager(platform::Input& input, std::function<void()> draw_while_blocked)
+            : m_input(input), m_draw_while_blocked(std::move(draw_while_blocked)) {}
 
         WindowManager(const WindowManager&) = delete;
         WindowManager& operator=(const WindowManager&) = delete;
@@ -32,6 +35,7 @@ namespace star::application {
 
       private:
         platform::Input& m_input;
+        std::function<void()> m_draw_while_blocked;
         std::unordered_map<WindowId, std::unique_ptr<platform::Window>> m_windows;
         WindowId m_next_id{INVALID_WINDOW_ID + 1};
     };

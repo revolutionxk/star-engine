@@ -1,6 +1,8 @@
 #pragma once
+#include <filesystem>
 #include <functional>
 
+#include "menu.hpp"
 #include "platform_data.hpp"
 #include "star/core/common.hpp"
 #include "window_config.hpp"
@@ -36,6 +38,11 @@ namespace star::platform {
             m_open = false;
         }
 
+        void request_close() {
+            if (!m_close_callback || m_close_callback())
+                close();
+        }
+
         virtual void* handle() const = 0;
         virtual void* native_handle() const = 0;
 
@@ -63,6 +70,34 @@ namespace star::platform {
         virtual void set_title(const std::string& title) const = 0;
         virtual void set_size(int width, int height) = 0;
 
+        virtual void minimize() {}
+
+        virtual void toggle_maximized() {}
+
+        [[nodiscard]] virtual bool is_maximized() const {
+            return false;
+        }
+
+        [[nodiscard]] virtual bool has_system_buttons() const {
+            return m_configuration.title_bar == TitleBar::System;
+        }
+
+        [[nodiscard]] virtual f32 system_buttons_width() const {
+            return 0.0f;
+        }
+
+        virtual void set_edited(bool edited) {}
+
+        virtual void request_attention() {}
+
+        [[nodiscard]] virtual bool has_system_menus() const {
+            return false;
+        }
+
+        virtual void set_menu_bar(std::vector<Menu> menus) {}
+
+        virtual void show_menu(std::vector<MenuItem> items, const Vector2& at, std::function<void()> closed) {}
+
         virtual void set_input(Input* input) {}
 
         virtual void set_relative_mouse_mode(bool enabled) {}
@@ -72,6 +107,24 @@ namespace star::platform {
         virtual void start_text_input(const Vector2& caret, f32 line_height) {}
 
         virtual void stop_text_input() {}
+
+        using DragTest = std::function<bool(const Vector2&)>;
+
+        void set_drag_test(DragTest is_drag_area) {
+            m_is_drag_area = std::move(is_drag_area);
+        }
+
+        void set_close_callback(std::function<bool()> can_close) {
+            m_close_callback = std::move(can_close);
+        }
+
+        void set_drop_callback(std::function<void(const std::filesystem::path&)> dropped) {
+            m_drop_callback = std::move(dropped);
+        }
+
+        void set_blocked_callback(std::function<void()> draw) {
+            m_blocked_callback = std::move(draw);
+        }
 
         using ResizeCallback = std::function<void(u32, u32)>;
 
@@ -85,5 +138,9 @@ namespace star::platform {
         bool m_open = true;
         WindowConfiguration m_configuration{};
         ResizeCallback m_resize_callback;
+        DragTest m_is_drag_area;
+        std::function<bool()> m_close_callback;
+        std::function<void(const std::filesystem::path&)> m_drop_callback;
+        std::function<void()> m_blocked_callback;
     };
 } // namespace star::platform

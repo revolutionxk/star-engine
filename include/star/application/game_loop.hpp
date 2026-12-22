@@ -28,6 +28,8 @@ namespace star::application {
         void run(const FixedUpdateCallback& fixed_update, const UpdateCallback& update, const RenderCallback& render,
                  const std::function<bool()>& should_continue);
 
+        void step();
+
         f32 tick();
 
         [[nodiscard]] f32 delta_time() const {
@@ -49,6 +51,9 @@ namespace star::application {
 
       private:
         GameLoopConfig m_config;
+        FixedUpdateCallback m_fixed_update;
+        UpdateCallback m_update;
+        RenderCallback m_render;
         platform::FrameTimer m_frame_timer;
         f32 m_delta_time{0.0f};
         f32 m_accumulator{0.0f};

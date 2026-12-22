@@ -10,36 +10,35 @@ namespace star::application {
 
     void GameLoop::run(const FixedUpdateCallback& fixed_update, const UpdateCallback& update,
                        const RenderCallback& render, const std::function<bool()>& should_continue) {
-        while (should_continue()) {
-            const f32 dt = tick();
+        m_fixed_update = fixed_update;
+        m_update = update;
+        m_render = render;
+        while (should_continue())
+            step();
+    }
 
-            if (update) {
-                update(dt);
+    void GameLoop::step() {
+        const f32 dt = tick();
+        if (m_update)
+            m_update(dt);
+
+        if (m_config.fixed_timestep > 0.0f) {
+            m_accumulator += dt;
+
+            u32 steps = 0;
+            while (m_accumulator >= m_config.fixed_timestep && steps < m_config.max_fixed_steps) {
+                if (m_fixed_update)
+                    m_fixed_update(m_config.fixed_timestep);
+                m_accumulator -= m_config.fixed_timestep;
+                ++steps;
             }
-
-            if (m_config.fixed_timestep > 0.0f) {
-                m_accumulator += dt;
-
-                u32 steps = 0;
-                while (m_accumulator >= m_config.fixed_timestep && steps < m_config.max_fixed_steps) {
-                    if (fixed_update) {
-                        fixed_update(m_config.fixed_timestep);
-                    }
-                    m_accumulator -= m_config.fixed_timestep;
-                    ++steps;
-                }
-                
-                if (steps >= m_config.max_fixed_steps) {
-                    m_accumulator = 0.0f;
-                }
-
-                m_alpha = m_accumulator / m_config.fixed_timestep;
-            }
-
-            if (render) {
-                render(m_alpha);
-            }
+            if (steps >= m_config.max_fixed_steps)
+                m_accumulator = 0.0f;
+            m_alpha = m_accumulator / m_config.fixed_timestep;
         }
+
+        if (m_render)
+            m_render(m_alpha);
     }
 
     f32 GameLoop::tick() {

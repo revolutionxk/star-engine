@@ -24,8 +24,14 @@ namespace star::platform {
         }
     };
 
+    enum class TitleBar {
+        System,
+        Custom
+    };
+
     struct WindowConfiguration {
         std::string title = "Star Engine Application";
         VideoMode video_mode{};
+        TitleBar title_bar{TitleBar::System};
     };
 } // namespace star::platform

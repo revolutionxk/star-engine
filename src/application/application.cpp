@@ -22,7 +22,7 @@ namespace star::application {
         STAR_LOG_INFO(LogCategory::Application, "Starting {} {}", args.executable_path(), fmt::join(args.all(), " "));
 
         m_input = platform::Input::create();
-        m_window_manager = std::make_unique<WindowManager>(*m_input);
+        m_window_manager = std::make_unique<WindowManager>(*m_input, [this] { draw_while_blocked(); });
         m_jobs = std::make_unique<JobSystem>();
         m_game_loop = std::make_unique<GameLoop>(
             GameLoopConfig{.fixed_timestep = m_config.fixed_timestep, .target_fps = m_config.max_fps});
@@ -69,7 +69,11 @@ namespace star::application {
 
     void Application::update_frame(const f32 delta_time) {
         m_input->begin_frame();
-        m_window_manager->poll_events();
+        if (!m_is_polling) {
+            m_is_polling = true;
+            m_window_manager->poll_events();
+            m_is_polling = false;
+        }
 
         for (const auto& app_window : m_app_windows) {
             if (app_window->is_open()) {
@@ -78,6 +82,14 @@ namespace star::application {
         }
 
         on_update(delta_time);
+    }
+
+    void Application::draw_while_blocked() {
+        if (!m_is_polling || m_is_drawing_blocked)
+            return;
+        m_is_drawing_blocked = true;
+        m_game_loop->step();
+        m_is_drawing_blocked = false;
     }
 
     void Application::fixed_update_frame(const f32 fixed_dt) {

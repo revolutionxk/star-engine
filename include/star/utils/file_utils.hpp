@@ -1,10 +1,12 @@
 #pragma once
-#include "star/core/types.hpp"
+#include <filesystem>
 #include <fstream>
 #include <vector>
 
+#include "star/core/types.hpp"
+
 namespace star::utils {
-    inline std::vector<u8> read_binary_file(const std::string& path) {
+    inline std::vector<u8> read_binary_file(const std::filesystem::path& path) {
         std::ifstream file(path, std::ios::binary | std::ios::ate);
         if (!file.is_open()) {
             return {};

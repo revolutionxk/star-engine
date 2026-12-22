@@ -9,6 +9,7 @@
 #include "../core/gizmo_system.hpp"
 #include "../core/panel_manager.hpp"
 #include "../core/viewport_camera_system.hpp"
+#include "../dialogs/build_dialog.hpp"
 #include "../panels/component_inspector.hpp"
 #include "editor_window.hpp"
 #include "star/application/layer.hpp"
@@ -76,5 +77,6 @@ namespace star::editor {
         GizmoSystem m_gizmo_system;
         CommandStack m_command_stack;
         EntityGizmos m_entity_gizmos;
+        BuildDialog m_build_dialog;
     };
 } // namespace star::editor

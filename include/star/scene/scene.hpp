@@ -6,6 +6,7 @@
 #include <flecs.h>
 
 #include "star/ecs/world.hpp"
+#include "star/rendering/render_settings.hpp"
 #include "star/scene/entity.hpp"
 
 namespace star::scene {
@@ -47,10 +48,19 @@ namespace star::scene {
             return m_root;
         }
 
+        [[nodiscard]] rendering::RenderSettings& render_settings() {
+            return m_render_settings;
+        }
+
+        [[nodiscard]] const rendering::RenderSettings& render_settings() const {
+            return m_render_settings;
+        }
+
       private:
         std::string m_name;
         ecs::World m_world;
         flecs::entity m_root;
+        rendering::RenderSettings m_render_settings;
 
         bool m_active{true};
         bool m_is_ready{false};

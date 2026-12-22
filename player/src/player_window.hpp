@@ -1,0 +1,29 @@
+#pragma once
+
+#include <memory>
+
+#include "star/application/app_window.hpp"
+#include "star/rendering/viewport.hpp"
+#include "star/runtime/game.hpp"
+
+namespace star::player {
+    class PlayerWindow final : public application::AppWindow {
+      public:
+        explicit PlayerWindow(runtime::Game& game);
+
+      protected:
+        bool on_initialize() override;
+        void on_shutdown() override;
+        void on_update(f32 delta_time) override;
+        void on_fixed_update(f32 fixed_dt) override;
+
+        [[nodiscard]] bool uses_imgui() const override {
+            return false;
+        }
+
+      private:
+        runtime::Game& m_game;
+        scene::Scene* m_scene{nullptr};
+        std::unique_ptr<rendering::Viewport> m_viewport;
+    };
+} // namespace star::player

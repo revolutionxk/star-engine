@@ -1,0 +1,30 @@
+#pragma once
+
+#include <filesystem>
+#include <string>
+#include <unordered_map>
+
+#include "star/resources/source/asset_source.hpp"
+
+namespace star::resources {
+    class ProjectAssetSource final : public AssetSource {
+      public:
+        explicit ProjectAssetSource(std::filesystem::path root);
+
+        [[nodiscard]] std::optional<AssetId> resolve(const AssetId& id) override;
+
+        [[nodiscard]] std::optional<RawMesh> load_mesh(const std::string& name) override;
+        [[nodiscard]] std::optional<RawTexture> load_texture(const std::string& name, TextureUse use) override;
+        [[nodiscard]] std::optional<nlohmann::json> load_document(AssetKind kind, const std::string& name) override;
+
+        void release_cache() override;
+
+      private:
+        void index_metas();
+        [[nodiscard]] const RawModel& model(const std::string& file);
+
+        std::filesystem::path m_root;
+        std::unordered_map<UUID, std::string> m_names;
+        std::unordered_map<std::string, RawModel> m_models;
+    };
+} // namespace star::resources

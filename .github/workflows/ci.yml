@@ -68,3 +68,64 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build/debug --output-on-failure
+
+  players:
+    name: Player / ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows
+            runner: windows-latest
+            extension: .exe
+          - system: macos
+            runner: macos-15
+          - system: linux
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSVC
+        if: matrix.system == 'windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install system dependencies
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-14 \
+            libx11-dev libxext-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev \
+            libgl1-mesa-dev libwayland-dev libxkbcommon-dev
+          echo "CC=gcc-14" >> "$GITHUB_ENV"
+          echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+      - name: Set up Ninja
+        uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Cache fetched dependencies
+        uses: actions/cache@v4
+        with:
+          path: build/release/_deps
+          key: deps-player-${{ matrix.system }}-${{ hashFiles('scripts/*.cmake') }}
+
+      - name: Configure
+        run: cmake --preset release
+
+      - name: Build
+        run: cmake --build build/release --target star_engine_player
+
+      - name: Stage
+        shell: bash
+        run: |
+          player="players/${{ matrix.system }}/player${{ matrix.extension }}"
+          mkdir -p "$(dirname "$player")"
+          cp "build/release/player/star_engine_player${{ matrix.extension }}" "$player"
+          if [ "${{ matrix.system }}" != windows ]; then strip -x "$player"; fi
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: player-${{ matrix.system }}
+          path: players
+          if-no-files-found: error

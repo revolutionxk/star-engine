@@ -1,0 +1,90 @@
+#include "star/resources/texture/image.hpp"
+
+#include <algorithm>
+#include <cstring>
+#include <memory>
+
+#include <stb_image.h>
+
+#include "star/resources/texture/mipmaps.hpp"
+
+namespace star::resources {
+    namespace detail {
+        constexpr int CHANNELS = 4;
+        constexpr int MAX_ENVIRONMENT_WIDTH = 2048;
+
+        template<typename T>
+        using Pixels = std::unique_ptr<T, decltype(&stbi_image_free)>;
+
+        std::vector<f32> halve(const std::vector<f32>& source, const int width, const int height) {
+            const int next_width = std::max(1, width / 2);
+            const int next_height = std::max(1, height / 2);
+            const auto texel = [&](const int x, const int y, const int channel) {
+                const std::size_t row = std::min(y, height - 1);
+                return source[(row * width + std::min(x, width - 1)) * CHANNELS + channel];
+            };
+
+            std::vector<f32> result;
+            result.reserve(static_cast<std::size_t>(next_width) * next_height * CHANNELS);
+            for (int y = 0; y < next_height; ++y)
+                for (int x = 0; x < next_width; ++x)
+                    for (int c = 0; c < CHANNELS; ++c)
+                        result.push_back((texel(x * 2, y * 2, c) + texel(x * 2 + 1, y * 2, c) +
+                                          texel(x * 2, y * 2 + 1, c) + texel(x * 2 + 1, y * 2 + 1, c)) *
+                                         0.25f);
+            return result;
+        }
+
+        std::optional<RawTexture> decode_environment(const std::span<const u8> bytes) {
+            int width = 0;
+            int height = 0;
+            int channels = 0;
+            const Pixels<float> pixels{stbi_loadf_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width,
+                                                              &height, &channels, CHANNELS),
+                                       &stbi_image_free};
+            if (!pixels)
+                return std::nullopt;
+
+            std::vector level(pixels.get(), pixels.get() + static_cast<std::size_t>(width) * height * CHANNELS);
+            const auto shrink = [&] {
+                level = halve(level, width, height);
+                width = std::max(1, width / 2);
+                height = std::max(1, height / 2);
+            };
+            while (width > MAX_ENVIRONMENT_WIDTH)
+                shrink();
+
+            RawTexture texture{.width = static_cast<u32>(width),
+                               .height = static_cast<u32>(height),
+                               .format = TextureFormat::RGBA32F,
+                               .use = TextureUse::Environment};
+            texture.pixels.reserve(mip_chain_size(texture.width, texture.height, CHANNELS * sizeof(f32)));
+            while (true) {
+                const auto* first = reinterpret_cast<const u8*>(level.data());
+                texture.pixels.insert(texture.pixels.end(), first, first + level.size() * sizeof(f32));
+                if (width == 1 && height == 1)
+                    return texture;
+                shrink();
+            }
+        }
+    } // namespace detail
+
+    std::optional<RawTexture> decode_image(const std::span<const u8> bytes, const TextureUse use) {
+        if (use == TextureUse::Environment)
+            return detail::decode_environment(bytes);
+
+        int width = 0;
+        int height = 0;
+        int channels = 0;
+        const detail::Pixels<stbi_uc> pixels{stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width,
+                                                                   &height, &channels, detail::CHANNELS),
+                                             &stbi_image_free};
+        if (!pixels)
+            return std::nullopt;
+
+        RawTexture texture{.width = static_cast<u32>(width), .height = static_cast<u32>(height), .use = use};
+        texture.pixels = build_mip_chain({pixels.get(), static_cast<std::size_t>(width) * height * detail::CHANNELS},
+                                         texture.width, texture.height, use == TextureUse::Color);
+        return texture;
+    }
+} // namespace star::resources

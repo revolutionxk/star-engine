@@ -1,9 +1,6 @@
 #include "star/resources/resource_manager.hpp"
 
-#include <exception>
 #include <fstream>
-
-#include <stb_image.h>
 
 #include "shader/builtin_shader_registry.hpp"
 #include "star/core/common.hpp"
@@ -14,7 +11,7 @@
 #include "star/resources/material_asset.hpp"
 #include "star/resources/resource_resolver.hpp"
 #include "star/resources/shader/shader.hpp"
-#include "star/resources/texture/mipmaps.hpp"
+#include "star/resources/source/project_asset_source.hpp"
 #include "star/utils/file_utils.hpp"
 
 namespace star::resources {
@@ -36,9 +33,47 @@ namespace star::resources {
             const u32 generation = entry != storage.resources.end() ? entry->second.generation : 1;
             return graphics::ResourceHandle<T>{it->second, generation};
         }
+
+        std::string texture_key(const std::string& name, const TextureUse use) {
+            if (use == TextureUse::Color || is_builtin(name))
+                return name;
+            return name + (use == TextureUse::Data ? "?data" : "?environment");
+        }
+
+        template<typename T, typename Load>
+        graphics::ResourceHandle<T> get_or_load(const ResourceStorage<T>& storage, AssetSource& source,
+                                                const AssetId& id, const Load& load) {
+            if (const auto loaded = storage.by_uuid(id.uuid); loaded.is_valid())
+                return loaded;
+
+            const auto asset = is_builtin(id.name) ? std::nullopt : source.resolve(id);
+            if (!asset)
+                return handle_of(storage, id.name);
+            if (const auto loaded = storage.by_uuid(asset->uuid); loaded.is_valid())
+                return loaded;
+
+            const auto handle = load(*asset);
+            if (!handle.is_valid())
+                STAR_LOG_ERROR(LogCategory::Resources, "Failed to load asset '{}'", asset->name);
+            return handle;
+        }
+
+        template<typename T>
+        std::vector<graphics::ResourceHandle<T>> project_assets(const ResourceStorage<T>& storage) {
+            std::vector<graphics::ResourceHandle<T>> handles;
+            for (const auto& [id, entry] : storage.resources)
+                if (!is_builtin(entry.name))
+                    handles.push_back({id, entry.generation});
+            return handles;
+        }
+
+        graphics::TextureFormat gpu_format(const TextureFormat format) {
+            return format == TextureFormat::RGBA32F ? graphics::TextureFormat::RGBA32F : graphics::TextureFormat::RGBA8;
+        }
     } // namespace detail
 
-    ResourceManager::ResourceManager(graphics::Device& device) : m_device(device) {
+    ResourceManager::ResourceManager(graphics::Device& device)
+        : m_device(device), m_asset_source(std::make_unique<ProjectAssetSource>(std::filesystem::path{})) {
         STAR_LOG_INFO(LogCategory::Resources, "Initializing ResourceManager");
 
         ResourceResolver::bind(this);
@@ -65,8 +100,9 @@ namespace star::resources {
         return detail::name_of(m_textures, handle);
     }
 
-    graphics::ResourceHandle<Texture> ResourceManager::texture_by_name(const std::string& name) const {
-        return detail::handle_of(m_textures, name);
+    graphics::ResourceHandle<Texture> ResourceManager::texture_by_name(const std::string& name,
+                                                                       const TextureUse use) const {
+        return detail::handle_of(m_textures, detail::texture_key(name, use));
     }
 
     std::string ResourceManager::material_name(const graphics::ResourceHandle<Material>& handle) const {
@@ -119,42 +155,46 @@ namespace star::resources {
 
     void ResourceManager::set_asset_root(std::filesystem::path root) {
         m_asset_root = std::move(root);
+        set_asset_source(std::make_unique<ProjectAssetSource>(m_asset_root));
     }
 
-    graphics::ResourceHandle<Material> ResourceManager::load_material(const std::string& relative_path) {
-        if (const auto it = m_materials.path_to_id.find(relative_path); it != m_materials.path_to_id.end()) {
-            const auto& entry = m_materials.resources[it->second];
-            return graphics::ResourceHandle<Material>{it->second, entry.generation};
-        }
-
-        const std::filesystem::path full =
-            m_asset_root.empty() ? std::filesystem::path{relative_path} : m_asset_root / relative_path;
-
-        std::ifstream in(full);
-        if (!in) {
-            STAR_LOG_WARN(LogCategory::Resources, "Material asset not found: {}", full.string());
-            return {};
-        }
-
-        nlohmann::json document;
-        try {
-            in >> document;
-        } catch (const std::exception& e) {
-            STAR_LOG_ERROR(LogCategory::Resources, "Malformed material '{}': {}", full.string(), e.what());
-            return {};
-        }
-
-        auto material = std::make_unique<Material>();
-        material_from_json(document, *material, *this);
-        return create_material(relative_path, std::move(material), ensure_asset_uuid(full));
+    void ResourceManager::set_asset_source(std::unique_ptr<AssetSource> source) {
+        unload_project_assets();
+        m_asset_source = std::move(source);
     }
 
-    graphics::ResourceHandle<Material> ResourceManager::get_or_load_material(const std::string& name) {
-        if (name.empty())
-            return {};
-        if (const auto handle = material_by_name(name); handle.is_valid())
-            return handle;
-        return load_material(name);
+    void ResourceManager::release_asset_cache() const {
+        m_asset_source->release_cache();
+    }
+
+    graphics::ResourceHandle<Mesh> ResourceManager::get_or_load_mesh(const AssetId& id) {
+        return detail::get_or_load(m_meshes, *m_asset_source, id, [this](const AssetId& asset) {
+            const auto raw = m_asset_source->load_mesh(asset.name);
+            return raw ? create_mesh(asset.name, to_mesh(*raw), asset.uuid) : graphics::ResourceHandle<Mesh>{};
+        });
+    }
+
+    graphics::ResourceHandle<Material> ResourceManager::get_or_load_material(const AssetId& id) {
+        return detail::get_or_load(m_materials, *m_asset_source, id, [this](const AssetId& asset) {
+            const auto document = m_asset_source->load_document(AssetKind::Material, asset.name);
+            if (!document)
+                return graphics::ResourceHandle<Material>{};
+            auto material = std::make_unique<Material>();
+            material_from_json(*document, *material, *this);
+            return create_material(asset.name, std::move(material), asset.uuid);
+        });
+    }
+
+    graphics::ResourceHandle<Texture> ResourceManager::get_or_load_texture(const AssetId& id, const TextureUse use) {
+        const auto asset = is_builtin(id.name) ? std::nullopt : m_asset_source->resolve(id);
+        if (const auto loaded = texture_by_name(asset ? asset->name : id.name, use); loaded.is_valid())
+            return loaded;
+        if (asset)
+            if (auto raw = m_asset_source->load_texture(asset->name, use))
+                return create_texture(asset->name, to_texture(std::move(*raw)), asset->uuid);
+        if (!id.name.empty())
+            STAR_LOG_ERROR(LogCategory::Resources, "Failed to load texture '{}'", id.name);
+        return {};
     }
 
     bool ResourceManager::save_material(const graphics::ResourceHandle<Material>& handle, const std::string& relative_path) {
@@ -175,6 +215,8 @@ namespace star::resources {
             return false;
         }
         out << material_to_json(*material, *this).dump(4);
+        if (!read_asset_uuid(full).is_valid())
+            write_asset_meta(full, {material_uuid(handle)});
         return true;
     }
 
@@ -242,134 +284,12 @@ namespace star::resources {
             m_device.destroy_buffer(mesh->index_buffer);
         }
 
-        m_meshes.path_to_id.erase(mesh->path());
+        m_meshes.path_to_id.erase(it->second.name);
+        m_meshes.uuid_to_id.erase(it->second.uuid);
         m_meshes.resources.erase(it);
         m_meshes.release_id(handle.id);
 
         STAR_LOG_DEBUG(LogCategory::Resources, "Destroyed mesh (id: {})", handle.id);
-    }
-
-    graphics::ResourceHandle<Texture> ResourceManager::load_texture(const std::string& path, const bool srgb) {
-        if (const auto it = m_textures.path_to_id.find(path); it != m_textures.path_to_id.end()) {
-            const auto& entry = m_textures.resources[it->second];
-            return graphics::ResourceHandle<Texture>{it->second, entry.generation};
-        }
-
-        const std::filesystem::path full = m_asset_root.empty() ? std::filesystem::path{path} : m_asset_root / path;
-
-        int width = 0;
-        int height = 0;
-        int channels = 0;
-        stbi_uc* pixels = stbi_load(full.string().c_str(), &width, &height, &channels, STBI_rgb_alpha);
-        if (!pixels) {
-            STAR_LOG_ERROR(LogCategory::Resources, "Failed to load texture '{}': {}", full.string(),
-                           stbi_failure_reason());
-            return {};
-        }
-
-        auto texture = std::make_unique<Texture>();
-        texture->desc.width = static_cast<u32>(width);
-        texture->desc.height = static_cast<u32>(height);
-        texture->desc.format = TextureFormat::RGBA8;
-        texture->desc.mipmapped = true;
-        texture->data = build_mip_chain({pixels, static_cast<size_t>(width) * height * 4}, texture->desc.width,
-                                        texture->desc.height, srgb);
-        stbi_image_free(pixels);
-
-        return create_texture(path, std::move(texture), ensure_asset_uuid(full));
-    }
-
-    graphics::ResourceHandle<Texture> ResourceManager::load_environment(const std::string& path) {
-        const std::string key = "__env:" + path;
-        if (const auto existing = texture_by_name(key); existing.is_valid())
-            return existing;
-
-        const std::filesystem::path full = m_asset_root.empty() ? std::filesystem::path{path} : m_asset_root / path;
-
-        int width = 0, height = 0, channels = 0;
-        float* hdr = stbi_loadf(full.string().c_str(), &width, &height, &channels, 4);
-        if (!hdr) {
-            STAR_LOG_ERROR(LogCategory::Resources, "Failed to load HDR environment '{}': {}", full.string(),
-                           stbi_failure_reason());
-            return {};
-        }
-
-        std::vector base(hdr, hdr + static_cast<size_t>(width) * height * 4);
-        stbi_image_free(hdr);
-
-        const auto box_down = [](const std::vector<float>& src, const int w, const int h, const int nw, const int nh) {
-            std::vector<float> dst(static_cast<size_t>(nw) * nh * 4);
-            for (int y = 0; y < nh; ++y)
-                for (int x = 0; x < nw; ++x) {
-                    const int x0 = std::min(x * 2, w - 1), x1 = std::min(x * 2 + 1, w - 1);
-                    const int y0 = std::min(y * 2, h - 1), y1 = std::min(y * 2 + 1, h - 1);
-                    for (int c = 0; c < 4; ++c) {
-                        const float s = src[(static_cast<size_t>(y0) * w + x0) * 4 + c] +
-                                        src[(static_cast<size_t>(y0) * w + x1) * 4 + c] +
-                                        src[(static_cast<size_t>(y1) * w + x0) * 4 + c] +
-                                        src[(static_cast<size_t>(y1) * w + x1) * 4 + c];
-                        dst[(static_cast<size_t>(y) * nw + x) * 4 + c] = s * 0.25f;
-                    }
-                }
-            return dst;
-        };
-
-        while (width > 2048) {
-            const int nw = width / 2, nh = std::max(1, height / 2);
-            base = box_down(base, width, height, nw, nh);
-            width = nw;
-            height = nh;
-        }
-
-        std::vector<std::vector<float>> levels;
-        levels.push_back(std::move(base));
-        int lw = width, lh = height;
-        while (lw > 1 || lh > 1) {
-            const int nw = std::max(1, lw / 2), nh = std::max(1, lh / 2);
-            levels.push_back(box_down(levels.back(), lw, lh, nw, nh));
-            lw = nw;
-            lh = nh;
-        }
-
-        std::vector<u8> packed;
-        for (const auto& level : levels) {
-            const auto* bytes = reinterpret_cast<const u8*>(level.data());
-            packed.insert(packed.end(), bytes, bytes + level.size() * sizeof(float));
-        }
-
-        graphics::TextureDescriptor gdesc{};
-        gdesc.width = static_cast<u32>(width);
-        gdesc.height = static_cast<u32>(height);
-        gdesc.mip_levels = static_cast<u32>(levels.size());
-        gdesc.format = graphics::TextureFormat::RGBA32F;
-        gdesc.initial_data = packed.data();
-        gdesc.size_in_bytes = packed.size();
-        gdesc.usage = graphics::TextureUsage::Sampled;
-
-        const auto gpu = m_device.create_texture(gdesc);
-        if (!gpu.is_valid()) {
-            STAR_LOG_ERROR(LogCategory::Resources, "Failed to upload HDR environment '{}' to GPU", full.string());
-            return {};
-        }
-
-        auto tex = std::make_unique<Texture>();
-        tex->desc.width = static_cast<u32>(width);
-        tex->desc.height = static_cast<u32>(height);
-        tex->desc.format = TextureFormat::RGBA32F;
-        tex->desc.mipmapped = true;
-        tex->handle = gpu;
-
-        STAR_LOG_INFO(LogCategory::Resources, "Loaded HDR environment '{}' ({}x{}, {} mips)", full.string(), width,
-                      height, levels.size());
-        return create_texture(key, std::move(tex));
-    }
-
-    graphics::ResourceHandle<Texture> ResourceManager::get_or_load_texture(const std::string& name, const bool srgb) {
-        if (name.empty())
-            return {};
-        if (const auto handle = texture_by_name(name); handle.is_valid())
-            return handle;
-        return load_texture(name, srgb);
     }
 
     graphics::ResourceHandle<Texture> ResourceManager::create_texture(const std::string& name, std::unique_ptr<Texture> texture,
@@ -379,14 +299,16 @@ namespace star::resources {
             return {};
         }
 
-        if (const auto it = m_textures.path_to_id.find(name); it != m_textures.path_to_id.end()) {
+        const std::string key = detail::texture_key(name, texture->desc.use);
+        if (const auto existing = detail::handle_of(m_textures, key); existing.is_valid()) {
             STAR_LOG_WARN(LogCategory::Resources, "Texture '{}' already exists", name);
-            const auto& entry = m_textures.resources[it->second];
-            return graphics::ResourceHandle<Texture>{it->second, entry.generation};
+            return existing;
         }
 
         if (!texture->handle.is_valid())
             upload_texture_to_gpu(*texture);
+        if (texture->desc.use == TextureUse::Environment)
+            texture->data = {};
 
         const u32 id = m_textures.allocate_id();
         const u32 generation = m_textures.generation_of(id);
@@ -399,7 +321,7 @@ namespace star::resources {
         }
 
         m_textures.resources[id] = {std::move(texture), name, uuid, generation, 1};
-        m_textures.path_to_id[name] = id;
+        m_textures.path_to_id[key] = id;
         m_textures.uuid_to_id[uuid] = id;
 
         STAR_LOG_INFO(LogCategory::Resources, "Created texture '{}' (id: {})", name, id);
@@ -434,7 +356,9 @@ namespace star::resources {
             m_device.destroy_texture(texture->handle);
         }
 
-        m_textures.path_to_id.erase(texture->path());
+        m_textures.path_to_id.erase(detail::texture_key(it->second.name, texture->desc.use));
+        if (m_textures.by_uuid(it->second.uuid) == handle)
+            m_textures.uuid_to_id.erase(it->second.uuid);
         m_textures.resources.erase(it);
         m_textures.release_id(handle.id);
 
@@ -633,11 +557,21 @@ namespace star::resources {
             return;
         }
 
-        m_materials.path_to_id.erase(it->second.resource->path());
+        m_materials.path_to_id.erase(it->second.name);
+        m_materials.uuid_to_id.erase(it->second.uuid);
         m_materials.resources.erase(it);
         m_materials.release_id(handle.id);
 
         STAR_LOG_DEBUG(LogCategory::Resources, "Destroyed material (id: {})", handle.id);
+    }
+
+    void ResourceManager::unload_project_assets() {
+        for (const auto& handle : detail::project_assets(m_materials))
+            destroy_material(handle);
+        for (const auto& handle : detail::project_assets(m_meshes))
+            destroy_mesh(handle);
+        for (const auto& handle : detail::project_assets(m_textures))
+            destroy_texture(handle);
     }
 
     void ResourceManager::destroy_all_resources() {
@@ -734,7 +668,7 @@ namespace star::resources {
         desc.width = texture.desc.width;
         desc.height = texture.desc.height;
         desc.mip_levels = texture.mipmap_count();
-        desc.format = graphics::TextureFormat::RGBA8;
+        desc.format = detail::gpu_format(texture.desc.format);
         desc.initial_data = texture.data.data();
         desc.size_in_bytes = texture.data.size();
         desc.usage = graphics::TextureUsage::Sampled;

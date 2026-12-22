@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.29)
+
+file(GLOB_RECURSE PLAYER_SRC_FILES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp"
+)
+
+set(PLAYER_NAME "${PROJECT_NAME}_player")
+
+if (WIN32)
+    add_executable(${PLAYER_NAME} WIN32 ${PLAYER_SRC_FILES})
+else ()
+    add_executable(${PLAYER_NAME} ${PLAYER_SRC_FILES})
+endif ()
+
+set_target_properties(${PLAYER_NAME} PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" PREFIX "player" FILES ${PLAYER_SRC_FILES})
+
+target_precompile_headers(${PLAYER_NAME} PRIVATE "${INCLUDE_DIR}/star/core/common.hpp")
+
+target_link_libraries(${PLAYER_NAME} PRIVATE ${PROJECT_NAME})
+
+target_include_directories(${PLAYER_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+if (MSVC)
+    target_sources(${PLAYER_NAME} PRIVATE "${PROJECT_SOURCE_DIR}/scripts/utf8.manifest")
+endif ()
+
+if (UNIX AND NOT APPLE)
+    target_link_options(${PLAYER_NAME} PRIVATE -static-libstdc++ -static-libgcc)
+endif ()
+
+message(STATUS "Configured player executable: ${PLAYER_NAME}")

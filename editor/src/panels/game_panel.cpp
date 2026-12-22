@@ -28,7 +28,7 @@ namespace star::editor {
 
         handle_viewport_resize();
 
-        if (!m_viewport || !m_viewport->is_framebuffer_enabled()) {
+        if (!m_viewport) {
             centered_text("Game viewport not available", {0.6f, 0.6f, 0.6f, 1.0f});
             ImGui::End();
             ImGui::PopStyleVar();

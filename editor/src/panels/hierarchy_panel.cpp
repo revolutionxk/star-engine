@@ -9,7 +9,6 @@
 #include "../core/commands/entity_commands.hpp"
 #include "../core/entity_presets.hpp"
 #include "../core/icon_registry.hpp"
-#include "core/gltf_import.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"

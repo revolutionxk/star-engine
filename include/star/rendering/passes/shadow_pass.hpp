@@ -7,6 +7,7 @@
 #include "star/math/math.hpp"
 #include "star/rendering/render_target.hpp"
 #include "star/rendering/renderer.hpp"
+#include "star/rendering/shadow_settings.hpp"
 
 namespace star::graphics {
     class Device;
@@ -40,18 +41,8 @@ namespace star::rendering {
 
         void render(const RenderContext& ctx) override;
 
-        struct Settings {
-            bool enabled = true;
-            f32 depth_bias = 0.05f;
-            f32 normal_bias = 1.5f;
-            f32 max_distance = 120.0f;
-            f32 split_lambda = 0.85f;
-            u32 cascade_count = 3;
-            bool visualize_cascades = false;
-        };
-
-        [[nodiscard]] Settings& settings() noexcept {
-            return m_settings;
+        void set_settings(const ShadowSettings& settings) noexcept {
+            m_settings = settings;
         }
 
       private:
@@ -82,6 +73,6 @@ namespace star::rendering {
 
         graphics::ResourceHandle<graphics::Shader> m_shadow_shader;
         RenderTarget m_target;
-        Settings m_settings;
+        ShadowSettings m_settings;
     };
 } // namespace star::rendering

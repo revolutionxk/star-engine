@@ -8,6 +8,7 @@
 #include "star/graphics/resource_handle.hpp"
 #include "star/math/math.hpp"
 #include "star/rendering/material_property.hpp"
+#include "star/rendering/render_settings.hpp"
 
 namespace star::resources {
     struct Mesh;
@@ -73,6 +74,7 @@ namespace star::rendering {
         std::vector<LightSnapshot> lights;
         std::optional<AtmosphereSnapshot> atmosphere;
         std::vector<RenderableSnapshot> renderables;
+        RenderSettings settings;
         std::string name;
         bool active{false};
 
@@ -81,6 +83,7 @@ namespace star::rendering {
             lights.clear();
             atmosphere.reset();
             renderables.clear();
+            settings = {};
             active = false;
             name.clear();
         }

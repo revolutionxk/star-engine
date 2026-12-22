@@ -12,9 +12,10 @@ namespace star::resources {
         m_jobs.wait_idle();
     }
 
-    u64 AsyncModelLoader::enqueue(std::filesystem::path path) {
+    u64 AsyncModelLoader::enqueue(std::filesystem::path path, std::string asset_name) {
         auto request = std::make_shared<Request>();
         request->path = std::move(path);
+        request->asset_name = std::move(asset_name);
         request->display_name = request->path.filename().string();
 
         {
@@ -26,13 +27,18 @@ namespace star::resources {
         STAR_LOG_INFO(LogCategory::Resources, "Queued model import: {}", request->display_name);
 
         m_jobs.dispatch([request] {
-            RawModel raw = parse_gltf(request->path);
+            RawModel raw = parse_gltf(request->path, request->asset_name);
             const bool ok = raw.ok;
             request->raw = std::move(raw);
             request->state.store(ok ? State::Parsed : State::Failed, std::memory_order_release);
         });
 
         return request->id;
+    }
+
+    void AsyncModelLoader::discard() {
+        std::lock_guard lock(m_mutex);
+        m_requests.clear();
     }
 
     std::vector<AsyncModelLoader::Completed> AsyncModelLoader::poll() {

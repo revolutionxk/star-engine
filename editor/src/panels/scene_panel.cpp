@@ -76,7 +76,7 @@ namespace star::editor {
         m_image_pos = {};
         m_image_size = {};
 
-        if (!m_viewport || !m_viewport->is_framebuffer_enabled()) {
+        if (!m_viewport) {
             render_placeholder();
             return;
         }

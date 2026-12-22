@@ -4,7 +4,6 @@
 #include "star/ecs/components/transform.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/import/gltf_importer.hpp"
-#include "star/resources/resource_manager.hpp"
 #include "star/scene/entity.hpp"
 #include "star/scene/scene.hpp"
 
@@ -49,10 +48,5 @@ namespace star::editor {
 
         STAR_LOG_INFO(LogCategory::Editor, "Instantiated glTF '{}' ({} nodes)", model.name, model.nodes.size());
         return container.id();
-    }
-
-    u64 import_gltf_into_scene(const scene::Scene& scene, resources::ResourceManager& resources,
-                               const std::filesystem::path& path) {
-        return instantiate_model(scene, resources::import_gltf(resources, path));
     }
 } // namespace star::editor

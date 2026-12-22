@@ -14,7 +14,10 @@ file(GLOB_RECURSE TEST_SRC_FILES CONFIGURE_DEPENDS
 
 set(TEST_TARGET "star_engine_tests")
 
-add_executable(${TEST_TARGET} ${TEST_SRC_FILES} "${CMAKE_SOURCE_DIR}/editor/src/panels/game_panel.cpp")
+add_executable(${TEST_TARGET} ${TEST_SRC_FILES}
+    "${CMAKE_SOURCE_DIR}/editor/src/core/asset_importer.cpp"
+    "${CMAKE_SOURCE_DIR}/editor/src/panels/game_panel.cpp"
+)
 
 set_target_properties(${TEST_TARGET} PROPERTIES
     CXX_STANDARD 23

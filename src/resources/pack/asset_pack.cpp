@@ -1,0 +1,155 @@
+#include "star/resources/pack/asset_pack.hpp"
+
+#include <fstream>
+#include <mutex>
+
+#include <zstd.h>
+
+#include "byte_stream.hpp"
+#include "pack_format.hpp"
+
+namespace star::resources {
+    struct AssetPack::File {
+        std::mutex mutex;
+        std::ifstream stream;
+        u64 size{0};
+
+        [[nodiscard]] bool holds(const u64 offset, const u64 length) const {
+            return offset <= size && length <= size - offset;
+        }
+
+        [[nodiscard]] std::expected<std::vector<u8>, PackError> read(const u64 offset, const u64 length) {
+            if (!holds(offset, length))
+                return std::unexpected(PackError::Corrupt);
+
+            std::vector<u8> bytes(length);
+            const std::lock_guard lock{mutex};
+            stream.clear();
+            stream.seekg(static_cast<std::streamoff>(offset));
+            if (!stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(length)))
+                return std::unexpected(PackError::Corrupt);
+            return bytes;
+        }
+
+        [[nodiscard]] std::expected<std::vector<u8>, PackError> unpack(const u64 offset, const u64 stored_size,
+                                                                       const u64 size_unpacked) {
+            const auto stored = read(offset, stored_size);
+            if (!stored)
+                return std::unexpected(stored.error());
+            const u64 frame_size = ZSTD_getFrameContentSize(stored->data(), stored->size());
+            if (frame_size >= ZSTD_CONTENTSIZE_ERROR || frame_size != size_unpacked)
+                return std::unexpected(PackError::Corrupt);
+
+            std::vector<u8> bytes(size_unpacked);
+            if (ZSTD_decompress(bytes.data(), bytes.size(), stored->data(), stored->size()) != size_unpacked)
+                return std::unexpected(PackError::Corrupt);
+            return bytes;
+        }
+    };
+
+    namespace detail {
+        bool read_entry(ByteReader& table, PackEntry& entry) {
+            u64 high = 0;
+            u64 low = 0;
+            if (!table.read(entry.kind) || !table.read(high) || !table.read(low) || !table.read_string(entry.name) ||
+                !table.read(entry.offset) || !table.read(entry.stored_size) || !table.read(entry.size))
+                return false;
+            entry.uuid = UUID{high, low};
+            return entry.kind <= AssetKind::Environment;
+        }
+    } // namespace detail
+
+    AssetKind kind_of(const TextureUse use) {
+        switch (use) {
+            case TextureUse::Data:
+                return AssetKind::DataTexture;
+            case TextureUse::Environment:
+                return AssetKind::Environment;
+            case TextureUse::Color:
+            default:
+                return AssetKind::ColorTexture;
+        }
+    }
+
+    std::string_view describe(const PackError error) {
+        switch (error) {
+            case PackError::NotFound:
+                return "the file does not exist or cannot be opened";
+            case PackError::NotAPack:
+                return "the file is not an asset pack";
+            case PackError::UnsupportedVersion:
+                return "the pack was made by another version of the engine";
+            case PackError::Corrupt:
+            default:
+                return "the file is damaged";
+        }
+    }
+
+    AssetPack::AssetPack() = default;
+    AssetPack::~AssetPack() = default;
+    AssetPack::AssetPack(AssetPack&&) noexcept = default;
+    AssetPack& AssetPack::operator=(AssetPack&&) noexcept = default;
+
+    std::expected<AssetPack, PackError> AssetPack::open(const std::filesystem::path& path) {
+        AssetPack pack;
+        pack.m_file = std::make_unique<File>();
+        File& file = *pack.m_file;
+
+        file.stream.open(path, std::ios::binary | std::ios::ate);
+        if (!file.stream)
+            return std::unexpected(PackError::NotFound);
+        file.size = static_cast<u64>(file.stream.tellg());
+
+        const auto magic = file.read(0, detail::PACK_MAGIC.size());
+        if (!magic || std::memcmp(magic->data(), detail::PACK_MAGIC.data(), magic->size()) != 0)
+            return std::unexpected(PackError::NotAPack);
+
+        const auto header_bytes = file.read(0, sizeof(detail::PackHeader));
+        if (!header_bytes)
+            return std::unexpected(header_bytes.error());
+        detail::PackHeader header;
+        std::memcpy(&header, header_bytes->data(), sizeof(header));
+        if (header.version != detail::PACK_VERSION)
+            return std::unexpected(PackError::UnsupportedVersion);
+
+        const auto table_bytes = file.unpack(header.table_offset, header.table_stored_size, header.table_size);
+        if (!table_bytes)
+            return std::unexpected(table_bytes.error());
+
+        detail::ByteReader table{*table_bytes};
+        while (!table.at_end()) {
+            PackEntry entry;
+            if (!detail::read_entry(table, entry) || !file.holds(entry.offset, entry.stored_size))
+                return std::unexpected(PackError::Corrupt);
+
+            const std::size_t index = pack.m_entries.size();
+            pack.m_by_name.emplace(std::pair{entry.kind, entry.name}, index);
+            pack.m_uuids.emplace(entry.name, entry.uuid);
+            if (entry.uuid.is_valid())
+                pack.m_by_uuid.emplace(entry.uuid, index);
+            pack.m_entries.push_back(std::move(entry));
+        }
+        return pack;
+    }
+
+    const PackEntry* AssetPack::find(const AssetKind kind, const std::string& name) const {
+        const auto it = m_by_name.find({kind, name});
+        return it != m_by_name.end() ? &m_entries[it->second] : nullptr;
+    }
+
+    std::optional<std::string> AssetPack::name_of(const UUID& uuid) const {
+        const auto it = m_by_uuid.find(uuid);
+        if (it == m_by_uuid.end())
+            return std::nullopt;
+        return m_entries[it->second].name;
+    }
+
+    std::optional<UUID> AssetPack::uuid_of(const std::string& name) const {
+        const auto it = m_uuids.find(name);
+        return it != m_uuids.end() ? std::optional{it->second} : std::nullopt;
+    }
+
+    std::expected<std::vector<u8>, PackError> AssetPack::read(const PackEntry& entry) const {
+        return m_file->unpack(entry.offset, entry.stored_size, entry.size);
+    }
+} // namespace star::resources

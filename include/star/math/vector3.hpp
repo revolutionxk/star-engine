@@ -97,14 +97,6 @@ namespace star::math {
             return *this;
         }
 
-        constexpr Vector3T& operator=(const Vector3T& other) {
-            x = other.x;
-            y = other.y;
-            z = other.z;
-
-            return *this;
-        }
-
         constexpr Vector3T& operator+=(const Vector3T& other) {
             x += other.x;
             y += other.y;

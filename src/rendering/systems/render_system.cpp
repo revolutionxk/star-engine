@@ -153,6 +153,20 @@ namespace star::systems {
         STAR_LOG_INFO(LogCategory::Rendering, "RenderSystem shutdown");
     }
 
+    void RenderSystem::set_environment(const graphics::ResourceHandle<resources::Texture> texture,
+                                       const f32 intensity) {
+        m_environment = {};
+        if (const auto* map = m_resource_manager.get_texture(texture)) {
+            m_environment = {
+                .map = map->handle,
+                .width = map->desc.width,
+                .height = map->desc.height,
+                .max_mip = static_cast<f32>(std::max(map->mipmap_count(), 1u) - 1),
+                .intensity = intensity,
+            };
+        }
+    }
+
     void RenderSystem::collect_lights(const rendering::RenderScene& scene) {
         m_light_env = {};
         auto& [pos_type, dir_range, color_int, cone, count] = m_light_env.lights;

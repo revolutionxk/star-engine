@@ -32,7 +32,7 @@ namespace star::application {
 
     class STAR_EXPORT Application {
       public:
-        explicit Application(const CommandLineArgs& args);
+        explicit Application(const CommandLineArgs& args, ApplicationConfig config = {});
         virtual ~Application();
 
         i32 run();
@@ -140,15 +140,16 @@ namespace star::application {
 } // namespace star::application
 
 #if defined(STAR_PLATFORM_WINDOWS) && !defined(STAR_CONSOLE_APPLICATION)
-    #define STAR_RUN_APPLICATION(AppClass)                                                                             \
-        extern "C" int __stdcall WinMain(void*, void*, char*, int) {                                                  \
-            const star::application::CommandLineArgs args(__argc, const_cast<const char**>(__argv));                  \
-            return std::make_unique<AppClass>(args)->run();                                                           \
+    #define STAR_MAIN(entry)                                                                                           \
+        extern "C" int __stdcall WinMain(void*, void*, char*, int) {                                                   \
+            return entry(star::application::CommandLineArgs(__argc, const_cast<const char**>(__argv)));                \
         }
 #else
-    #define STAR_RUN_APPLICATION(AppClass)                                                                             \
-        int main(int argc, char** argv) {                                                                             \
-            const star::application::CommandLineArgs args(argc, const_cast<const char**>(argv));                      \
-            return std::make_unique<AppClass>(args)->run();                                                           \
+    #define STAR_MAIN(entry)                                                                                           \
+        int main(int argc, char** argv) {                                                                              \
+            return entry(star::application::CommandLineArgs(argc, const_cast<const char**>(argv)));                    \
         }
 #endif
+
+#define STAR_RUN_APPLICATION(AppClass)                                                                                 \
+    STAR_MAIN([](const star::application::CommandLineArgs& args) { return std::make_unique<AppClass>(args)->run(); })

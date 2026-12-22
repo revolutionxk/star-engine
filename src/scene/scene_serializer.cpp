@@ -6,6 +6,8 @@
 
 #include "star/core/common.hpp"
 #include "star/ecs/component_registry.hpp"
+#include "star/resources/resource_manager.hpp"
+#include "star/resources/resource_resolver.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::scene {
@@ -35,16 +37,21 @@ namespace star::scene {
 
         nlohmann::json document;
         document["scene"] = scene.name();
+        document["render"] = to_json(scene.render_settings());
         document["entities"] = std::move(entities);
         return document;
     }
 
-    void load_scene(const Scene& scene, const nlohmann::json& document) {
+    void load_scene(Scene& scene, const nlohmann::json& document) {
         std::vector<flecs::entity> existing;
         scene.root().children([&](const flecs::entity entity) { existing.push_back(entity); });
         for (const auto& entity : existing) {
             entity.destruct();
         }
+
+        scene.render_settings() = {};
+        if (document.contains("render"))
+            from_json(document.at("render"), scene.render_settings());
 
         if (!document.contains("entities")) {
             return;
@@ -63,6 +70,9 @@ namespace star::scene {
 
         for (const auto& node : document.at("entities"))
             load_node(node, nullptr);
+
+        if (const auto* resources = resources::ResourceResolver::active())
+            resources->release_asset_cache();
     }
 
     bool save_scene_to_file(Scene& scene, const std::filesystem::path& path) {

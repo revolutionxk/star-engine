@@ -59,8 +59,8 @@ namespace star::editor {
 
         bool create_project(const std::filesystem::path& parent_dir, std::string_view name);
         bool open_project(const std::filesystem::path& path);
-        
-        void save_active_scene();
+
+        bool save_active_scene();
         bool open_scene_file(const std::filesystem::path& path);
         void new_scene();
 
@@ -71,6 +71,7 @@ namespace star::editor {
         void on_fixed_update(f32 fixed_dt) override;
 
       private:
+        void enter_project(const project::Project& project);
         void load_project_scene();
         void update_window_title();
 

@@ -2,6 +2,7 @@
 
 #include <filesystem>
 
+#include "core/asset_importer.hpp"
 #include "core/editor_events.hpp"
 #include "core/file_dialog.hpp"
 #include "core/gltf_import.hpp"
@@ -9,10 +10,7 @@
 #include "layers/editor_ui_layer.hpp"
 #include "scenes/sample_scene.hpp"
 #include "star/application/application.hpp"
-#include "star/rendering/renderer.hpp"
-#include "star/rendering/systems/render_system.hpp"
 #include "star/resources/resource_manager.hpp"
-#include "star/resources/texture/texture.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_manager.hpp"
 #include "star/scene/scene_serializer.hpp"
@@ -82,36 +80,40 @@ namespace star::editor {
     }
 
     void EditorWindow::load_environment(const std::filesystem::path& path) {
-        auto* render_system = renderer().get_render_system();
-        if (!render_system)
+        auto* scene = scene_manager().get_active_scene();
+        const auto* project = m_projects.active();
+        if (!scene || !project)
             return;
 
-        auto& res = resources();
-        const auto handle = res.load_environment(path.string());
-        const auto* texture = res.get_texture(handle);
-        if (!texture) {
+        const auto name = import_asset(*project, path, project::layout::ENVIRONMENTS);
+        if (!name)
+            return;
+
+        const auto handle = resources().get_or_load_texture({.name = *name}, resources::TextureUse::Environment);
+        if (!handle.is_valid()) {
             STAR_LOG_ERROR(LogCategory::Editor, "Failed to load environment: {}", path.string());
             return;
         }
-
-        systems::RenderSystem::EnvironmentState state;
-        state.map = texture->handle;
-        state.width = texture->desc.width;
-        state.height = texture->desc.height;
-        state.max_mip = static_cast<f32>(texture->mipmap_count() > 0 ? texture->mipmap_count() - 1 : 0);
-        const f32 previous = render_system->environment().intensity;
-        state.intensity = previous > 0.0f ? previous : 1.0f;
-        render_system->set_environment(state);
+        scene->render_settings().environment = handle;
 
         STAR_LOG_INFO(LogCategory::Editor, "Environment loaded: {}", path.filename().string());
     }
 
     void EditorWindow::queue_model_import(const std::filesystem::path& path) {
+        const auto* project = m_projects.active();
+        const auto dependencies = resources::gltf_dependencies(path);
+        if (!project || !dependencies)
+            return;
+
+        const auto name = import_asset(*project, path, project::layout::MODELS, *dependencies);
+        if (!name)
+            return;
+
         if (!m_model_loader) {
             m_model_loader = std::make_unique<resources::AsyncModelLoader>(
                 application::Application::instance().jobs(), resources());
         }
-        m_model_loader->enqueue(path);
+        m_model_loader->enqueue(project->resolve(*name), *name);
     }
 
     u32 EditorWindow::imports_in_flight() const {
@@ -184,7 +186,7 @@ namespace star::editor {
         std::filesystem::create_directories(project->scenes_dir(), ec);
         const auto scene_path = project->scenes_dir() / ("Main" + std::string{project::layout::SCENE_EXTENSION});
 
-        resources().set_asset_root(project->root());
+        enter_project(*project);
 
         stop();
         EditorEventBus::instance().publish({EditorEventType::EntityDeselected, nullptr});
@@ -205,10 +207,16 @@ namespace star::editor {
         if (!m_projects.open(path))
             return false;
         if (const auto* project = m_projects.active())
-            resources().set_asset_root(project->root());
+            enter_project(*project);
         load_project_scene();
         update_window_title();
         return true;
+    }
+
+    void EditorWindow::enter_project(const project::Project& project) {
+        if (m_model_loader)
+            m_model_loader->discard();
+        resources().set_asset_root(project.root());
     }
 
     void EditorWindow::load_project_scene() {
@@ -235,13 +243,13 @@ namespace star::editor {
         EditorEventBus::instance().publish({EditorEventType::SceneLoaded, nullptr});
     }
 
-    void EditorWindow::save_active_scene() {
+    bool EditorWindow::save_active_scene() {
         auto* scene = scene_manager().get_active_scene();
         if (!scene)
-            return;
+            return false;
         if (m_play_state != PlayState::Editing) {
             STAR_LOG_WARN(LogCategory::Editor, "Stop playing before saving the scene");
-            return;
+            return false;
         }
 
         std::filesystem::path path;
@@ -258,7 +266,7 @@ namespace star::editor {
         }
 
         if (!scene::save_scene_to_file(*scene, path))
-            return;
+            return false;
 
         m_active_scene_path = path.string();
         if (auto* project = m_projects.active()) {
@@ -267,6 +275,7 @@ namespace star::editor {
         }
         update_window_title();
         EditorEventBus::instance().publish({EditorEventType::SceneSaved, nullptr});
+        return true;
     }
 
     bool EditorWindow::open_scene_file(const std::filesystem::path& path) {

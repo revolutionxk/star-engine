@@ -19,6 +19,7 @@ namespace star::graphics {
 
 namespace star::resources {
     class ResourceManager;
+    struct Texture;
 } // namespace star::resources
 
 namespace star::rendering {
@@ -93,9 +94,7 @@ namespace star::systems {
             m_jobs = jobs;
         }
 
-        void set_environment(const EnvironmentState& environment) {
-            m_environment = environment;
-        }
+        void set_environment(graphics::ResourceHandle<resources::Texture> texture, f32 intensity);
 
         [[nodiscard]] const EnvironmentState& environment() const {
             return m_environment;

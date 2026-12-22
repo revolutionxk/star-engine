@@ -4,6 +4,7 @@
     #define STAR_PLATFORM_WINDOWS
 #elif defined(__APPLE__)
     #define STAR_PLATFORM_APPLE
+    #include <TargetConditionals.h>
     #if TARGET_OS_IPHONE
         #define STAR_PLATFORM_IOS
     #elif TARGET_OS_MAC

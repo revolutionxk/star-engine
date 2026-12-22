@@ -1,14 +1,15 @@
 #include "render_settings_panel.hpp"
 
+#include <filesystem>
+
 #include <imgui.h>
 
 #include "../core/file_dialog.hpp"
 #include "../editor_window.hpp"
-#include "star/rendering/passes/shadow_pass.hpp"
-#include "star/rendering/renderer.hpp"
-#include "star/rendering/systems/render_system.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/texture/texture.hpp"
+#include "star/scene/scene.hpp"
+#include "star/scene/scene_manager.hpp"
 
 namespace star::editor {
     void RenderSettingsPanel::on_imgui_render() {
@@ -17,11 +18,18 @@ namespace star::editor {
 
         ImGui::Begin(m_name.c_str(), &m_is_open);
 
-        auto* shadow_pass = m_editor_window->renderer().get_render_pass<rendering::ShadowPass>();
-        if (shadow_pass) {
+        auto* scene = m_editor_window->scene_manager().get_active_scene();
+        if (!scene) {
+            ImGui::TextDisabled("No scene open.");
+            ImGui::End();
+            return;
+        }
+        auto& settings = scene->render_settings();
+
+        {
             ImGui::SeparatorText("Directional Shadows");
 
-            auto& s = shadow_pass->settings();
+            auto& s = settings.shadows;
             ImGui::Checkbox("Enabled", &s.enabled);
 
             ImGui::BeginDisabled(!s.enabled);
@@ -44,14 +52,12 @@ namespace star::editor {
             ImGui::Checkbox("Visualize Cascades", &s.visualize_cascades);
             ImGui::SetItemTooltip("Tints the scene by which cascade each pixel samples.");
             ImGui::EndDisabled();
-        } else {
-            ImGui::TextDisabled("Shadow pass unavailable");
         }
 
         {
             ImGui::SeparatorText("Post-Processing");
 
-            auto& p = m_editor_window->renderer().post_settings();
+            auto& p = settings.post;
             ImGui::Checkbox("Post-Processing Enabled", &p.enabled);
             ImGui::BeginDisabled(!p.enabled);
             ImGui::DragFloat("Exposure", &p.exposure, 0.01f, 0.05f, 8.0f, "%.2f");
@@ -122,29 +128,26 @@ namespace star::editor {
             ImGui::EndDisabled();
         }
 
-        if (auto* rs = m_editor_window->renderer().get_render_system()) {
+        {
             ImGui::SeparatorText("Environment (IBL)");
-            auto env = rs->environment();
-            ImGui::TextUnformatted(env.map.is_valid() ? "HDRI: loaded" : "HDRI: none");
+            auto& resources = m_editor_window->resources();
+            const auto* map = resources.get_texture(settings.environment);
+            const auto file = std::filesystem::path{resources.texture_name(settings.environment)}.filename().string();
+            ImGui::Text("HDRI: %s", map ? file.c_str() : "none");
             ImGui::SetItemTooltip("Load an equirectangular .hdr; metals/PBR surfaces reflect it (roughness blurs it).");
 
             if (ImGui::Button("Load HDRI...")) {
                 m_editor_window->open_file_dialog(FileRequest::Environment);
             }
-            if (env.map.is_valid()) {
+            if (map) {
                 ImGui::SameLine();
                 if (ImGui::Button("Clear Environment"))
-                    rs->set_environment({});
+                    settings.environment = {};
 
-                ImGui::Text("Prefilter: %s (%ux%u source)", rs->ibl().is_valid() ? "baked" : "pending", env.width,
-                            env.height);
+                ImGui::Text("Source: %ux%u", map->desc.width, map->desc.height);
                 ImGui::SetItemTooltip("Irradiance, GGX specular and BRDF LUT are baked once when the HDRI loads.");
 
-                float intensity = env.intensity;
-                if (ImGui::DragFloat("IBL Intensity", &intensity, 0.02f, 0.0f, 8.0f, "%.2f")) {
-                    env.intensity = intensity;
-                    rs->set_environment(env);
-                }
+                ImGui::DragFloat("IBL Intensity", &settings.environment_intensity, 0.02f, 0.0f, 8.0f, "%.2f");
             }
         }
 

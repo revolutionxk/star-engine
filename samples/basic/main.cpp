@@ -39,6 +39,11 @@ namespace {
             return true;
         }
 
+        void on_shutdown() override {
+            renderer().set_active_viewport(nullptr);
+            m_viewport.reset();
+        }
+
         void on_update(const f32 delta_time) override {
             const auto size = window().size();
             m_viewport->resize(static_cast<u32>(size.x), static_cast<u32>(size.y));

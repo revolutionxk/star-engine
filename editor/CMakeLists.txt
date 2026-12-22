@@ -54,6 +54,24 @@ target_include_directories(${EDITOR_NAME} PRIVATE
         "${CMAKE_BINARY_DIR}/include/generated/shaders"
 )
 
+if (APPLE)
+    set(HOST_SYSTEM "macos")
+elseif (WIN32)
+    set(HOST_SYSTEM "windows")
+else ()
+    set(HOST_SYSTEM "linux")
+endif ()
+set(HOST_PLAYER_DIR "$<TARGET_FILE_DIR:${EDITOR_NAME}>/players/${HOST_SYSTEM}")
+
+add_custom_target(host_player ALL
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${HOST_PLAYER_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "$<TARGET_FILE:${PROJECT_NAME}_player>" "${HOST_PLAYER_DIR}/player${CMAKE_EXECUTABLE_SUFFIX}"
+        VERBATIM
+)
+add_dependencies(host_player ${PROJECT_NAME}_player)
+add_dependencies(${EDITOR_NAME} host_player)
+
 add_custom_command(TARGET ${EDITOR_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/assets"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets" "${CMAKE_CURRENT_BINARY_DIR}/assets"
@@ -64,12 +82,8 @@ if (MSVC AND WIN32 AND NOT MSVC_VERSION VERSION_LESS 142)
     target_compile_options(${EDITOR_NAME} PRIVATE $<$<CONFIG:Debug>:/ZI>)
 endif ()
 
-if (WIN32)
-    add_custom_command(
-            TARGET ${EDITOR_NAME} POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:SDL3::SDL3>" "$<TARGET_FILE_DIR:${EDITOR_NAME}>"
-            VERBATIM
-    )
+if (MSVC)
+    target_sources(${EDITOR_NAME} PRIVATE "${PROJECT_SOURCE_DIR}/scripts/utf8.manifest")
 endif ()
 
 message(STATUS "Configured editor executable: ${EDITOR_NAME}")

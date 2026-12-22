@@ -74,7 +74,7 @@ namespace star::editor {
             return;
         }
 
-        const auto handle = rm->get_or_load_material(path);
+        const auto handle = rm->get_or_load_material({.name = path});
         auto* material = rm->get_material(handle);
         if (!material) {
             ImGui::TextDisabled("Could not load '%s'.", path.c_str());

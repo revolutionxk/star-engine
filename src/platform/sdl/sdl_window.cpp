@@ -1,5 +1,7 @@
 #include "sdl_window.hpp"
 
+#include <imgui.h>
+
 #include "backends/imgui_impl_sdl3.h"
 #include "sdl_input.hpp"
 
@@ -12,7 +14,7 @@ namespace star::platform::sdl {
 
     SDLWindow::SDLWindow() {
         if (s_ref_count++ == 0) {
-            if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
+            if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
                 STAR_LOG_ERROR(LogCategory::Platform, "Failed to initialize SDL: {}", SDL_GetError());
             }
         }
@@ -97,7 +99,7 @@ namespace star::platform::sdl {
         while (SDL_PollEvent(&event)) {
             const bool in_relative_mode = SDL_GetWindowRelativeMouseMode(m_window);
             const bool is_release = event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_KEY_UP;
-            if (!in_relative_mode || is_release)
+            if (ImGui::GetCurrentContext() && (!in_relative_mode || is_release))
                 ImGui_ImplSDL3_ProcessEvent(&event); // TODO: temp fix, move to ImGui backend later with proper checks
 
             if (m_input_manager) {

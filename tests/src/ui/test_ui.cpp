@@ -1,3 +1,6 @@
+#include <chrono>
+
+#include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
 
@@ -44,6 +47,33 @@ TEST_CASE_METHOD(test::UiFixture, "Typing goes to the focused field and stays aw
     type("w");
     CHECK(keys_for_the_game == 0);
     CHECK(document.GetElementById("box")->GetAttribute<Rml::String>("value", "") == "w");
+}
+
+TEST_CASE_METHOD(test::UiFixture, "An entrance plays once, not every time the style changes", "[ui]") {
+    auto& document = show(R"(<button id="box">Play</button>)",
+                          "<style>#box { --short: 0.03s; animation: var(--short) linear 1 fade; } "
+                          "#box.still { animation: none; }</style>");
+    auto& box = *document.GetElementById("box");
+    const auto finish = [&] {
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (box.GetComputedValues().opacity() < 1.0f && std::chrono::steady_clock::now() < end)
+            ui.update();
+        return box.GetComputedValues().opacity();
+    };
+    CHECK(box.GetComputedValues().opacity() < 1.0f);
+    REQUIRE(finish() == 1.0f);
+
+    move(20.0f, 20.0f);
+    settle();
+    CHECK(box.IsPseudoClassSet("hover"));
+    CHECK(box.GetComputedValues().opacity() == 1.0f);
+
+    box.SetClass("still", true);
+    settle();
+    box.SetClass("still", false);
+    settle();
+    CHECK(box.GetComputedValues().opacity() < 1.0f);
+    CHECK(finish() == 1.0f);
 }
 
 TEST_CASE_METHOD(test::UiFixture, "The screens of a scene open, hide and close with their entities", "[ui][scene]") {

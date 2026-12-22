@@ -17,6 +17,7 @@ namespace star::editor {
       private:
         void render_search_bar();
         void render_entity_list();
+        void render_matches(const ecs::Entity& parent);
         void render_entity_node(const ecs::Entity& entity);
         bool render_entity_row(const ecs::Entity& entity, ImGuiTreeNodeFlags shape);
         void render_context_menu();

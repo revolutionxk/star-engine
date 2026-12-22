@@ -52,10 +52,24 @@ namespace star::editor {
     void HierarchyPanel::render_entity_list() {
         ImGui::BeginChild("EntityList", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
 
-        for (const auto& entity : m_editor.scene().root().children())
-            render_entity_node(entity);
+        const auto root = m_editor.scene().root();
+        if (m_filter.IsActive())
+            render_matches(root);
+        else
+            for (const auto& entity : root.children())
+                render_entity_node(entity);
 
         ImGui::EndChild();
+    }
+
+    void HierarchyPanel::render_matches(const ecs::Entity& parent) {
+        for (const auto& entity : parent.children()) {
+            if (m_filter.PassFilter(std::string{entity.name()}.c_str()) &&
+                render_entity_row(entity, ImGuiTreeNodeFlags_Leaf))
+                ImGui::TreePop();
+            if (entity.is_valid())
+                render_matches(entity);
+        }
     }
 
     void HierarchyPanel::render_entity_node(const ecs::Entity& entity) {

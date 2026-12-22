@@ -1,0 +1,7 @@
+{
+    "star_project": {
+        "default_scene": "Assets/Scenes/Rendering/Materials.starscene",
+        "engine_version": "0.1.0",
+        "name": "Showcase"
+    }
+}

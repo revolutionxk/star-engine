@@ -1,0 +1,4299 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 2.5
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat0",
+                    "uuid": "b9695538a364bb3b63821e62f1daa278"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p0",
+                    "uuid": "236d66151eb1ed77a31f4998a01a5f36"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim0"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat3",
+                    "uuid": "77ed56f1e5021f950878774c6596f609"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p1",
+                    "uuid": "fb716ab0177e567bf5f098fdd21f99e2"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim1"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat1",
+                    "uuid": "d0cecf5a0eed33e87c902953839da6d6"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p2",
+                    "uuid": "0fecfd5fe4656f377645d18824389f83"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim2"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat4",
+                    "uuid": "5e564b9557138f19fbce515b15951cde"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p3",
+                    "uuid": "55cc6d6f64112c7e947a7f56994f3e0b"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim3"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p4",
+                    "uuid": "8aaaddba739f821c95af0f05a25ce019"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim4"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p5",
+                    "uuid": "ba64d7b9e10171421b24f662564336f2"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim5"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p6",
+                    "uuid": "7efdc6ed6f5c4c944b2f384894a3472d"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim6"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat8",
+                    "uuid": "62f927655aaa19572df1d5d097783550"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p7",
+                    "uuid": "8b44b8c3b3d7da645779e0fff87f9c7c"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim7"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p8",
+                    "uuid": "ea73e557bf573bda18a50a595bfb0720"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim8"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat9",
+                    "uuid": "5d875426b905bb476039427d8ff798d8"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p9",
+                    "uuid": "76322705b0719ecd2a35c160ca246020"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim9"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p10",
+                    "uuid": "08ddf498d5a56f312569360c54df8a18"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim10"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p11",
+                    "uuid": "580cb037c8e1045b551f657f249bdb22"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim11"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat10",
+                    "uuid": "c3bbed3be1f8c057865e0b6360abea7c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p12",
+                    "uuid": "2854b56205388d152e31ef54e2378e47"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim12"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p13",
+                    "uuid": "2096a07a9adff6324fcb4df25f8d4a37"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim13"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p14",
+                    "uuid": "2dba6a0640c91eb2191fdaa31d8c6ca2"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim14"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p15",
+                    "uuid": "3d717ef6e1c38fd75e6ea58c5728640f"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim15"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p16",
+                    "uuid": "4f45ad506da12998382addbe143cc7b4"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim16"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p17",
+                    "uuid": "7d0289ee8b554dbbcea1c281009a0b14"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim17"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p18",
+                    "uuid": "5b301c6876be292bf72cf65d90ad351c"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim18"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p19",
+                    "uuid": "14823bf8195009184d107a46928bca52"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim19"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p20",
+                    "uuid": "4270b6ffabec30fcf3176b9240dcac4a"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim20"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p21",
+                    "uuid": "20bb894896ecfc5ca220fb510575abdb"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim21"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p22",
+                    "uuid": "c5df528f1eee92334ff429702681e292"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim22"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p23",
+                    "uuid": "261cac8016ea14aac94ac0111f4144ca"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim23"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p24",
+                    "uuid": "912d1543f97ee075cbdfded02c42ae59"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim24"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p25",
+                    "uuid": "6f3f9ffc04e4294db6b7fd04432eb35a"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim25"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p26",
+                    "uuid": "3a9be6d996dbd18d6a47a78746cce292"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim26"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p27",
+                    "uuid": "81dc9e39e0d5bdb3a8290f625d028548"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim27"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p28",
+                    "uuid": "430b6cf8b11d996c270e0b8612f40ad7"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim28"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p29",
+                    "uuid": "60b4523c235f62fafe8bc37cebac243e"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim29"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p30",
+                    "uuid": "1a663a528a7551a16b6c18740506e1f5"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim30"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p31",
+                    "uuid": "ff52896ef3790e1daa6d1249afc86413"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim31"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p32",
+                    "uuid": "6df66c49cbcb55d9b6d1a43f588411b3"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim32"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat7",
+                    "uuid": "9ee29bcf072764b5ce256e0ad3811e62"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p33",
+                    "uuid": "11ed71fe0706a0bfbb95a585b4e8d621"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim33"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p34",
+                    "uuid": "15912667e21e949c431ea4c0af55bdde"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim34"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p35",
+                    "uuid": "d50d32f262ebf393fc38a619a299ed67"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim35"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p36",
+                    "uuid": "dc61eb31b4a50416004902efdff614d1"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim36"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p37",
+                    "uuid": "97f5e12f6b8438e8c08063e45df97381"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim37"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat11",
+                    "uuid": "0bf40dcf72c5e7d6e71962d964392b7c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p38",
+                    "uuid": "5e512ea2e122b9e19cb2c2c1845b28d8"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim38"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p39",
+                    "uuid": "2f78ed2cbb952984520c926386d18dff"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim39"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat11",
+                    "uuid": "0bf40dcf72c5e7d6e71962d964392b7c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p40",
+                    "uuid": "95b368571b74b01ce6ed1c16cbc2b969"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim40"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p41",
+                    "uuid": "23ba8f468296cc485f21a19667ddc1be"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim41"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat11",
+                    "uuid": "0bf40dcf72c5e7d6e71962d964392b7c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p42",
+                    "uuid": "2f563667dc0897f622cbc600846aad1e"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim42"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p43",
+                    "uuid": "db23fa6e41cc3c2fcd80341bf18e6e37"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim43"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat10",
+                    "uuid": "c3bbed3be1f8c057865e0b6360abea7c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p44",
+                    "uuid": "a32e9982ffcc4cc0c611583acda1e6d3"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim44"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p45",
+                    "uuid": "d9b9f10c51ea8a2462f29946a36ab64f"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim45"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat9",
+                    "uuid": "5d875426b905bb476039427d8ff798d8"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p46",
+                    "uuid": "daeb95a733983b8dc638a17176f6e124"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim46"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat8",
+                    "uuid": "62f927655aaa19572df1d5d097783550"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p47",
+                    "uuid": "ecea2f5ee943f909e6ddffcd346b5d67"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim47"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat6",
+                    "uuid": "d13b4fe253dcb6b2affe0b13753e2a1f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p48",
+                    "uuid": "fc9acea105fe5f019c274445f9cc85da"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim48"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat12",
+                    "uuid": "7ed3f8e1d4c231546de5b6953539c0e5"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p49",
+                    "uuid": "582465d75591764ac63e08820a5dd8ee"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim49"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat2",
+                    "uuid": "0cdb1c5bbcc422b114e8bf487b08dcde"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p50",
+                    "uuid": "4c08983ba5f2bb5f10ca08ae478c3720"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim50"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p51",
+                    "uuid": "0a15afcd26cbf85c3bef9a33ed554377"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim51"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat13",
+                    "uuid": "732a1ed3f601f0687859a9719b97d97c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p52",
+                    "uuid": "d1a144a964048277f751b7a99c7c856b"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim52"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat0",
+                    "uuid": "b9695538a364bb3b63821e62f1daa278"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p53",
+                    "uuid": "90e0f510cf9a5951c2701f2491e91da4"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim53"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat14",
+                    "uuid": "339481e743bab34b0682488d6f3a2f0a"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p54",
+                    "uuid": "1fa0d5f53068471d721b679a3322a564"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim54"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat15",
+                    "uuid": "183f5ae2863daeae7af86fdb2b542526"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p55",
+                    "uuid": "e819bb5a1eab439fa778df29fe6152e1"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim55"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat16",
+                    "uuid": "b65cf7427468f741322d166671ed3cc5"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p56",
+                    "uuid": "fe6f967b55385cedd831d2e499ddd5f9"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim56"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat14",
+                    "uuid": "339481e743bab34b0682488d6f3a2f0a"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p57",
+                    "uuid": "686e4641ab014c8a626d1d9e94f2b251"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim57"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat15",
+                    "uuid": "183f5ae2863daeae7af86fdb2b542526"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p58",
+                    "uuid": "320c6843a0dc26356d24f3f84ea3fcb6"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim58"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat14",
+                    "uuid": "339481e743bab34b0682488d6f3a2f0a"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p59",
+                    "uuid": "94b6875935f269814c7268dbe22a4857"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim59"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat16",
+                    "uuid": "b65cf7427468f741322d166671ed3cc5"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p60",
+                    "uuid": "0242c060cf890804c00607fc3c942c13"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim60"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat15",
+                    "uuid": "183f5ae2863daeae7af86fdb2b542526"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p61",
+                    "uuid": "f418995377b2c5846418ac432ed2fa84"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim61"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat13",
+                    "uuid": "732a1ed3f601f0687859a9719b97d97c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p62",
+                    "uuid": "6c92cde14fceed91d9cecffc7b12f413"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim62"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat17",
+                    "uuid": "035c9a6829ef4d04393c23240af98be1"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p63",
+                    "uuid": "d3f3ec61c7d238d5d6aaca7212675675"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim63"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat18",
+                    "uuid": "d422898ca6a892be457ab8f6ab76c3d5"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p64",
+                    "uuid": "1cdefc097ab39b2f8904c41d3b7eb783"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim64"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat19",
+                    "uuid": "ecd8dd7c5df98ec4d24974816b63588f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p65",
+                    "uuid": "257ac44fdad47cff4184290e466f4bba"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim65"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat18",
+                    "uuid": "d422898ca6a892be457ab8f6ab76c3d5"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p66",
+                    "uuid": "9d7c2f497553298a18223d5cfb149e08"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim66"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat19",
+                    "uuid": "ecd8dd7c5df98ec4d24974816b63588f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p67",
+                    "uuid": "7f2d9173797eadc9dca1fed0a7384255"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim67"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat18",
+                    "uuid": "d422898ca6a892be457ab8f6ab76c3d5"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p68",
+                    "uuid": "a8e5e16ecd3c6c297f5a76b526921a63"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim68"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat17",
+                    "uuid": "035c9a6829ef4d04393c23240af98be1"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p69",
+                    "uuid": "78e2e8e8f88c4917b644581c4e8ee5fa"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim69"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat19",
+                    "uuid": "ecd8dd7c5df98ec4d24974816b63588f"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p70",
+                    "uuid": "1942131d1da002cc88eeaa33036c08ea"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim70"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat18",
+                    "uuid": "d422898ca6a892be457ab8f6ab76c3d5"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p71",
+                    "uuid": "a1719c5e4823b362db5eedbe47db55cf"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim71"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat17",
+                    "uuid": "035c9a6829ef4d04393c23240af98be1"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p72",
+                    "uuid": "09b1b1a3476da6952bb4deccee7b1a97"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim72"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat20",
+                    "uuid": "bf49b3b1b4046c679c0d3d801d928c9a"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p73",
+                    "uuid": "5ed0fb96600a38d2a80c43e5b9b3387f"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim73"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat21",
+                    "uuid": "46163560d6f5b0d7b2c17659e52b8fbb"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p74",
+                    "uuid": "960d39813a4a69770c039e07193da62e"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim74"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat20",
+                    "uuid": "bf49b3b1b4046c679c0d3d801d928c9a"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p75",
+                    "uuid": "d41a323111acd40eb49bc3aaf14e5d12"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim75"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat21",
+                    "uuid": "46163560d6f5b0d7b2c17659e52b8fbb"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p76",
+                    "uuid": "6f6305120431bdfd55cbf6109bea5e51"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim76"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat20",
+                    "uuid": "bf49b3b1b4046c679c0d3d801d928c9a"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p77",
+                    "uuid": "6dac6669c05aa6d7fa6db57a8450dd00"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim77"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat21",
+                    "uuid": "46163560d6f5b0d7b2c17659e52b8fbb"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p78",
+                    "uuid": "183fa558d76c2f6e5c13a6e4b071a836"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim78"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat20",
+                    "uuid": "bf49b3b1b4046c679c0d3d801d928c9a"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p79",
+                    "uuid": "81535fc80e08ebf429394688dc48f4c9"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim79"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat21",
+                    "uuid": "46163560d6f5b0d7b2c17659e52b8fbb"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p80",
+                    "uuid": "ee78e33a4122800754252714d3e9258f"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim80"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat3",
+                    "uuid": "77ed56f1e5021f950878774c6596f609"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p81",
+                    "uuid": "2a5d404ba47392c4fd45cfcbfc2274bc"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim81"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat1",
+                    "uuid": "d0cecf5a0eed33e87c902953839da6d6"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p82",
+                    "uuid": "8cf62fa66bc598515044f19df4308826"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim82"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat3",
+                    "uuid": "77ed56f1e5021f950878774c6596f609"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p83",
+                    "uuid": "2b86ac49fb245d2d9571d5c7c1839304"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim83"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat1",
+                    "uuid": "d0cecf5a0eed33e87c902953839da6d6"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p84",
+                    "uuid": "8badfcb67c66b6431555388dad954ddf"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim84"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat3",
+                    "uuid": "77ed56f1e5021f950878774c6596f609"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p85",
+                    "uuid": "ab2860ca0f132d935c3ede0ea4ca914d"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim85"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat1",
+                    "uuid": "d0cecf5a0eed33e87c902953839da6d6"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p86",
+                    "uuid": "17385ce4b1a89d7d6e35fe6ca25be18d"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim86"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat3",
+                    "uuid": "77ed56f1e5021f950878774c6596f609"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p87",
+                    "uuid": "9bd98ba179915066dcfea235f25ed8c6"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim87"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat1",
+                    "uuid": "d0cecf5a0eed33e87c902953839da6d6"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p88",
+                    "uuid": "b477ac6277f8ce296c81ce3ff9f0fde9"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim88"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat3",
+                    "uuid": "77ed56f1e5021f950878774c6596f609"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p89",
+                    "uuid": "3dcf54bb4694d22fab841c7516a0a034"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim89"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat1",
+                    "uuid": "d0cecf5a0eed33e87c902953839da6d6"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p90",
+                    "uuid": "d5fd103e8648074b0934cbb92027e437"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim90"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat3",
+                    "uuid": "77ed56f1e5021f950878774c6596f609"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p91",
+                    "uuid": "b7c4c35020b3fc4ae55a46f63bf4e4a5"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim91"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat1",
+                    "uuid": "d0cecf5a0eed33e87c902953839da6d6"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p92",
+                    "uuid": "db3680963ccfb3cece6af9be8f393a0a"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim92"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat3",
+                    "uuid": "77ed56f1e5021f950878774c6596f609"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p93",
+                    "uuid": "b259b5b94c9076567c827a82de176240"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim93"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat1",
+                    "uuid": "d0cecf5a0eed33e87c902953839da6d6"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p94",
+                    "uuid": "e7a1fa3a962789b06b411b76280b9852"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim94"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat22",
+                    "uuid": "cda5e80b07ab606db26cb19ca480ce9e"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p95",
+                    "uuid": "514ab0e681add7bb7b55a8f4804b30a0"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim95"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat23",
+                    "uuid": "5d1d2a8f153510bacf513b59a6129b66"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p96",
+                    "uuid": "de06900455c4f5794b2438ea8f352959"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim96"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat4",
+                    "uuid": "5e564b9557138f19fbce515b15951cde"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p97",
+                    "uuid": "17aaaf3e6cac3664e9d847240373aad0"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim97"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat23",
+                    "uuid": "5d1d2a8f153510bacf513b59a6129b66"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p98",
+                    "uuid": "f52d1428cca1587ad74ee3906f51bb7e"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim98"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat4",
+                    "uuid": "5e564b9557138f19fbce515b15951cde"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p99",
+                    "uuid": "4a7af922d144b8597461add838c3c2cb"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim99"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p100",
+                    "uuid": "c46a942188cf0838e409a60cf8e0e0df"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim100"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat24",
+                    "uuid": "0cb17193764693e117b0e9a7bd224e21"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p101",
+                    "uuid": "765b500945c3de9b58ed098dbef40946"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim101"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#mat5",
+                    "uuid": "3bfc4af22812f03c3bee4dd7a2db3e6c"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Sponza/Sponza.gltf#m0_p102",
+                    "uuid": "7b1a2b06a2fb670b3155d87dee6f404c"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "node_0_prim102"
+            }
+          ],
+          "components": {
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.00800000037997961,
+                "y": 0.00800000037997961,
+                "z": 0.00800000037997961
+              }
+            }
+          },
+          "name": "node_0"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.004151374101638794,
+            "y": 1.0115400552749634,
+            "z": -0.000475466251373291
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sponza"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "Light": {
+              "ambient": 0.029999999329447746,
+              "color": {
+                "w": 1.0,
+                "x": 1.0,
+                "y": 0.6200000047683716,
+                "z": 0.30000001192092896
+              },
+              "inner_angle_deg": 30.0,
+              "intensity": 6.0,
+              "outer_angle_deg": 45.0,
+              "range": 7.0,
+              "shadows": false,
+              "type": "Point"
+            },
+            "Transform": {
+              "position": {
+                "x": -9.399999618530273,
+                "y": 1.899999976158142,
+                "z": -3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Lamp 1"
+        },
+        {
+          "components": {
+            "Light": {
+              "ambient": 0.029999999329447746,
+              "color": {
+                "w": 1.0,
+                "x": 1.0,
+                "y": 0.6200000047683716,
+                "z": 0.30000001192092896
+              },
+              "inner_angle_deg": 30.0,
+              "intensity": 6.0,
+              "outer_angle_deg": 45.0,
+              "range": 7.0,
+              "shadows": false,
+              "type": "Point"
+            },
+            "Transform": {
+              "position": {
+                "x": -9.399999618530273,
+                "y": 1.899999976158142,
+                "z": 3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Lamp 2"
+        },
+        {
+          "components": {
+            "Light": {
+              "ambient": 0.029999999329447746,
+              "color": {
+                "w": 1.0,
+                "x": 1.0,
+                "y": 0.6200000047683716,
+                "z": 0.30000001192092896
+              },
+              "inner_angle_deg": 30.0,
+              "intensity": 6.0,
+              "outer_angle_deg": 45.0,
+              "range": 7.0,
+              "shadows": false,
+              "type": "Point"
+            },
+            "Transform": {
+              "position": {
+                "x": 8.399999618530273,
+                "y": 1.899999976158142,
+                "z": -3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Lamp 3"
+        },
+        {
+          "components": {
+            "Light": {
+              "ambient": 0.029999999329447746,
+              "color": {
+                "w": 1.0,
+                "x": 1.0,
+                "y": 0.6200000047683716,
+                "z": 0.30000001192092896
+              },
+              "inner_angle_deg": 30.0,
+              "intensity": 6.0,
+              "outer_angle_deg": 45.0,
+              "range": 7.0,
+              "shadows": false,
+              "type": "Point"
+            },
+            "Transform": {
+              "position": {
+                "x": 8.399999618530273,
+                "y": 1.899999976158142,
+                "z": 3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Lamp 4"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Lamps"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Chrome.starmat",
+                "uuid": "dbf13bccb6d8b1df78c8a9347f4e2723"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -2.200000047683716,
+                "y": 0.5,
+                "z": 0.6000000238418579
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            }
+          },
+          "name": "Chrome"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "9df7f0f3ca770781ac5df5e727b13fd6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -0.6000000238418579,
+                "y": 0.4000000059604645,
+                "z": -0.800000011920929
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.4000000059604645,
+                "y": 0.4000000059604645,
+                "z": 0.4000000059604645
+              }
+            }
+          },
+          "name": "White"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "ac023ca8511840a6d27080533c3f80c6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 1.0,
+                "y": 0.44999998807907104,
+                "z": 0.699999988079071
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              }
+            }
+          },
+          "name": "Gold"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Probes"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.399999976158142,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 0.666144073009491,
+            "x": -0.40025973320007324,
+            "y": 0.5394328832626343,
+            "z": 0.32412394881248474
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 60.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": -10.5,
+            "y": 2.200000047683716,
+            "z": 0.4000000059604645
+          },
+          "rotation": {
+            "w": 0.7258933782577515,
+            "x": 0.024963241070508957,
+            "y": -0.6869480609893799,
+            "z": 0.02362392470240593
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Main Camera"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Sponza",
+  "version": 3
+}

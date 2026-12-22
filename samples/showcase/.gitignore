@@ -1,0 +1,7 @@
+/Builds/
+/Cache/
+/Config/
+/Assets/Environments/*.hdr
+/Assets/Models/**
+!/Assets/Models/Sponza/
+!/Assets/Models/**/*.meta

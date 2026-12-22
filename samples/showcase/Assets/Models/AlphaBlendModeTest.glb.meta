@@ -1,0 +1,25 @@
+{
+    "parts": [
+        "#m0_p0",
+        "#m1_p0",
+        "#m2_p0",
+        "#m3_p0",
+        "#m4_p0",
+        "#m5_p0",
+        "#m6_p0",
+        "#m7_p0",
+        "#m8_p0",
+        "#mat0_MatBed",
+        "#mat1_MatBlend",
+        "#mat2_MatCutoff25",
+        "#mat3_MatCutoff75",
+        "#mat4_MatCutoffDefault",
+        "#mat5_MatOpaque",
+        "#img2_albedo",
+        "#img1_mr",
+        "#img0_normal",
+        "#img3_albedo"
+    ],
+    "uuid": "61f15cf8624d05f3a5777d095e771250",
+    "version": 1
+}

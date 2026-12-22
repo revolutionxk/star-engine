@@ -1,0 +1,12 @@
+{
+    "parts": [
+        "#m0_p0",
+        "#mat0_BottleMat",
+        "#img0_albedo",
+        "#img1_mr",
+        "#img2_normal",
+        "#img3_emissive"
+    ],
+    "uuid": "495606f590e80df1d659b5ffc66f4554",
+    "version": 1
+}

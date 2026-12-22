@@ -1,0 +1,1670 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 4.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 0.8999999761581421,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 0.8999999761581421,
+                    "z": 17.0
+                  }
+                }
+              },
+              "name": "Sill"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 8.300000190734863,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 0.800000011920929,
+                    "z": 17.0
+                  }
+                }
+              },
+              "name": "Head"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 4.699999809265137,
+                    "z": -16.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 3.0,
+                    "z": 1.149999976158142
+                  }
+                }
+              },
+              "name": "Pier 1"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 4.699999809265137,
+                    "z": -12.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 3.0,
+                    "z": 1.149999976158142
+                  }
+                }
+              },
+              "name": "Pier 2"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 4.699999809265137,
+                    "z": -8.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 3.0,
+                    "z": 1.149999976158142
+                  }
+                }
+              },
+              "name": "Pier 3"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 4.699999809265137,
+                    "z": -4.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 3.0,
+                    "z": 1.149999976158142
+                  }
+                }
+              },
+              "name": "Pier 4"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 4.699999809265137,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 3.0,
+                    "z": 1.149999976158142
+                  }
+                }
+              },
+              "name": "Pier 5"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 4.699999809265137,
+                    "z": 4.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 3.0,
+                    "z": 1.149999976158142
+                  }
+                }
+              },
+              "name": "Pier 6"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 4.699999809265137,
+                    "z": 8.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 3.0,
+                    "z": 1.149999976158142
+                  }
+                }
+              },
+              "name": "Pier 7"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 4.699999809265137,
+                    "z": 12.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 3.0,
+                    "z": 1.149999976158142
+                  }
+                }
+              },
+              "name": "Pier 8"
+            },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Stone.starmat",
+                    "uuid": "774965ec468d741df3e9893f17945775"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 6.599999904632568,
+                    "y": 4.699999809265137,
+                    "z": 16.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.20000000298023224,
+                    "y": 3.0,
+                    "z": 1.149999976158142
+                  }
+                }
+              },
+              "name": "Pier 9"
+            }
+          ],
+          "components": {
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Windows"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": -0.10000000149011612,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.5,
+                "y": 0.10000000149011612,
+                "z": 17.0
+              }
+            }
+          },
+          "name": "Floor"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 9.100000381469727,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.800000190734863,
+                "y": 0.15000000596046448,
+                "z": 17.0
+              }
+            }
+          },
+          "name": "Roof"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -6.599999904632568,
+                "y": 4.5,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.20000000298023224,
+                "y": 4.5,
+                "z": 17.0
+              }
+            }
+          },
+          "name": "Left wall"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 4.5,
+                "z": -17.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.800000190734863,
+                "y": 4.5,
+                "z": 0.20000000298023224
+              }
+            }
+          },
+          "name": "End wall"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 4.5,
+                "z": 17.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.800000190734863,
+                "y": 4.5,
+                "z": 0.20000000298023224
+              }
+            }
+          },
+          "name": "Front wall"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "9df7f0f3ca770781ac5df5e727b13fd6"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.550000011920929,
+                "z": -14.199999809265137
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.2999999523162842,
+                "y": 0.550000011920929,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Altar"
+        },
+        {
+          "components": {
+            "Light": {
+              "ambient": 0.029999999329447746,
+              "color": {
+                "w": 1.0,
+                "x": 0.550000011920929,
+                "y": 0.699999988079071,
+                "z": 1.0
+              },
+              "inner_angle_deg": 10.800000190734863,
+              "intensity": 45.0,
+              "outer_angle_deg": 18.0,
+              "range": 14.0,
+              "shadows": false,
+              "type": "Spot"
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 8.600000381469727,
+                "z": -11.0
+              },
+              "rotation": {
+                "w": 0.8219256401062012,
+                "x": -0.5695948600769043,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Altar light"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Hall"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.4000000953674316,
+                "y": 4.5,
+                "z": -13.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 1 left"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.4000000953674316,
+                "y": 4.5,
+                "z": -13.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 1 right"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.4000000953674316,
+                "y": 4.5,
+                "z": -9.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 2 left"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.4000000953674316,
+                "y": 4.5,
+                "z": -9.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 2 right"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.4000000953674316,
+                "y": 4.5,
+                "z": -4.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 3 left"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.4000000953674316,
+                "y": 4.5,
+                "z": -4.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 3 right"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.4000000953674316,
+                "y": 4.5,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 4 left"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.4000000953674316,
+                "y": 4.5,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 4 right"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.4000000953674316,
+                "y": 4.5,
+                "z": 4.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 5 left"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.4000000953674316,
+                "y": 4.5,
+                "z": 4.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 5 right"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.4000000953674316,
+                "y": 4.5,
+                "z": 9.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 6 left"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.4000000953674316,
+                "y": 4.5,
+                "z": 9.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 6 right"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.4000000953674316,
+                "y": 4.5,
+                "z": 13.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 7 left"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.4000000953674316,
+                "y": 4.5,
+                "z": 13.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.3499999940395355,
+                "y": 4.5,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Column 7 right"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Columns"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.3499999940395355,
+                "z": 6.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.7999999523162842,
+                "y": 0.3499999940395355,
+                "z": 0.30000001192092896
+              }
+            }
+          },
+          "name": "Pew 1"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.3499999940395355,
+                "z": 3.799999952316284
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.7999999523162842,
+                "y": 0.3499999940395355,
+                "z": 0.30000001192092896
+              }
+            }
+          },
+          "name": "Pew 2"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.3499999940395355,
+                "z": 1.5999999046325684
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.7999999523162842,
+                "y": 0.3499999940395355,
+                "z": 0.30000001192092896
+              }
+            }
+          },
+          "name": "Pew 3"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.3499999940395355,
+                "z": -0.6000001430511475
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.7999999523162842,
+                "y": 0.3499999940395355,
+                "z": 0.30000001192092896
+              }
+            }
+          },
+          "name": "Pew 4"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.3499999940395355,
+                "z": -2.8000001907348633
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.7999999523162842,
+                "y": 0.3499999940395355,
+                "z": 0.30000001192092896
+              }
+            }
+          },
+          "name": "Pew 5"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.3499999940395355,
+                "z": -5.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.7999999523162842,
+                "y": 0.3499999940395355,
+                "z": 0.30000001192092896
+              }
+            }
+          },
+          "name": "Pew 6"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.3499999940395355,
+                "z": -7.200000286102295
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.7999999523162842,
+                "y": 0.3499999940395355,
+                "z": 0.30000001192092896
+              }
+            }
+          },
+          "name": "Pew 7"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.3499999940395355,
+                "z": -9.40000057220459
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.7999999523162842,
+                "y": 0.3499999940395355,
+                "z": 0.30000001192092896
+              }
+            }
+          },
+          "name": "Pew 8"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Pews"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.600000023841858,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 0.6779879331588745,
+            "x": -0.2008291780948639,
+            "y": 0.6779879331588745,
+            "z": 0.2008291780948639
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 60.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": -1.2999999523162842,
+            "y": 2.299999952316284,
+            "z": 15.600000381469727
+          },
+          "rotation": {
+            "w": 0.9983288049697876,
+            "x": 0.019375713542103767,
+            "y": -0.05443379282951355,
+            "z": 0.0010564591502770782
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Main Camera"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Light Shafts",
+  "version": 3
+}

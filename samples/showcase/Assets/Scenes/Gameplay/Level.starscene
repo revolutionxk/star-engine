@@ -1,0 +1,1712 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 2.5
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 9.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Player spawn"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 8.0,
+                "y": 0.8999999761581421,
+                "z": 0.20000000298023224
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "motion": "Static",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.8999999761581421,
+                "z": -8.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 8.0,
+                "y": 0.8999999761581421,
+                "z": 0.20000000298023224
+              }
+            }
+          },
+          "name": "Back wall"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.20000000298023224,
+                "y": 0.8999999761581421,
+                "z": 6.0
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "motion": "Static",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": -8.0,
+                "y": 0.8999999761581421,
+                "z": -2.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.20000000298023224,
+                "y": 0.8999999761581421,
+                "z": 6.0
+              }
+            }
+          },
+          "name": "Left wall"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.20000000298023224,
+                "y": 0.8999999761581421,
+                "z": 6.0
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "motion": "Static",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 8.0,
+                "y": 0.8999999761581421,
+                "z": -2.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.20000000298023224,
+                "y": 0.8999999761581421,
+                "z": 6.0
+              }
+            }
+          },
+          "name": "Right wall"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 3.25,
+                "y": 0.8999999761581421,
+                "z": 0.20000000298023224
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "motion": "Static",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": -4.75,
+                "y": 0.8999999761581421,
+                "z": 4.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 3.25,
+                "y": 0.8999999761581421,
+                "z": 0.20000000298023224
+              }
+            }
+          },
+          "name": "Front wall left"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 3.25,
+                "y": 0.8999999761581421,
+                "z": 0.20000000298023224
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "motion": "Static",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 4.75,
+                "y": 0.8999999761581421,
+                "z": 4.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 3.25,
+                "y": 0.8999999761581421,
+                "z": 0.20000000298023224
+              }
+            }
+          },
+          "name": "Front wall right"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Room"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.75,
+                "y": 0.8500000238418579,
+                "z": 0.10000000149011612
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "motion": "Kinematic",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": -0.75,
+                "y": 0.8500000238418579,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 0.8500000238418579,
+                "z": 0.10000000149011612
+              }
+            }
+          },
+          "name": "Left leaf"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.75,
+                "y": 0.8500000238418579,
+                "z": 0.10000000149011612
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "motion": "Kinematic",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 0.75,
+                "y": 0.8500000238418579,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 0.8500000238418579,
+                "z": 0.10000000149011612
+              }
+            }
+          },
+          "name": "Right leaf"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Door"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "ac023ca8511840a6d27080533c3f80c6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -4.5,
+                "y": 0.6000000238418579,
+                "z": 1.2000000476837158
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.2199999988079071,
+                "y": 0.2199999988079071,
+                "z": 0.2199999988079071
+              }
+            }
+          },
+          "name": "Coin 1"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "ac023ca8511840a6d27080533c3f80c6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.0,
+                "y": 0.6000000238418579,
+                "z": 2.180328130722046
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.2199999988079071,
+                "y": 0.2199999988079071,
+                "z": 0.2199999988079071
+              }
+            }
+          },
+          "name": "Coin 2"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "ac023ca8511840a6d27080533c3f80c6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -1.5,
+                "y": 0.6000000238418579,
+                "z": 2.089346170425415
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.2199999988079071,
+                "y": 0.2199999988079071,
+                "z": 0.2199999988079071
+              }
+            }
+          },
+          "name": "Coin 3"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "ac023ca8511840a6d27080533c3f80c6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.6000000238418579,
+                "z": 1.0264796018600464
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.2199999988079071,
+                "y": 0.2199999988079071,
+                "z": 0.2199999988079071
+              }
+            }
+          },
+          "name": "Coin 4"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "ac023ca8511840a6d27080533c3f80c6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 1.5,
+                "y": 0.6000000238418579,
+                "z": 0.1532377153635025
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.2199999988079071,
+                "y": 0.2199999988079071,
+                "z": 0.2199999988079071
+              }
+            }
+          },
+          "name": "Coin 5"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "ac023ca8511840a6d27080533c3f80c6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.0,
+                "y": 0.6000000238418579,
+                "z": 0.42390570044517517
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.2199999988079071,
+                "y": 0.2199999988079071,
+                "z": 0.2199999988079071
+              }
+            }
+          },
+          "name": "Coin 6"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "ac023ca8511840a6d27080533c3f80c6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 4.5,
+                "y": 0.6000000238418579,
+                "z": 1.5426959991455078
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.2199999988079071,
+                "y": 0.2199999988079071,
+                "z": 0.2199999988079071
+              }
+            }
+          },
+          "name": "Coin 7"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Coins"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Red.starmat",
+                "uuid": "753f2ccfdaa63b07e16bee5b1dd9f7d9"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 1.100000023841858,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.4000000059604645,
+                "y": 0.30000001192092896,
+                "z": 0.4000000059604645
+              }
+            }
+          },
+          "name": "Head"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Dark.starmat",
+                "uuid": "fd44514605be4b8c5c59df147d21de56"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 1.100000023841858,
+                "z": 0.800000011920929
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.09000000357627869,
+                "y": 0.09000000357627869,
+                "z": 0.5
+              }
+            }
+          },
+          "name": "Barrel"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.6000000238418579,
+                "y": 0.4000000059604645,
+                "z": 0.6000000238418579
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Dark.starmat",
+                "uuid": "fd44514605be4b8c5c59df147d21de56"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "motion": "Static",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.4000000059604645,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.6000000238418579,
+                "y": 0.4000000059604645,
+                "z": 0.6000000238418579
+              }
+            }
+          },
+          "name": "Base"
+        },
+        {
+          "components": {
+            "Light": {
+              "ambient": 0.029999999329447746,
+              "color": {
+                "w": 1.0,
+                "x": 1.0,
+                "y": 0.15000000596046448,
+                "z": 0.10000000149011612
+              },
+              "inner_angle_deg": 8.40000057220459,
+              "intensity": 14.0,
+              "outer_angle_deg": 14.0,
+              "range": 9.0,
+              "shadows": false,
+              "type": "Spot"
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 1.100000023841858,
+                "z": 1.2999999523162842
+              },
+              "rotation": {
+                "w": 7.51551780808768e-08,
+                "x": -7.185526840203238e-09,
+                "y": -0.9954605102539063,
+                "z": -0.09517518430948257
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Sight"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 5.400000095367432,
+            "y": 0.0,
+            "z": -5.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Turret"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.6000000238418579,
+              "motion": "Dynamic",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 2.0,
+                "y": 0.44999998807907104,
+                "z": -3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              }
+            }
+          },
+          "name": "Crate 1"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.6000000238418579,
+              "motion": "Dynamic",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 2.950000047683716,
+                "y": 0.44999998807907104,
+                "z": -3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              }
+            }
+          },
+          "name": "Crate 2"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.6000000238418579,
+              "motion": "Dynamic",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 3.9000000953674316,
+                "y": 0.44999998807907104,
+                "z": -3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              }
+            }
+          },
+          "name": "Crate 3"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.6000000238418579,
+              "motion": "Dynamic",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 2.0,
+                "y": 1.3499999046325684,
+                "z": -3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              }
+            }
+          },
+          "name": "Crate 4"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.6000000238418579,
+              "motion": "Dynamic",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 2.950000047683716,
+                "y": 1.3499999046325684,
+                "z": -3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              }
+            }
+          },
+          "name": "Crate 5"
+        },
+        {
+          "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "08d00e088aa816ce1a893378fdfd0d61"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.6000000238418579,
+              "motion": "Dynamic",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 3.9000000953674316,
+                "y": 1.3499999046325684,
+                "z": -3.200000047683716
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.44999998807907104,
+                "y": 0.44999998807907104,
+                "z": 0.44999998807907104
+              }
+            }
+          },
+          "name": "Crate 6"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Crates"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Green.starmat",
+                "uuid": "30d837d54195e1ab0d8c89efc80969ae"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": false
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 1.0,
+                "z": 6.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 2.0,
+                "y": 1.0,
+                "z": 1.5
+              }
+            }
+          },
+          "name": "Door zone"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Green.starmat",
+                "uuid": "30d837d54195e1ab0d8c89efc80969ae"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": false
+            },
+            "Transform": {
+              "position": {
+                "x": -5.599999904632568,
+                "y": 1.2999999523162842,
+                "z": -5.599999904632568
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Lift zone"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Green.starmat",
+                "uuid": "30d837d54195e1ab0d8c89efc80969ae"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": false
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 1.0,
+                "z": -6.800000190734863
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.5,
+                "y": 1.0,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Goal"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Trigger zones"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 0.8824170827865601,
+            "x": -0.3928774297237396,
+            "y": 0.2364429533481598,
+            "z": 0.10527119040489197
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "Collider": {
+          "half_extents": {
+            "x": 30.0,
+            "y": 0.5,
+            "z": 30.0
+          },
+          "half_height": 0.5,
+          "radius": 0.5,
+          "shape": "Box"
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Grass.starmat",
+            "uuid": "860e28aa93bcd765c89425c6777922c3"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "RigidBody": {
+          "friction": 0.699999988079071,
+          "motion": "Static",
+          "restitution": 0.30000001192092896
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -0.5,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 30.0,
+            "y": 0.5,
+            "z": 30.0
+          }
+        }
+      },
+      "name": "Ground"
+    },
+    {
+      "components": {
+        "Collider": {
+          "half_extents": {
+            "x": 1.2000000476837158,
+            "y": 0.15000000596046448,
+            "z": 1.2000000476837158
+          },
+          "half_height": 0.5,
+          "radius": 0.5,
+          "shape": "Box"
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Blue.starmat",
+            "uuid": "b950bde24910144747041b070ec424e6"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "RigidBody": {
+          "friction": 0.5,
+          "motion": "Kinematic",
+          "restitution": 0.0
+        },
+        "Transform": {
+          "position": {
+            "x": -5.599999904632568,
+            "y": 0.15000000596046448,
+            "z": -5.599999904632568
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.2000000476837158,
+            "y": 0.15000000596046448,
+            "z": 1.2000000476837158
+          }
+        }
+      },
+      "name": "Lift"
+    },
+    {
+      "components": {
+        "Collider": {
+          "half_extents": {
+            "x": 2.0,
+            "y": 1.100000023841858,
+            "z": 0.6000000238418579
+          },
+          "half_height": 0.5,
+          "radius": 0.5,
+          "shape": "Box"
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "RigidBody": {
+          "friction": 0.5,
+          "motion": "Static",
+          "restitution": 0.0
+        },
+        "Transform": {
+          "position": {
+            "x": -5.599999904632568,
+            "y": 1.100000023841858,
+            "z": -7.199999809265137
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 2.0,
+            "y": 1.100000023841858,
+            "z": 0.6000000238418579
+          }
+        }
+      },
+      "name": "Lift ledge"
+    },
+    {
+      "components": {
+        "MaterialInstance": {
+          "material": {},
+          "parameters": [
+            {
+              "name": "u_baseColor",
+              "stage": 0,
+              "type": "Vector4",
+              "value": {
+                "w": 1.0,
+                "x": 0.10000000149011612,
+                "y": 0.800000011920929,
+                "z": 0.20000000298023224
+              }
+            },
+            {
+              "name": "u_materialParams",
+              "stage": 0,
+              "type": "Vector4",
+              "value": {
+                "w": 0.0,
+                "x": 0.0,
+                "y": 0.5,
+                "z": 0.0
+              }
+            },
+            {
+              "name": "u_emissive",
+              "stage": 0,
+              "type": "Vector4",
+              "value": {
+                "w": 0.0,
+                "x": 0.10000000149011612,
+                "y": 2.0,
+                "z": 0.4000000059604645
+              }
+            }
+          ]
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/White.starmat",
+            "uuid": "9df7f0f3ca770781ac5df5e727b13fd6"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 2.0999999046325684,
+            "y": 1.2000000476837158,
+            "z": 4.300000190734863
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.07500000298023224
+          }
+        }
+      },
+      "name": "Door button"
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 50.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 10.5,
+            "z": 13.0
+          },
+          "rotation": {
+            "w": 0.9531849026679993,
+            "x": -0.3023880422115326,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Main Camera"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Level",
+  "version": 3
+}

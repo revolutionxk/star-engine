@@ -1,0 +1,23 @@
+{
+    "star_material": {
+        "albedo_color": {
+            "w": 1.0,
+            "x": 0.3199999928474426,
+            "y": 0.3199999928474426,
+            "z": 0.3400000035762787
+        },
+        "albedo_texture": "",
+        "emissive_color": {
+            "w": 0.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "emissive_texture": "",
+        "metallic": 0.0,
+        "metallic_roughness_texture": "",
+        "normal_texture": "",
+        "roughness": 0.800000011920929,
+        "shader": "__simple_shader"
+    }
+}

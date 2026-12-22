@@ -1,0 +1,981 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 3.5
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 7.0,
+                "y": 1.7999999523162842,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 0.7071067690849304,
+                "x": 0.0,
+                "y": 0.7071067690849304,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.7999999523162842,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 1"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 6.629509925842285,
+                "y": 3.950000047683716,
+                "z": 1.5131423473358154
+              },
+              "rotation": {
+                "w": 0.7818314433097839,
+                "x": 0.0,
+                "y": 0.6234898567199707,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 2.0999999046325684,
+                "y": 0.2750000059604645,
+                "z": 0.4000000059604645
+              }
+            }
+          },
+          "name": "Lintel 1"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 6.306781768798828,
+                "y": 1.7999999523162842,
+                "z": 3.03718638420105
+              },
+              "rotation": {
+                "w": 0.8467242121696472,
+                "x": 0.0,
+                "y": 0.5320320725440979,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.893213152885437,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 2"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 4.364428520202637,
+                "y": 1.7999999523162842,
+                "z": 5.472820281982422
+              },
+              "rotation": {
+                "w": 0.9438832998275757,
+                "x": 0.0,
+                "y": 0.33027908205986023,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.6757886409759521,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 3"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 2.9504096508026123,
+                "y": 3.950000047683716,
+                "z": 6.126588344573975
+              },
+              "rotation": {
+                "w": 0.9749279022216797,
+                "x": 0.0,
+                "y": 0.22252096235752106,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 2.0999999046325684,
+                "y": 0.2750000059604645,
+                "z": 0.4000000059604645
+              }
+            }
+          },
+          "name": "Lintel 2"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 1.5576468706130981,
+                "y": 1.7999999523162842,
+                "z": 6.824495315551758
+              },
+              "rotation": {
+                "w": 0.9937121868133545,
+                "x": 0.0,
+                "y": 0.11196452379226685,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.872304916381836,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 4"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -1.557646632194519,
+                "y": 1.7999999523162842,
+                "z": 6.824495315551758
+              },
+              "rotation": {
+                "w": 0.9937121868133545,
+                "x": 0.0,
+                "y": -0.11196446418762207,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.8278611898422241,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 5"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -2.9504101276397705,
+                "y": 3.950000047683716,
+                "z": 6.126588344573975
+              },
+              "rotation": {
+                "w": 0.9749279022216797,
+                "x": 0.0,
+                "y": -0.22252096235752106,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 2.0999999046325684,
+                "y": 0.2750000059604645,
+                "z": 0.4000000059604645
+              }
+            }
+          },
+          "name": "Lintel 3"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -4.364429950714111,
+                "y": 1.7999999523162842,
+                "z": 5.472819805145264
+              },
+              "rotation": {
+                "w": 0.9438832998275757,
+                "x": 0.0,
+                "y": -0.330279141664505,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.690568447113037,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 6"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -6.306781768798828,
+                "y": 1.7999999523162842,
+                "z": 3.037186622619629
+              },
+              "rotation": {
+                "w": 0.8467242121696472,
+                "x": 0.0,
+                "y": -0.5320320129394531,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.917961835861206,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 7"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -6.629509925842285,
+                "y": 3.950000047683716,
+                "z": 1.5131423473358154
+              },
+              "rotation": {
+                "w": 0.7818315029144287,
+                "x": 0.0,
+                "y": -0.6234897971153259,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 2.0999999046325684,
+                "y": 0.2750000059604645,
+                "z": 0.4000000059604645
+              }
+            }
+          },
+          "name": "Lintel 4"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -7.0,
+                "y": 1.7999999523162842,
+                "z": -6.119594218034763e-07
+              },
+              "rotation": {
+                "w": 0.7071067690849304,
+                "x": 0.0,
+                "y": -0.7071067690849304,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.7522410154342651,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 8"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -6.306781768798828,
+                "y": 1.7999999523162842,
+                "z": -3.03718638420105
+              },
+              "rotation": {
+                "w": 0.5320321321487427,
+                "x": 0.0,
+                "y": -0.8467241525650024,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.745679259300232,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 9"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -5.316453456878662,
+                "y": 3.950000047683716,
+                "z": -4.239731311798096
+              },
+              "rotation": {
+                "w": 0.43388375639915466,
+                "x": 0.0,
+                "y": -0.9009688496589661,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 2.0999999046325684,
+                "y": 0.2750000059604645,
+                "z": 0.4000000059604645
+              }
+            }
+          },
+          "name": "Lintel 5"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -4.36442756652832,
+                "y": 1.7999999523162842,
+                "z": -5.472821235656738
+              },
+              "rotation": {
+                "w": 0.33027905225753784,
+                "x": 0.0,
+                "y": -0.9438833594322205,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.9201440811157227,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 10"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -1.5576437711715698,
+                "y": 1.7999999523162842,
+                "z": -6.824496269226074
+              },
+              "rotation": {
+                "w": 0.11196435987949371,
+                "x": 0.0,
+                "y": -0.9937122464179993,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.6942224502563477,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 11"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.3235821774724172e-06,
+                "y": 3.950000047683716,
+                "z": -6.800000190734863
+              },
+              "rotation": {
+                "w": -1.6292068494294654e-07,
+                "x": -0.0,
+                "y": -1.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 2.0999999046325684,
+                "y": 0.2750000059604645,
+                "z": 0.4000000059604645
+              }
+            }
+          },
+          "name": "Lintel 6"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 1.5576504468917847,
+                "y": 1.7999999523162842,
+                "z": -6.824494361877441
+              },
+              "rotation": {
+                "w": -0.11196468025445938,
+                "x": -0.0,
+                "y": -0.9937121868133545,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.8208098411560059,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 12"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 4.36442756652832,
+                "y": 1.7999999523162842,
+                "z": -5.472821235656738
+              },
+              "rotation": {
+                "w": -0.3302789032459259,
+                "x": -0.0,
+                "y": -0.9438833594322205,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.878047227859497,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 13"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 5.31645393371582,
+                "y": 3.950000047683716,
+                "z": -4.239731311798096
+              },
+              "rotation": {
+                "w": -0.4338836073875427,
+                "x": -0.0,
+                "y": -0.9009689092636108,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 2.0999999046325684,
+                "y": 0.2750000059604645,
+                "z": 0.4000000059604645
+              }
+            }
+          },
+          "name": "Lintel 7"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 6.306781768798828,
+                "y": 1.7999999523162842,
+                "z": -3.03718638420105
+              },
+              "rotation": {
+                "w": -0.5320320129394531,
+                "x": -0.0,
+                "y": -0.846724271774292,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 1.6751880645751953,
+                "z": 0.3499999940395355
+              }
+            }
+          },
+          "name": "Stone 14"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "774965ec468d741df3e9893f17945775"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.44999998807907104,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.2999999523162842,
+                "y": 0.44999998807907104,
+                "z": 0.6000000238418579
+              }
+            }
+          },
+          "name": "Altar"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Stone circle"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": -0.17348292469978333,
+            "x": 0.0075744278728961945,
+            "y": 0.9838704466819763,
+            "z": 0.04295670986175537
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Grass.starmat",
+            "uuid": "860e28aa93bcd765c89425c6777922c3"
+          },
+          "mesh": {
+            "name": "__default_plane"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 800.0,
+            "y": 1.0,
+            "z": 800.0
+          }
+        }
+      },
+      "name": "Ground"
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 60.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 7.5,
+            "y": 1.7000000476837158,
+            "z": 14.0
+          },
+          "rotation": {
+            "w": 0.9651669263839722,
+            "x": 0.05073793977499008,
+            "y": 0.2563139796257019,
+            "z": -0.013474191538989544
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Main Camera"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Sky",
+  "version": 3
+}

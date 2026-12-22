@@ -1,0 +1,46 @@
+body { font-size: 18dp; color: #f3f1ea; }
+h3 { font-size: 24dp; }
+p { color: #d5d2c8; }
+
+#objective { position: absolute; left: 44dp; top: 40dp; animation: 0.6s quartic-out 1 enter-left; }
+.steps { margin-top: 14dp; }
+.step { padding: 4dp 0 4dp 14dp; border-left: 3dp #ffffff30; color: #ffffff80; }
+.step.now { border-left-color: #ffb347; color: #ffffff; }
+.step.done { border-left-color: #7ed08a; }
+
+#radar { position: absolute; right: 44dp; top: 40dp; width: 180dp; height: 180dp; border-radius: 90dp; background-color: #0d151ab0; border: 2dp #7fd4c455; animation: 0.6s quartic-out 1 enter-right; }
+#radar .ring { position: absolute; left: 30dp; top: 30dp; width: 116dp; height: 116dp; border: 1dp #7fd4c433; border-radius: 59dp; }
+#radar .ring.near { left: 62dp; top: 62dp; width: 52dp; height: 52dp; border-radius: 27dp; }
+#radar .sweep { position: absolute; left: 89dp; top: 4dp; width: 2dp; height: 84dp; background-color: #7fd4c4; transform-origin: center bottom; animation: 4s linear-in-out infinite sweep; }
+#radar .me { position: absolute; left: 85dp; top: 85dp; width: 10dp; height: 10dp; border-radius: 5dp; background-color: #f3f1ea; }
+#radar .blip { position: absolute; width: 8dp; height: 8dp; border-radius: 4dp; background-color: #ff6a55; animation: 1.4s cubic-in-out infinite alternate blink; }
+.blip.one { left: 48dp; top: 60dp; }
+.blip.two { left: 122dp; top: 44dp; }
+.blip.three { left: 112dp; top: 128dp; }
+
+#aim { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+#aim div { position: absolute; background-color: #ffffffd0; }
+#aim .up { left: -1dp; top: -20dp; width: 2dp; height: 11dp; }
+#aim .down { left: -1dp; top: 9dp; width: 2dp; height: 11dp; }
+#aim .left { left: -20dp; top: -1dp; width: 11dp; height: 2dp; }
+#aim .right { left: 9dp; top: -1dp; width: 11dp; height: 2dp; }
+
+#vitals { position: absolute; left: 44dp; bottom: 40dp; width: 380dp; animation: 0.6s quartic-out 1 enter-left; }
+.line { display: flex; align-items: center; margin-top: 10dp; }
+.figure { width: 56dp; font-size: 28dp; }
+.line progress { flex: 1; height: 14dp; border-radius: 3dp; background-color: #00000080; }
+.line progress fill { border-radius: 3dp; }
+.health fill { background-color: #ff6a55; }
+.shield fill { background-color: #58b7ff; }
+
+#weapon { position: absolute; right: 44dp; bottom: 36dp; text-align: right; animation: 0.6s quartic-out 1 enter-right; }
+.loaded { font-size: 58dp; }
+.spare { font-size: 24dp; color: #ffffffa0; }
+
+#pickup { position: absolute; left: 50%; bottom: 210dp; width: 260dp; margin-left: -130dp; padding: 9dp 0; text-align: center; border-radius: 5dp; background-color: #0d151ac0; animation: 5s cubic-in-out infinite notice; }
+
+@keyframes enter-left { from { opacity: 0; transform: translateX(-40dp); } to { opacity: 1; transform: translateX(0); } }
+@keyframes enter-right { from { opacity: 0; transform: translateX(40dp); } to { opacity: 1; transform: translateX(0); } }
+@keyframes sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes blink { from { opacity: 1; } to { opacity: 0.25; } }
+@keyframes notice { 0% { opacity: 0; transform: translateY(16dp); } 10%, 60% { opacity: 1; transform: translateY(0); } 70%, 100% { opacity: 0; transform: translateY(-10dp); } }

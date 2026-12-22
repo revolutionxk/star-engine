@@ -1,0 +1,26 @@
+body { font-size: 19dp; color: #f4f2ec; }
+
+#shade { position: absolute; left: 0; top: 0; width: 100%; height: 100%; decorator: linear-gradient(90deg, #0b1016f0, #0b101640 60%, #0b101600); }
+
+#entries { position: absolute; left: 110dp; top: 210dp; width: 420dp; }
+h1 { margin-bottom: 46dp; font-size: 78dp; animation: 0.7s quartic-out 1 arrive; }
+.entry { padding: 11dp 0 11dp 18dp; font-size: 28dp; color: #ffffffb0; border-left: 3dp transparent; cursor: pointer; pointer-events: auto; transition: color 0.12s cubic-out, border-color 0.12s cubic-out, transform 0.16s quartic-out; }
+.entry:hover { color: #ffffff; border-left-color: #ffb347; transform: translateX(10dp); }
+.entry:active { transform: translateX(6dp); }
+.first { animation: 0.5s 0.08s quartic-out 1 arrive; }
+.second { animation: 0.5s 0.13s quartic-out 1 arrive; }
+.third { animation: 0.5s 0.18s quartic-out 1 arrive; }
+.fourth { animation: 0.5s 0.23s quartic-out 1 arrive; }
+.fifth { animation: 0.5s 0.28s quartic-out 1 arrive; }
+
+#options { position: absolute; right: 110dp; top: 230dp; width: 600dp; padding: 26dp 30dp 30dp 30dp; box-sizing: border-box; border-radius: 10dp; background-color: #12181fe8; pointer-events: auto; animation: 0.5s 0.2s quartic-out 1 rise-in; }
+tabset tabs { margin-bottom: 20dp; }
+tabset tab { font-size: 21dp; }
+.option { display: flex; align-items: center; justify-content: space-between; min-height: 40dp; margin-bottom: 10dp; }
+.option select, .option number, .option input.text, .option textarea { width: 260dp; box-sizing: border-box; }
+.option input.range { width: 260dp; }
+.actions { margin-top: 18dp; }
+.actions button { margin-right: 12dp; padding: 10dp 24dp; }
+
+@keyframes arrive { from { opacity: 0; transform: translateX(-30dp); } to { opacity: 1; transform: translateX(0); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(24dp); } to { opacity: 1; transform: translateY(0); } }

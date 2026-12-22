@@ -1,0 +1,11 @@
+{
+    "parts": [
+        "#m0_p0",
+        "#mat0_Material",
+        "#img2_albedo",
+        "#img0_mr",
+        "#img1_normal"
+    ],
+    "uuid": "283e83eb3ad9c1508f6b0c8ba9b10686",
+    "version": 1
+}

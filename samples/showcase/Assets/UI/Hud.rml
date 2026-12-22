@@ -1,0 +1,28 @@
+<rml>
+<head>
+	<title>Hud</title>
+	<link type="text/rcss" href="/engine/themes.rcss"/>
+	<link type="text/rcss" href="/engine/controls.rcss"/>
+	<link type="text/rcss" href="Hud.rcss"/>
+</head>
+<body>
+	<div id="objective">
+		<h3>Reach the relay</h3>
+		<p>Cross the yard before the convoy leaves</p>
+		<div class="steps"><div class="step done">Find the access card</div><div class="step now">Open the north gate</div><div class="step">Signal the pilot</div></div>
+	</div>
+
+	<div id="radar"><div class="ring"/><div class="ring near"/><div class="sweep"/><div class="blip one"/><div class="blip two"/><div class="blip three"/><div class="me"/></div>
+
+	<div id="aim"><div class="up"/><div class="down"/><div class="left"/><div class="right"/></div>
+
+	<div id="vitals">
+		<div class="line"><span class="figure">86</span><progress class="health" value="0.86"/></div>
+		<div class="line"><span class="figure">42</span><progress class="shield" value="0.42"/></div>
+	</div>
+
+	<div id="weapon"><span class="loaded">24</span><span class="spare">/ 180</span><p>Pulse rifle</p></div>
+
+	<div id="pickup">Picked up a medkit</div>
+</body>
+</rml>

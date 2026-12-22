@@ -1,0 +1,14 @@
+{
+    "parts": [
+        "#m0_p0",
+        "#m1_p0",
+        "#m2_p0",
+        "#mat0_LanternPost_Mat",
+        "#img0_albedo",
+        "#img1_mr",
+        "#img2_normal",
+        "#img3_emissive"
+    ],
+    "uuid": "d716438b10216c40cda5e7e22896dfbb",
+    "version": 1
+}

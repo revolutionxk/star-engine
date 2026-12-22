@@ -1,0 +1,549 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 3.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Red.starmat",
+                "uuid": "753f2ccfdaa63b07e16bee5b1dd9f7d9"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -5.0,
+                "y": 0.6000000238418579,
+                "z": -2.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.550000011920929,
+                "y": 0.6000000238418579,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Box 1"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Green.starmat",
+                "uuid": "30d837d54195e1ab0d8c89efc80969ae"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -2.5,
+                "y": 0.8500000238418579,
+                "z": -2.5
+              },
+              "rotation": {
+                "w": 0.9890158772468567,
+                "x": 0.0,
+                "y": 0.14780940115451813,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.550000011920929,
+                "y": 0.8500000238418579,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Box 2"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Blue.starmat",
+                "uuid": "b950bde24910144747041b070ec424e6"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 1.100000023841858,
+                "z": -2.5
+              },
+              "rotation": {
+                "w": 0.9563047885894775,
+                "x": 0.0,
+                "y": 0.2923716902732849,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.550000011920929,
+                "y": 1.100000023841858,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Box 3"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "2f1e912714edb39ab34f2c0fc2f8efe9"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 2.5,
+                "y": 1.350000023841858,
+                "z": -2.5
+              },
+              "rotation": {
+                "w": 0.9025852680206299,
+                "x": 0.0,
+                "y": 0.43051108717918396,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.550000011920929,
+                "y": 1.350000023841858,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Box 4"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "9df7f0f3ca770781ac5df5e727b13fd6"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 5.0,
+                "y": 1.600000023841858,
+                "z": -2.5
+              },
+              "rotation": {
+                "w": 0.829037606716156,
+                "x": 0.0,
+                "y": 0.5591928958892822,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.550000011920929,
+                "y": 1.600000023841858,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Box 5"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Blue.starmat",
+                "uuid": "b950bde24910144747041b070ec424e6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.5999999046325684,
+                "y": 0.550000011920929,
+                "z": 0.6000000238418579
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.550000011920929,
+                "y": 0.550000011920929,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Ball 1"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "2f1e912714edb39ab34f2c0fc2f8efe9"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -1.1999998092651367,
+                "y": 0.550000011920929,
+                "z": 0.6000000238418579
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.550000011920929,
+                "y": 0.550000011920929,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Ball 2"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "9df7f0f3ca770781ac5df5e727b13fd6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 1.200000286102295,
+                "y": 0.550000011920929,
+                "z": 0.6000000238418579
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.550000011920929,
+                "y": 0.550000011920929,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Ball 3"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Red.starmat",
+                "uuid": "753f2ccfdaa63b07e16bee5b1dd9f7d9"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.6000003814697266,
+                "y": 0.550000011920929,
+                "z": 0.6000000238418579
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.550000011920929,
+                "y": 0.550000011920929,
+                "z": 0.550000011920929
+              }
+            }
+          },
+          "name": "Ball 4"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 2.0,
+                "z": -6.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 7.0,
+                "y": 2.0,
+                "z": 0.15000000596046448
+              }
+            }
+          },
+          "name": "Wall"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Objects"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 0.40305817127227783,
+            "x": -0.12708374857902527,
+            "y": 0.8643611073493958,
+            "z": 0.27253201603889465
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Polished Metal.starmat",
+            "uuid": "979814b2dc3434d322ddcfdd33e864a5"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -0.10000000149011612,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 12.0,
+            "y": 0.10000000149011612,
+            "z": 12.0
+          }
+        }
+      },
+      "name": "Floor"
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 48.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 1.5,
+            "z": 7.5
+          },
+          "rotation": {
+            "w": 0.9988994598388672,
+            "x": -0.04690339416265488,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Main Camera"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Reflections",
+  "version": 3
+}

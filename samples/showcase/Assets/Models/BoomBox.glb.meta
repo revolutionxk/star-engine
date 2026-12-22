@@ -1,0 +1,12 @@
+{
+    "parts": [
+        "#m0_p0",
+        "#mat0_BoomBox_Mat",
+        "#img0_albedo",
+        "#img1_mr",
+        "#img2_normal",
+        "#img3_emissive"
+    ],
+    "uuid": "62da58182b292a9a14055956c6b4730e",
+    "version": 1
+}

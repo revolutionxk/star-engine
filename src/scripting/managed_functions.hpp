@@ -2,6 +2,7 @@
 
 #include "star/core/types.hpp"
 #include "star/physics/physics_world.hpp"
+#include "ui_functions.hpp"
 
 namespace star::scripting {
     using Receive = void(void* context, const char* text, i32 size);
@@ -25,6 +26,7 @@ namespace star::scripting {
     X(update, void(f32 delta, f32 time))                                                                               \
     X(fixed_update, void(f32 delta, f32 time))                                                                         \
     X(touch, void(const ScriptContact* contacts, i32 count))                                                           \
+    X(tell_screen, void(const ScreenEvent* event))                                                                     \
     X(values, void(u64 entity, u64 type, void* context, Receive* receive))                                             \
     X(set_values, void(u64 entity, u64 type, const char* values, i32 size))
 

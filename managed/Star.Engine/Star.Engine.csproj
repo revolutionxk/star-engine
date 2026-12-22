@@ -5,6 +5,9 @@
     <NoWarn>$(NoWarn);CS1591;CS0649</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="$(StarGenerated)/*.g.cs" LinkBase="Generated" />
   </ItemGroup>
   <Target Name="CheckGenerated" BeforeTargets="CoreCompile">

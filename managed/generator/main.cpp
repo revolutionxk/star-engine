@@ -18,6 +18,7 @@
 using namespace star;
 using scripting::RayHit;
 using scripting::Receive;
+using scripting::ScreenEvent;
 using scripting::ScriptContact;
 
 template<typename T>
@@ -65,6 +66,10 @@ static std::string name_in_csharp(Same<RayHit>) {
 
 static std::string name_in_csharp(Same<ecs::Chunk>) {
     return "RawChunk";
+}
+
+static std::string name_in_csharp(Same<ScreenEvent>) {
+    return "RawUiEvent";
 }
 
 static std::string name_in_csharp(Same<ScriptContact>) {

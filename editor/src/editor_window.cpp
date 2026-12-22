@@ -26,6 +26,7 @@
 #include "star/scene/prefab_library.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_manager.hpp"
+#include "star/ui/ui.hpp"
 #include "ui/editor_ui.hpp"
 
 namespace star::editor {
@@ -446,6 +447,7 @@ namespace star::editor {
         if (m_play_state == PlayState::Editing) {
             m_code->finish();
             m_scene_snapshot.emplace(scene());
+            m_simulation.show_screens_on(ui().game());
             m_simulation.start(scene(), resources(), m_code->scripts());
             m_events.publish(PlayStarted{});
         }

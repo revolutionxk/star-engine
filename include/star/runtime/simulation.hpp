@@ -24,6 +24,10 @@ namespace star::runtime {
         void update(f32 delta_time, f32 alpha);
         void listen_to(const scripting::GameInput& input);
 
+        void show_screens_on(ui::Canvas& canvas) noexcept {
+            m_screens = &canvas;
+        }
+
         [[nodiscard]] bool is_running() const noexcept {
             return m_scene != nullptr;
         }
@@ -40,5 +44,6 @@ namespace star::runtime {
         resources::ResourceManager* m_resources{nullptr};
         scripting::ScriptHost* m_scripts{nullptr};
         scripting::GameInput m_input;
+        ui::Canvas* m_screens{nullptr};
     };
 } // namespace star::runtime

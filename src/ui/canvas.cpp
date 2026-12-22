@@ -82,6 +82,10 @@ namespace star::ui {
         }
     }
 
+    bool Canvas::is_empty() const {
+        return m_context->GetNumDocuments() == 0;
+    }
+
     Model& Canvas::create_model(const std::string& name) {
         remove_model(name);
         return *(m_models[name] = std::make_unique<Model>(*m_context, name, m_known_types));

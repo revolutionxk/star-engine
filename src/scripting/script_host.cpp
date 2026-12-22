@@ -224,17 +224,21 @@ namespace star::scripting {
             return game;
         }
 
-        std::vector<std::string> files;
-        for (const auto& file : sources.files)
-            files.push_back(to_utf8(file));
-        std::vector<std::string> generators;
-        for (const auto& file : sources.generators)
-            generators.push_back(to_utf8(file));
+        const auto in_utf8 = [](const std::vector<std::filesystem::path>& paths) {
+            std::vector<std::string> names;
+            for (const auto& path : paths)
+                names.push_back(to_utf8(path));
+            return names;
+        };
         const auto request =
             nlohmann::json{
-                {"name", sources.name},     {"root", to_utf8(sources.root)},
-                {"files", files},           {"references", {to_utf8(m_impl->runtime.folder() / "Star.Engine.dll")}},
-                {"generators", generators}, {"isRelease", sources.is_release},
+                {"name", sources.name},
+                {"root", to_utf8(sources.root)},
+                {"files", in_utf8(sources.files)},
+                {"references", {to_utf8(m_impl->runtime.folder() / "Star.Engine.dll")}},
+                {"generators", in_utf8(sources.generators)},
+                {"razor", in_utf8(sources.razor)},
+                {"isRelease", sources.is_release},
             }
                 .dump();
         std::string problems;
@@ -252,6 +256,7 @@ namespace star::scripting {
 
     Result<void, ScriptError> ScriptHost::load(const CompiledCode& game, const std::span<ecs::World* const> worlds,
                                                resources::ResourceManager& resources) {
+        read_styles_again();
         std::string answer;
         const i32 result =
             m_impl->managed.load_code(game.code.data(), static_cast<i32>(game.code.size()), game.symbols.data(),
@@ -280,12 +285,17 @@ namespace star::scripting {
         return {};
     }
 
+    void ScriptHost::read_styles_again() {
+        read_screen_styles_again();
+    }
+
     void ScriptHost::begin(const ScriptServices& services) {
         end();
         m_impl->services = services;
         m_impl->requests = {.start_scripts = [impl = m_impl.get()] { impl->start_waiting(); }};
         m_impl->time = m_impl->fixed_time = 0.0f;
         set_native_context(services, m_impl->requests);
+        show_screens_on(services.screens);
         m_impl->managed.begin();
         m_impl->is_running = true;
 
@@ -306,6 +316,7 @@ namespace star::scripting {
         if (!m_impl->is_running)
             return;
         m_impl->managed.end();
+        show_screens_on(nullptr);
         forget_queries();
         m_impl->is_running = false;
         m_impl->waiting.clear();
@@ -318,6 +329,7 @@ namespace star::scripting {
         if (!m_impl->is_running)
             return;
         m_impl->time += delta_time;
+        tell_screens(m_impl->managed.tell_screen);
         m_impl->start_waiting();
         m_impl->managed.update(delta_time, m_impl->time);
     }

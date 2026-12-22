@@ -16,7 +16,7 @@ h1 { font-size: 2em; }
 h2 { font-size: 1.5em; }
 h3 { font-size: 1.2em; }
 
-button, input, select, textarea, a, scrollbarvertical, scrollbarhorizontal, selectbox { pointer-events: auto; }
+button, input, select, textarea, a, scrollbarvertical, scrollbarhorizontal, selectbox, :listening { pointer-events: auto; }
 
 button
 {

@@ -98,6 +98,7 @@ internal sealed class ScriptType
         HasUpdate = Overrides(nameof(Script.OnUpdate));
         HasLateUpdate = Overrides(nameof(Script.OnLateUpdate));
         HasFixedUpdate = Overrides(nameof(Script.OnFixedUpdate));
+        IsScreen = type.IsAssignableTo(typeof(Screen));
     }
 
     public Type Type { get; }
@@ -107,6 +108,7 @@ internal sealed class ScriptType
     public bool HasUpdate { get; }
     public bool HasLateUpdate { get; }
     public bool HasFixedUpdate { get; }
+    public bool IsScreen { get; }
 
     public static bool IsScript(Type type) => type.IsAssignableTo(typeof(Script));
 

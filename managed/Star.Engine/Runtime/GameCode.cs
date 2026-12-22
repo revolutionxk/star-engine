@@ -19,6 +19,10 @@ internal static class GameCode
         return string.IsNullOrEmpty(root) ? file : Path.GetRelativePath(root, file).Replace('\\', '/');
     }
 
+    public static string? StyleOf(Type type) =>
+        _context?.Code?.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(data => data.Key == "Razor:" + type.FullName)?.Value is { } file ? file + ".rcss" : null;
+
     public static ScriptType? Find(ulong id) => _types.GetValueOrDefault(id);
 
     public static ScriptType? Find(Type type) => _types.Values.FirstOrDefault(script => script.Type == type);
@@ -88,6 +92,7 @@ internal static class GameCode
 
     private static void Forget(WeakReference? old)
     {
+        UiRenderer.ForgetTypes();
         for (var i = 0; old is { IsAlive: true } && i < 10; ++i)
         {
             GC.Collect();
@@ -101,7 +106,13 @@ internal static class GameCode
     {
         public Assembly? Code { get; set; }
 
-        protected override Assembly? Load(AssemblyName name) =>
-            name.Name == typeof(Script).Assembly.GetName().Name ? typeof(Script).Assembly : null;
+        protected override Assembly? Load(AssemblyName name)
+        {
+            if (name.Name == typeof(Script).Assembly.GetName().Name)
+                return typeof(Script).Assembly;
+            return name.Name!.StartsWith("Microsoft.", StringComparison.Ordinal)
+                       ? GetLoadContext(typeof(Script).Assembly)!.LoadFromAssemblyName(name)
+                       : null;
+        }
     }
 }

@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Star.Compiler;
 
-internal sealed record CompileRequest(string Name, string Root, string[] Files, string[] References, string[] Generators, bool IsRelease);
+internal sealed record CompileRequest(string Name, string Root, string[] Files, string[] References, string[] Generators, string[] Razor, bool IsRelease);
 
 internal sealed record CompileProblem(string File, int Line, int Column, string Code, string Message, bool IsError);
 
@@ -36,7 +36,8 @@ internal static class CodeCompiler
     private static CompileAnswer CompileOne(CompileRequest request)
     {
         var root = request.IsRelease ? "" : request.Root;
-        var shared = $"{Usings}\n[assembly: System.Reflection.AssemblyMetadata(\"Root\", {SymbolDisplay.FormatLiteral(root, quote: true)})]";
+        var screens = request.Razor.Length > 0 ? "global using Game;" : "";
+        var shared = $"{Usings}\n{screens}\n[assembly: System.Reflection.AssemblyMetadata(\"Root\", {SymbolDisplay.FormatLiteral(root, quote: true)})]";
         var trees = request.Files.Select(file => TreeOf(file, request))
                            .Append(CSharpSyntaxTree.ParseText(shared, ParseOptions));
         var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true,
@@ -48,7 +49,7 @@ internal static class CodeCompiler
         var wrapper = new MemberWrapper(compilation);
         var wrapped = wrapper.Apply();
         found.AddRange(wrapper.Problems);
-        var complete = Generators.Run(wrapped, request.Generators, ParseOptions, found);
+        var complete = Generators.Run(wrapped, request, ParseOptions, found);
 
         using var code = new MemoryStream();
         using var symbols = new MemoryStream();
@@ -78,7 +79,9 @@ internal static class CodeCompiler
     private static IEnumerable<MetadataReference> ReferencesOf(CompileRequest request)
     {
         var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        return Directory.GetFiles(runtime, "*.dll").Where(IsManaged).Concat(request.References).Select(file =>
+        var beside = request.References.SelectMany(file => Directory.GetFiles(Path.GetDirectoryName(file)!, "Microsoft.*.dll"))
+                            .Where(file => !Path.GetFileName(file).StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal));
+        return Directory.GetFiles(runtime, "*.dll").Where(IsManaged).Concat(request.References).Concat(beside).Select(file =>
         {
             if (!References.TryGetValue(file, out var reference))
                 References[file] = reference = MetadataReference.CreateFromFile(file);
@@ -102,7 +105,7 @@ internal static class CodeCompiler
 
     private static CompileProblem Describe(Diagnostic problem, string root)
     {
-        var place = problem.Location.GetLineSpan();
+        var place = problem.Location.GetMappedLineSpan();
         var file = Path.IsPathRooted(place.Path) ? Path.GetRelativePath(root, place.Path).Replace('\\', '/') : place.Path;
         return new(file, place.StartLinePosition.Line + 1, place.StartLinePosition.Character + 1, problem.Id,
                    problem.GetMessage(), problem.Severity == DiagnosticSeverity.Error);

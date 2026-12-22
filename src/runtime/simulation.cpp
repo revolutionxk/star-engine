@@ -29,7 +29,11 @@ namespace star::runtime {
     void Simulation::begin() {
         m_physics.settle(m_scene->world());
         if (m_scripts)
-            m_scripts->begin({.scene = m_scene, .physics = &m_physics, .resources = m_resources, .input = m_input});
+            m_scripts->begin({.scene = m_scene,
+                              .physics = &m_physics,
+                              .resources = m_resources,
+                              .input = m_input,
+                              .screens = m_screens});
     }
 
     void Simulation::stop() {

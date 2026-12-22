@@ -105,9 +105,7 @@ namespace star::ui {
             return m_accepts_input;
         }
 
-        [[nodiscard]] bool is_empty() const noexcept {
-            return m_documents.empty();
-        }
+        [[nodiscard]] bool is_empty() const;
 
         [[nodiscard]] u32 width() const noexcept {
             return m_width;

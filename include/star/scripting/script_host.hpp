@@ -30,6 +30,10 @@ namespace star::scene {
     class Scene;
 } // namespace star::scene
 
+namespace star::ui {
+    class Canvas;
+} // namespace star::ui
+
 namespace star::scripting {
     struct GameInput {
         const platform::Input* source{nullptr};
@@ -41,6 +45,7 @@ namespace star::scripting {
         physics::PhysicsSystem* physics{nullptr};
         resources::ResourceManager* resources{nullptr};
         GameInput input;
+        ui::Canvas* screens{nullptr};
     };
 
     struct ScriptFolders {
@@ -57,7 +62,12 @@ namespace star::scripting {
         std::filesystem::path root;
         std::vector<std::filesystem::path> files;
         std::vector<std::filesystem::path> generators;
+        std::vector<std::filesystem::path> razor;
         bool is_release{false};
+
+        [[nodiscard]] bool is_empty() const noexcept {
+            return files.empty() && razor.empty();
+        }
     };
 
     struct CodeProblem {
@@ -90,6 +100,8 @@ namespace star::scripting {
         [[nodiscard]] CompiledCode compile(const CodeSources& sources) const;
         [[nodiscard]] Result<void, ScriptError> load(const CompiledCode& game, std::span<ecs::World* const> worlds,
                                                      resources::ResourceManager& resources);
+
+        void read_styles_again();
 
         void begin(const ScriptServices& services);
         void end();

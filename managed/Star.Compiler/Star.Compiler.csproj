@@ -8,5 +8,7 @@
   <ItemGroup>
     <None Include="$(NetCoreTargetingPackRoot)/Microsoft.NETCore.App.Ref/$(BundledNETCoreAppPackageVersion)/analyzers/dotnet/cs/System.Text.*.dll"
           Link="generators/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MSBuildSDKsPath)/Microsoft.NET.Sdk.Razor/source-generators/*.dll"
+          Link="generators/razor/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

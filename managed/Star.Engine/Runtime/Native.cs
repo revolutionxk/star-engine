@@ -24,6 +24,19 @@ internal struct RawContact
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal unsafe struct RawUiEvent
+{
+    public ulong Body;
+    public ulong Element;
+    public byte* Name;
+    public byte* Value;
+    public byte* Key;
+    public Vector2 Mouse;
+    public int Button;
+    public int Modifiers;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal unsafe struct RawChunk
 {
     public ulong* Entities;

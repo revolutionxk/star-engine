@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Components;
 
 namespace Star.Runtime;
 
@@ -14,6 +15,7 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
                                         BindingFlags.DeclaredOnly;
 
     private readonly Dictionary<object, object?> _moved = new(ReferenceEqualityComparer.Instance);
+    private readonly List<(object Old, object Fresh)> _parts = [];
 
     public (IReadOnlyDictionary<Script, Script> Scripts, IReadOnlyList<GameSystem> Systems)
         Move(IReadOnlyList<Script> scripts, IReadOnlyList<GameSystem> systems, IReadOnlyList<Type> systemTypes)
@@ -40,7 +42,13 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
             }
 
         foreach (var (old, fresh) in replaced)
+            if (old is Screen screen && fresh is Screen next)
+                next.Continue(screen, screen.Parts.Select(Renew).OfType<object>());
+
+        foreach (var (old, fresh) in replaced)
             CopyChanges(old, fresh, old.Description.Create(), typeof(Script));
+        foreach (var (old, fresh) in _parts)
+            CopyChanges(old, fresh, Activator.CreateInstance(old.GetType())!, typeof(object));
         foreach (var (old, fresh) in kept)
             CopyChanges(old, fresh, ScriptWorld.Create(old.GetType()), typeof(GameSystem));
         foreach (var type in from.GetTypes())
@@ -49,16 +57,31 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
         return (replaced, freshSystems);
     }
 
+    private object? Renew(object part)
+    {
+        if (part.GetType().Assembly != from || NewVersionOf(part.GetType()) is not { IsAbstract: false } type)
+            return null;
+        var fresh = Activator.CreateInstance(type)!;
+        _moved[part] = fresh;
+        _parts.Add((part, fresh));
+        return fresh;
+    }
+
     private void CopyChanges(object old, object fresh, object initial, Type root)
     {
-        for (var type = old.GetType(); type != null && type != root; type = type.BaseType)
-            foreach (var field in type.GetFields(Declared))
+        for (var type = old.GetType(); type != null && type != root && type.Assembly == from; type = type.BaseType)
+            foreach (var field in type.GetFields(Declared).Where(field => !IsGivenByParent(field)))
             {
                 var value = field.GetValue(old);
                 if (!Equals(value, field.GetValue(initial)))
                     Put(FieldLike(field, fresh.GetType()), fresh, value);
             }
     }
+
+    private static bool IsGivenByParent(FieldInfo field) =>
+        field.Name.EndsWith("k__BackingField", StringComparison.Ordinal) &&
+        field.DeclaringType!.GetProperty(field.Name[1..field.Name.IndexOf('>')], Declared) is { } property &&
+        property.GetCustomAttributes().Any(attribute => attribute is ParameterAttribute or CascadingParameterAttributeBase);
 
     private void CopyShared(Type old, Type fresh)
     {

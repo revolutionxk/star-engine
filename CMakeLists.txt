@@ -249,7 +249,7 @@ star_add_module(star_physics
 
 star_add_module(star_scripting
         SOURCES ${STAR_SCRIPTING_SRC}
-        DEPS star_core star_platform star_ecs star_scene star_physics
+        DEPS star_core star_platform star_ecs star_scene star_physics star_ui
 )
 
 star_add_module(star_project

@@ -46,12 +46,18 @@ namespace star::editor {
         }
 
       private:
-        using Files = std::map<std::filesystem::path, std::filesystem::file_time_type>;
+        using Times = std::map<std::filesystem::path, std::filesystem::file_time_type>;
+
+        struct Files {
+            Times code;
+            Times styles;
+        };
 
         [[nodiscard]] Files find_files() const;
         [[nodiscard]] scripting::CodeSources sources() const;
         [[nodiscard]] std::filesystem::path file_of(std::string_view script) const;
         [[nodiscard]] bool start_scripts();
+        void write_project() const;
         void look();
         void build();
         void collect();

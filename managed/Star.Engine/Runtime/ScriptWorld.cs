@@ -33,6 +33,8 @@ internal static unsafe class ScriptWorld
 
     public static void Replace(IReadOnlyDictionary<Script, Script> replaced, IReadOnlyList<GameSystem> systems)
     {
+        foreach (var screen in _scripts.OfType<Screen>())
+            screen.Close(isReloading: true);
         ++QueryShape.Revision;
         MainThread.Restart();
         if (_isRunning)
@@ -106,6 +108,7 @@ internal static unsafe class ScriptWorld
         Each(type => type.HasUpdate, script => script.OnUpdate(), nameof(Script.OnUpdate));
         Each(system => system.OnLateUpdate(), nameof(GameSystem.OnLateUpdate));
         Each(type => type.HasLateUpdate, script => script.OnLateUpdate(), nameof(Script.OnLateUpdate));
+        Each(type => type.IsScreen, script => ((Screen)script).Refresh(), "BuildRenderTree");
         Finish();
     }
 
@@ -216,6 +219,7 @@ internal static unsafe class ScriptWorld
             return;
         if (script.HasStarted)
             Run(script, s => s.OnDestroy(), nameof(Script.OnDestroy));
+        (script as Screen)?.Close();
         script.IsAlive = false;
     }
 

@@ -13,7 +13,7 @@
 #include "star/project/project.hpp"
 
 namespace star::editor {
-    constexpr std::string_view PROJECT = R"(<Project Sdk="Microsoft.NET.Sdk">
+    constexpr std::string_view PROJECT = R"(<Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
@@ -23,6 +23,7 @@ namespace star::editor {
     constexpr std::string_view SHARED = R"(<Project>
   <PropertyGroup>
     <StarEngine>{}</StarEngine>
+    <RootNamespace>Game</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>annotations</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -34,10 +35,21 @@ namespace star::editor {
     <Using Include="System.Collections.Generic" />
     <Using Include="System.Linq" />
     <Using Include="Star" />
-    <Reference Include="Star.Engine" HintPath="$(StarEngine)/Star.Engine.dll" />
+{}    <Reference Include="$(StarEngine)/Star.Engine.dll" />
+    <Reference Include="$(StarEngine)/Microsoft.*.dll" Exclude="$(StarEngine)/Microsoft.CodeAnalysis*.dll" />
     <Analyzer Include="$(MSBuildProjectDirectory)/**/*.dll" />
   </ItemGroup>
 </Project>
+)";
+
+    constexpr std::string_view SCREENS = "    <Using Include=\"Game\" />\n";
+
+    constexpr std::string_view IMPORTS = R"(@using System
+@using System.Collections.Generic
+@using System.Linq
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Star
 )";
 
     constexpr std::string_view SOLUTION = R"(
@@ -82,10 +94,14 @@ EndGlobal
             write(file, text);
     }
 
-    void write_code_project(const project::Project& project, const std::filesystem::path& managed_folder) {
+    void write_code_project(const project::Project& project, const std::filesystem::path& managed_folder,
+                            const bool has_screens) {
         std::error_code ec;
         std::filesystem::create_directories(project.code_dir(), ec);
-        write(project.root() / "Directory.Build.props", fmt::format(SHARED, managed_folder.generic_string()));
+        write(project.root() / "Directory.Build.props",
+              fmt::format(SHARED, managed_folder.generic_string(), has_screens ? SCREENS : ""));
+        if (has_screens)
+            write_once(project.code_dir() / "_Imports.razor", IMPORTS);
         write_once(project.code_dir() / (project.name() + ".csproj"), PROJECT);
         write_once(project.solution_path(),
                    fmt::format(SOLUTION, project.name(), project::layout::CODE, guid_for(project.name())));

@@ -31,6 +31,8 @@ namespace star::publish {
             add_scene(first_scene, *scene);
             if (m_code.is_usable()) {
                 add_what_scripts_open();
+                for (const auto& name : files_of_kind(m_project.code_dir(), project::layout::STYLE_EXTENSION))
+                    add_file(name);
                 write(resources::AssetKind::File, {.name = runtime::CODE_FILE}, m_code.code);
                 write(resources::AssetKind::File, {.name = runtime::SYMBOLS_FILE}, m_code.symbols);
             }
@@ -55,20 +57,20 @@ namespace star::publish {
             add_references(scene);
         }
 
-        [[nodiscard]] std::vector<std::string> files_of_kind(const std::string_view extension) const {
+        [[nodiscard]] std::vector<std::string> files_of_kind(const std::filesystem::path& folder,
+                                                             const std::string_view extension) const {
             std::vector<std::string> names;
             std::error_code ec;
-            for (std::filesystem::recursive_directory_iterator it{m_project.assets_dir(), ec}, end; !ec && it != end;
-                 it.increment(ec))
+            for (std::filesystem::recursive_directory_iterator it{folder, ec}, end; !ec && it != end; it.increment(ec))
                 if (it->path().extension() == extension)
                     names.push_back(m_project.to_relative(it->path()).generic_string());
             return names;
         }
 
         void add_what_scripts_open() {
-            for (const auto& name : files_of_kind(project::layout::PREFAB_EXTENSION))
+            for (const auto& name : files_of_kind(m_project.assets_dir(), project::layout::PREFAB_EXTENSION))
                 add_prefab({.name = name});
-            for (const auto& name : files_of_kind(project::layout::SCENE_EXTENSION)) {
+            for (const auto& name : files_of_kind(m_project.assets_dir(), project::layout::SCENE_EXTENSION)) {
                 if (name == m_project.default_scene())
                     continue;
                 if (const auto scene = read_scene(name))
@@ -100,12 +102,15 @@ namespace star::publish {
                  !ec && it != end; it.increment(ec)) {
                 if (!it->is_regular_file(ec) || it->path().extension() == resources::META_EXTENSION)
                     continue;
-                const auto name = m_project.to_relative(it->path()).generic_string();
-                if (const auto bytes = m_source.read_file(name))
-                    write(resources::AssetKind::File, {.name = name}, *bytes);
-                else
-                    m_missing.insert(name);
+                add_file(m_project.to_relative(it->path()).generic_string());
             }
+        }
+
+        void add_file(const std::string& name) {
+            if (const auto bytes = m_source.read_file(name))
+                write(resources::AssetKind::File, {.name = name}, *bytes);
+            else
+                m_missing.insert(name);
         }
 
         void add_prefab(const resources::AssetId& reference) {

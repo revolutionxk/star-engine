@@ -23,6 +23,7 @@ internal static unsafe class Bridge
             Update = &Update,
             FixedUpdate = &FixedUpdate,
             Touch = &Touch,
+            TellScreen = &TellScreen,
             Values = &GetValues,
             SetValues = &SetValues,
         };
@@ -78,6 +79,9 @@ internal static unsafe class Bridge
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void Touch(RawContact* contacts, int count) =>
         Safely(() => ScriptWorld.Touch(new ReadOnlySpan<RawContact>(contacts, count)));
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void TellScreen(RawUiEvent* happened) => Safely(() => Ui.Receive(happened));
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void GetValues(ulong entity, ulong type, void* context,

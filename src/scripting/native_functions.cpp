@@ -17,6 +17,7 @@
 #include "star/platform/input/input.hpp"
 #include "star/scene/prefab.hpp"
 #include "star/scene/scene.hpp"
+#include "ui_functions.hpp"
 
 namespace star::scripting {
     enum class Moment : i32 {

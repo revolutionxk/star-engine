@@ -49,6 +49,10 @@ namespace star::editor {
         return extension == project::layout::CODE_EXTENSION;
     }
 
+    static bool is_screen(const std::filesystem::path& extension) {
+        return extension == project::layout::SCREEN_EXTENSION;
+    }
+
     static bool is_generator(const std::filesystem::path& extension) {
         return extension == ".dll";
     }
@@ -70,11 +74,17 @@ namespace star::editor {
         if (m_scripts)
             load({});
         m_project = project;
-        m_files.clear();
+        m_files = {};
         m_has_loaded = false;
-        if (std::error_code ec; std::filesystem::exists(project.code_dir(), ec))
-            write_code_project(project, script_folders().managed);
         look();
+        if (std::error_code ec; std::filesystem::exists(project.code_dir(), ec))
+            write_project();
+    }
+
+    void GameCode::write_project() const {
+        const bool has_screens = std::ranges::any_of(m_files.code | std::views::keys,
+                                                     [](const auto& file) { return is_screen(file.extension()); });
+        write_code_project(*m_project, script_folders().managed, has_screens);
     }
 
     GameCode::Files GameCode::find_files() const {
@@ -83,11 +93,14 @@ namespace star::editor {
         for (std::filesystem::recursive_directory_iterator it{m_project->code_dir(), ec}, end; !ec && it != end;
              it.increment(ec)) {
             const auto name = it->path().filename();
-            if (it->is_directory(ec) && (name == "obj" || name == "bin"))
-                it.disable_recursion_pending();
-            else if (const auto kind = name.extension();
-                     (is_code(kind) || is_generator(kind)) && it->is_regular_file(ec))
-                files.emplace(it->path(), it->last_write_time(ec));
+            const auto kind = name.extension();
+            if (it->is_directory(ec)) {
+                if (name == "obj" || name == "bin")
+                    it.disable_recursion_pending();
+            } else if (is_code(kind) || is_screen(kind) || is_generator(kind))
+                files.code.emplace(it->path(), it->last_write_time(ec));
+            else if (kind == project::layout::STYLE_EXTENSION)
+                files.styles.emplace(it->path(), it->last_write_time(ec));
         }
         return files;
     }
@@ -105,11 +118,13 @@ namespace star::editor {
         if (m_build.valid())
             return;
         auto files = find_files();
-        if (files == m_files)
-            return;
+        const bool has_new_code = files.code != m_files.code;
+        const bool has_new_styles = files.styles != m_files.styles;
         m_files = std::move(files);
-        if (start_scripts())
+        if (has_new_code && start_scripts())
             build();
+        else if (has_new_styles && m_scripts)
+            m_scripts->read_styles_again();
     }
 
     bool GameCode::start_scripts() {
@@ -126,9 +141,9 @@ namespace star::editor {
     }
 
     void GameCode::build() {
-        write_code_project(*m_project, script_folders().managed);
+        write_project();
         m_build = std::async(std::launch::async, [scripts = m_scripts.get(), sources = sources()] {
-            return sources.files.empty() ? scripting::CompiledCode{} : scripts->compile(sources);
+            return sources.is_empty() ? scripting::CompiledCode{} : scripts->compile(sources);
         });
     }
 
@@ -147,16 +162,16 @@ namespace star::editor {
     }
 
     void GameCode::edit(const std::string_view script) const {
-        write_code_project(*m_project, script_folders().managed);
+        write_project();
         platform::edit_code(m_project->solution_path(), script.empty() ? std::filesystem::path{} : file_of(script));
     }
 
     std::filesystem::path GameCode::file_of(const std::string_view script) const {
         const std::string name{script.substr(script.rfind('.') + 1)};
-        for (const auto& file : m_files | std::views::keys)
+        for (const auto& file : m_files.code | std::views::keys)
             if (file.stem() == name)
                 return file;
-        for (const auto& file : m_files | std::views::keys)
+        for (const auto& file : m_files.code | std::views::keys)
             if (const auto text = read_file(file)) {
                 const std::string_view code{reinterpret_cast<const char*>(text->data()), text->size()};
                 if (code.contains("class " + name) || code.contains("struct " + name))
@@ -177,8 +192,11 @@ namespace star::editor {
 
     scripting::CodeSources GameCode::sources() const {
         scripting::CodeSources sources{.name = m_project->name(), .root = m_project->root()};
-        for (const auto& file : m_files | std::views::keys)
-            (is_code(file.extension()) ? sources.files : sources.generators).push_back(file);
+        for (const auto& file : m_files.code | std::views::keys)
+            (is_code(file.extension())     ? sources.files
+             : is_screen(file.extension()) ? sources.razor
+                                           : sources.generators)
+                .push_back(file);
         return sources;
     }
 
@@ -187,7 +205,7 @@ namespace star::editor {
         wanted.is_release = true;
         return [scripts = m_scripts.get(),
                 sources = std::move(wanted)]() -> std::expected<scripting::CompiledCode, std::string> {
-            if (!scripts || sources.files.empty())
+            if (!scripts || sources.is_empty())
                 return scripting::CompiledCode{};
             auto game = scripts->compile(sources);
             if (!game.is_usable())
@@ -211,7 +229,7 @@ namespace star::editor {
             return;
         const auto game = m_build.get();
         report(game);
-        if (game.is_usable() || sources().files.empty())
+        if (game.is_usable() || sources().is_empty())
             load(game);
         look();
     }

@@ -5,10 +5,16 @@ namespace Star.Runtime;
 internal sealed class MainThread : SynchronizationContext
 {
     private static MainThread _current = new();
+    private static int _thread;
     private readonly ConcurrentQueue<(SendOrPostCallback Work, object? State)> _waiting = [];
+
+    public static bool IsHere => Environment.CurrentManagedThreadId == _thread;
+
+    public static void Send(Action work) => _current.Post(_ => work(), null);
 
     public static void Restart()
     {
+        _thread = Environment.CurrentManagedThreadId;
         _current = new MainThread();
         SetSynchronizationContext(_current);
     }

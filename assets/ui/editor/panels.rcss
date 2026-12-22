@@ -182,7 +182,7 @@ graph { margin: 8dp 14dp; }
 .hud .pick .down { width: 10dp; height: 10dp; margin: 0 0 0 6dp; }
 .hud number { width: 74dp; background-color: transparent; color: #c9ccd3; }
 .hud number level { opacity: 0; }
-.frame { position: absolute; left: 0; top: -10dp; right: 0; bottom: 0; border: 2dp transparent; border-radius: 10dp; transition: border-color var(--calm) cubic-out; }
+.frame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 2dp transparent; border-radius: 0 0 10dp 10dp; transition: border-color var(--calm) cubic-out; }
 .frame.playing { border-color: var(--accent); }
 .frame.paused { border-color: var(--class-o); }
 .viewport-note { position: absolute; left: 0; right: 0; top: 46%; text-align: center; color: #c9ccd3; }

@@ -29,3 +29,4 @@
 .option { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12dp; }
 .actions { margin-top: 22dp; }
 .actions button { margin-right: 10dp; padding: 9dp 20dp; }
+.option number { width: 220dp; }

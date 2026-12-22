@@ -2,9 +2,6 @@
 #include <memory>
 #include <string>
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-
 #include "star/application/app_window.hpp"
 #include "star/application/application.hpp"
 #include "star/ecs/components/camera.hpp"
@@ -23,14 +20,14 @@
 using namespace star;
 
 struct Hud {
-    f32 hull{0.82f};
-    f32 fuel{0.46f};
-    f32 distance{1840.0f};
-    f32 music{70.0f};
-    std::string quality{"high"};
-    std::string pilot;
-    bool subtitles{true};
-    bool paused{true};
+    ui::Value<f32> hull{0.82f};
+    ui::Value<f32> fuel{0.46f};
+    ui::Value<f32> distance{1840.0f};
+    ui::Value<f32> music{70.0f};
+    ui::Value<std::string> quality{"high"};
+    ui::Value<std::string> pilot;
+    ui::Value<bool> subtitles{true};
+    ui::Value<bool> paused{true};
 };
 
 class UiWindow final : public application::AppWindow {
@@ -53,8 +50,7 @@ class UiWindow final : public application::AppWindow {
         application::Application::instance().input().add_key_listener([this](const platform::KeyEvent& event) {
             if (event.key != platform::KeyCode::Escape || event.action != platform::InputAction::Press)
                 return false;
-            m_hud.paused = !m_hud.paused;
-            m_model.DirtyVariable("paused");
+            m_hud.paused = !*m_hud.paused;
             return true;
         });
         return true;
@@ -67,34 +63,26 @@ class UiWindow final : public application::AppWindow {
 
     void on_update(const f32 delta_time) override {
         m_viewport->resize(static_cast<u32>(size().x), static_cast<u32>(size().y));
-        if (m_hud.paused)
+        if (*m_hud.paused)
             return;
 
-        m_hud.distance = std::max(m_hud.distance - delta_time * 40.0f, 0.0f);
-        m_hud.fuel = std::max(m_hud.fuel - delta_time * 0.01f, 0.0f);
-        m_model.DirtyVariable("distance");
-        m_model.DirtyVariable("fuel");
+        m_hud.distance = std::max(*m_hud.distance - delta_time * 40.0f, 0.0f);
+        m_hud.fuel = std::max(*m_hud.fuel - delta_time * 0.01f, 0.0f);
     }
 
   private:
     void bind_hud() {
-        auto model = ui().game().context().CreateDataModel("hud");
-        model.Bind("hull", &m_hud.hull);
-        model.Bind("fuel", &m_hud.fuel);
-        model.Bind("distance", &m_hud.distance);
-        model.Bind("music", &m_hud.music);
-        model.Bind("quality", &m_hud.quality);
-        model.Bind("pilot", &m_hud.pilot);
-        model.Bind("subtitles", &m_hud.subtitles);
-        model.Bind("paused", &m_hud.paused);
-        model.BindEventCallback("resume", [this](Rml::DataModelHandle handle, Rml::Event&, const Rml::VariantList&) {
-            m_hud.paused = false;
-            handle.DirtyVariable("paused");
-        });
-        model.BindEventCallback("quit", [](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-            application::Application::instance().quit();
-        });
-        m_model = model.GetModelHandle();
+        auto& model = ui().game().create_model("hud");
+        model.show("hull", m_hud.hull);
+        model.show("fuel", m_hud.fuel);
+        model.show("distance", m_hud.distance);
+        model.show("music", m_hud.music);
+        model.show("quality", m_hud.quality);
+        model.show("pilot", m_hud.pilot);
+        model.show("subtitles", m_hud.subtitles);
+        model.show("paused", m_hud.paused);
+        model.on("resume", [this] { m_hud.paused = false; });
+        model.on("quit", [] { application::Application::instance().quit(); });
     }
 
     void build_scene(scene::Scene& scene) const {
@@ -112,7 +100,6 @@ class UiWindow final : public application::AppWindow {
     std::unique_ptr<rendering::Viewport> m_viewport;
     rendering::ViewId m_view{rendering::INVALID_VIEW};
     Hud m_hud;
-    Rml::DataModelHandle m_model;
 };
 
 class UiApp final : public application::Application {

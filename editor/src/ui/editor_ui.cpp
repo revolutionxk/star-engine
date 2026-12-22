@@ -36,6 +36,7 @@
 #include "themes.hpp"
 
 namespace star::editor {
+    constexpr const char* SHELL = "editor/shell.rml";
     constexpr i32 SHORTCUT_PRIORITY = 10;
     constexpr f32 SECONDS_BETWEEN_SCREEN_CHECKS = 0.5f;
 
@@ -62,16 +63,18 @@ namespace star::editor {
         add_panels();
         m_dock->restore(m_preferences.layout);
 
-        const auto shell = m_canvas->open("editor/shell.rml");
-        if (!shell) {
-            STAR_LOG_ERROR(LogCategory::Editor, "{}", describe(shell.error()));
+        const auto shell = m_canvas->open(SHELL);
+        const auto overlay = m_canvas->open("editor/overlay.rml");
+        if (!shell || !overlay) {
+            STAR_LOG_ERROR(LogCategory::Editor, "{}", describe(shell ? overlay.error() : shell.error()));
             return false;
         }
-        auto& document = **shell;
-        document.Show();
-        m_popups->attach(*document.GetElementById("popups"));
-        m_tooltips = std::make_unique<Tooltips>(*m_canvas, document, *document.GetElementById("tooltip"));
-        m_dock->attach(document);
+        (*shell)->Show();
+        (*overlay)->Show();
+        m_popups->attach(*(*overlay)->GetElementById("popups"));
+        m_tooltips = std::make_unique<Tooltips>(*m_canvas, *m_canvas->context().GetRootElement(),
+                                                *(*overlay)->GetElementById("tooltip"));
+        m_dock->attach(**shell, **overlay);
         listen();
         return true;
     }
@@ -267,7 +270,7 @@ namespace star::editor {
 
     void EditorUi::on_imgui_render() {
         ImGuizmo::BeginFrame();
-        const auto empty = m_canvas->context().GetDocument(0)->GetElementById("workspace")->GetComputedValues().color();
+        const auto empty = m_canvas->document(SHELL)->GetElementById("workspace")->GetComputedValues().color();
         ImGui::GetBackgroundDrawList()->AddRectFilled({}, ImGui::GetIO().DisplaySize,
                                                       IM_COL32(empty.red, empty.green, empty.blue, 255));
         const f32 density = m_editor.window().pixel_density();
@@ -331,7 +334,9 @@ namespace star::editor {
     }
 
     void EditorUi::reload() {
-        m_canvas->context().GetDocument(0)->ReloadStyleSheet();
+        auto& context = m_canvas->context();
+        for (int i = 0; i < context.GetNumDocuments(); ++i)
+            context.GetDocument(i)->ReloadStyleSheet();
         m_dock->reload();
     }
 
@@ -477,6 +482,19 @@ namespace star::editor {
         std::vector<MenuItem> arrangements;
         for (const auto& [name, icon, tree] : layouts())
             arrangements.push_back({.label = name, .action = [this, &tree] { m_dock->use(tree); }, .icon = icon});
+        arrangements.emplace_back();
+        arrangements.push_back({.label = "My layout",
+                                .action = [this] { m_dock->restore(m_preferences.own_layout); },
+                                .icon = "house",
+                                .enabled = !m_preferences.own_layout.is_null()});
+        arrangements.push_back({.label = "Save this as my layout",
+                                .action =
+                                    [this] {
+                                        m_preferences.own_layout = m_dock->layout();
+                                        m_preferences.save(Preferences::file());
+                                        m_editor.notifications().info("Saved your layout");
+                                    },
+                                .icon = "save"});
         items.push_back({.label = "Layout", .icon = "panels-top-left", .items = std::move(arrangements)});
         items.push_back({.label = "Maximize the panel under the mouse",
                          .action =

@@ -36,7 +36,10 @@ namespace star::ui {
     Result<Rml::ElementDocument*, UiError> Canvas::open(const std::string& file) {
         if (auto* opened = document(file))
             return opened;
+        return open_another(file).transform([this, &file](auto* loaded) { return m_documents[file] = loaded; });
+    }
 
+    Result<Rml::ElementDocument*, UiError> Canvas::open_another(const std::string& file) {
         std::string source;
         if (!Rml::GetFileInterface()->LoadFile(file, source))
             return fail(UiError::NotFound, file);
@@ -44,7 +47,6 @@ namespace star::ui {
         auto* loaded = m_context->LoadDocumentFromMemory(source, file);
         if (!loaded)
             return fail(UiError::Malformed, file);
-        m_documents[file] = loaded;
         return loaded;
     }
 

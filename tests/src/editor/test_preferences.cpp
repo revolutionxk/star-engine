@@ -13,6 +13,7 @@ TEST_CASE("Preferences come back from their file", "[editor][preferences]") {
     preferences.zoom = 1.25f;
     preferences.show_grid = false;
     preferences.layout = {{"sizes", {{"left", 300.0}}}};
+    preferences.own_layout = {{"tree", {{"tabs", {"Scene"}}}}};
     preferences.save(file);
 
     const auto loaded = Preferences::load(file);
@@ -20,6 +21,7 @@ TEST_CASE("Preferences come back from their file", "[editor][preferences]") {
     CHECK(loaded.zoom == 1.25f);
     CHECK_FALSE(loaded.show_grid);
     CHECK(loaded.layout == preferences.layout);
+    CHECK(loaded.own_layout == preferences.own_layout);
 }
 
 TEST_CASE("Preferences ignore values of the wrong kind", "[editor][preferences]") {

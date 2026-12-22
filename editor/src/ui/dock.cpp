@@ -13,6 +13,7 @@
 
 #include "layouts.hpp"
 #include "popups.hpp"
+#include "star/core/logger.hpp"
 #include "star/core/text.hpp"
 #include "star/ui/canvas.hpp"
 #include "star/ui/dom.hpp"
@@ -107,10 +108,11 @@ namespace star::editor {
         added.panel->show_in(m_canvas.create_model(model_name(*added.panel)));
     }
 
-    void Dock::attach(Rml::ElementDocument& document) {
-        m_document = &document;
-        m_mark = document.GetElementById("drop-mark");
-        auto& tabs = *document.GetElementById("tabs");
+    void Dock::attach(Rml::ElementDocument& shell, Rml::ElementDocument& overlay) {
+        m_shell = &shell;
+        m_overlay = &overlay;
+        m_mark = overlay.GetElementById("drop-mark");
+        auto& tabs = *overlay.GetElementById("tabs");
         for (const auto& owned : m_entries) {
             auto& added = *owned;
             const auto& title = added.panel->title();
@@ -127,12 +129,18 @@ namespace star::editor {
 
     void Dock::mount(Entry& mounted) {
         if (auto* old = std::exchange(mounted.body, nullptr))
-            old->GetParentNode()->RemoveChild(old);
+            old->Close();
+        const auto body = m_canvas.open_another("editor/panel.rml");
+        if (!body) {
+            STAR_LOG_ERROR(LogCategory::Editor, "{}", describe(body.error()));
+            return;
+        }
         const auto& panel = *mounted.panel;
-        mounted.body =
-            &ui::append_view(*m_document->GetElementById("bodies"), panel.is_see_through() ? "panel clear" : "panel",
-                             model_name(panel), "editor/panels/" + panel.view() + ".rml");
-        mounted.panel->attach(*mounted.body);
+        mounted.body = *body;
+        mounted.body->SetClass("clear", panel.is_see_through());
+        mounted.body->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+        mounted.panel->attach(
+            ui::append_view(*mounted.body, "view", model_name(panel), "editor/panels/" + panel.view() + ".rml"));
     }
 
     void Dock::reload() {
@@ -380,7 +388,7 @@ namespace star::editor {
         });
         window.set_on_top(m_are_on_top);
         if (!window.has_system_buttons()) {
-            surface.closer = &ui::append(*m_document->GetElementById("tabs"), "div", "closer");
+            surface.closer = &ui::append(*m_overlay->GetElementById("tabs"), "div", "closer");
             ui::append(*surface.closer, "svg").SetAttribute("src", "/icons/x.svg");
             ui::on(*surface.closer, "click", [&window](Rml::Event&) { window.request_close(); });
         }
@@ -473,7 +481,7 @@ namespace star::editor {
     }
 
     void Dock::measure() {
-        m_scale = ui::scale_of(*m_document->GetElementById("workspace"));
+        m_scale = ui::scale_of(*m_shell->GetElementById("workspace"));
         for (const auto& surface : m_surfaces)
             measure(*surface);
         for (const auto& measured : m_entries) {
@@ -495,7 +503,7 @@ namespace star::editor {
             surface.lead = std::max(buttons - WINDOW_MARGIN.position.x, 0.0f);
             surface.trail = surface.closer ? CLOSER_WIDTH : 0.0f;
         } else {
-            auto& space = *m_document->GetElementById("workspace");
+            auto& space = *m_shell->GetElementById("workspace");
             area = Rect{ui::origin_of(space), ui::size_of(space)}.scaled(1.0f / m_scale);
         }
         surface.share = area != surface.area || m_pull ? 1.0f : m_share;
@@ -511,11 +519,11 @@ namespace star::editor {
             return pane;
 
         const auto id = leaf.id;
-        pane.frame = &ui::append(*m_document->GetElementById("frames"), "div", "pane");
+        pane.frame = &ui::append(*m_shell->GetElementById("frames"), "div", "pane");
         ui::append(*pane.frame, "div", "fill");
         auto& handle = ui::append(*pane.frame, "div", "handle");
         pane.pill = &ui::append(*pane.frame, "div", "pill");
-        pane.rim = &ui::append(*m_document->GetElementById("rims"), "div", "rim");
+        pane.rim = &ui::append(*m_overlay->GetElementById("rims"), "div", "rim");
         listen_to_drag(handle, [this, id] { return surface_of(id)->tree.find(id)->tabs; });
         ui::on(handle, "dblclick", [this, id](Rml::Event&) { toggle_maximized(id); });
         ui::on(handle, "mousedown", [this, id](Rml::Event& event) {
@@ -649,7 +657,7 @@ namespace star::editor {
     Rml::Element& Dock::divider(const std::size_t index) {
         if (index < m_divider_elements.size())
             return *m_divider_elements[index];
-        auto& element = ui::append(*m_document->GetElementById("dividers"), "div", "divider");
+        auto& element = ui::append(*m_overlay->GetElementById("dividers"), "div", "divider");
         ui::append(element, "div", "grip");
         const auto split_of = [this, index]() -> Node* {
             const auto* surface = surface_of(m_dividers[index].split);
@@ -728,7 +736,7 @@ namespace star::editor {
     }
 
     void Dock::update(const f32 delta_time) {
-        if (m_document) {
+        if (m_shell) {
             const bool is_still = m_is_new || m_canvas.context().IsThemeActive("still");
             m_share = is_still ? 1.0f : 1.0f - std::exp(-delta_time * SPEED);
             m_carry_share = 1.0f - std::exp(-delta_time * CARRY_SPEED);
@@ -750,7 +758,7 @@ namespace star::editor {
             place_panels();
             m_landing.reset();
             m_is_new = main().area.size.x <= 0.0f;
-            m_document->GetElementById("no-panels")->SetClass("shown", main().tree.is_empty());
+            m_shell->GetElementById("no-panels")->SetClass("shown", main().tree.is_empty());
         }
         for (const auto& updated : m_entries)
             updated->panel->update(delta_time);

@@ -41,6 +41,7 @@ namespace star::ui {
         Canvas& operator=(const Canvas&) = delete;
 
         [[nodiscard]] Result<Rml::ElementDocument*, UiError> open(const std::string& file);
+        [[nodiscard]] Result<Rml::ElementDocument*, UiError> open_another(const std::string& file);
         void close(const std::string& file);
         [[nodiscard]] Rml::ElementDocument* document(const std::string& file) const;
         void reload();

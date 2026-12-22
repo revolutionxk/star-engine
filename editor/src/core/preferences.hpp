@@ -25,6 +25,7 @@ namespace star::editor {
         f32 look_speed{1.0f};
         f32 field_of_view{45.0f};
         nlohmann::json layout{};
+        nlohmann::json own_layout{};
 
         static void describe(auto&& member) {
             member("theme", &Preferences::theme);

@@ -33,7 +33,7 @@ namespace star::editor {
             return added;
         }
 
-        void attach(Rml::ElementDocument& document);
+        void attach(Rml::ElementDocument& shell, Rml::ElementDocument& overlay);
         void reload();
         void update(f32 delta_time);
 
@@ -65,7 +65,7 @@ namespace star::editor {
 
         struct Entry {
             std::unique_ptr<Panel> panel;
-            Rml::Element* body{nullptr};
+            Rml::ElementDocument* body{nullptr};
             Rml::Element* tab{nullptr};
             Rml::Element* badge{nullptr};
             Rect area{};
@@ -204,7 +204,8 @@ namespace star::editor {
         std::vector<std::unique_ptr<Entry>> m_entries;
         std::vector<std::unique_ptr<Surface>> m_surfaces;
 
-        Rml::ElementDocument* m_document{nullptr};
+        Rml::ElementDocument* m_shell{nullptr};
+        Rml::ElementDocument* m_overlay{nullptr};
         Rml::Element* m_mark{nullptr};
         std::map<u64, Pane> m_panes;
         std::vector<Rml::Element*> m_divider_elements;

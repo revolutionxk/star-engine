@@ -1,0 +1,27 @@
+<rml>
+<head>
+	<title>Overlay</title>
+	<link type="text/rcss" href="/engine/themes.rcss"/>
+	<link type="text/rcss" href="/engine/controls.rcss"/>
+	<link type="text/rcss" href="shell.rcss"/>
+	<link type="text/rcss" href="fields.rcss"/>
+	<link type="text/rcss" href="panels.rcss"/>
+	<link type="text/rcss" href="popups.rcss"/>
+	<link type="text/template" href="templates/sections.rml"/>
+</head>
+<body class="overlay">
+	<div id="rims"/>
+	<div id="dividers"/>
+	<div id="drop-mark"><div class="wash"/></div>
+	<div id="tabs"/>
+	<div id="toasts" data-model="toasts">
+		<div class="toast" data-for="toast : toasts" data-if="toast.is_shown" data-class-warn="toast.kind == 'warning'" data-class-error="toast.kind == 'error'" data-class-leaving="toast.is_leaving">
+			<div>{{toast.title}}</div>
+			<div class="detail" data-for="detail : toast.details">{{detail}}</div>
+			<div class="tool close" data-event-click="dismiss(toast.id)"><svg src="/icons/x.svg"/></div>
+		</div>
+	</div>
+	<div id="popups"/>
+	<div id="tooltip"/>
+</body>
+</rml>

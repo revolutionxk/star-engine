@@ -21,11 +21,12 @@ namespace star::editor {
                 value = saved->template get<std::remove_reference_t<decltype(value)>>();
         });
         preferences.layout = document->value("layout", nlohmann::json::object());
+        preferences.own_layout = document->value("own_layout", nlohmann::json{});
         return preferences;
     }
 
     void Preferences::save(const std::filesystem::path& file) const {
-        nlohmann::json document{{"layout", layout}};
+        nlohmann::json document{{"layout", layout}, {"own_layout", own_layout}};
         describe([&](const char* name, auto member) { document[name] = this->*member; });
         if (const auto error = write_file(file, document.dump(2)))
             STAR_LOG_WARN(LogCategory::Editor, "The preferences were not saved. {}", error.message());

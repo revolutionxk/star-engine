@@ -96,8 +96,8 @@ svg
 #no-panels { display: none; padding-top: 25%; text-align: center; color: var(--text-faint); }
 #no-panels.shown { display: block; }
 
-#dock, #dock > div { position: absolute; left: 0; top: 0; }
-#dock { z-index: 2; }
+.overlay { z-index: 2; }
+#frames, #rims, #dividers, #tabs { position: absolute; left: 0; top: 0; }
 .pane { position: absolute; display: none; }
 .pane.shown { display: block; animation: var(--smooth) cubic-out 1 fade; }
 .pane.clear { pointer-events: none; animation: none; }
@@ -109,10 +109,11 @@ svg
 .rim { position: absolute; display: none; box-sizing: border-box; border: 7dp var(--void); border-radius: 17dp; pointer-events: none; }
 .rim.shown { display: block; }
 
-.panel { position: absolute; display: none; flex-direction: column; overflow: hidden; pointer-events: auto; transition: opacity var(--smooth) cubic-out; }
+.panel { display: none; z-index: 1; pointer-events: auto; transition: opacity var(--smooth) cubic-out; }
 .panel.shown { display: flex; animation: var(--smooth) cubic-out 1 fade; }
 .panel.clear { pointer-events: none; animation: none; }
 .panel.lifted { opacity: 0.35; }
+.view { position: relative; display: flex; flex-direction: column; flex: 1 1 0; overflow: hidden; }
 
 .tab
 {
@@ -153,8 +154,8 @@ svg
 .divider.vertical .grip { left: 2dp; width: 3dp; top: 45%; height: 10%; }
 .divider:hover .grip, .divider:active .grip { opacity: 1; }
 
-#dock > #drop-mark { box-sizing: border-box; border: 2dp var(--accent); border-radius: 10dp; pointer-events: none; opacity: 0; transition: opacity var(--quick) cubic-out; }
-#dock > #drop-mark.shown { opacity: 1; }
+#drop-mark { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 2dp var(--accent); border-radius: 10dp; pointer-events: none; opacity: 0; transition: opacity var(--quick) cubic-out; }
+#drop-mark.shown { opacity: 1; }
 #drop-mark .wash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 8dp; background-color: var(--accent); opacity: 0; transition: opacity var(--quick) cubic-out; }
 #drop-mark.shown .wash { opacity: 0.16; }
 

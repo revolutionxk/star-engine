@@ -34,22 +34,6 @@
 	</div>
 	<div id="workspace"><div id="no-panels">Every panel is closed. The View menu opens them again.</div></div>
 	<div id="statusbar" data-model="shell"><div id="status-path">{{path}}</div><div id="status-task">{{task}}</div></div>
-	<div id="dock">
-		<div id="frames"/>
-		<div id="bodies"/>
-		<div id="rims"/>
-		<div id="dividers"/>
-		<div id="drop-mark"><div class="wash"/></div>
-		<div id="tabs"/>
-	</div>
-	<div id="toasts" data-model="toasts">
-		<div class="toast" data-for="toast : toasts" data-if="toast.is_shown" data-class-warn="toast.kind == 'warning'" data-class-error="toast.kind == 'error'" data-class-leaving="toast.is_leaving">
-			<div>{{toast.title}}</div>
-			<div class="detail" data-for="detail : toast.details">{{detail}}</div>
-			<div class="tool close" data-event-click="dismiss(toast.id)"><svg src="/icons/x.svg"/></div>
-		</div>
-	</div>
-	<div id="popups"/>
-	<div id="tooltip"/>
+	<div id="frames"/>
 </body>
 </rml>

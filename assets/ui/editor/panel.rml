@@ -1,0 +1,13 @@
+<rml>
+<head>
+	<title>Panel</title>
+	<link type="text/rcss" href="/engine/themes.rcss"/>
+	<link type="text/rcss" href="/engine/controls.rcss"/>
+	<link type="text/rcss" href="shell.rcss"/>
+	<link type="text/rcss" href="fields.rcss"/>
+	<link type="text/rcss" href="panels.rcss"/>
+	<link type="text/rcss" href="popups.rcss"/>
+	<link type="text/template" href="templates/sections.rml"/>
+</head>
+<body class="panel"/>
+</rml>

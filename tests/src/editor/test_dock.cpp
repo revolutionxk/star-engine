@@ -55,16 +55,18 @@ namespace test {
         }
 
         Rml::ElementDocument& attach() {
+            m_project.add_text("Assets/UI/panel.rml",
+                               "<rml><head><style>body { pointer-events: none; }</style></head><body/></rml>");
             std::string layers;
-            for (const std::string id : {"frames", "bodies", "rims", "dividers", "drop-mark", "tabs"})
+            for (const std::string id : {"frames", "rims", "dividers", "drop-mark", "tabs"})
                 layers += "<div id=\"" + id + "\"/>";
-            m_document = &show_on(
-                m_canvas, "<div id=\"workspace\"/><div id=\"no-panels\"/>" + layers,
-                "<style>div { position: absolute; left: 0; top: 0; }"
-                "#workspace { width: 800px; height: 600px; }"
-                ".tab, .handle, .divider { drag: drag; pointer-events: auto; } .handle { width: 100%; height: 34px; }"
-                ".grip { display: none; } .label { pointer-events: none; }</style>");
-            m_dock.attach(*m_document);
+            m_document = &show_on(m_canvas, "<div id=\"workspace\"/><div id=\"no-panels\"/>" + layers,
+                                  "<style>div { position: absolute; left: 0; top: 0; }"
+                                  "#workspace { width: 800px; height: 600px; }"
+                                  ".tab, .handle, .divider { drag: drag; pointer-events: auto; }"
+                                  ".handle { width: 100%; height: 34px; }"
+                                  ".grip { display: none; } .label { pointer-events: none; }</style>");
+            m_dock.attach(*m_document, *m_document);
             step(3);
             return *m_document;
         }
@@ -121,13 +123,13 @@ namespace test {
 } // namespace test
 
 TEST_CASE_METHOD(test::DockFixture, "A dock shows the active panel of each pane", "[editor][dock]") {
-    auto& document = attach();
+    attach();
     CHECK(scene.is_visible());
     CHECK(files.is_visible());
     CHECK_FALSE(log.is_visible());
     CHECK(tree.area.size.x == test::approx(200.0f));
     CHECK(scene.area.position.y == test::approx(34.0f));
-    CHECK(document.QuerySelector(".panel.shown .note")->GetInnerRML() == "Hello");
+    CHECK(m_canvas.context().GetRootElement()->QuerySelector(".shown .note")->GetInnerRML() == "Hello");
 
     const auto place = tab("Log");
     click(place.x, place.y);

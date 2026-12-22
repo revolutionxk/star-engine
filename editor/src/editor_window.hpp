@@ -22,6 +22,8 @@
 
 namespace star::editor {
     class IconRegistry;
+    struct Preset;
+    struct SkyPreset;
 
     enum class PlayState : u8 {
         Editing,
@@ -79,6 +81,16 @@ namespace star::editor {
         bool save_scene();
         bool open_scene(const std::filesystem::path& path);
         void import_file(const std::filesystem::path& path);
+        void open_asset(const std::filesystem::path& path);
+
+        void create(const Preset& preset, const ecs::Entity& parent);
+        void change_sky(const SkyPreset& preset);
+        void duplicate_selection();
+        void delete_selection();
+
+        void set_creation_point(const Vector3& point) noexcept {
+            m_creation_point = point;
+        }
 
         [[nodiscard]] std::string scene_title() const;
         [[nodiscard]] bool can_leave_scene();
@@ -125,6 +137,7 @@ namespace star::editor {
         std::filesystem::path m_scene_path;
         std::optional<std::filesystem::path> m_project_folder;
 
+        Vector3 m_creation_point{};
         Selection m_selection;
         CommandStack m_commands;
         Notifications m_notifications;

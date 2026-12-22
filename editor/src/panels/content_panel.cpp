@@ -2,11 +2,11 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <optional>
 #include <utility>
 
+#include "../core/text.hpp"
 #include "../core/visuals.hpp"
 #include "../editor_window.hpp"
 #include "../ui/popups.hpp"
@@ -21,12 +21,6 @@ namespace star::editor {
     constexpr f32 SECONDS_BETWEEN_READS = 0.5f;
     constexpr std::uintmax_t LARGEST_PREVIEW = 4u * 1024 * 1024;
     constexpr std::array<std::string_view, 4> PICTURES{".png", ".jpg", ".jpeg", ".tga"};
-
-    static std::string lowercase(std::string text) {
-        std::ranges::transform(text, text.begin(),
-                               [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        return text;
-    }
 
     static std::optional<std::string> material_look(const std::filesystem::path& file) {
         const auto document = read_json(file);
@@ -162,15 +156,10 @@ namespace star::editor {
     }
 
     void ContentPanel::open(const File& file) {
-        const auto extension = lowercase(file.path.extension().string());
         if (file.is_folder)
             go_to(file.path);
-        else if (extension == project::layout::SCENE_EXTENSION)
-            m_editor.open_scene(file.path);
-        else if (extension == ".glb" || extension == ".gltf")
-            m_editor.import_model(file.path);
-        else if (extension == ".hdr")
-            m_editor.load_environment(file.path);
+        else
+            m_editor.open_asset(file.path);
     }
 
     void ContentPanel::open_menu(const Vector2& at, const File& file) {

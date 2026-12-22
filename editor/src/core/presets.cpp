@@ -1,0 +1,174 @@
+#include "presets.hpp"
+
+#include "color.hpp"
+#include "star/ecs/components/camera.hpp"
+#include "star/ecs/components/transform.hpp"
+#include "star/physics/components/collider.hpp"
+#include "star/physics/components/rigid_body.hpp"
+#include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/light.hpp"
+#include "star/rendering/components/mesh_renderer.hpp"
+#include "star/resources/resource_manager.hpp"
+#include "star/ui/components/ui_screen.hpp"
+
+namespace star::editor {
+    using components::Collider;
+    using components::Light;
+    using components::RigidBody;
+    using components::Transform;
+    using MeshOf = Handle<resources::Mesh> (resources::ResourceManager::*)() const noexcept;
+
+    template<typename... Components>
+    static std::vector<SavedComponent> saved(Components... components) {
+        return {{typeid(Components), std::move(components)}...};
+    }
+
+    static components::MeshRenderer renderer_of(const PresetSource& source, const MeshOf mesh) {
+        return {.mesh = (source.resources.*mesh)(), .material = source.resources.default_material()};
+    }
+
+    static Preset shape(std::string name, const MeshOf mesh, const Vector3& scale = {1.0f, 1.0f, 1.0f}) {
+        return {std::move(name), "box", [mesh, scale](const PresetSource& source) {
+                    return saved(Transform{.scale = scale}, renderer_of(source, mesh));
+                }};
+    }
+
+    static Preset body(std::string name, const MeshOf mesh, const RigidBody& rigid_body, const Collider& collider,
+                       const Vector3& scale = {1.0f, 1.0f, 1.0f}) {
+        return {std::move(name), "weight", [=](const PresetSource& source) {
+                    return saved(Transform{.scale = scale}, renderer_of(source, mesh), rigid_body, collider);
+                }};
+    }
+
+    static Preset lamp(std::string name, const Light::Type type, const f32 kelvin, const f32 intensity, const f32 range,
+                       const f32 cone = 45.0f) {
+        const auto tint = color_of_temperature(kelvin);
+        const Light light{.type = type,
+                          .color = {tint.x, tint.y, tint.z, 1.0f},
+                          .intensity = intensity,
+                          .range = range,
+                          .inner_cone_angle_deg = cone * 0.65f,
+                          .outer_cone_angle_deg = cone};
+        const auto rotation = type == Light::Type::Spot ? Quaternion::looking_along(Vector3::down()) : Quaternion{};
+        return {std::move(name), "lightbulb",
+                [light, rotation](const PresetSource&) { return saved(Transform{.rotation = rotation}, light); }};
+    }
+
+    static std::vector<SavedComponent> camera(const PresetSource& source) {
+        auto camera = saved(Transform{}, components::Camera{});
+        if (source.world.count<components::PrimaryCamera>() == 0)
+            camera.push_back({typeid(components::PrimaryCamera), TagPresence{}});
+        return camera;
+    }
+
+    static std::vector<PresetGroup> make_groups() {
+        using physics::ColliderShape;
+        using physics::MotionType;
+        using resources::ResourceManager;
+        constexpr auto CUBE = &ResourceManager::cube_mesh;
+        constexpr auto SPHERE = &ResourceManager::sphere_mesh;
+        constexpr auto PLANE = &ResourceManager::plane_mesh;
+        const auto fixed = [](const f32 friction) {
+            return RigidBody{.motion = MotionType::Static, .friction = friction};
+        };
+
+        return {
+            {"Shapes",
+             "box",
+             {shape("Cube", CUBE), shape("Sphere", SPHERE), shape("Plane", PLANE, {10.0f, 1.0f, 10.0f}),
+              shape("Wall", CUBE, {4.0f, 3.0f, 0.2f}), shape("Pillar", CUBE, {0.5f, 3.0f, 0.5f})}},
+            {"Lights",
+             "lightbulb",
+             {lamp("Point light", Light::Type::Point, 6500.0f, 5.0f, 10.0f),
+              lamp("Spot light", Light::Type::Spot, 6500.0f, 8.0f, 12.0f),
+              lamp("Candle", Light::Type::Point, 1900.0f, 1.5f, 4.0f),
+              lamp("Light bulb", Light::Type::Point, 2700.0f, 5.0f, 9.0f),
+              lamp("Flashlight", Light::Type::Spot, 5600.0f, 14.0f, 25.0f, 18.0f),
+              lamp("Stage light", Light::Type::Spot, 3200.0f, 20.0f, 18.0f, 28.0f)}},
+            {"Physics",
+             "weight",
+             {body("Crate", CUBE, {.friction = 0.6f}, {}),
+              body("Ball", SPHERE, {.friction = 0.4f, .restitution = 0.7f}, {.shape = ColliderShape::Sphere}),
+              body("Solid ground", CUBE, fixed(0.8f), {.half_extents = {10.0f, 0.25f, 10.0f}}, {20.0f, 0.5f, 20.0f}),
+              body("Solid wall", CUBE, fixed(0.5f), {.half_extents = {2.0f, 1.5f, 0.1f}}, {4.0f, 3.0f, 0.2f})}},
+            {"Camera and screen",
+             "camera",
+             {{"Camera", "camera", camera},
+              {"Screen", "monitor", [](const PresetSource&) { return saved(components::UiScreen{}); }, false}}},
+        };
+    }
+
+    const Preset& empty_preset() {
+        static const Preset preset{"Entity", "circle-dashed", [](const PresetSource&) { return saved(Transform{}); }};
+        return preset;
+    }
+
+    const std::vector<PresetGroup>& preset_groups() {
+        static const auto groups = make_groups();
+        return groups;
+    }
+
+    const std::vector<SkyPreset>& sky_presets() {
+        static const std::vector<SkyPreset> presets{
+            {"Morning", "sun", 22.0f, 100.0f, 3.0f, 1.0f},     {"Midday", "sun", 62.0f, 40.0f, 2.0f, 1.0f},
+            {"Golden hour", "sun", 5.0f, -165.0f, 3.5f, 1.0f}, {"Hazy day", "sun", 40.0f, 60.0f, 8.0f, 0.8f},
+            {"Night", "moon", -14.0f, 150.0f, 2.0f, 1.0f},
+        };
+        return presets;
+    }
+
+    template<typename Component, typename... Others>
+    static ecs::Entity first_with(const ecs::World& world) {
+        ecs::Entity found;
+        world.each<const Component, const Others...>([&found](const ecs::Entity& entity, const auto&...) {
+            if (!found.is_valid())
+                found = entity;
+        });
+        return found;
+    }
+
+    static ecs::Entity find_sun(const ecs::World& world) {
+        ecs::Entity sun;
+        world.each<const Light, const Transform>([&sun](const ecs::Entity& entity, const Light& light, const auto&) {
+            if (!sun.is_valid() && light.type == Light::Type::Directional)
+                sun = entity;
+        });
+        return sun;
+    }
+
+    template<typename Component, typename Change>
+    static std::unique_ptr<ICommand> change(const ecs::Entity& entity, const Change& change) {
+        auto after = *entity.get<Component>();
+        change(after);
+        return std::make_unique<SetComponentCommand>(entity, typeid(Component), *entity.get<Component>(),
+                                                     std::move(after), "");
+    }
+
+    std::unique_ptr<ICommand> apply_sky(ecs::World& world, const ecs::Entity& root, const SkyPreset& preset) {
+        const auto aim = [&preset](Transform& transform) {
+            transform.rotation = Quaternion::from_euler(radians(-preset.height), radians(preset.heading), 0.0f);
+        };
+        const auto clear_air = [&preset](components::Atmosphere& air) { air.turbidity = preset.haze; };
+        const auto shine = [&preset](Light& light) { light.intensity = preset.intensity; };
+
+        std::vector<std::unique_ptr<ICommand>> steps;
+        if (const auto sky = first_with<components::Atmosphere>(world); sky.is_valid()) {
+            steps.push_back(change<components::Atmosphere>(sky, clear_air));
+        } else {
+            components::Atmosphere air;
+            clear_air(air);
+            steps.push_back(std::make_unique<CreateEntityCommand>(world, "Sky", root, "", saved(Transform{}, air)));
+        }
+        if (const auto sun = find_sun(world); sun.is_valid()) {
+            steps.push_back(change<Transform>(sun, aim));
+            steps.push_back(change<Light>(sun, shine));
+        } else {
+            Transform transform{.position = {0.0f, 8.0f, 0.0f}};
+            Light light{.cast_shadows = true};
+            aim(transform);
+            shine(light);
+            steps.push_back(std::make_unique<CreateEntityCommand>(world, "Sun", root, "", saved(transform, light)));
+        }
+        return std::make_unique<GroupCommand>(std::move(steps), preset.name + " sky");
+    }
+} // namespace star::editor

@@ -2,11 +2,11 @@ body
 {
 	--font: B612;
 
-	--void: #17181a;
-	--panel: #232427;
-	--section: #2b2c30;
-	--field: #1a1b1d;
-	--field-hover: #1f2023;
+	--void: #131416;
+	--panel: #1f2023;
+	--section: #28292d;
+	--field: #17181a;
+	--field-hover: #1c1d20;
 	--raised: #35373c;
 	--raised-hover: #42444b;
 	--line: #34363b;
@@ -32,7 +32,7 @@ body
 	--axis-z: #6d9fff;
 	--axis-text: #17181a;
 
-	--radius: 4dp;
+	--radius: 5dp;
 	--quick: 0.1s;
 	--smooth: 0.18s;
 	--calm: 0.3s;

@@ -15,6 +15,7 @@ namespace star::editor {
 
         void update(f32 delta_time);
         void set_task(std::string task);
+        void on_find(std::function<void()> find);
         [[nodiscard]] bool run_shortcut(const platform::KeyEvent& event) const;
         [[nodiscard]] static bool is_drag_area(const Rml::Element* element);
 
@@ -40,6 +41,7 @@ namespace star::editor {
         EditorWindow& m_editor;
         Popups& m_popups;
         std::vector<platform::Menu> m_menus;
+        std::function<void()> m_find;
         int m_open_menu{-1};
         f32 m_time{0.0f};
         u32 m_frames{0};
@@ -57,5 +59,6 @@ namespace star::editor {
         ui::Value<bool> m_is_maximized{false};
         ui::Value<std::string> m_path;
         ui::Value<std::string> m_task;
+        ui::Value<std::string> m_find_keys;
     };
 } // namespace star::editor

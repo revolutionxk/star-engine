@@ -5,6 +5,7 @@
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/Input.h>
 
 #include "star/platform/system.hpp"
 #include "star/platform/window.hpp"
@@ -43,10 +44,17 @@ namespace star::editor {
         return &shade;
     }
 
+    void Popups::close_on_escape(Rml::Element& body) {
+        ui::on(body, "keydown", [this](Rml::Event& event) {
+            m_wants_to_close |= event.GetParameter("key_identifier", 0) == Rml::Input::KI_ESCAPE;
+        });
+    }
+
     Rml::Element& Popups::open_view(const std::string& name, const Vector2& at, Closed closed) {
         auto* shade = add_shade("shade");
         auto& body = ui::append_view(*m_root, "popup " + name, name, "editor/popups/" + name + ".rml");
         m_open.push_back({.shade = shade, .body = &body, .closed = std::move(closed)});
+        close_on_escape(body);
         place(body, at);
         return body;
     }
@@ -56,6 +64,7 @@ namespace star::editor {
         auto& body = ui::append_view(*m_root, "sheet", name, "editor/popups/" + name + ".rml");
         body.SetId(name);
         m_open.push_back({.shade = shade, .body = &body, .closed = std::move(closed), .can_dismiss = can_dismiss});
+        close_on_escape(body);
         return body;
     }
 
@@ -149,6 +158,8 @@ namespace star::editor {
     }
 
     void Popups::update() {
+        if (std::exchange(m_wants_to_close, false) && can_dismiss_top())
+            close_top();
         for (auto* element : m_leaving)
             m_root->RemoveChild(element);
         m_leaving.clear();
@@ -159,7 +170,9 @@ namespace star::editor {
                 continue;
             const auto size = ui::size_of(*popup.body);
             popup.body->SetProperty("left", pixels((static_cast<f32>(window.x) - size.x) * 0.5f));
-            popup.body->SetProperty("top", pixels((static_cast<f32>(window.y) - size.y) * 0.5f));
+            const auto height = static_cast<f32>(window.y);
+            popup.body->SetProperty(
+                "top", pixels(popup.body->GetId() == "palette" ? height * 0.14f : (height - size.y) * 0.5f));
         }
     }
 } // namespace star::editor

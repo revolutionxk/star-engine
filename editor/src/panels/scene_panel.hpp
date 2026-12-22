@@ -11,10 +11,14 @@ namespace star::rendering {
 
 namespace star::editor {
     class EditorWindow;
+    class Popups;
+    class SceneCamera;
+    struct Preferences;
 
     class ScenePanel final : public ViewportPanel {
       public:
-        ScenePanel(EditorWindow& editor, rendering::PickingPass& picking);
+        ScenePanel(EditorWindow& editor, rendering::PickingPass& picking, Popups& popups, Preferences& preferences,
+                   SceneCamera& camera);
 
         [[nodiscard]] std::string view() const override {
             return "scene";
@@ -23,6 +27,7 @@ namespace star::editor {
         void show_in(ui::Model& model) override;
         void update(f32 delta_time) override;
         void draw(bool can_interact);
+        void focus_selection() const;
 
         [[nodiscard]] bool is_editing_with_mouse() const noexcept {
             return m_sun.is_dragging() || GizmoSystem::is_using();
@@ -33,15 +38,25 @@ namespace star::editor {
         }
 
       private:
+        [[nodiscard]] f32 step() const;
+        [[nodiscard]] f32& step_setting() const;
+        void open_steps(const Vector2& at);
+        void open_views(const Vector2& at);
+        void open_shown(const Vector2& at);
         [[nodiscard]] ecs::Entity draw_markers() const;
         void pick_under_mouse() const;
 
         EditorWindow& m_editor;
         rendering::PickingPass& m_picking;
+        Popups& m_popups;
+        Preferences& m_preferences;
+        SceneCamera& m_camera;
         GizmoSystem m_gizmo;
         SunHandle m_sun;
         ui::Value<std::string> m_state;
         ui::Value<int> m_tool{0};
         ui::Value<bool> m_uses_world{true};
+        ui::Value<bool> m_has_selection{false};
+        ui::Value<std::string> m_step;
     };
 } // namespace star::editor

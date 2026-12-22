@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -22,7 +23,14 @@ namespace star::editor {
         bool is_wide{false};
         bool is_vector{false};
         std::function<bool()> is_enabled;
+        std::function<bool()> is_changed;
+        std::function<void()> reset;
         MakeField make;
+    };
+
+    struct Toggle {
+        Binding<bool> binding;
+        Edit edit;
     };
 
     class PropertyList {
@@ -33,12 +41,14 @@ namespace star::editor {
 
         Property& add(std::string label, MakeField make);
         void add_group(std::string name);
-        void add_fields(const reflection::RuntimeTypeInfo& type, const Data& data, const Edit& edit);
+        void add_fields(const reflection::RuntimeTypeInfo& type, const Data& data, const Edit& edit,
+                        std::string_view skipped = {});
 
         Property& add_number(std::string label, Binding<f32> binding, NumberStyle style, Edit edit);
         Property& add_color(std::string label, Binding<Vector4> binding, bool has_alpha, Edit edit);
         Property& add_asset(std::string label, std::string icon, std::function<std::string()> name,
                             AssetField::Accept accept);
+        Property& add_switch(std::string label, Binding<bool> binding);
         void add_button(std::string label, std::function<void()> action);
 
         [[nodiscard]] std::vector<Property>& all() noexcept {
@@ -46,7 +56,10 @@ namespace star::editor {
         }
 
       private:
-        void add_field(const reflection::RuntimeField& field, const Data& data, const Edit& edit);
+        friend class PropertySheet;
+
+        void add_field(const reflection::RuntimeTypeInfo& type, const reflection::RuntimeField& field, const Data& data,
+                       const Edit& edit);
 
         Popups& m_popups;
         ColorPicker& m_colors;
@@ -76,6 +89,7 @@ namespace star::editor {
             std::string icon;
             std::string color;
             std::function<void(const Vector2&)> open_menu;
+            std::optional<Toggle> toggle;
             PropertyList properties;
         };
 
@@ -90,10 +104,14 @@ namespace star::editor {
         void show_in(ui::Model& model);
         void clear();
         [[nodiscard]] int keep(MakeField make);
-        PropertyList& add_section(std::string title, std::string icon, std::string color,
-                                  std::function<void(const Vector2&)> open_menu = {});
+        Section& add_section(std::string title, std::string icon, std::string color,
+                             std::function<void(const Vector2&)> open_menu = {});
+        void add_type(Section& section, const reflection::RuntimeTypeInfo& type, const PropertyList::Data& data,
+                      const Edit& edit);
+        void add_groups(const reflection::RuntimeTypeInfo& type, const PropertyList::Data& data, const Edit& edit);
         void publish();
         void refresh();
+        void search(std::string text);
 
       private:
         struct Row {
@@ -104,6 +122,8 @@ namespace star::editor {
             bool is_wide{false};
             bool is_vector{false};
             bool is_enabled{true};
+            bool is_changed{false};
+            bool is_shown{true};
 
             bool operator==(const Row&) const = default;
 
@@ -115,6 +135,8 @@ namespace star::editor {
                 member("is_wide", &Row::is_wide);
                 member("is_vector", &Row::is_vector);
                 member("is_enabled", &Row::is_enabled);
+                member("is_changed", &Row::is_changed);
+                member("is_shown", &Row::is_shown);
             }
         };
 
@@ -123,7 +145,10 @@ namespace star::editor {
             std::string icon;
             std::string color;
             bool is_folded{false};
+            bool is_shown{true};
             bool has_menu{false};
+            bool has_toggle{false};
+            bool is_on{true};
             std::vector<Row> rows;
 
             bool operator==(const ShownSection&) const = default;
@@ -133,12 +158,16 @@ namespace star::editor {
                 member("icon", &ShownSection::icon);
                 member("color", &ShownSection::color);
                 member("is_folded", &ShownSection::is_folded);
+                member("is_shown", &ShownSection::is_shown);
                 member("has_menu", &ShownSection::has_menu);
+                member("has_toggle", &ShownSection::has_toggle);
+                member("is_on", &ShownSection::is_on);
                 member("rows", &ShownSection::rows);
             }
         };
 
         void fold(const std::string& title);
+        void reset(int section, int row);
         void forget_keys();
 
         PropertyInstancer& m_instancer;
@@ -148,5 +177,6 @@ namespace star::editor {
         std::vector<int> m_keys;
         std::vector<std::string> m_folded;
         ui::Value<std::vector<ShownSection>> m_shown;
+        ui::Value<std::string> m_search;
     };
 } // namespace star::editor

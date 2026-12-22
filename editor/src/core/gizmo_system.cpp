@@ -29,8 +29,10 @@ namespace star::editor {
         const components::Transform untouched = *transform;
 
         Matrix4 model = ecs::world_matrix(entity);
+        const f32 steps[3]{m_step, m_step, m_step};
         if (ImGuizmo::Manipulate(viewport.view_matrix().data(), viewport.projection_matrix().data(),
-                                 to_imguizmo_op(m_operation), to_imguizmo_mode(m_space), model.m))
+                                 to_imguizmo_op(m_operation), to_imguizmo_mode(m_space), model.m, nullptr,
+                                 m_step > 0.0f ? steps : nullptr))
             *transform = ecs::local_transform(entity, model);
 
         const bool dragging = ImGuizmo::IsUsing();

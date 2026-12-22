@@ -16,10 +16,13 @@ set(TEST_TARGET "star_engine_tests")
 
 add_executable(${TEST_TARGET} ${TEST_SRC_FILES}
     "${CMAKE_SOURCE_DIR}/editor/src/core/asset_importer.cpp"
+    "${CMAKE_SOURCE_DIR}/editor/src/core/color.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/core/light_aim.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/core/notifications.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/core/preferences.cpp"
+    "${CMAKE_SOURCE_DIR}/editor/src/core/presets.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/core/project_manager.cpp"
+    "${CMAKE_SOURCE_DIR}/editor/src/core/visuals.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/ui/color_picker.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/ui/dock.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/ui/fields.cpp"

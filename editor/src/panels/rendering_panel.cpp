@@ -12,19 +12,17 @@ namespace star::editor {
         types.register_type<rendering::PostProcessSettings>();
         types.register_type<rendering::ShadowSettings>();
         const Edit edit{.begin = [] {}, .commit = [this] { m_editor.mark_changed(); }};
-        m_sheet.add_section("Post processing", "image", "g")
-            .add_fields(
-                *types.find<rendering::PostProcessSettings>(),
-                [this] { return &m_editor.scene().render_settings().post; }, edit);
-        m_sheet.add_section("Shadows", "sun", "k")
-            .add_fields(
-                *types.find<rendering::ShadowSettings>(),
-                [this] { return &m_editor.scene().render_settings().shadows; }, edit);
+        m_sheet.add_groups(
+            *types.find<rendering::PostProcessSettings>(), [this] { return &m_editor.scene().render_settings().post; },
+            edit);
+        m_sheet.add_groups(
+            *types.find<rendering::ShadowSettings>(), [this] { return &m_editor.scene().render_settings().shadows; },
+            edit);
         add_environment();
     }
 
     void RenderingPanel::add_environment() {
-        auto& list = m_sheet.add_section("Environment photo", "globe", "b");
+        auto& list = m_sheet.add_section("Environment photo", "globe", "b").properties;
         const auto settings = [this]() -> rendering::RenderSettings& { return m_editor.scene().render_settings(); };
         const Edit edit{.begin = [] {}, .commit = [this] { m_editor.mark_changed(); }};
         auto& photo = list.add_asset(

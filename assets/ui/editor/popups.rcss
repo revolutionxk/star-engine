@@ -131,3 +131,16 @@
 .system { flex: 1 1 0; padding: 12dp; margin-right: 8dp; text-align: center; border-radius: var(--radius); background-color: var(--section); cursor: pointer; transition: background-color var(--quick) cubic-out; }
 .system:hover { background-color: var(--raised); }
 .system.on { background-color: var(--accent); color: var(--accent-text); }
+
+#palette { width: 560dp; padding: 7dp; background-color: var(--section); border: 1dp var(--line); }
+#palette .ask { display: flex; align-items: center; padding: 4dp 10dp 9dp 10dp; }
+#palette .ask svg { width: 16dp; height: 16dp; margin-right: 10dp; }
+#palette .ask input { flex: 1 1 0; height: 28dp; padding: 3dp 0; line-height: 22dp; font-size: 16dp; background-color: transparent; caret-color: var(--accent); }
+#palette .ask input, #palette .ask input:focus { border-color: transparent; }
+#palette .ask input:placeholder-shown { color: var(--text-faint); }
+.answer { display: flex; align-items: center; height: 32dp; padding: 0 11dp; border-radius: 6dp; white-space: nowrap; cursor: pointer; }
+.answer.on { background-color: var(--raised); }
+.answer svg { flex: 0 0 auto; width: 15dp; height: 15dp; margin-right: 11dp; }
+.answer .label { flex: 0 0 auto; }
+.answer .where { flex: 1 1 0; margin-left: 10dp; color: var(--text-faint); overflow: hidden; }
+.answer .keys { flex: 0 0 auto; margin-left: 14dp; color: var(--text-faint); font-size: 12dp; }

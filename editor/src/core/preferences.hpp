@@ -13,8 +13,16 @@ namespace star::editor {
         f32 zoom{1.0f};
         bool reduce_motion{false};
         bool show_grid{true};
+        bool show_icons{true};
+        bool show_outlines{true};
         bool reopen_project{true};
+        bool snaps{false};
+        f32 snap_move{0.25f};
+        f32 snap_turn{15.0f};
+        f32 snap_scale{0.1f};
         f32 fly_speed{5.0f};
+        f32 fly_boost{3.0f};
+        f32 look_speed{1.0f};
         f32 field_of_view{45.0f};
         nlohmann::json layout{};
 
@@ -23,6 +31,14 @@ namespace star::editor {
             member("zoom", &Preferences::zoom);
             member("reduce_motion", &Preferences::reduce_motion);
             member("show_grid", &Preferences::show_grid);
+            member("show_icons", &Preferences::show_icons);
+            member("show_outlines", &Preferences::show_outlines);
+            member("snaps", &Preferences::snaps);
+            member("snap_move", &Preferences::snap_move);
+            member("snap_turn", &Preferences::snap_turn);
+            member("snap_scale", &Preferences::snap_scale);
+            member("fly_boost", &Preferences::fly_boost);
+            member("look_speed", &Preferences::look_speed);
             member("reopen_project", &Preferences::reopen_project);
             member("fly_speed", &Preferences::fly_speed);
             member("field_of_view", &Preferences::field_of_view);

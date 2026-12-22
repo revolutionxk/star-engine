@@ -135,16 +135,16 @@ namespace star::editor {
                                          .icon = "trash-2"}});
             };
 
-        auto& list =
+        auto& section =
             m_sheet.add_section(readable_name(type.name), visual.icon, visual.star_class, std::move(open_menu));
         if (info->is_empty)
             return;
         const auto edit = edit_of(entity, type.type);
         if (type.type == typeid(components::MeshRenderer))
-            add_mesh_slots(list, entity, edit);
-        list.add_fields(type, [info, entity] { return info->data(entity); }, edit);
+            add_mesh_slots(section.properties, entity, edit);
+        m_sheet.add_type(section, type, [info, entity] { return info->data(entity); }, edit);
         if (type.type == typeid(components::MaterialInstance))
-            add_overrides(list, entity, edit);
+            add_overrides(section.properties, entity, edit);
     }
 
     void InspectorPanel::add_mesh_slots(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
@@ -231,17 +231,23 @@ namespace star::editor {
     void InspectorPanel::open_add_menu(const Vector2& at) const {
         const auto entity = m_editor.selection().entity();
         std::vector<MenuItem> items;
-        for (const auto* type : component_types()) {
-            const auto* info = component_info(type->type);
-            if (ecs::has_flag(info->flags, ecs::RegistrationFlags::Hidden) || info->has(entity))
-                continue;
-            items.push_back({.label = readable_name(type->name),
-                             .action =
-                                 [this, entity, type] {
-                                     m_editor.commands().push(std::make_unique<AddComponentCommand>(
-                                         entity, type->type, "Add " + readable_name(type->name)));
-                                 },
-                             .icon = visual_of_component(type->name).icon});
+        for (const char* category : {"Rendering", "Physics", "Interface", "Game"}) {
+            MenuItem group{.label = category};
+            for (const auto* type : component_types()) {
+                const auto* info = component_info(type->type);
+                if (ecs::has_flag(info->flags, ecs::RegistrationFlags::Hidden) || info->has(entity) ||
+                    category_of_component(type->name) != category)
+                    continue;
+                group.items.push_back({.label = readable_name(type->name),
+                                       .action =
+                                           [this, entity, type] {
+                                               m_editor.commands().push(std::make_unique<AddComponentCommand>(
+                                                   entity, type->type, "Add " + readable_name(type->name)));
+                                           },
+                                       .icon = visual_of_component(type->name).icon});
+            }
+            if (!group.items.empty())
+                items.push_back(std::move(group));
         }
         if (items.empty())
             items.push_back({.label = "This entity has every component", .enabled = false});
@@ -273,13 +279,13 @@ namespace star::editor {
                                 .set = [material, member](const f32& value) { material().*member = value; }};
         };
         const auto edit = Edit::untracked();
-        auto& surface = m_sheet.add_section("Surface", "palette", "k");
+        auto& surface = m_sheet.add_section("Surface", "palette", "k").properties;
         surface.add_color("Albedo", color(&resources::Material::albedo_color), true, edit);
         surface.add_number("Metallic", number(&resources::Material::metallic), UNIT_STYLE, edit);
         surface.add_number("Roughness", number(&resources::Material::roughness), UNIT_STYLE, edit);
         surface.add_color("Emissive", color(&resources::Material::emissive_color), false, edit);
 
-        auto& maps = m_sheet.add_section("Textures", "image", "g");
+        auto& maps = m_sheet.add_section("Textures", "image", "g").properties;
         const auto texture = [&](const char* label, Handle<resources::Texture> resources::Material::* member) {
             maps.add_asset(
                 label, "image", [&resources, material, member] { return resources.id_of(material().*member).name; },

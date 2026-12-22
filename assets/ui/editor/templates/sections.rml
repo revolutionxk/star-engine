@@ -1,18 +1,21 @@
 <template name="sections">
 <head></head>
 <body>
-	<div class="component" data-for="section, index : sections">
+	<div class="accordion" data-for="section, s : sections" data-if="section.is_shown" data-class-folded="section.is_folded">
 		<div class="head" data-event-click="fold(section.title)">
+			<svg class="chevron" src="/icons/chevron-right.svg"/>
 			<svg data-attr-src="section.icon" data-attr-class="section.color"/>
 			<div class="title">{{section.title}}</div>
-			<div class="tool more" data-if="section.has_menu" data-event-click="section_menu(index)"><svg src="/icons/ellipsis.svg"/></div>
+			<div class="tool more" data-if="section.has_menu" data-event-click="section_menu(s)"><svg src="/icons/ellipsis.svg"/></div>
+			<div class="toggle" data-if="section.has_toggle" data-class-on="section.is_on" data-event-click="toggle(s)"><div class="knob"/></div>
 		</div>
 		<div class="body" data-if="!section.is_folded && section.rows.size > 0">
-			<div class="property" data-for="row : section.rows">
+			<div class="property" data-for="row, r : section.rows" data-if="row.is_shown">
 				<div class="group" data-if="row.group != ''">{{row.group}}</div>
-				<div class="row" data-class-wide="row.is_wide" data-class-vector="row.is_vector" data-class-off="!row.is_enabled">
+				<div class="row" data-class-wide="row.is_wide" data-class-vector="row.is_vector" data-class-off="!row.is_enabled" data-class-changed="row.is_changed">
 					<div class="name" data-if="!row.is_wide" data-attr-tip="row.tip">{{row.label}}</div>
 					<property data-attr-key="row.key"/>
+					<div class="reset" tip="Back to the default" data-event-click="reset(s, r)"><svg src="/icons/rotate-ccw.svg"/></div>
 				</div>
 			</div>
 		</div>

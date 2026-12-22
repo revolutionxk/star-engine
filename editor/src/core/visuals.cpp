@@ -66,6 +66,33 @@ namespace star::editor {
         return {"tag", "a"};
     }
 
+    std::string_view category_of_component(const std::string_view name) {
+        if (name == "RigidBody" || name == "Collider")
+            return "Physics";
+        if (name == "UiScreen")
+            return "Interface";
+        if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
+            name == "Camera")
+            return "Rendering";
+        return "Game";
+    }
+
+    Visual visual_of_group(const std::string_view name) {
+        if (name == "Image")
+            return {"image", "g"};
+        if (name == "Bloom")
+            return {"sparkles", "g"};
+        if (name == "Edges")
+            return {"layers", "o"};
+        if (name == "Contact shadows")
+            return {"moon", "a"};
+        if (name == "Reflections")
+            return {"globe", "b"};
+        if (name == "Shadows")
+            return {"sun", "k"};
+        return {"sliders-horizontal", "a"};
+    }
+
     Visual visual_of_file(const std::string_view name, const bool is_folder) {
         if (is_folder)
             return {"folder", "a"};

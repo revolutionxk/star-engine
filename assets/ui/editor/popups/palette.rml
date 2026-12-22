@@ -1,0 +1,10 @@
+<div class="ask"><svg src="/icons/search.svg"/><input type="text" id="palette-query" placeholder="Find an action, an entity or a file" data-value="query" data-event-keydown="key(ev.key_identifier)"/></div>
+<div class="hint" data-if="answers.size == 0">Nothing has this name.</div>
+<div class="answers">
+	<div class="answer" data-for="answer, i : answers" data-class-on="i == chosen" data-event-mousemove="choose(i)" data-event-click="run(i)">
+		<svg data-attr-src="answer.icon" data-attr-class="answer.color"/>
+		<div class="label">{{answer.label}}</div>
+		<div class="where">{{answer.where}}</div>
+		<div class="keys">{{answer.keys}}</div>
+	</div>
+</div>

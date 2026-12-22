@@ -13,10 +13,6 @@ namespace star::ui {
 namespace star::editor {
     class Popups;
 
-    [[nodiscard]] Vector3 hsv_of(const Vector3& rgb);
-    [[nodiscard]] Vector3 rgb_of(const Vector3& hsv);
-    [[nodiscard]] Vector3 color_of_temperature(f32 kelvin);
-
     class ColorPicker {
       public:
         ColorPicker(ui::Canvas& canvas, Popups& popups);

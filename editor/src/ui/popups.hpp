@@ -58,10 +58,12 @@ namespace star::editor {
         Rml::Element* add_shade(const std::string& classes);
         void fill_menu(Rml::Element& menu, const std::vector<MenuItem>& items, std::size_t depth);
         void place(Rml::Element& popup, const Vector2& at) const;
+        void close_on_escape(Rml::Element& body);
 
         platform::Window& m_window;
         Rml::Element* m_root{nullptr};
         std::vector<Popup> m_open;
         std::vector<Rml::Element*> m_leaving;
+        bool m_wants_to_close{false};
     };
 } // namespace star::editor

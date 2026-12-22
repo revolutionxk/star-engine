@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <unordered_set>
 
 #include "editor_input_manager.hpp"
@@ -22,6 +23,7 @@ namespace star::editor {
         void attach(EditorInputManager& input, platform::Window* window = nullptr);
         void detach();
         void update(f32 dt, components::Transform& transform);
+        void fly_to(const Vector3& position, const Quaternion& rotation);
 
       private:
         enum class Mode {
@@ -33,6 +35,7 @@ namespace star::editor {
 
         static constexpr f32 MAX_PITCH = 1.553f;
 
+        void approach_goal(f32 dt, components::Transform& transform);
         void on_key(const platform::KeyEvent& e);
         void on_mouse_button(const platform::MouseButtonEvent& e);
         void on_mouse_move(const platform::MouseMoveEvent& e);
@@ -46,7 +49,13 @@ namespace star::editor {
         void apply_pan(components::Transform& transform) const;
         void rebuild_rotation(components::Transform& transform) const;
 
+        struct Goal {
+            Vector3 position;
+            Quaternion rotation;
+        };
+
         Mode m_mode = Mode::Idle;
+        std::optional<Goal> m_goal;
         platform::Window* m_window = nullptr;
         EditorInputManager* m_input = nullptr;
         Vector2 m_frame_delta{};

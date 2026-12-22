@@ -1,22 +1,16 @@
 #include "hierarchy_panel.hpp"
 
 #include <algorithm>
-#include <cctype>
 
 #include "../core/commands/entity_commands.hpp"
-#include "../core/entity_presets.hpp"
+#include "../core/text.hpp"
 #include "../editor_window.hpp"
+#include "../ui/create_menu.hpp"
 #include "../ui/popups.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::editor {
     constexpr int RIGHT_BUTTON = 1;
-
-    static bool contains_ignoring_case(const std::string_view text, const std::string_view part) {
-        return !std::ranges::search(text, part, [](const unsigned char a, const unsigned char b) {
-                    return std::tolower(a) == std::tolower(b);
-                }).empty();
-    }
 
     void HierarchyPanel::show_in(ui::Model& model) {
         model.show("search", m_search);
@@ -122,54 +116,19 @@ namespace star::editor {
     }
 
     void HierarchyPanel::open_menu(const Vector2& at, const ecs::Entity& entity) {
-        const auto parent = entity.is_valid() ? entity : m_editor.scene().root();
-        const auto create = [this, parent](const char* name, std::vector<SavedComponent> components) {
-            auto command = std::make_unique<CreateEntityCommand>(m_editor.scene().world(), name, parent,
-                                                                 std::string{"Create "} + name, std::move(components));
-            const auto* created = command.get();
-            m_editor.commands().push(std::move(command));
-            m_editor.selection().select(created->created());
-        };
-
-        std::vector<MenuItem> items{
-            {.label = "Entity",
-             .action = [create] { create("Entity", empty_entity_components()); },
-             .icon = "circle-dashed"},
-            {.label = "Camera",
-             .action = [this, create] { create("Camera", camera_components(m_editor.scene().world())); },
-             .icon = "camera"},
-            {.label = "Light", .action = [create] { create("Light", point_light_components()); }, .icon = "lightbulb"},
-            {.label = "Sky and sun", .action = [create] { create("Sky", sky_components()); }, .icon = "sun"},
-            {.label = "Cube",
-             .action = [this, create] { create("Cube", mesh_components(m_editor.resources(), Shape::Cube)); },
-             .icon = "box"},
-            {.label = "Sphere",
-             .action = [this, create] { create("Sphere", mesh_components(m_editor.resources(), Shape::Sphere)); },
-             .icon = "box"},
-            {.label = "Plane",
-             .action = [this, create] { create("Plane", mesh_components(m_editor.resources(), Shape::Plane)); },
-             .icon = "box"},
-            {.label = "Screen", .action = [create] { create("Screen", screen_components()); }, .icon = "monitor"},
-            {},
-            {.label = "Import a model...",
-             .action = [this] { m_editor.open_file_dialog(FileRequest::Model); },
-             .icon = "download"},
-        };
-        if (entity.is_valid()) {
-            std::vector<MenuItem> own{
-                {.label = "Add inside", .items = std::move(items)},
-                {},
-                {.label = "Delete",
-                 .action =
-                     [this, entity] {
-                         m_editor.commands().push(std::make_unique<DestroyEntityCommand>(
-                             m_editor.scene().world(), entity, "Delete " + std::string{entity.name()}));
-                     },
-                 .shortcut = {.key = platform::KeyCode::Delete},
-                 .icon = "trash-2"},
-            };
-            items = std::move(own);
+        if (!entity.is_valid()) {
+            m_popups.open_menu(at, create_menu(m_editor, m_editor.scene().root()));
+            return;
         }
-        m_popups.open_menu(at, items);
+        m_popups.open_menu(at, {{.label = "Create inside", .icon = "plus", .items = create_menu(m_editor, entity)},
+                                {},
+                                {.label = "Duplicate",
+                                 .action = [this] { m_editor.duplicate_selection(); },
+                                 .shortcut = {.key = platform::KeyCode::D, .command = true},
+                                 .icon = "copy"},
+                                {.label = "Delete",
+                                 .action = [this] { m_editor.delete_selection(); },
+                                 .shortcut = {.key = platform::KeyCode::Delete},
+                                 .icon = "trash-2"}});
     }
 } // namespace star::editor

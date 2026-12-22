@@ -2,14 +2,16 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 
 #include "core/asset_importer.hpp"
 #include "core/gltf_import.hpp"
 #include "core/icon_registry.hpp"
 #include "core/preferences.hpp"
+#include "core/presets.hpp"
+#include "core/text.hpp"
 #include "scenes/sample_scene.hpp"
 #include "star/application/application.hpp"
+#include "star/ecs/components/transform.hpp"
 #include "star/platform/system.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/resource_manager.hpp"
@@ -158,9 +160,7 @@ namespace star::editor {
     }
 
     void EditorWindow::import_file(const std::filesystem::path& path) {
-        auto extension = path.extension().string();
-        std::ranges::transform(extension, extension.begin(),
-                               [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        const auto extension = lowercase(path.extension().string());
         const auto* project = m_projects.active();
         if (extension == ".glb" || extension == ".gltf")
             import_model(path);
@@ -174,6 +174,56 @@ namespace star::editor {
         } else
             m_notifications.error("This file was not imported",
                                   "Drop a .glb or .gltf model, an .hdr environment or a picture");
+    }
+
+    void EditorWindow::open_asset(const std::filesystem::path& path) {
+        const auto extension = lowercase(path.extension().string());
+        if (extension == project::layout::SCENE_EXTENSION)
+            open_scene(path);
+        else if (extension == project::layout::MATERIAL_EXTENSION)
+            m_selection.select_material(m_projects.active()->to_relative(path).generic_string());
+        else if (extension == ".glb" || extension == ".gltf")
+            import_model(path);
+        else if (extension == ".hdr")
+            load_environment(path);
+        else
+            platform::show_file(path);
+    }
+
+    void EditorWindow::create(const Preset& preset, const ecs::Entity& parent) {
+        auto& world = scene().world();
+        auto components = preset.components({world, resources()});
+        if (preset.is_placed && parent == scene().root())
+            for (auto& [type, value] : components)
+                if (auto* transform = std::any_cast<components::Transform>(&value))
+                    transform->position = m_creation_point;
+
+        auto command = std::make_unique<CreateEntityCommand>(world, preset.name, parent, "Create " + preset.name,
+                                                             std::move(components));
+        const auto* created = command.get();
+        m_commands.push(std::move(command));
+        m_selection.select(created->created());
+    }
+
+    void EditorWindow::change_sky(const SkyPreset& preset) {
+        m_commands.push(apply_sky(scene().world(), scene().root(), preset));
+    }
+
+    void EditorWindow::duplicate_selection() {
+        const auto selected = m_selection.entity();
+        if (!selected.is_valid())
+            return;
+        auto command = std::make_unique<DuplicateEntityCommand>(scene().world(), selected,
+                                                                "Duplicate " + std::string{selected.name()});
+        const auto* copy = command.get();
+        m_commands.push(std::move(command));
+        m_selection.select(copy->created());
+    }
+
+    void EditorWindow::delete_selection() {
+        if (const auto selected = m_selection.entity(); selected.is_valid())
+            m_commands.push(std::make_unique<DestroyEntityCommand>(scene().world(), selected,
+                                                                   "Delete " + std::string{selected.name()}));
     }
 
     bool EditorWindow::can_leave_scene() {

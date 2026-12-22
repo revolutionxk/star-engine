@@ -32,6 +32,10 @@ namespace star::editor {
             m_space = s;
         }
 
+        void set_step(const f32 step) noexcept {
+            m_step = step;
+        }
+
         [[nodiscard]] Operation operation() const noexcept {
             return m_operation;
         }
@@ -59,5 +63,6 @@ namespace star::editor {
         Operation m_operation = Operation::Translate;
         Space m_space = Space::World;
         std::any m_drag_before;
+        f32 m_step{0.0f};
     };
 } // namespace star::editor

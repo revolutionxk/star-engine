@@ -65,13 +65,35 @@ namespace star::editor {
                 apply_pan(transform);
                 break;
             case Mode::Idle:
+                approach_goal(dt, transform);
                 break;
         }
+        if (m_mode != Mode::Idle || m_scroll != 0.0f)
+            m_goal.reset();
         if (m_scroll != 0.0f)
             transform.position = transform.position + transform.forward() * (m_scroll * zoom_speed);
 
         m_frame_delta = {};
         m_scroll = 0.0f;
+    }
+
+    void ViewportCameraSystem::fly_to(const Vector3& position, const Quaternion& rotation) {
+        m_goal = Goal{position, rotation};
+    }
+
+    void ViewportCameraSystem::approach_goal(const f32 dt, components::Transform& transform) {
+        if (!m_goal)
+            return;
+        constexpr f32 EAGERNESS = 14.0f;
+        const f32 share = 1.0f - std::exp(-EAGERNESS * dt);
+        transform.position = transform.position.lerp(m_goal->position, share);
+        transform.rotation = transform.rotation.slerp(m_goal->rotation, share).normalized();
+        if ((transform.position - m_goal->position).length() > 0.005f ||
+            std::abs(transform.rotation.dot(m_goal->rotation)) < 0.99999f)
+            return;
+        transform.position = m_goal->position;
+        transform.rotation = m_goal->rotation;
+        m_goal.reset();
     }
 
     void ViewportCameraSystem::on_key(const platform::KeyEvent& e) {

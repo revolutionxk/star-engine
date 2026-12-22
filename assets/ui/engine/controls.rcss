@@ -134,9 +134,9 @@ number
 	transition: background-color var(--quick) cubic-out;
 }
 number:hover { background-color: var(--field-hover); }
-number level { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: var(--raised); opacity: 0.55; transition: opacity var(--quick) cubic-out, background-color var(--smooth) cubic-out; }
-number:hover level { opacity: 0.85; }
-number:scrubbing level { opacity: 1; background-color: var(--accent-soft); }
+number level { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: var(--raised); transition: background-color var(--quick) cubic-out; }
+number:hover level { background-color: var(--raised-hover); }
+number:scrubbing level { background-color: var(--accent-soft); }
 number figure { position: relative; display: block; text-align: right; }
 number:scrubbing figure { color: var(--accent); }
 number tick { position: absolute; left: 0; top: 0; bottom: 0; width: 17dp; line-height: 21dp; text-align: center; font-size: 11dp; font-weight: bold; color: var(--axis-text); background-color: var(--text-faint); }

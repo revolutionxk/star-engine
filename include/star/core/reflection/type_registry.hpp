@@ -2,6 +2,7 @@
 
 #include <any>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -69,6 +70,8 @@ namespace star::reflection {
 
         std::function<AnyRef(void*)> get_mut;
         std::function<AnyRef(const void*)> get;
+        std::function<bool(const void*, const void*)> is_same;
+        std::function<void(void*, const void*)> copy;
 
         template<typename A>
         [[nodiscard]] bool has_attr() const noexcept {
@@ -88,6 +91,7 @@ namespace star::reflection {
         std::vector<RuntimeField> fields;
         std::unordered_map<std::type_index, std::any> extensions;
 
+        std::shared_ptr<const void> defaults;
         std::function<std::any(const void*)> clone;
         std::function<bool(void*, const std::any&)> restore;
     };
@@ -129,6 +133,15 @@ namespace star::reflection {
                     const auto& val = static_cast<const T*>(obj)->*ptr;
                     return {const_cast<ValueT*>(&val), typeid(ValueT), true};
                 };
+                rf.is_same = [ptr = field_desc.ptr](const void* a, const void* b) {
+                    if constexpr (requires(const ValueT& value) { value == value; })
+                        return static_cast<const T*>(a)->*ptr == static_cast<const T*>(b)->*ptr;
+                    else
+                        return true;
+                };
+                rf.copy = [ptr = field_desc.ptr](void* to, const void* from) {
+                    static_cast<T*>(to)->*ptr = static_cast<const T*>(from)->*ptr;
+                };
                 std::apply([&rf](const auto&... a) { (rf.attributes.emplace_back(AnyAttr::from(a)), ...); },
                            field_desc.attributes);
 
@@ -141,6 +154,8 @@ namespace star::reflection {
                 info.fields.emplace_back(std::move(rf));
             });
 
+            if constexpr (std::is_default_constructible_v<T>)
+                info.defaults = std::make_shared<T>();
             info.clone = [](const void* obj) -> std::any { return std::any{*static_cast<const T*>(obj)}; };
             info.restore = [](void* obj, const std::any& boxed) -> bool {
                 const T* source = std::any_cast<T>(&boxed);

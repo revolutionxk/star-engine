@@ -12,7 +12,6 @@
 #include <RmlUi/Core/Factory.h>
 #include <spdlog/fmt/fmt.h>
 
-#include "../core/commands/entity_commands.hpp"
 #include "../core/entity_gizmos.hpp"
 #include "../editor_window.hpp"
 #include "../panels/console_panel.hpp"
@@ -23,6 +22,7 @@
 #include "../panels/metrics_panel.hpp"
 #include "../panels/rendering_panel.hpp"
 #include "../panels/scene_panel.hpp"
+#include "create_menu.hpp"
 #include "star/application/application.hpp"
 #include "star/platform/system.hpp"
 #include "star/rendering/debug_renderer.hpp"
@@ -83,6 +83,8 @@ namespace star::editor {
         m_toasts = std::make_unique<Toasts>(model("toasts"), m_editor.notifications());
         m_projects = std::make_unique<ProjectSheet>(model("projects"), m_editor, *m_popups);
         m_build = std::make_unique<BuildSheet>(model("build"), m_editor, *m_popups);
+        m_palette = std::make_unique<Palette>(model("palette"), m_editor, *m_popups, menus());
+        m_top_bar->on_find([this] { m_palette->open(); });
         m_dock = std::make_unique<Dock>(*m_canvas);
     }
 
@@ -92,7 +94,7 @@ namespace star::editor {
         m_picking = renderer.pass<rendering::PickingPass>();
 
         m_dock->add<HierarchyPanel>(m_editor, *m_popups);
-        m_scene = &m_dock->add<ScenePanel>(m_editor, *m_picking);
+        m_scene = &m_dock->add<ScenePanel>(m_editor, *m_picking, *m_popups, m_preferences, m_camera);
         m_game = &m_dock->add<GamePanel>(device);
         m_dock->add<ContentPanel>(m_editor, *m_popups);
         m_dock->add<ConsolePanel>();
@@ -101,8 +103,8 @@ namespace star::editor {
         m_dock->add<MetricsPanel>(device);
 
         m_scene_view = renderer.add_view({.viewport = &m_scene->viewport(),
-                                          .camera = &m_camera,
-                                          .camera_transform = &m_camera_transform,
+                                          .camera = &m_camera.lens(),
+                                          .camera_transform = &m_camera.transform(),
                                           .draw_debug = true});
         m_game_view = renderer.add_view({.viewport = &m_game->viewport()});
         m_editor.ui().game().show_on(&m_game->viewport());
@@ -134,9 +136,7 @@ namespace star::editor {
         });
 
         m_input.initialize(input());
-        m_camera_transform.position = Vector3{6.0f, 4.0f, 9.0f};
-        m_camera_system.initialize(m_camera_transform);
-        m_camera_system.attach(m_input, &m_editor.window());
+        m_camera.attach(m_input, m_editor.window());
     }
 
     void EditorUi::shutdown() {
@@ -146,7 +146,7 @@ namespace star::editor {
             m_preferences.layout = m_dock->layout();
             m_preferences.save(Preferences::file());
         }
-        m_camera_system.detach();
+        m_camera.detach();
         input().remove_key_listener(m_shortcut_listener);
         input().remove_mouse_button_listener(m_click_listener);
         m_input.shutdown();
@@ -183,12 +183,15 @@ namespace star::editor {
             m_settings.reset();
             m_preferences.save(Preferences::file());
         }
+        if (m_settings)
+            m_settings->update();
         apply_preferences();
         follow_focus();
         m_popups->update();
         m_tooltips->update(delta_time);
         m_projects->update();
         m_build->update();
+        m_palette->update();
         if (const auto folder = m_editor.take_project_folder())
             m_projects->set_folder(*folder);
         const auto importing = m_editor.imports_in_flight().size();
@@ -200,7 +203,8 @@ namespace star::editor {
         m_dock->update(delta_time);
         update_game_screens(delta_time);
 
-        m_camera_system.update(delta_time, m_camera_transform);
+        m_camera.update(delta_time, m_preferences);
+        m_editor.set_creation_point(m_camera.point_ahead());
         if (const auto picked = m_picking->poll())
             m_editor.selection().select(m_editor.scene().world().entity(*picked));
 
@@ -235,7 +239,8 @@ namespace star::editor {
         auto& debug = m_editor.renderer().debug();
         if (m_preferences.show_grid)
             debug.draw_grid({0.0f, 0.0f, 0.0f}, 100, 1.0f, {0.5f, 0.5f, 0.5f, 0.25f});
-        draw_entity_gizmos(m_editor.scene(), debug, m_editor.selection().entity());
+        if (m_preferences.show_outlines)
+            draw_entity_gizmos(m_editor.scene(), debug, m_editor.selection().entity());
     }
 
     void EditorUi::on_imgui_init() {
@@ -289,20 +294,16 @@ namespace star::editor {
             case KeyCode::R:
                 m_scene->gizmo().set_operation(GizmoSystem::Operation::Scale);
                 break;
+            case KeyCode::F:
+                m_scene->focus_selection();
+                break;
             case KeyCode::Backspace:
-                delete_selection();
+                m_editor.delete_selection();
                 break;
             default:
                 break;
         }
         return false;
-    }
-
-    void EditorUi::delete_selection() {
-        const auto selected = m_editor.selection().entity();
-        if (selected.is_valid())
-            m_editor.commands().push(std::make_unique<DestroyEntityCommand>(m_editor.scene().world(), selected,
-                                                                            "Delete " + std::string{selected.name()}));
     }
 
     void EditorUi::reload() {
@@ -312,14 +313,12 @@ namespace star::editor {
 
     void EditorUi::open_settings() {
         if (!m_settings)
-            m_settings = std::make_unique<SettingsWindow>(m_editor.ui(), m_preferences);
+            m_settings = std::make_unique<SettingsWindow>(m_editor, m_preferences, m_properties, menus());
         m_settings->focus();
     }
 
     void EditorUi::apply_preferences() {
         m_canvas->set_zoom(m_preferences.zoom);
-        m_camera_system.move_speed = m_preferences.fly_speed;
-        m_camera.fov_y = m_preferences.field_of_view;
 
         const bool follows_system = m_preferences.theme == SYSTEM_THEME;
         const std::string theme = !follows_system                    ? m_preferences.theme
@@ -344,6 +343,7 @@ namespace star::editor {
             {.title = "Star Engine", .items = [this] { return application_menu(); }, .is_application = true},
             {.title = "File", .items = [this] { return file_menu(); }},
             {.title = "Edit", .items = [this] { return edit_menu(); }},
+            {.title = "Create", .items = [this] { return create_menu(m_editor, m_editor.scene().root()); }},
             {.title = "View", .items = [this] { return view_menu(); }},
             {.title = "Help", .items = [this] { return help_menu(); }},
         };
@@ -409,6 +409,7 @@ namespace star::editor {
     std::vector<MenuItem> EditorUi::edit_menu() {
         using platform::KeyCode;
         auto& commands = m_editor.commands();
+        const bool has_selection = m_editor.selection().entity().is_valid();
         return {
             {.label = commands.can_undo() ? "Undo " + std::string{commands.undo_label()} : "Undo",
              .action = [&commands] { commands.undo(); },
@@ -421,11 +422,21 @@ namespace star::editor {
              .icon = "redo-2",
              .enabled = commands.can_redo()},
             {},
+            {.label = "Duplicate",
+             .action = [this] { m_editor.duplicate_selection(); },
+             .shortcut = {.key = KeyCode::D, .command = true},
+             .icon = "copy",
+             .enabled = has_selection},
             {.label = "Delete",
-             .action = [this] { delete_selection(); },
+             .action = [this] { m_editor.delete_selection(); },
              .shortcut = {.key = KeyCode::Delete},
              .icon = "trash-2",
-             .enabled = m_editor.selection().entity().is_valid()},
+             .enabled = has_selection},
+            {},
+            {.label = "Find anything...",
+             .action = [this] { m_palette->open(); },
+             .shortcut = {.key = KeyCode::K, .command = true},
+             .icon = "search"},
         };
     }
 

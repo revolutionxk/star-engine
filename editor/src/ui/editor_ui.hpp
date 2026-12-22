@@ -5,17 +5,16 @@
 
 #include "../core/editor_input_manager.hpp"
 #include "../core/preferences.hpp"
-#include "../core/viewport_camera_system.hpp"
+#include "../core/scene_camera.hpp"
 #include "build_sheet.hpp"
 #include "color_picker.hpp"
 #include "dock.hpp"
+#include "palette.hpp"
 #include "popups.hpp"
 #include "project_sheet.hpp"
 #include "properties.hpp"
 #include "settings_window.hpp"
 #include "star/application/layer.hpp"
-#include "star/ecs/components/camera.hpp"
-#include "star/ecs/components/transform.hpp"
 #include "star/rendering/render_view.hpp"
 #include "toasts.hpp"
 #include "tooltips.hpp"
@@ -57,7 +56,6 @@ namespace star::editor {
         bool on_shortcut(const platform::KeyEvent& event);
         void follow_focus();
         void update_game_screens(f32 delta_time);
-        void delete_selection();
         void apply_preferences();
         void open_settings();
 
@@ -83,17 +81,16 @@ namespace star::editor {
         std::unique_ptr<Dock> m_dock;
         std::unique_ptr<ProjectSheet> m_projects;
         std::unique_ptr<BuildSheet> m_build;
+        std::unique_ptr<Palette> m_palette;
         std::unique_ptr<SettingsWindow> m_settings;
         ScenePanel* m_scene{nullptr};
         GamePanel* m_game{nullptr};
 
-        components::Transform m_camera_transform;
-        components::Camera m_camera;
+        SceneCamera m_camera;
         rendering::ViewId m_scene_view{rendering::INVALID_VIEW};
         rendering::ViewId m_game_view{rendering::INVALID_VIEW};
         rendering::PickingPass* m_picking{nullptr};
         EditorInputManager m_input;
-        ViewportCameraSystem m_camera_system;
         EventListenerHandle m_shortcut_listener;
         EventListenerHandle m_click_listener;
         bool m_is_scene_focused{false};

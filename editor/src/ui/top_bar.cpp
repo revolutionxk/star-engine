@@ -37,6 +37,10 @@ namespace star::editor {
         model.show("path", m_path);
         model.show("task", m_task);
 
+        model.show("find_keys", m_find_keys);
+        m_find_keys = platform::describe({.key = platform::KeyCode::K, .command = true});
+
+        model.on("find", [this] { m_find(); });
         model.on("play", [this] { m_editor.play(); });
         model.on("pause", [this] { m_editor.pause(); });
         model.on("stop", [this] { m_editor.stop(); });
@@ -88,10 +92,15 @@ namespace star::editor {
         for (; element; element = element->GetParentNode()) {
             if (element->GetId() == "topbar")
                 return true;
-            if (element->IsClassSet("menu") || element->IsClassSet("tool") || element->IsClassSet("window-button"))
+            if (element->GetId() == "finder" || element->IsClassSet("menu") || element->IsClassSet("tool") ||
+                element->IsClassSet("window-button"))
                 return false;
         }
         return false;
+    }
+
+    void TopBar::on_find(std::function<void()> find) {
+        m_find = std::move(find);
     }
 
     void TopBar::set_task(std::string task) {

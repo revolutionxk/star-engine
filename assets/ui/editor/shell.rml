@@ -25,6 +25,7 @@
 			<div class="tool stop" tip="Stop and go back to editing" data-class-off="state == 'editing'" data-event-click="stop()"><svg src="/icons/square.svg"/></div>
 		</div>
 		<div id="trailing">
+			<div id="finder" tip="Find actions, entities and files" data-event-click="find()"><svg src="/icons/search.svg"/><span>Find</span><span class="keys">{{find_keys}}</span></div>
 			<div>{{rate}}</div>
 			<div class="figure" data-class-slow="pace == 'slow'" data-class-late="pace == 'late'">{{frame}}</div>
 			<div class="window-button" data-if="has_own_buttons" data-event-click="minimize()"><svg src="/icons/minus.svg"/></div>
@@ -33,15 +34,17 @@
 		</div>
 	</div>
 	<div id="workspace" data-model="dock">
+		<div class="edge"/>
 		<div id="left" class="region" data-alias-region="left" data-class-empty="left.tabs.size == 0" data-style-flex-basis="left.size + 'dp'"><template src="region"/></div>
-		<div class="splitter vertical" data-class-empty="left.tabs.size == 0" data-event-dragstart="grab('left', ev.mouse_x)" data-event-drag="pull('left', ev.mouse_x)" data-event-dblclick="restore_size('left')"/>
+		<div class="splitter vertical" data-class-empty="left.tabs.size == 0" data-event-dragstart="grab('left', ev.mouse_x)" data-event-drag="pull('left', ev.mouse_x)" data-event-dblclick="restore_size('left')"><div class="grip"/></div>
 		<div id="middle">
 			<div id="center" class="region" data-alias-region="center"><template src="region"/></div>
-			<div class="splitter horizontal" data-class-empty="bottom.tabs.size == 0" data-event-dragstart="grab('bottom', ev.mouse_y)" data-event-drag="pull('bottom', ev.mouse_y)" data-event-dblclick="restore_size('bottom')"/>
+			<div class="splitter horizontal" data-class-empty="bottom.tabs.size == 0" data-event-dragstart="grab('bottom', ev.mouse_y)" data-event-drag="pull('bottom', ev.mouse_y)" data-event-dblclick="restore_size('bottom')"><div class="grip"/></div>
 			<div id="bottom" class="region" data-alias-region="bottom" data-class-empty="bottom.tabs.size == 0" data-style-flex-basis="bottom.size + 'dp'"><template src="region"/></div>
 		</div>
-		<div class="splitter vertical" data-class-empty="right.tabs.size == 0" data-event-dragstart="grab('right', ev.mouse_x)" data-event-drag="pull('right', ev.mouse_x)" data-event-dblclick="restore_size('right')"/>
+		<div class="splitter vertical" data-class-empty="right.tabs.size == 0" data-event-dragstart="grab('right', ev.mouse_x)" data-event-drag="pull('right', ev.mouse_x)" data-event-dblclick="restore_size('right')"><div class="grip"/></div>
 		<div id="right" class="region" data-alias-region="right" data-class-empty="right.tabs.size == 0" data-style-flex-basis="right.size + 'dp'"><template src="region"/></div>
+		<div class="edge"/>
 	</div>
 	<div id="statusbar" data-model="shell"><div id="status-path">{{path}}</div><div id="status-task">{{task}}</div></div>
 	<div id="toasts" data-model="toasts">

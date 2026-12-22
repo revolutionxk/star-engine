@@ -6,6 +6,8 @@
 #include <cstring>
 #include <utility>
 
+#include "../core/text.hpp"
+#include "../core/visuals.hpp"
 #include "popups.hpp"
 
 namespace star::editor {
@@ -152,33 +154,29 @@ namespace star::editor {
         return add(std::move(label), make<AssetField>(std::move(icon), std::move(name), std::move(accept)));
     }
 
+    Property& PropertyList::add_switch(std::string label, Binding<bool> binding) {
+        return add(std::move(label), make<SwitchField>(std::move(binding), Edit::untracked()));
+    }
+
     void PropertyList::add_button(std::string label, std::function<void()> action) {
         add({}, make<ButtonField>(std::move(label), std::move(action))).is_wide = true;
     }
 
-    void PropertyList::add_fields(const reflection::RuntimeTypeInfo& type, const Data& data, const Edit& edit) {
+    void PropertyList::add_fields(const reflection::RuntimeTypeInfo& type, const Data& data, const Edit& edit,
+                                  const std::string_view skipped) {
         for (const auto& field : type.fields) {
-            if (field.has_attr<attr::HideInEditor>())
+            if (field.has_attr<attr::HideInEditor>() || field.key == skipped)
                 continue;
             if (const auto group = field.find_attr<attr::Group>())
                 add_group(std::string{group->name});
-
-            const auto first = m_properties.size();
-            add_field(field, data, edit);
-
-            const auto enabled_by = field.find_attr<attr::EnabledBy>();
-            const auto toggle =
-                enabled_by ? std::ranges::find(type.fields, enabled_by->key, &RuntimeField::key) : type.fields.end();
-            if (toggle == type.fields.end())
-                continue;
-            for (std::size_t i = first; i < m_properties.size(); ++i)
-                m_properties[i].is_enabled = [&toggle = *toggle, data] { return value_of<bool>(toggle, data); };
+            add_field(type, field, data, edit);
         }
     }
 
-    void PropertyList::add_field(const RuntimeField& field, const Data& data, const Edit& edit) {
+    void PropertyList::add_field(const reflection::RuntimeTypeInfo& type, const RuntimeField& field, const Data& data,
+                                 const Edit& edit) {
         const std::string label{field.label};
-        const auto type = field.value_type;
+        const auto kind = field.value_type;
         const auto whole_number = [&](Binding<f32> binding) {
             auto style = style_of(field, 0.1f);
             style.decimals = 0;
@@ -188,36 +186,51 @@ namespace star::editor {
         MakeField maker;
         if (!field.enum_labels.empty())
             maker = make<ChoiceField>(std::ref(m_popups), field.enum_labels, as_choice(field, data), edit);
-        else if (type == typeid(f32))
+        else if (kind == typeid(f32))
             maker = make<NumberField>(as_number<f32>(field, data), style_of(field, 0.1f), edit);
-        else if (type == typeid(f64))
+        else if (kind == typeid(f64))
             maker = make<NumberField>(as_number<f64>(field, data), style_of(field, 0.1f), edit);
-        else if (type == typeid(i32))
+        else if (kind == typeid(i32))
             maker = whole_number(as_number<i32>(field, data));
-        else if (type == typeid(u32))
+        else if (kind == typeid(u32))
             maker = whole_number(as_number<u32>(field, data));
-        else if (type == typeid(u8))
+        else if (kind == typeid(u8))
             maker = whole_number(as_number<u8>(field, data));
-        else if (type == typeid(bool))
+        else if (kind == typeid(bool))
             maker = make<SwitchField>(as_is<bool>(field, data), edit);
-        else if (type == typeid(std::string))
+        else if (kind == typeid(std::string))
             maker = make<TextField>(as_is<std::string>(field, data), edit);
-        else if (type == typeid(Vector3) && field.has_attr<attr::Color>())
+        else if (kind == typeid(Vector3) && field.has_attr<attr::Color>())
             maker = make<ColorField>(std::ref(m_colors), as_opaque(as_is<Vector3>(field, data)), false, edit);
-        else if (type == typeid(Vector4) && field.has_attr<attr::Color>())
+        else if (kind == typeid(Vector4) && field.has_attr<attr::Color>())
             maker = make<ColorField>(std::ref(m_colors), as_is<Vector4>(field, data), true, edit);
-        else if (type == typeid(Vector3)) {
+        else if (kind == typeid(Vector3)) {
             auto style = style_of(field, 0.05f);
             style.decimals = std::min(style.decimals, 2);
             maker = make_axes(parts_of(as_is<Vector3>(field, data)), std::move(style), edit);
-        } else if (type == typeid(Quaternion))
+        } else if (kind == typeid(Quaternion))
             maker =
                 make_axes(parts_of(as_degrees(as_is<Quaternion>(field, data))), {.step = 0.5f, .decimals = 1}, edit);
         else
             return;
         auto& property = add(label, std::move(maker));
         property.tip = field.find_attr<attr::Tooltip>().value_or(attr::Tooltip{}).text;
-        property.is_vector = type == typeid(Quaternion) || (type == typeid(Vector3) && !field.has_attr<attr::Color>());
+        property.is_vector = kind == typeid(Quaternion) || (kind == typeid(Vector3) && !field.has_attr<attr::Color>());
+
+        if (const auto owner = field.find_attr<attr::EnabledBy>())
+            if (const auto toggle = std::ranges::find(type.fields, owner->key, &RuntimeField::key);
+                toggle != type.fields.end())
+                property.is_enabled = [&toggle = *toggle, data] { return value_of<bool>(toggle, data); };
+        if (type.defaults) {
+            property.is_changed = [&field, data, defaults = type.defaults] {
+                return !field.is_same(data(), defaults.get());
+            };
+            property.reset = [&field, data, edit, defaults = type.defaults] {
+                edit.begin();
+                field.copy(data(), defaults.get());
+                edit.commit();
+            };
+        }
     }
 
     class PropertyElement final : public Rml::Element {
@@ -279,12 +292,37 @@ namespace star::editor {
 
     void PropertySheet::show_in(ui::Model& model) {
         model.show("sections", m_shown);
+        model.show("search", m_search);
+        const auto section_at = [this](const int index) -> Section* {
+            const auto place = static_cast<std::size_t>(index);
+            return place < m_sections.size() ? &m_sections[place] : nullptr;
+        };
         model.on("fold", [this](const std::string& title) { fold(title); });
-        model.on("section_menu", [this](Rml::Event& event, const int index) {
+        model.on("reset", [this](const int section, const int row) { reset(section, row); });
+        model.on("toggle", [section_at](Rml::Event& event, const int index) {
             event.StopPropagation();
-            if (index < static_cast<int>(m_sections.size()) && m_sections[static_cast<std::size_t>(index)].open_menu)
-                m_sections[static_cast<std::size_t>(index)].open_menu(ui::mouse_of(event));
+            const auto* section = section_at(index);
+            if (!section || !section->toggle)
+                return;
+            const auto& [binding, edit] = *section->toggle;
+            edit.begin();
+            binding.set(!binding.get());
+            edit.commit();
         });
+        model.on("section_menu", [section_at](Rml::Event& event, const int index) {
+            event.StopPropagation();
+            if (const auto* section = section_at(index); section && section->open_menu)
+                section->open_menu(ui::mouse_of(event));
+        });
+    }
+
+    void PropertySheet::reset(const int section, const int row) {
+        const auto place = static_cast<std::size_t>(section);
+        if (place >= m_sections.size())
+            return;
+        const auto& properties = m_sections[place].properties.all();
+        if (static_cast<std::size_t>(row) < properties.size() && properties[static_cast<std::size_t>(row)].reset)
+            properties[static_cast<std::size_t>(row)].reset();
     }
 
     void PropertySheet::forget_keys() {
@@ -301,40 +339,70 @@ namespace star::editor {
         m_sections.clear();
     }
 
-    PropertyList& PropertySheet::add_section(std::string title, std::string icon, std::string color,
-                                             std::function<void(const Vector2&)> open_menu) {
-        return m_sections
-            .emplace_back(std::move(title), "/icons/" + icon + ".svg", std::move(color), std::move(open_menu),
-                          PropertyList{m_popups, m_colors})
-            .properties;
+    PropertySheet::Section& PropertySheet::add_section(std::string title, std::string icon, std::string color,
+                                                       std::function<void(const Vector2&)> open_menu) {
+        return m_sections.emplace_back(std::move(title), "/icons/" + icon + ".svg", std::move(color),
+                                       std::move(open_menu), std::nullopt, PropertyList{m_popups, m_colors});
+    }
+
+    void PropertySheet::add_type(Section& section, const reflection::RuntimeTypeInfo& type,
+                                 const PropertyList::Data& data, const Edit& edit) {
+        const auto toggle = std::ranges::find_if(type.fields, [](const RuntimeField& field) {
+            return field.value_type == typeid(bool) && (field.key == "enabled" || field.key == "visible");
+        });
+        if (toggle != type.fields.end())
+            section.toggle = Toggle{as_is<bool>(*toggle, data), edit};
+        section.properties.add_fields(type, data, edit, toggle != type.fields.end() ? toggle->key : "");
+    }
+
+    void PropertySheet::add_groups(const reflection::RuntimeTypeInfo& type, const PropertyList::Data& data,
+                                   const Edit& edit) {
+        const auto& fields = type.fields;
+        for (auto first = fields.begin(); first != fields.end();) {
+            const auto last = std::find_if(first + 1, fields.end(),
+                                           [](const auto& field) { return field.template has_attr<attr::Group>(); });
+            const std::string title{first->find_attr<attr::Group>().value_or(attr::Group{type.name}).name};
+            const auto visual = visual_of_group(title);
+            auto& section = add_section(title, visual.icon, visual.star_class);
+
+            const bool is_switch =
+                first->value_type == typeid(bool) && std::all_of(first + 1, last, [first](const auto& field) {
+                    return field.template has_attr<attr::EnabledBy>();
+                });
+            if (is_switch)
+                section.toggle = Toggle{as_is<bool>(*first, data), edit};
+            for (auto field = is_switch ? first + 1 : first; field != last; ++field)
+                section.properties.add_field(type, *field, data, edit);
+            first = last;
+        }
+    }
+
+    void PropertySheet::search(std::string text) {
+        m_search = std::move(text);
     }
 
     void PropertySheet::fold(const std::string& title) {
         if (std::erase(m_folded, title) == 0)
             m_folded.push_back(title);
-        auto shown = *m_shown;
-        for (auto& section : shown)
-            section.is_folded = std::ranges::contains(m_folded, section.title);
-        m_shown = std::move(shown);
+        refresh();
     }
 
     void PropertySheet::publish() {
         std::vector<ShownSection> shown;
         for (auto& section : m_sections) {
             std::vector<Row> rows;
-            for (const auto& property : section.properties.all()) {
+            for (const auto& property : section.properties.all())
                 rows.push_back({.key = keep(property.make),
                                 .label = property.label,
                                 .tip = property.tip,
                                 .group = property.group,
                                 .is_wide = property.is_wide,
                                 .is_vector = property.is_vector});
-            }
             shown.push_back({.title = section.title,
                              .icon = section.icon,
                              .color = section.color,
-                             .is_folded = std::ranges::contains(m_folded, section.title),
                              .has_menu = section.open_menu != nullptr,
+                             .has_toggle = section.toggle.has_value(),
                              .rows = std::move(rows)});
         }
         m_shown = std::move(shown);
@@ -343,10 +411,22 @@ namespace star::editor {
 
     void PropertySheet::refresh() {
         auto shown = *m_shown;
-        for (std::size_t s = 0; s < m_sections.size(); ++s) {
+        const bool is_searching = !m_search->empty();
+        for (std::size_t s = 0; s < shown.size(); ++s) {
+            auto& section = shown[s];
+            const auto& toggle = m_sections[s].toggle;
+            section.is_on = !toggle || toggle->binding.get();
+            section.is_folded = !is_searching && std::ranges::contains(m_folded, section.title);
+
+            const bool is_named = is_searching && contains_ignoring_case(section.title, *m_search);
             const auto& properties = m_sections[s].properties.all();
-            for (std::size_t p = 0; p < properties.size(); ++p)
-                shown[s].rows[p].is_enabled = !properties[p].is_enabled || properties[p].is_enabled();
+            for (std::size_t p = 0; p < properties.size(); ++p) {
+                auto& row = section.rows[p];
+                row.is_enabled = section.is_on && (!properties[p].is_enabled || properties[p].is_enabled());
+                row.is_changed = properties[p].is_changed && properties[p].is_changed();
+                row.is_shown = !is_searching || is_named || contains_ignoring_case(row.label, *m_search);
+            }
+            section.is_shown = !is_searching || is_named || std::ranges::any_of(section.rows, &Row::is_shown);
         }
         m_shown = std::move(shown);
     }

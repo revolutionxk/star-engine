@@ -16,5 +16,7 @@ namespace star::editor {
     [[nodiscard]] std::string readable_name(std::string_view type_name);
     [[nodiscard]] Visual visual_of(const ecs::Entity& entity);
     [[nodiscard]] Visual visual_of_component(std::string_view name);
+    [[nodiscard]] std::string_view category_of_component(std::string_view name);
+    [[nodiscard]] Visual visual_of_group(std::string_view name);
     [[nodiscard]] Visual visual_of_file(std::string_view name, bool is_folder);
 } // namespace star::editor

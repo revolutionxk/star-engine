@@ -6,10 +6,14 @@
 #include <limits>
 
 #include <imgui.h>
+#include <spdlog/fmt/fmt.h>
 
 #include "../core/icon_registry.hpp"
+#include "../core/preferences.hpp"
+#include "../core/scene_camera.hpp"
 #include "../core/visuals.hpp"
 #include "../editor_window.hpp"
+#include "../ui/popups.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
@@ -25,16 +29,107 @@ namespace star::editor {
     constexpr std::array TOOLS{GizmoSystem::Operation::Translate, GizmoSystem::Operation::Rotate,
                                GizmoSystem::Operation::Scale};
 
-    ScenePanel::ScenePanel(EditorWindow& editor, rendering::PickingPass& picking)
-        : ViewportPanel("Scene", "axis-3d", editor.device()), m_editor(editor), m_picking(picking) {}
+    ScenePanel::ScenePanel(EditorWindow& editor, rendering::PickingPass& picking, Popups& popups,
+                           Preferences& preferences, SceneCamera& camera)
+        : ViewportPanel("Scene", "axis-3d", editor.device()), m_editor(editor), m_picking(picking), m_popups(popups),
+          m_preferences(preferences), m_camera(camera) {}
+
+    static Vector2 below(Rml::Event& event) {
+        auto& button = *event.GetCurrentElement();
+        const auto origin = ui::origin_of(button);
+        return {origin.x, origin.y + ui::size_of(button).y + 5.0f * ui::scale_of(button)};
+    }
 
     void ScenePanel::show_in(ui::Model& model) {
         model.show("state", m_state);
         model.show("tool", m_tool);
         model.show("uses_world", m_uses_world);
+        model.show("has_selection", m_has_selection);
+        model.show("step", m_step);
+        model.show("preferences", m_preferences);
         model.on("use", [this](const int tool) { m_gizmo.set_operation(TOOLS[static_cast<std::size_t>(tool)]); });
         model.on("toggle_space",
                  [this] { m_gizmo.set_space(*m_uses_world ? GizmoSystem::Space::Local : GizmoSystem::Space::World); });
+        model.on("toggle_snap", [this, &model] {
+            m_preferences.snaps = !m_preferences.snaps;
+            model.changed("preferences");
+        });
+        model.on("focus", [this] { focus_selection(); });
+        model.on("open_steps", [this](Rml::Event& event) { open_steps(below(event)); });
+        model.on("open_views", [this](Rml::Event& event) { open_views(below(event)); });
+        model.on("open_shown", [this](Rml::Event& event) { open_shown(below(event)); });
+    }
+
+    f32& ScenePanel::step_setting() const {
+        switch (m_gizmo.operation()) {
+            case GizmoSystem::Operation::Rotate:
+                return m_preferences.snap_turn;
+            case GizmoSystem::Operation::Scale:
+                return m_preferences.snap_scale;
+            default:
+                return m_preferences.snap_move;
+        }
+    }
+
+    f32 ScenePanel::step() const {
+        const auto& io = ImGui::GetIO();
+        return m_preferences.snaps != (io.KeyCtrl || io.KeySuper) ? step_setting() : 0.0f;
+    }
+
+    static std::string step_text(const GizmoSystem::Operation operation, const f32 step) {
+        const char* unit = operation == GizmoSystem::Operation::Rotate      ? "\u00b0"
+                           : operation == GizmoSystem::Operation::Translate ? " m"
+                                                                            : "";
+        return fmt::format("{:g}{}", step, unit);
+    }
+
+    void ScenePanel::open_steps(const Vector2& at) {
+        static constexpr std::array MOVES{0.05f, 0.1f, 0.25f, 0.5f, 1.0f, 5.0f};
+        static constexpr std::array TURNS{1.0f, 5.0f, 15.0f, 30.0f, 45.0f, 90.0f};
+        static constexpr std::array SCALES{0.05f, 0.1f, 0.25f, 0.5f, 1.0f, 2.0f};
+        const auto operation = m_gizmo.operation();
+        const auto& steps = operation == GizmoSystem::Operation::Rotate  ? TURNS
+                            : operation == GizmoSystem::Operation::Scale ? SCALES
+                                                                         : MOVES;
+        std::vector<MenuItem> items;
+        for (const f32 step : steps)
+            items.push_back({.label = step_text(operation, step),
+                             .action =
+                                 [this, step] {
+                                     step_setting() = step;
+                                     m_preferences.snaps = true;
+                                 },
+                             .checked = step == step_setting()});
+        m_popups.open_menu(at, items);
+    }
+
+    void ScenePanel::open_views(const Vector2& at) {
+        const std::array<std::pair<const char*, Vector3>, 6> sides{{{"Front", {0.0f, 0.0f, 1.0f}},
+                                                                    {"Back", {0.0f, 0.0f, -1.0f}},
+                                                                    {"Left", {-1.0f, 0.0f, 0.0f}},
+                                                                    {"Right", {1.0f, 0.0f, 0.0f}},
+                                                                    {"Top", {0.0f, 1.0f, 0.0f}},
+                                                                    {"Bottom", {0.0f, -1.0f, 0.0f}}}};
+        std::vector<MenuItem> items;
+        for (const auto& [name, side] : sides)
+            items.push_back({.label = name, .action = [this, side] { m_camera.look_from(side); }});
+        m_popups.open_menu(at, items);
+    }
+
+    void ScenePanel::open_shown(const Vector2& at) {
+        const auto toggle = [this](const char* label, bool Preferences::* setting) {
+            return MenuItem{.label = label,
+                            .action = [this, setting] { m_preferences.*setting = !(m_preferences.*setting); },
+                            .checked = m_preferences.*setting};
+        };
+        m_popups.open_menu(at, {toggle("Grid", &Preferences::show_grid),
+                                toggle("Icons of lights and cameras", &Preferences::show_icons),
+                                toggle("Outlines of lights and cameras", &Preferences::show_outlines)});
+    }
+
+    void ScenePanel::focus_selection() const {
+        if (const auto entity = m_editor.selection().entity(); entity.is_valid())
+            m_camera.look_at(entity, m_editor.resources());
     }
 
     void ScenePanel::update(const f32 delta_time) {
@@ -42,6 +137,8 @@ namespace star::editor {
         m_state = name_of(m_editor.play_state());
         m_tool = static_cast<int>(std::ranges::find(TOOLS, m_gizmo.operation()) - TOOLS.begin());
         m_uses_world = m_gizmo.space() == GizmoSystem::Space::World;
+        m_has_selection = m_editor.selection().entity().is_valid();
+        m_step = step_text(m_gizmo.operation(), step_setting());
     }
 
     void ScenePanel::draw(const bool can_interact) {
@@ -51,6 +148,7 @@ namespace star::editor {
         m_sun.update(m_editor.scene().world(), viewport(), position, size,
                      can_interact && !GizmoSystem::is_over() && !GizmoSystem::is_using(), m_editor.commands());
         ImGui::BeginDisabled((!can_interact && !GizmoSystem::is_using()) || m_sun.is_dragging());
+        m_gizmo.set_step(step());
         m_gizmo.manipulate(m_editor.selection().entity(), position, size, viewport(), m_editor.commands());
         ImGui::EndDisabled();
 
@@ -75,6 +173,8 @@ namespace star::editor {
         const Matrix4 view_proj = viewport().cur_view_proj();
         const auto selected = m_editor.selection().entity();
         ecs::Entity under_mouse;
+        if (!m_preferences.show_icons)
+            return under_mouse;
         f32 nearest = std::numeric_limits<f32>::max();
 
         const auto draw = [&](const ecs::Entity& entity, const ImVec4& color) {

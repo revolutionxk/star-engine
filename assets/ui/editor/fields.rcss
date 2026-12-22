@@ -1,5 +1,11 @@
-.row { display: flex; align-items: center; min-height: 26dp; padding: 0 12dp 0 14dp; transition: opacity var(--smooth) cubic-out; }
+.row { display: flex; align-items: center; min-height: 26dp; padding: 0 4dp 0 12dp; transition: opacity var(--smooth) cubic-out; }
 .row.off { opacity: 0.35; pointer-events: none; }
+.row > .reset { flex: 0 0 auto; width: 16dp; height: 16dp; padding: 2dp; margin-left: 2dp; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity var(--quick) cubic-out; }
+.row > .reset svg { width: 11dp; height: 11dp; }
+.row > .reset:hover svg { image-color: var(--accent); }
+.row.changed > .reset { opacity: 0.55; pointer-events: auto; }
+.row.changed:hover > .reset { opacity: 1; }
+.row.changed > .name { color: var(--text); }
 .row > .name { flex: 0 0 45%; color: var(--text-soft); white-space: nowrap; overflow: hidden; }
 .row > property { display: flex; flex: 1 1 0; align-items: center; }
 .row.wide > property { display: block; }

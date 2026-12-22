@@ -5,6 +5,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include "core/color.hpp"
 #include "helpers/ui_fixture.hpp"
 #include "star/rendering/post_process_settings.hpp"
 #include "ui/color_picker.hpp"
@@ -26,8 +27,11 @@ namespace test {
             m_sheet.show_in(model);
             m_sheet.publish();
             auto& document = show(
-                R"rml(<div data-model="sheet"><div data-for="section : sections"><div class="row" data-for="row : section.rows")rml"
-                R"rml( data-attr-name="row.label" data-class-off="!row.is_enabled"><property data-attr-key="row.key"/></div></div></div>)rml");
+                R"rml(<div data-model="sheet"><div class="section" data-for="section, s : sections" data-attr-name="section.title")rml"
+                R"rml( data-class-switched="section.has_toggle" data-if="section.is_shown">)rml"
+                R"rml(<div class="row" data-for="row, r : section.rows" data-attr-name="row.label" data-if="row.is_shown")rml"
+                R"rml( data-class-off="!row.is_enabled" data-class-changed="row.is_changed">)rml"
+                R"rml(<property data-attr-key="row.key"/><p class="reset" data-event-click="reset(s, r)">x</p></div></div></div>)rml");
             m_popups.attach(document);
             settle();
             return document;
@@ -47,8 +51,8 @@ TEST_CASE_METHOD(test::PropertyFixture, "A reflected type becomes a list of fiel
     auto& types = reflection::TypeRegistry::instance();
     types.register_type<rendering::PostProcessSettings>();
     m_sheet.add_section("Post processing", "image", "g")
-        .add_fields(*types.find<rendering::PostProcessSettings>(), [&settings] { return &settings; },
-                    {.begin = [] {}, .commit = [&commits] { ++commits; }});
+        .properties.add_fields(*types.find<rendering::PostProcessSettings>(), [&settings] { return &settings; },
+                               {.begin = [] {}, .commit = [&commits] { ++commits; }});
     auto& document = open();
 
     auto* exposure = document.QuerySelector(R"(.row[name="Exposure"] number)");
@@ -69,12 +73,48 @@ TEST_CASE_METHOD(test::PropertyFixture, "A reflected type becomes a list of fiel
     CHECK(document.QuerySelector(R"(.row[name="Threshold"])")->IsClassSet("off") == was_on);
 }
 
+TEST_CASE_METHOD(test::PropertyFixture,
+                 "Groups become sections with a switch when everything hangs from the first field",
+                 "[editor][properties]") {
+    rendering::PostProcessSettings settings;
+    settings.bloom_threshold = 3.0f;
+    auto& types = reflection::TypeRegistry::instance();
+    types.register_type<rendering::PostProcessSettings>();
+    m_sheet.add_groups(
+        *types.find<rendering::PostProcessSettings>(), [&settings] { return &settings; }, editor::Edit::untracked());
+    auto& document = open();
+    Rml::ElementList sections;
+    document.QuerySelectorAll(sections, ".section");
+    const auto section = [&](const std::string& title) {
+        return *std::ranges::find(sections, title,
+                                  [](auto* e) { return e->template GetAttribute<Rml::String>("name", {}); });
+    };
+    CHECK(section("Bloom")->IsClassSet("switched"));
+    CHECK_FALSE(section("Edges")->IsClassSet("switched"));
+    CHECK(document.QuerySelector(R"(.row[name="Bloom"])") == nullptr);
+
+    auto* threshold = document.QuerySelector(R"(.row[name="Threshold"])");
+    REQUIRE(threshold);
+    CHECK(threshold->IsClassSet("changed"));
+    threshold->QuerySelector(".reset")->Click();
+    CHECK(settings.bloom_threshold == rendering::PostProcessSettings{}.bloom_threshold);
+    m_sheet.refresh();
+    settle();
+    CHECK_FALSE(threshold->IsClassSet("changed"));
+
+    m_sheet.search("thresh");
+    m_sheet.refresh();
+    settle();
+    CHECK(threshold->IsVisible());
+    CHECK_FALSE(section("Edges")->IsVisible());
+}
+
 TEST_CASE_METHOD(test::PropertyFixture, "A typed number is one edit from its beginning to its commit",
                  "[editor][properties]") {
     f32 value = 1.0f;
     std::vector<std::string> steps;
     m_sheet.add_section("Numbers", "box", "k")
-        .add_number(
+        .properties.add_number(
             "One",
             {.get = [&value] { return value; },
              .set =
@@ -98,8 +138,8 @@ TEST_CASE_METHOD(test::PropertyFixture, "A typed number is one edit from its beg
 TEST_CASE_METHOD(test::PropertyFixture, "Fields of a cleared sheet stop reading their data", "[editor][properties]") {
     int reads = 0;
     m_sheet.add_section("Numbers", "box", "k")
-        .add_number("One", {.get = [&reads] { return static_cast<f32>(++reads); }, .set = [](const f32&) {}}, {},
-                    editor::Edit::untracked());
+        .properties.add_number("One", {.get = [&reads] { return static_cast<f32>(++reads); }, .set = [](const f32&) {}},
+                               {}, editor::Edit::untracked());
     open();
     CHECK(reads > 0);
     m_sheet.clear();

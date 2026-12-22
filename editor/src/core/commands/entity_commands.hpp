@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <any>
 #include <string>
 #include <string_view>
@@ -10,6 +11,7 @@
 #include "command.hpp"
 #include "star/core/reflection/type_registry.hpp"
 #include "star/ecs/component_registry.hpp"
+#include "star/ecs/components/camera.hpp"
 #include "star/ecs/entity.hpp"
 #include "star/ecs/world.hpp"
 
@@ -210,6 +212,57 @@ namespace star::editor {
       private:
         ecs::World& m_world;
         std::vector<SavedEntity> m_saved;
+        std::string m_label;
+    };
+
+    class DuplicateEntityCommand final : public ICommand {
+      public:
+        DuplicateEntityCommand(ecs::World& world, const ecs::Entity& entity, std::string label)
+            : m_world(world), m_label(std::move(label)) {
+            save_subtree(entity, m_saved);
+            for (auto& [id, name, parent, components] : m_saved)
+                std::erase_if(components, [](const SavedComponent& component) {
+                    return component.type == typeid(components::PrimaryCamera);
+                });
+            m_ids.resize(m_saved.size());
+        }
+
+        void execute() override {
+            for (std::size_t i = 0; i < m_saved.size(); ++i) {
+                const auto copy = m_world.can_revive(m_ids[i]) ? m_world.revive(m_ids[i]) : m_world.create();
+                m_ids[i] = copy.id();
+                apply_saved(copy, m_world.entity(parent_of(i)), m_saved[i]);
+            }
+        }
+
+        void undo() override {
+            if (const auto entity = created(); entity.is_valid())
+                entity.destroy();
+        }
+
+        [[nodiscard]] ecs::Entity created() const {
+            return m_world.entity(m_ids.front());
+        }
+
+        [[nodiscard]] std::string_view label() const override {
+            return m_label;
+        }
+
+        [[nodiscard]] bool is_valid() const override {
+            const u64 parent = m_saved.front().parent;
+            return parent == 0 || m_world.entity(parent).is_valid();
+        }
+
+      private:
+        [[nodiscard]] u64 parent_of(const std::size_t index) const {
+            const u64 parent = m_saved[index].parent;
+            const auto original = std::ranges::find(m_saved, parent, &SavedEntity::id);
+            return original != m_saved.end() ? m_ids[static_cast<std::size_t>(original - m_saved.begin())] : parent;
+        }
+
+        ecs::World& m_world;
+        std::vector<SavedEntity> m_saved;
+        std::vector<u64> m_ids;
         std::string m_label;
     };
 

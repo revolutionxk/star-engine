@@ -232,6 +232,10 @@ namespace star::graphics {
         u64 flags = BGFX_TEXTURE_NONE | BGFX_SAMPLER_NONE;
         if (descriptor.usage == TextureUsage::RenderTarget)
             flags |= BGFX_TEXTURE_RT;
+        if (descriptor.wrap != TextureWrap::Repeat)
+            flags |= BGFX_SAMPLER_V_CLAMP;
+        if (descriptor.wrap == TextureWrap::Clamp)
+            flags |= BGFX_SAMPLER_U_CLAMP;
 
         const bgfx::TextureHandle bgfx_handle =
             bgfx::createTexture2D(static_cast<u16>(descriptor.width), static_cast<u16>(descriptor.height),

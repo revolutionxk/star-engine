@@ -281,6 +281,8 @@ namespace star::resources {
             .format = texture.format,
             .initial_data = texture.pixels.data(),
             .size_in_bytes = texture.pixels.size(),
+            .wrap = texture.use == TextureUse::Environment ? graphics::TextureWrap::Panorama
+                                                           : graphics::TextureWrap::Repeat,
         });
         return texture.handle.is_valid();
     }

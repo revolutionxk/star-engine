@@ -10,6 +10,12 @@ namespace star::graphics {
         RenderTarget
     };
 
+    enum class TextureWrap : u8 {
+        Repeat,
+        Clamp,
+        Panorama
+    };
+
     enum class TextureFormat : u8 {
         RGBA8,
         RGB8,
@@ -27,6 +33,7 @@ namespace star::graphics {
         const void* initial_data{nullptr};
         std::size_t size_in_bytes{0};
         TextureUsage usage{TextureUsage::Sampled};
+        TextureWrap wrap{TextureWrap::Repeat};
     };
 
     struct Texture;

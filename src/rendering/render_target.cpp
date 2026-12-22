@@ -8,7 +8,8 @@ namespace star::rendering {
     }
 
     bool RenderTarget::create(graphics::Device& device, const u32 width, const u32 height,
-                              std::vector<graphics::TextureFormat> color_formats, const bool has_depth) {
+                              std::vector<graphics::TextureFormat> color_formats, const bool has_depth,
+                              const graphics::TextureWrap wrap) {
         STAR_ASSERT(width > 0 && height > 0 && !color_formats.empty(), "Render target of {}x{} with {} colors", width,
                     height, color_formats.size());
         destroy();
@@ -17,6 +18,7 @@ namespace star::rendering {
         m_width = width;
         m_height = height;
         m_has_depth = has_depth;
+        m_wrap = wrap;
         m_color_formats = std::move(color_formats);
 
         const auto create_attachment = [&](const graphics::TextureFormat format) {
@@ -25,6 +27,7 @@ namespace star::rendering {
                 .height = height,
                 .format = format,
                 .usage = graphics::TextureUsage::RenderTarget,
+                .wrap = m_wrap,
             });
         };
 
@@ -95,6 +98,6 @@ namespace star::rendering {
             return true;
         }
 
-        return create(*m_device, width, height, m_color_formats, m_has_depth);
+        return create(*m_device, width, height, m_color_formats, m_has_depth, m_wrap);
     }
 } // namespace star::rendering

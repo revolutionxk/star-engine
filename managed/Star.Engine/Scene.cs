@@ -1,0 +1,25 @@
+using Star.Runtime;
+
+namespace Star;
+
+public static unsafe class Scene
+{
+    public static IReadOnlyList<Entity> Roots => Entity.ChildrenOf(0);
+
+    /// <summary>Every component of a type in the scene.</summary>
+    public static IEnumerable<T> All<T>() where T : Component =>
+        ScriptType.IsScript(typeof(T))
+            ? ScriptWorld.All<T>()
+            : Native.ReadIds((ids, capacity) =>
+                                 Native.Functions.EntitiesWith(EngineComponent<T>.Id, (ulong*)ids, capacity))
+                    .Select(EngineComponent<T>.Of);
+
+    /// <summary>Opens another scene when this frame ends, such as "Assets/Scenes/Level 2.starscene".</summary>
+    public static void Load(string name) =>
+        Native.WithText(name, (text, size) => Native.Functions.SceneLoad((byte*)text, size));
+}
+
+public static unsafe class Game
+{
+    public static void Quit() => Native.Functions.Quit();
+}

@@ -123,8 +123,10 @@ namespace star::application {
 
     void AppWindow::render(const f32 delta_time, const f32 alpha) {
         auto* scene = m_scenes->active_scene();
-        if (scene)
-            m_scene_extractor.extract(*scene, m_render_scene, m_render_interpolation ? alpha : 1.0f);
+        if (scene) {
+            on_frame(delta_time, alpha);
+            m_scene_extractor.extract(*scene, m_render_scene);
+        }
 
         for (const auto& layer : m_layers)
             layer->pre_render(delta_time);

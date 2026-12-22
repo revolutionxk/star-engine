@@ -21,17 +21,19 @@ namespace star::player {
         m_graphics = std::make_unique<application::GraphicsMenu>(ui().game(), m_settings);
         application::Application::instance().game_loop().set_fixed_rate(m_game.physics_rate());
 
-        const auto report = m_game.start(*m_scene, resources());
+        const auto report = m_game.start(*m_scene, resources(), platform::base_path() / runtime::MANAGED_FOLDER);
         if (!report) {
             STAR_LOG_ERROR(LogCategory::Game, "The game cannot start. {}", describe(report.error()));
             return false;
         }
         for (const auto& problem : report->problems)
             STAR_LOG_WARN(LogCategory::Game, "{}", problem);
+        m_game.simulation().listen_to({.source = &application::Application::instance().input()});
         return true;
     }
 
     void PlayerWindow::on_shutdown() {
+        m_game.stop();
         m_graphics.reset();
         renderer().remove_view(m_view);
         m_viewport.reset();
@@ -49,6 +51,15 @@ namespace star::player {
     }
 
     void PlayerWindow::on_fixed_update(const f32 fixed_dt) {
-        m_game.step(*m_scene, fixed_dt);
+        m_game.simulation().fixed_update(fixed_dt);
+    }
+
+    void PlayerWindow::on_frame(const f32 delta_time, const f32 alpha) {
+        m_game.simulation().update(delta_time, alpha);
+        if (const bool is_locked = m_game.simulation().locks_mouse();
+            std::exchange(m_is_mouse_locked, is_locked) != is_locked)
+            window().set_relative_mouse_mode(is_locked);
+        if (m_game.simulation().wants_to_quit())
+            application::Application::instance().quit();
     }
 } // namespace star::player

@@ -24,6 +24,7 @@ namespace star::resources {
 
         [[nodiscard]] static Mesh cube(f32 half_size);
         [[nodiscard]] static Mesh sphere(f32 radius, u32 segments, u32 rings);
+        [[nodiscard]] static Mesh capsule(f32 radius, f32 half_height, u32 segments, u32 rings);
         [[nodiscard]] static Mesh plane();
     };
 } // namespace star::resources

@@ -10,6 +10,7 @@ namespace star::components {
         Vector3 half_extents{0.5f, 0.5f, 0.5f};
         f32 radius = 0.5f;
         f32 half_height = 0.5f;
+        bool is_trigger = false;
     };
 } // namespace star::components
 
@@ -23,7 +24,9 @@ namespace star {
             field("half_extents", "Half size", &components::Collider::half_extents) | attr::Speed{0.05f},
             field("radius", "Radius", &components::Collider::radius) | attr::Speed{0.05f} | attr::Range{0.01f, 1000.0f},
             field("half_height", "Half height", &components::Collider::half_height) | attr::Speed{0.05f} |
-                attr::Range{0.01f, 1000.0f});
+                attr::Range{0.01f, 1000.0f},
+            field("trigger", "Trigger", &components::Collider::is_trigger) |
+                attr::Tooltip{"Objects pass through it, and scripts hear who enters and leaves"});
     };
 } // namespace star
 

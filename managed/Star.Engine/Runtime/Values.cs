@@ -1,0 +1,80 @@
+using System.Text.Json;
+
+namespace Star.Runtime;
+
+internal static class Values
+{
+    private static readonly Dictionary<Type, string> Kinds = new()
+    {
+        [typeof(bool)] = "bool",
+        [typeof(int)] = "int",
+        [typeof(uint)] = "uint",
+        [typeof(float)] = "float",
+        [typeof(double)] = "double",
+        [typeof(string)] = "text",
+        [typeof(Vector3)] = "vector3",
+        [typeof(Color)] = "color",
+        [typeof(Quaternion)] = "rotation",
+        [typeof(Entity)] = "entity",
+    };
+
+    public static string? KindOf(Type type) => type.IsEnum ? "enum" : Kinds.GetValueOrDefault(type);
+
+    public static void Write(Utf8JsonWriter json, object? value)
+    {
+        switch (value)
+        {
+            case bool flag: json.WriteBooleanValue(flag); break;
+            case int number: json.WriteNumberValue(number); break;
+            case uint number: json.WriteNumberValue(number); break;
+            case float number: json.WriteNumberValue(float.IsFinite(number) ? number : 0); break;
+            case double number: json.WriteNumberValue(double.IsFinite(number) ? number : 0); break;
+            case Vector3 v: WriteParts(json, v.X, v.Y, v.Z); break;
+            case Color c: WriteParts(json, c.R, c.G, c.B, c.A); break;
+            case Quaternion q: WriteParts(json, q.X, q.Y, q.Z, q.W); break;
+            case Entity entity: json.WriteStringValue(PathOf(entity)); break;
+            default: json.WriteStringValue(value?.ToString() ?? ""); break;
+        }
+    }
+
+    public static object? Read(JsonElement json, Type type)
+    {
+        if (type.IsEnum)
+            return Enum.TryParse(type, json.GetString(), out var option) ? option : null;
+        if (type == typeof(bool)) return json.GetBoolean();
+        if (type == typeof(int)) return json.GetInt32();
+        if (type == typeof(uint)) return json.GetUInt32();
+        if (type == typeof(float)) return json.GetSingle();
+        if (type == typeof(double)) return json.GetDouble();
+        if (type == typeof(string)) return json.GetString() ?? "";
+        if (type == typeof(Vector3)) return new Vector3(Part(json, "x"), Part(json, "y"), Part(json, "z"));
+        if (type == typeof(Color))
+            return new Color(Part(json, "x"), Part(json, "y"), Part(json, "z"), Part(json, "w"));
+        if (type == typeof(Quaternion))
+            return new Quaternion(Part(json, "x"), Part(json, "y"), Part(json, "z"), Part(json, "w"));
+        if (type == typeof(Entity)) return json.GetString() is { Length: > 0 } path ? Entity.Find(path) : null;
+        return null;
+    }
+
+    private static string PathOf(Entity entity)
+    {
+        if (!entity.IsValid)
+            return "";
+        var path = entity.Name;
+        for (var parent = entity.Parent; parent is not null; parent = parent.Parent)
+            path = parent.Name + "/" + path;
+        return path;
+    }
+
+    private static float Part(JsonElement json, string name) =>
+        json.TryGetProperty(name, out var part) ? part.GetSingle() : 0;
+
+    private static void WriteParts(Utf8JsonWriter json, params ReadOnlySpan<float> parts)
+    {
+        ReadOnlySpan<string> names = ["x", "y", "z", "w"];
+        json.WriteStartObject();
+        for (var i = 0; i < parts.Length; ++i)
+            json.WriteNumber(names[i], parts[i]);
+        json.WriteEndObject();
+    }
+}

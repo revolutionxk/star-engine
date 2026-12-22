@@ -107,6 +107,11 @@ file(GLOB_RECURSE STAR_PHYSICS_SRC CONFIGURE_DEPENDS
         "${INCLUDE_DIR}/star/physics/*.hpp" "${INCLUDE_DIR}/star/physics/*.h"
 )
 
+file(GLOB_RECURSE STAR_SCRIPTING_SRC CONFIGURE_DEPENDS
+        "${SRC_DIR}/scripting/*.cpp" "${SRC_DIR}/scripting/*.hpp" "${SRC_DIR}/scripting/*.inl"
+        "${INCLUDE_DIR}/star/scripting/*.hpp"
+)
+
 file(GLOB_RECURSE STAR_PROJECT_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/project/*.cpp" "${SRC_DIR}/project/*.hpp" "${SRC_DIR}/project/*.h"
         "${INCLUDE_DIR}/star/project/*.hpp" "${INCLUDE_DIR}/star/project/*.h"
@@ -242,6 +247,11 @@ star_add_module(star_physics
         DEPS star_core star_ecs star_math Jolt
 )
 
+star_add_module(star_scripting
+        SOURCES ${STAR_SCRIPTING_SRC}
+        DEPS star_core star_platform star_ecs star_scene star_physics
+)
+
 star_add_module(star_project
         SOURCES ${STAR_PROJECT_SRC}
         DEPS star_core nlohmann_json::nlohmann_json
@@ -249,7 +259,7 @@ star_add_module(star_project
 
 star_add_module(star_runtime
         SOURCES ${STAR_RUNTIME_SRC}
-        DEPS star_core star_resources star_scene star_physics
+        DEPS star_core star_project star_resources star_scene star_physics star_scripting
 )
 
 star_add_module(star_publish
@@ -269,6 +279,7 @@ add_library(${PROJECT_NAME} STATIC
         $<TARGET_OBJECTS:star_scene>
         $<TARGET_OBJECTS:star_application>
         $<TARGET_OBJECTS:star_physics>
+        $<TARGET_OBJECTS:star_scripting>
         $<TARGET_OBJECTS:star_project>
         $<TARGET_OBJECTS:star_runtime>
         $<TARGET_OBJECTS:star_publish>
@@ -292,6 +303,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
         star_scene
         star_application
         star_physics
+        star_scripting
         star_project
         star_runtime
         star_publish
@@ -317,7 +329,7 @@ set(_STAR_ALL_MODULE_FILES
         ${STAR_RESOURCES_SRC} ${STAR_ECS_SRC} ${STAR_RENDERING_SRC}
         ${STAR_IMGUI_SRC} ${STAR_UI_SRC}
         ${STAR_SCENE_SRC} ${STAR_APPLICATION_SRC} ${STAR_PHYSICS_SRC}
-        ${STAR_PROJECT_SRC} ${STAR_RUNTIME_SRC} ${STAR_PUBLISH_SRC}
+        ${STAR_SCRIPTING_SRC} ${STAR_PROJECT_SRC} ${STAR_RUNTIME_SRC} ${STAR_PUBLISH_SRC}
         ${STAR_MATH_HEADERS}
 )
 set(_STAR_SRC_TREE_FILES "")
@@ -337,6 +349,8 @@ if (MSVC AND WIN32 AND NOT MSVC_VERSION VERSION_LESS 142)
     target_link_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:/INCREMENTAL>)
     target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:/ZI>)
 endif ()
+
+add_subdirectory(managed)
 
 if (EXISTS "${PLAYER_DIR}/CMakeLists.txt")
     add_subdirectory(${PLAYER_DIR})

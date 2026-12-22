@@ -17,10 +17,11 @@ namespace star::reflection::attr {
 
     struct Color {};
 
-
     struct Tooltip {
         std::string_view text;
     };
+
+    struct EntityPath {};
 
     struct Group {
         std::string_view name;

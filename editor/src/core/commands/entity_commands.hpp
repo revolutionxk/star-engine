@@ -11,6 +11,7 @@
 #include "star/core/reflection/type_registry.hpp"
 #include "star/ecs/component_registry.hpp"
 #include "star/ecs/components/camera.hpp"
+#include "star/ecs/dynamic_component.hpp"
 #include "star/ecs/entity.hpp"
 #include "star/ecs/world.hpp"
 #include "star/ecs/world_transform.hpp"
@@ -42,7 +43,7 @@ namespace star::editor {
         const auto* info = runtime_type(type);
         const auto* ecs_info = component_info(type);
         if (!info || !ecs_info || !boxed.has_value())
-            return false;
+            return ecs::keep_as_unknown(entity, boxed);
 
         if (!ecs_info->has(entity))
             ecs_info->add(entity);

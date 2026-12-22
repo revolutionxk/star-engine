@@ -3,24 +3,25 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include "star/core/result.hpp"
 #include "star/core/types.hpp"
-#include "star/physics/physics_system.hpp"
 #include "star/resources/pack/asset_pack.hpp"
 #include "star/resources/source/asset_source.hpp"
 #include "star/runtime/game_manifest.hpp"
+#include "star/runtime/simulation.hpp"
 #include "star/scene/scene_serializer.hpp"
-
-namespace star::resources {
-    class ResourceManager;
-} // namespace star::resources
-
-namespace star::scene {
-    class Scene;
-} // namespace star::scene
+#include "star/scripting/script_host.hpp"
 
 namespace star::runtime {
+    enum class GameError : u8 {
+        SceneFailed,
+        ScriptsFailed,
+    };
+
+    [[nodiscard]] std::string_view describe(GameError error);
+
     class Game {
       public:
         [[nodiscard]] static Result<Game, resources::PackError> open(const std::filesystem::path& pack_file);
@@ -33,15 +34,24 @@ namespace star::runtime {
             return m_manifest.physics_rate;
         }
 
-        [[nodiscard]] Result<scene::SceneReport, scene::SceneError> start(scene::Scene& scene,
-                                                                          resources::ResourceManager& resources);
-        void step(scene::Scene& scene, f32 fixed_dt);
+        [[nodiscard]] Result<scene::SceneReport, GameError>
+        start(scene::Scene& scene, resources::ResourceManager& resources, const std::filesystem::path& managed_folder);
+        void stop();
+
+        [[nodiscard]] Simulation& simulation() const noexcept {
+            return *m_simulation;
+        }
 
       private:
         Game(GameManifest manifest, std::unique_ptr<resources::AssetSource> source);
 
+        [[nodiscard]] Result<void, scripting::ScriptError> load_scripts(scene::Scene& scene,
+                                                                        resources::ResourceManager& resources,
+                                                                        const std::filesystem::path& managed_folder);
+
         GameManifest m_manifest;
         std::unique_ptr<resources::AssetSource> m_source;
-        std::unique_ptr<physics::PhysicsSystem> m_physics;
+        std::unique_ptr<scripting::ScriptHost> m_scripts;
+        std::unique_ptr<Simulation> m_simulation;
     };
 } // namespace star::runtime

@@ -13,14 +13,15 @@
 #include "core/commands/command_stack.hpp"
 #include "core/editor_events.hpp"
 #include "core/file_dialog.hpp"
+#include "core/game_code.hpp"
 #include "core/notifications.hpp"
 #include "core/project_manager.hpp"
 #include "core/scene_snapshot.hpp"
 #include "core/selection.hpp"
 #include "core/shader_watcher.hpp"
 #include "star/application/app_window.hpp"
-#include "star/physics/physics_system.hpp"
 #include "star/resources/import/async_model_loader.hpp"
+#include "star/runtime/simulation.hpp"
 #include "star/scene/scene_serializer.hpp"
 
 namespace star::editor {
@@ -76,6 +77,16 @@ namespace star::editor {
             return m_shader_revision;
         }
 
+        [[nodiscard]] GameCode& code() noexcept {
+            return *m_code;
+        }
+
+        [[nodiscard]] runtime::Simulation& simulation() noexcept {
+            return m_simulation;
+        }
+
+        void mirror_scripts(const ecs::Entity& entity) const;
+
         [[nodiscard]] EditorEvents& events() noexcept {
             return m_events;
         }
@@ -100,6 +111,7 @@ namespace star::editor {
         void create(const Preset& preset, const ecs::Entity& parent);
         [[nodiscard]] Handle<resources::Material> load_material(const std::string& name);
         void drop_on(const ecs::Entity& entity, const std::string& asset);
+        void create_script(const std::string& name, const ecs::Entity& owner);
         void change_sky(const SkyPreset& preset);
         void duplicate_selection();
         void delete_selection();
@@ -128,6 +140,7 @@ namespace star::editor {
         void on_shutdown() override;
         void on_update(f32 delta_time) override;
         void on_fixed_update(f32 fixed_dt) override;
+        void on_frame(f32 delta_time, f32 alpha) override;
 
       private:
         void enter_project(const project::Project& project);
@@ -140,6 +153,14 @@ namespace star::editor {
         void collect_file_requests();
         void collect_imported_models();
         void update_window_title() const;
+        void add_script(const ecs::Entity& entity, const std::filesystem::path& file);
+        void add_new_script();
+
+        struct NewScript {
+            ecs::Entity owner;
+            std::filesystem::path file;
+            u32 revision{0};
+        };
 
         EditorFileDialogs m_file_dialogs;
         std::unique_ptr<resources::AsyncModelLoader> m_model_loader;
@@ -148,7 +169,9 @@ namespace star::editor {
         std::unique_ptr<ShaderWatcher> m_shader_watcher;
         u32 m_shader_revision{0};
 
-        physics::PhysicsSystem m_physics;
+        std::unique_ptr<GameCode> m_code;
+        std::optional<NewScript> m_new_script;
+        runtime::Simulation m_simulation;
         PlayState m_play_state{PlayState::Editing};
         std::optional<SceneSnapshot> m_scene_snapshot;
 

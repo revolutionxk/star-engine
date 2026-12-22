@@ -157,17 +157,17 @@ namespace star::editor {
     }
 
     AssetField::AssetField(Rml::Element& parent, const std::string& icon, std::function<std::string()> name,
-                           Accept accept)
+                           Accept accept, const std::string& accepted)
         : m_name(std::move(name)), m_root(ui::append(parent, "asset-slot")),
           m_label((ui::append(m_root, "svg").SetAttribute("src", "/icons/" + icon + ".svg"),
                    ui::append(m_root, "div", "grow"))) {
         if (accept) {
             ui::on(m_root, "dragover", [this](Rml::Event&) { m_root.SetClass("drop", true); });
             ui::on(m_root, "dragout", [this](Rml::Event&) { m_root.SetClass("drop", false); });
-            ui::on(m_root, "dragdrop", [this, accept = std::move(accept)](Rml::Event& event) {
+            ui::on(m_root, "dragdrop", [this, accept = std::move(accept), accepted](Rml::Event& event) {
                 m_root.SetClass("drop", false);
-                if (const auto asset = ui::dragged(event, "asset"); !asset.empty())
-                    accept(asset);
+                if (const auto dropped = ui::dragged(event, accepted); !dropped.empty())
+                    accept(dropped);
             });
         }
         refresh();

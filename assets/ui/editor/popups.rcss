@@ -103,6 +103,9 @@
 #carried .ball { width: 16dp; height: 16dp; margin-right: 7dp; border-radius: 8dp; }
 #carried .about { margin-left: 8dp; color: var(--accent); }
 
+.popup.script { width: 232dp; padding: 12dp; }
+.popup.script label { display: block; margin-bottom: 6dp; color: var(--text-soft); }
+.popup.script button { width: 100%; margin-top: 10dp; box-sizing: border-box; }
 .color { width: 232dp; padding: 10dp; }
 .color .field { position: relative; height: 132dp; border-radius: var(--radius); overflow: hidden; cursor: cross; drag: drag; }
 .color .layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }

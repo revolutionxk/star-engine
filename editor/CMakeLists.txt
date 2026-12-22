@@ -95,6 +95,16 @@ add_custom_command(TARGET ${EDITOR_NAME} POST_BUILD
                 "$<TARGET_FILE:bgfx::shaderc>" "${EDITOR_DATA_DIR}/tools/shaderc${CMAKE_EXECUTABLE_SUFFIX}"
 )
 
+if (TARGET star_managed)
+    get_target_property(EDITOR_MANAGED_DIR star_managed MANAGED_DIR)
+    add_custom_target(editor_managed ALL
+            COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${EDITOR_MANAGED_DIR}" "${EDITOR_DATA_DIR}/managed"
+            VERBATIM
+    )
+    add_dependencies(editor_managed star_managed)
+    add_dependencies(${EDITOR_NAME} editor_managed)
+endif ()
+
 if (MSVC AND WIN32 AND NOT MSVC_VERSION VERSION_LESS 142)
     target_link_options(${EDITOR_NAME} PRIVATE $<$<CONFIG:Debug>:/INCREMENTAL>)
     target_compile_options(${EDITOR_NAME} PRIVATE $<$<CONFIG:Debug>:/ZI>)

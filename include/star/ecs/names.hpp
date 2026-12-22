@@ -50,10 +50,12 @@ namespace star::ecs {
         if (!name.empty())
             entity.set_name(nullptr);
 
-        if (parent != 0)
+        if (parent != 0) {
+            world.entity(parent).add(flecs::OrderedChildren);
             entity.child_of(parent);
-        else
+        } else {
             entity.remove(flecs::ChildOf, flecs::Wildcard);
+        }
 
         if (!name.empty())
             entity.set_name(unique_child_name(world, parent, name, entity.id()).c_str());

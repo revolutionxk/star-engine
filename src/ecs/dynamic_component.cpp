@@ -61,13 +61,17 @@ namespace star::ecs {
 
         [[nodiscard]] nlohmann::json write(const void* object) const {
             auto json = nlohmann::json::object();
-            for (const auto& slot : m_slots) {
-                const void* place = static_cast<const std::byte*>(object) + slot.offset;
-                const auto option =
-                    slot.options.empty() ? 0u : static_cast<std::size_t>(*static_cast<const i32*>(place));
-                json[slot.key] =
-                    option < slot.options.size() ? nlohmann::json(slot.options[option]) : slot.type->write(place);
-            }
+            for (const auto& slot : m_slots)
+                json[slot.key] = write_slot(slot, object);
+            return json;
+        }
+
+        [[nodiscard]] nlohmann::json write_changes(const void* object) const {
+            auto json = nlohmann::json::object();
+            for (const auto& slot : m_slots)
+                if (!slot.type->is_same(static_cast<const std::byte*>(object) + slot.offset,
+                                        m_initial.get() + slot.offset))
+                    json[slot.key] = write_slot(slot, object);
             return json;
         }
 
@@ -138,6 +142,12 @@ namespace star::ecs {
 
         [[nodiscard]] static void* at(void* object, const Slot& slot) {
             return static_cast<std::byte*>(object) + slot.offset;
+        }
+
+        [[nodiscard]] static nlohmann::json write_slot(const Slot& slot, const void* object) {
+            const void* place = static_cast<const std::byte*>(object) + slot.offset;
+            const auto option = slot.options.empty() ? 0u : static_cast<std::size_t>(*static_cast<const i32*>(place));
+            return option < slot.options.size() ? nlohmann::json(slot.options[option]) : slot.type->write(place);
         }
 
         static bool read_slot(const Slot& slot, const nlohmann::json& json, void* place) {
@@ -271,7 +281,7 @@ namespace star::ecs {
         info.data = [layout, data_of](const Entity& entity) { return layout->is_empty() ? nullptr : data_of(entity); };
         info.serialize = [layout, data_of](const Entity& entity, const WriteContext&) {
             const void* object = data_of(entity);
-            return object ? layout->write(object) : nlohmann::json::object();
+            return object ? layout->write_changes(object) : nlohmann::json::object();
         };
         info.deserialize = [layout, data_of, add = info.add](const Entity& entity, const nlohmann::json& json,
                                                              ReadContext& context) {
@@ -295,12 +305,14 @@ namespace star::ecs {
         for (std::size_t i = 0; i < component.fields.size(); ++i)
             type.fields.push_back(describe_field(component.fields[i], layout->offset_of(i)));
         type.defaults = std::shared_ptr<const void>{layout, layout->initial()};
-        type.clone = [layout](const void* object) { return std::any{layout->write(object)}; };
+        type.clone = [layout, name = component.name](const void* object) {
+            return std::any{DynamicValues{name, layout->write(object)}};
+        };
         type.restore = [layout](void* object, const std::any& saved) {
-            const auto* json = std::any_cast<nlohmann::json>(&saved);
-            if (json)
-                layout->read(*json, object, [](const std::string&) {});
-            return json != nullptr;
+            const auto* known = std::any_cast<DynamicValues>(&saved);
+            if (known)
+                layout->read(known->values, object, [](const std::string&) {});
+            return known != nullptr;
         };
         registry.register_type(std::move(type));
         registry.extend<EcsComponentInfo>(layout->id(), describe_storage(layout));
@@ -329,6 +341,16 @@ namespace star::ecs {
             storage->remove(owner);
         }
         ecs_delete(world.native(), component);
+    }
+
+    bool keep_as_unknown(const Entity& entity, const std::any& saved) {
+        const auto* lost = std::any_cast<DynamicValues>(&saved);
+        if (!lost)
+            return false;
+        if (!entity.has<UnknownComponents>())
+            entity.add<UnknownComponents>();
+        entity.get_mut<UnknownComponents>()->saved[lost->type] = lost->values;
+        return true;
     }
 
     void bring_back_known(World& world, ReadContext& context) {

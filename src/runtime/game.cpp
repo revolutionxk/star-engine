@@ -26,22 +26,54 @@ namespace star::runtime {
         return Game{std::move(*manifest), std::make_unique<resources::PackAssetSource>(std::move(*pack))};
     }
 
-    Game::Game(GameManifest manifest, std::unique_ptr<resources::AssetSource> source)
-        : m_manifest(std::move(manifest)), m_source(std::move(source)) {}
-
-    Result<scene::SceneReport, scene::SceneError> Game::start(scene::Scene& scene,
-                                                              resources::ResourceManager& resources) {
-        auto document = m_source->load_document(resources::AssetKind::Scene, m_manifest.default_scene);
-        if (!document)
-            return fail(scene::SceneError::NotFound, m_manifest.default_scene,
-                        std::string{describe(document.error().code)});
-
-        resources.set_asset_source(std::move(m_source));
-        m_physics = std::make_unique<physics::PhysicsSystem>();
-        return scene::deserialize_scene(scene, std::move(*document), resources);
+    std::string_view describe(const GameError error) {
+        switch (error) {
+            case GameError::SceneFailed:
+                return "the first scene could not be opened";
+            case GameError::ScriptsFailed:
+                return "the scripts could not start";
+        }
+        return "unknown error";
     }
 
-    void Game::step(scene::Scene& scene, const f32 fixed_dt) {
-        m_physics->update(scene.world(), fixed_dt);
+    Game::Game(GameManifest manifest, std::unique_ptr<resources::AssetSource> source)
+        : m_manifest(std::move(manifest)), m_source(std::move(source)), m_simulation(std::make_unique<Simulation>()) {}
+
+    Result<void, scripting::ScriptError> Game::load_scripts(scene::Scene& scene, resources::ResourceManager& resources,
+                                                            const std::filesystem::path& managed_folder) {
+        auto code = resources.read_file(CODE_FILE);
+        if (!code)
+            return {};
+        auto scripts = scripting::ScriptHost::start(managed_folder);
+        if (!scripts)
+            return std::unexpected(scripts.error());
+        scene::Scene* scenes[]{&scene};
+        const scripting::CompiledCode game{.code = std::move(*code),
+                                           .symbols = resources.read_file(SYMBOLS_FILE).value_or(std::vector<u8>{})};
+        if (const auto loaded = (*scripts)->load(game, scenes, resources); !loaded)
+            return loaded;
+        m_scripts = std::move(*scripts);
+        return {};
+    }
+
+    Result<scene::SceneReport, GameError> Game::start(scene::Scene& scene, resources::ResourceManager& resources,
+                                                      const std::filesystem::path& managed_folder) {
+        resources.set_asset_source(std::move(m_source));
+        if (const auto loaded = load_scripts(scene, resources, managed_folder); !loaded)
+            return fail(GameError::ScriptsFailed, {}, describe(loaded.error()));
+
+        auto document = resources.load_document(resources::AssetKind::Scene, m_manifest.default_scene);
+        if (!document)
+            return fail(GameError::SceneFailed, m_manifest.default_scene, std::string{describe(document.error().code)});
+        auto report = scene::deserialize_scene(scene, std::move(*document), resources);
+        if (!report)
+            return fail(GameError::SceneFailed, m_manifest.default_scene, describe(report.error()));
+        m_simulation->start(scene, resources, m_scripts.get());
+        return std::move(*report);
+    }
+
+    void Game::stop() {
+        m_simulation->stop();
+        m_scripts.reset();
     }
 } // namespace star::runtime

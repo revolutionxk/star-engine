@@ -15,6 +15,7 @@
 #include "project_sheet.hpp"
 #include "properties.hpp"
 #include "scene_drag.hpp"
+#include "script_sheet.hpp"
 #include "settings_window.hpp"
 #include "star/application/graphics_menu.hpp"
 #include "star/application/layer.hpp"
@@ -59,6 +60,9 @@ namespace star::editor {
         bool on_shortcut(const platform::KeyEvent& event);
         void follow_focus();
         void update_game_screens(f32 delta_time);
+        void focus_game();
+        void unfocus_game();
+        void share_input();
         void apply_preferences();
         void open_settings(const std::string& page = {});
 
@@ -86,6 +90,7 @@ namespace star::editor {
         std::unique_ptr<SceneDrag> m_scene_drag;
         std::unique_ptr<ProjectSheet> m_projects;
         std::unique_ptr<BuildSheet> m_build;
+        std::unique_ptr<ScriptSheet> m_scripts;
         std::unique_ptr<Palette> m_palette;
         std::unique_ptr<application::GraphicsMenu> m_graphics;
         std::unique_ptr<SettingsWindow> m_settings;
@@ -99,6 +104,9 @@ namespace star::editor {
         EditorInputManager m_input;
         EventListenerHandle m_shortcut_listener;
         EventListenerHandle m_click_listener;
+        bool m_is_game_focused{false};
+        bool m_is_mouse_locked{false};
+        bool m_showed_scene{false};
         bool m_is_scene_focused{false};
 
         std::filesystem::file_time_type m_screens_changed{};

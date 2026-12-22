@@ -1,5 +1,6 @@
 #pragma once
 
+#include <any>
 #include <functional>
 #include <string>
 #include <typeindex>
@@ -55,6 +56,11 @@ namespace star::ecs {
         std::vector<DynamicField> fields;
     };
 
+    struct DynamicValues {
+        std::string type;
+        nlohmann::json values;
+    };
+
     using ComponentLifecycle = std::function<void(const Entity& entity, reflection::TypeId type)>;
 
     struct DynamicEvents {
@@ -66,5 +72,6 @@ namespace star::ecs {
     void unregister_dynamic_component(reflection::TypeId type);
 
     void keep_as_unknown(World& world, reflection::TypeId type, const WriteContext& context);
+    bool keep_as_unknown(const Entity& entity, const std::any& saved);
     void bring_back_known(World& world, ReadContext& context);
 } // namespace star::ecs

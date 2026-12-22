@@ -17,6 +17,12 @@ namespace star::reflection {
                 m_value = (m_value ^ static_cast<u8>(letter)) * 0x100000001b3ull;
         }
 
+        [[nodiscard]] static constexpr TypeId from_value(const u64 value) noexcept {
+            TypeId id;
+            id.m_value = value;
+            return id;
+        }
+
         [[nodiscard]] constexpr bool is_valid() const noexcept {
             return m_value != 0;
         }

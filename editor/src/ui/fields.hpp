@@ -127,7 +127,8 @@ namespace star::editor {
       public:
         using Accept = std::function<void(const std::string& asset)>;
 
-        AssetField(Rml::Element& parent, const std::string& icon, std::function<std::string()> name, Accept accept);
+        AssetField(Rml::Element& parent, const std::string& icon, std::function<std::string()> name, Accept accept,
+                   const std::string& accepted = "asset");
 
         void refresh() override;
 

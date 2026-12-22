@@ -27,7 +27,7 @@ namespace star::editor {
         if (type_name == "UiScreen")
             return "Screen";
         std::string name;
-        for (const char c : type_name) {
+        for (const char c : type_name.substr(type_name.rfind('.') + 1)) {
             const auto byte = static_cast<unsigned char>(c);
             if (std::isupper(byte) && !name.empty())
                 name += ' ';
@@ -61,7 +61,7 @@ namespace star::editor {
     Visual visual_of_component(const std::string_view name) {
         if (name == "Transform")
             return {"axis-3d", "a"};
-        if (name == "Camera")
+        if (name == "Camera" || name == "PrimaryCamera")
             return {"camera", "o"};
         if (name == "Light")
             return {"lightbulb", "g"};
@@ -83,7 +83,7 @@ namespace star::editor {
             return {"weight", "m"};
         if (name == "Collider")
             return {"component", "m"};
-        return {"tag", "a"};
+        return {"file-code", "o"};
     }
 
     std::string_view category_of_component(const std::string_view name) {
@@ -92,9 +92,10 @@ namespace star::editor {
         if (name == "UiScreen")
             return "Interface";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
-            name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera")
+            name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||
+            name == "PrimaryCamera")
             return "Rendering";
-        return "Game";
+        return "Scripts";
     }
 
     Visual visual_of_group(const std::string_view name) {
@@ -127,6 +128,8 @@ namespace star::editor {
             return {"palette", "k"};
         if (is_any({project::layout::SHADER_EXTENSION}))
             return {"sparkles", "m"};
+        if (is_any({project::layout::CODE_EXTENSION}))
+            return {"file-code", "o"};
         if (is_any({".gltf", ".glb", ".obj", ".fbx"}))
             return {"box", "k"};
         if (is_any({".hdr", ".exr"}))

@@ -32,7 +32,6 @@ namespace star::publish {
             write(resources::AssetKind::Scene, {.name = first_scene}, resources::encode_document(*scene));
             add_references(*scene);
             add_ui_files();
-
             if (const auto written = m_writer.finish(); !written)
                 return fail(CookError::WriteFailed, written.error().subject, written.error().detail);
             return CookReport{m_asset_count, {m_missing.begin(), m_missing.end()}};

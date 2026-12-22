@@ -20,7 +20,7 @@ namespace star::editor {
       public:
         void info(std::string title);
         void warn(std::string title, std::vector<std::string> details);
-        void error(std::string title, std::string reason);
+        u64 error(std::string title, std::string reason);
 
         void dismiss(u64 id);
         void update(f32 delta_time);
@@ -32,8 +32,9 @@ namespace star::editor {
       private:
         static constexpr f32 INFO_SECONDS = 4.0f;
         static constexpr std::size_t MAX_VISIBLE = 5;
+        static constexpr std::ptrdiff_t MAX_DETAILS = 4;
 
-        void show(Notification notification);
+        u64 show(Notification notification);
 
         std::vector<Notification> m_visible;
         u64 m_next_id{1};

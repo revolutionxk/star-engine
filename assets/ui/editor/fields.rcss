@@ -9,6 +9,7 @@
 .row > .name { flex: 0 0 45%; color: var(--text-soft); white-space: nowrap; overflow: hidden; }
 .row > property { display: flex; flex: 1 1 0; align-items: center; }
 .row.wide > property { display: block; }
+.row.wide .note { padding: 2dp 0 6dp 0; color: var(--text-soft); line-height: 1.35; }
 .row.wide button { width: 100%; margin: 4dp 0; }
 .row.vector > .name { flex: 0 0 29%; }
 .row.over { background-color: var(--accent-soft); }

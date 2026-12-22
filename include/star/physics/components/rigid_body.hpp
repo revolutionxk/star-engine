@@ -8,6 +8,7 @@ namespace star::components {
         physics::MotionType motion = physics::MotionType::Dynamic;
         f32 friction = 0.2f;
         f32 restitution = 0.0f;
+        bool locks_rotation = false;
 
         physics::BodyHandle body = physics::INVALID_BODY;
     };
@@ -25,6 +26,8 @@ namespace star {
                 attr::Range{0.0f, 1.0f},
             field("restitution", "Bounciness", &components::RigidBody::restitution) | attr::Speed{0.01f} |
                 attr::Range{0.0f, 1.0f},
+            field("lock_rotation", "Lock rotation", &components::RigidBody::locks_rotation) |
+                attr::Tooltip{"Collisions never turn it, which keeps a character standing"},
             field("body", "Body", &components::RigidBody::body) | attr::HideInEditor{} | attr::Transient{});
     };
 } // namespace star

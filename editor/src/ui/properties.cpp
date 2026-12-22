@@ -183,6 +183,13 @@ namespace star::editor {
                    make<ChoiceField>(std::ref(m_popups), std::move(options), std::move(binding), std::move(edit)));
     }
 
+    void PropertyList::add_note(const std::string& text) {
+        add({}, [text](Rml::Element& parent) {
+            ui::append(parent, "div", "note", text);
+            return std::vector<std::unique_ptr<Field>>{};
+        }).is_wide = true;
+    }
+
     void PropertyList::add_button(std::string label, std::function<void()> action) {
         add({}, make<ButtonField>(std::move(label), std::move(action))).is_wide = true;
     }
@@ -223,7 +230,17 @@ namespace star::editor {
             maker = whole_number(as_number<u8>(field, data));
         else if (kind == typeid(bool))
             maker = make<SwitchField>(as_is<bool>(field, data), edit);
-        else if (kind == typeid(std::string))
+        else if (kind == typeid(std::string) && field.has_attr<attr::EntityPath>()) {
+            const auto path = as_is<std::string>(field, data);
+            maker = make<AssetField>(
+                std::string{"circle-dashed"}, path.get,
+                [path, edit](const std::string& dropped) {
+                    edit.begin();
+                    path.set(dropped);
+                    edit.commit();
+                },
+                std::string{"path"});
+        } else if (kind == typeid(std::string))
             maker = make<TextField>(as_is<std::string>(field, data), edit);
         else if (kind == typeid(Vector3) && field.has_attr<attr::Color>())
             maker = make<ColorField>(std::ref(m_colors), as_opaque(as_is<Vector3>(field, data)), false, edit);

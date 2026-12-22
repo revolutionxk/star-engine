@@ -90,6 +90,7 @@ namespace star::editor {
         m_projects = std::make_unique<ProjectSheet>(model("projects"), m_editor, *m_popups);
         m_build = std::make_unique<BuildSheet>(model("build"), m_editor, *m_popups);
         m_palette = std::make_unique<Palette>(model("palette"), m_editor, *m_popups, menus());
+        m_scripts = std::make_unique<ScriptSheet>(model("script"), m_editor, *m_popups);
         m_top_bar->on_find([this] { m_palette->open(); });
         m_dock = std::make_unique<Dock>(m_editor.ui(), *m_canvas, *m_popups);
     }
@@ -104,7 +105,7 @@ namespace star::editor {
         m_game = &m_dock->add<GamePanel>(device);
         m_dock->add<ContentPanel>(m_editor, *m_popups);
         m_dock->add<ConsolePanel>(*m_popups);
-        m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors);
+        m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors, *m_scripts);
         m_dock->add<RenderingPanel>(m_editor, m_properties, *m_popups, *m_colors);
         m_dock->add<MetricsPanel>(device);
 
@@ -125,15 +126,24 @@ namespace star::editor {
             m_scene_drag->cancel();
             m_camera.start_at_main_camera(m_editor.scene().world());
         });
-        events.subscribe<PlayStarted>([&commands](const PlayStarted&) { commands.suspend(); });
-        events.subscribe<PlayStopped>([&commands](const PlayStopped&) { commands.resume(); });
+        events.subscribe<PlayStarted>([this, &commands](const PlayStarted&) {
+            commands.suspend();
+            focus_game();
+        });
+        events.subscribe<PlayStopped>([this, &commands](const PlayStopped&) {
+            commands.resume();
+            unfocus_game();
+        });
 
         m_shortcut_listener = input().add_key_listener(
             [this](const platform::KeyEvent& event) { return on_shortcut(event); }, SHORTCUT_PRIORITY);
         m_click_listener = input().add_mouse_button_listener(
             [this](const platform::MouseButtonEvent& event) {
-                if (event.action == platform::InputAction::Press)
-                    m_is_scene_focused = can_use_viewport(mouse_pixel()) && m_scene->contains(mouse_pixel());
+                if (event.action != platform::InputAction::Press || m_is_mouse_locked)
+                    return false;
+                const bool is_over_view = can_use_viewport(mouse_pixel());
+                m_is_scene_focused = is_over_view && m_scene->contains(mouse_pixel());
+                m_is_game_focused = is_over_view && m_game->contains(mouse_pixel());
                 return false;
             },
             SHORTCUT_PRIORITY);
@@ -186,7 +196,7 @@ namespace star::editor {
         m_input.set_viewport_hovered(over_scene && !GizmoSystem::is_over());
         m_input.set_viewport_focused(m_scene->is_visible() && (m_is_scene_focused || m_input.is_mouse_captured()) &&
                                      !m_scene->is_editing_with_mouse() && !m_editor.ui().is_using_keyboard());
-        m_canvas->accept_input(!m_input.is_mouse_captured());
+        m_canvas->accept_input(!m_input.is_mouse_captured() && !m_is_mouse_locked);
         m_camera.move_to(*m_canvas->screen_at(m_scene->area().position).window);
     }
 
@@ -218,6 +228,7 @@ namespace star::editor {
         m_dock->update(delta_time);
         m_scene_drag->update(input().is_mouse_button_pressed(platform::MouseButton::Left));
         update_game_screens(delta_time);
+        share_input();
 
         m_camera.update(delta_time, m_preferences);
         m_editor.set_creation_point(m_camera.point_ahead());
@@ -227,6 +238,30 @@ namespace star::editor {
         auto& renderer = m_editor.renderer();
         renderer.view(m_scene_view)->enabled = m_scene->is_visible();
         renderer.view(m_game_view)->enabled = m_game->is_visible();
+    }
+
+    void EditorUi::focus_game() {
+        m_showed_scene = m_scene->is_visible();
+        m_dock->show(*m_game);
+        m_is_scene_focused = false;
+        m_is_game_focused = true;
+    }
+
+    void EditorUi::unfocus_game() {
+        m_is_game_focused = false;
+        if (m_showed_scene && !m_scene->is_visible())
+            m_dock->show(*m_scene);
+    }
+
+    void EditorUi::share_input() {
+        auto& game = m_editor.simulation();
+        const bool is_listening = m_is_game_focused && m_game->is_visible() && !m_popups->is_open() &&
+                                  m_editor.play_state() == PlayState::Playing && !m_editor.ui().is_using_keyboard();
+        game.listen_to({.source = is_listening ? &input() : nullptr,
+                        .origin = m_game->area().position / m_editor.window().pixel_density()});
+        if (const bool is_locked = is_listening && game.locks_mouse();
+            std::exchange(m_is_mouse_locked, is_locked) != is_locked)
+            m_editor.window().set_relative_mouse_mode(is_locked);
     }
 
     void EditorUi::update_game_screens(const f32 delta_time) {
@@ -321,6 +356,11 @@ namespace star::editor {
         }
         if (m_scene->is_editing_with_mouse() || m_input.is_mouse_captured() || m_popups->is_open())
             return false;
+        if (m_is_game_focused && m_editor.play_state() == PlayState::Playing && !event.command_pressed &&
+            event.key != KeyCode::F5) {
+            m_is_game_focused = event.key != KeyCode::Escape || !m_is_mouse_locked;
+            return false;
+        }
         if (m_top_bar->run_shortcut(event))
             return true;
 

@@ -192,6 +192,19 @@ namespace star::platform {
         return finished && exit_code == 0;
     }
 
+    void open_file(const std::filesystem::path& file) {
+#if defined(STAR_PLATFORM_MACOS)
+        if (!run_process({"/usr/bin/open", file.string()}))
+            edit_text_file(file);
+#elif defined(STAR_PLATFORM_WINDOWS)
+        if (reinterpret_cast<INT_PTR>(
+                ShellExecuteW(nullptr, L"open", file.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL)) <= 32)
+            edit_text_file(file);
+#else
+        edit_text_file(file);
+#endif
+    }
+
     void edit_text_file(const std::filesystem::path& file) {
 #if defined(STAR_PLATFORM_MACOS)
         (void)run_process({"/usr/bin/open", "-t", file.string()});

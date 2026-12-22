@@ -9,10 +9,12 @@
 #include "core/icon_registry.hpp"
 #include "core/preferences.hpp"
 #include "core/presets.hpp"
+#include "core/visuals.hpp"
 #include "scenes/sample_scene.hpp"
 #include "star/application/application.hpp"
 #include "star/core/text.hpp"
 #include "star/ecs/components/transform.hpp"
+#include "star/ecs/dynamic_component.hpp"
 #include "star/platform/system.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/import/gltf_importer.hpp"
@@ -62,6 +64,7 @@ namespace star::editor {
             else
                 m_notifications.error("The shader " + shader + " has an error", result.error().detail);
         });
+        m_code = std::make_unique<GameCode>(resources(), m_notifications);
         m_model_loader =
             std::make_unique<resources::AsyncModelLoader>(application::Application::instance().jobs(), resources());
         push_overlay(std::make_unique<EditorUi>(*this));
@@ -76,13 +79,13 @@ namespace star::editor {
     }
 
     void EditorWindow::on_shutdown() {
+        m_simulation.stop();
         m_commands.clear();
         m_scene_snapshot.reset();
         m_model_loader.reset();
     }
 
     void EditorWindow::on_update(const f32 delta_time) {
-        set_render_interpolation(m_play_state == PlayState::Playing);
         const auto* project = m_projects.active();
         application::Application::instance().game_loop().set_fixed_rate(project ? project->physics_rate()
                                                                                 : physics::DEFAULT_STEP_RATE);
@@ -92,11 +95,26 @@ namespace star::editor {
         collect_imported_models();
         if (project)
             m_shader_watcher->update(project->root(), delta_time);
+        m_code->update(delta_time);
+        add_new_script();
     }
 
     void EditorWindow::on_fixed_update(const f32 fixed_dt) {
         if (m_play_state == PlayState::Playing)
-            m_physics.update(scene().world(), fixed_dt);
+            m_simulation.fixed_update(fixed_dt);
+    }
+
+    void EditorWindow::on_frame(const f32 delta_time, const f32 alpha) {
+        if (m_play_state != PlayState::Playing)
+            return;
+        m_simulation.update(delta_time, alpha);
+        if (m_simulation.wants_to_quit())
+            stop();
+    }
+
+    void EditorWindow::mirror_scripts(const ecs::Entity& entity) const {
+        if (auto* scripts = m_code->scripts(); scripts && m_play_state != PlayState::Editing)
+            scripts->mirror(entity);
     }
 
     void EditorWindow::collect_file_requests() {
@@ -195,12 +213,42 @@ namespace star::editor {
         const auto extension = lowercase(path.extension().string());
         if (extension == ".glb" || extension == ".gltf")
             import_model(path, entity);
+        else if (extension == project::layout::CODE_EXTENSION)
+            add_script(entity, path);
         else if (extension != project::layout::MATERIAL_EXTENSION)
-            m_notifications.error("This can't go on an entity", "Drop a material or a model");
+            m_notifications.error("This can't go on an entity", "Drop a script, a material or a model");
         else if (!entity.is_valid() || !entity.has<components::MeshRenderer>())
             m_notifications.error("The material was not applied", "Drop it on an entity that has a mesh");
         else if (const auto material = load_material(asset); material.is_valid())
             m_commands.push(wear_material(entity, material));
+    }
+
+    void EditorWindow::add_script(const ecs::Entity& entity, const std::filesystem::path& file) {
+        const auto name = file.stem().string();
+        const auto type = m_code->find_script(name);
+        if (!type)
+            m_notifications.error("The script was not added",
+                                  "There is no script named " + name + " in " + file.filename().string());
+        else if (entity.is_valid() && !component_info(*type)->has(entity))
+            m_commands.push(std::make_unique<AddComponentCommand>(entity, *type, "Add " + readable_name(name)));
+    }
+
+    void EditorWindow::create_script(const std::string& name, const ecs::Entity& owner) {
+        const auto created = m_code->create_script(name);
+        if (!created) {
+            m_notifications.error("The script was not created", created.error());
+            return;
+        }
+        m_new_script = {.owner = owner, .file = *created, .revision = m_code->revision()};
+        platform::open_file(*created);
+    }
+
+    void EditorWindow::add_new_script() {
+        if (!m_new_script || m_new_script->revision == m_code->revision())
+            return;
+        const auto [owner, file, revision] = *std::exchange(m_new_script, std::nullopt);
+        if (owner.is_valid())
+            add_script(owner, file);
     }
 
     void EditorWindow::import_file(const std::filesystem::path& path) {
@@ -234,6 +282,8 @@ namespace star::editor {
             load_environment(path);
         else if (extension == project::layout::SHADER_EXTENSION)
             platform::edit_text_file(path);
+        else if (extension == project::layout::CODE_EXTENSION)
+            platform::open_file(path);
         else
             platform::show_file(path);
     }
@@ -303,7 +353,9 @@ namespace star::editor {
 
     void EditorWindow::play() {
         if (m_play_state == PlayState::Editing) {
+            m_code->finish();
             m_scene_snapshot.emplace(scene());
+            m_simulation.start(scene(), resources(), m_code->scripts());
             m_events.publish(PlayStarted{});
         }
         m_play_state = PlayState::Playing;
@@ -320,8 +372,10 @@ namespace star::editor {
         if (m_play_state == PlayState::Editing)
             return;
 
-        m_physics.reset(scene().world());
+        m_simulation.stop();
         m_scene_snapshot->restore();
+        ecs::ReadContext context{resources()};
+        ecs::bring_back_known(scene().world(), context);
         m_scene_snapshot.reset();
         m_play_state = PlayState::Editing;
         m_selection.clear();
@@ -361,7 +415,10 @@ namespace star::editor {
     }
 
     void EditorWindow::enter_project(const project::Project& project) {
+        stop();
         resources().set_asset_root(project.root());
+        m_code->open(project, scene());
+        m_code->finish();
     }
 
     void EditorWindow::leave_scene() {

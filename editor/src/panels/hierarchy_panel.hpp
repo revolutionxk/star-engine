@@ -29,6 +29,7 @@ namespace star::editor {
         struct Row {
             u64 id{0};
             std::string name;
+            std::string path;
             std::string icon;
             std::string color;
             u32 depth{0};
@@ -41,6 +42,7 @@ namespace star::editor {
             static void describe(auto&& member) {
                 member("id", &Row::id);
                 member("name", &Row::name);
+                member("path", &Row::path);
                 member("icon", &Row::icon);
                 member("color", &Row::color);
                 member("depth", &Row::depth);
@@ -50,7 +52,7 @@ namespace star::editor {
             }
         };
 
-        void collect(const ecs::Entity& parent, u32 depth, std::vector<Row>& rows) const;
+        void collect(const ecs::Entity& parent, const std::string& path, u32 depth, std::vector<Row>& rows) const;
         void toggle(u64 id);
         void reparent(u64 child, u64 parent);
         void open_menu(const Vector2& at, const ecs::Entity& entity);

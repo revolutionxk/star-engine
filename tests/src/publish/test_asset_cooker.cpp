@@ -83,7 +83,7 @@ TEST_CASE("A cooked project holds what its first scene uses and nothing else", "
 
     resources::ResourceManager resources{device};
     scene::Scene scene{"Playing"};
-    REQUIRE(game->start(scene, resources));
+    REQUIRE(game->start(scene, resources, {}));
     const auto* renderer = scene.find_entity("Checker").get<components::MeshRenderer>();
     REQUIRE(renderer);
     CHECK(resources.get(renderer->mesh));

@@ -2,13 +2,16 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <ranges>
 #include <utility>
 
 #include "../core/commands/entity_commands.hpp"
 #include "../core/visuals.hpp"
 #include "../editor_window.hpp"
 #include "../ui/popups.hpp"
+#include "../ui/script_sheet.hpp"
 #include "../ui/shader_fields.hpp"
+#include "star/ecs/unknown_components.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/material_property.hpp"
@@ -20,7 +23,7 @@ namespace star::editor {
     static std::vector<const reflection::RuntimeTypeInfo*> component_types() {
         std::vector<const reflection::RuntimeTypeInfo*> types;
         for (const auto& type : reflection::TypeRegistry::instance().all_types())
-            if (component_info(type.id))
+            if (component_info(type.id) && type.id != reflection::id_of<components::UnknownComponents>())
                 types.push_back(&type);
         std::ranges::sort(types, [](const auto* a, const auto* b) {
             const auto rank = [](const auto* type) { return type->name == "Transform" ? 0 : 1; };
@@ -57,7 +60,10 @@ namespace star::editor {
         const auto entity = selection.entity();
         if (!entity.is_valid())
             return {};
-        Subject subject{.entity = entity.id()};
+        Subject subject{.entity = entity.id(), .code_revision = m_editor.code().revision()};
+        if (const auto* unknown = entity.get<components::UnknownComponents>())
+            for (const auto& name : unknown->saved | std::views::keys)
+                subject.missing.push_back(name);
         for (const auto* type : component_types())
             if (component_info(type->id)->has(entity))
                 subject.components.emplace_back(type->id);
@@ -67,6 +73,8 @@ namespace star::editor {
     void InspectorPanel::update(const f32) {
         auto subject = current_subject();
         if (m_is_shown && subject == m_subject) {
+            if (is_visible() && m_subject.entity != 0)
+                m_editor.mirror_scripts(m_editor.selection().entity());
             if (is_visible())
                 m_sheet.refresh();
             return;
@@ -94,14 +102,13 @@ namespace star::editor {
     Edit InspectorPanel::edit_of(const ecs::Entity& entity, const reflection::TypeId type) {
         return {.begin = [this, entity, type] { m_session = {type, clone_component(entity, type)}; },
                 .commit =
-                    [this, entity, type] {
+                    [this, entity, type, label = "change to " + readable_name(runtime_type(type)->name)] {
                         if (!m_session.before.has_value() || m_session.type != type)
                             return;
                         auto after = clone_component(entity, type);
                         if (after.has_value())
                             m_editor.commands().push(std::make_unique<SetComponentCommand>(
-                                entity, type, std::exchange(m_session.before, {}), std::move(after),
-                                "change to " + readable_name(runtime_type(type)->name)));
+                                entity, type, std::exchange(m_session.before, {}), std::move(after), label));
                     }};
     }
 
@@ -126,25 +133,45 @@ namespace star::editor {
         for (const auto* type : component_types())
             if (component_info(type->id)->has(entity))
                 add_component(entity, *type);
+        for (const auto& name : m_subject.missing)
+            add_missing(entity, name);
+    }
+
+    void InspectorPanel::add_missing(const ecs::Entity& entity, const std::string& name) {
+        const auto title = readable_name(name);
+        const auto remove = [this, entity, name, title] {
+            const auto type = reflection::id_of<components::UnknownComponents>();
+            auto rest = *entity.get<components::UnknownComponents>();
+            rest.saved.erase(name);
+            m_editor.commands().push(std::make_unique<SetComponentCommand>(entity, type, clone_component(entity, type),
+                                                                           std::move(rest), "Remove " + title));
+        };
+        m_sheet
+            .add_section(title, "file-code", "m",
+                         [this, remove, title](const Vector2& at) {
+                             m_popups.open_menu(at,
+                                                {{.label = "Remove " + title, .action = remove, .icon = "trash-2"}});
+                         })
+            .properties.add_note("No script has this name. Its values stay in the scene, and return with the script.");
     }
 
     void InspectorPanel::add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type) {
         const auto* info = component_info(type.id);
         const auto visual = visual_of_component(type.name);
+        const auto title = readable_name(type.name);
         std::function<void(const Vector2&)> open_menu;
         if (!ecs::has_flag(info->flags, ecs::RegistrationFlags::Required))
-            open_menu = [this, entity, &type](const Vector2& at) {
-                m_popups.open_menu(at, {{.label = "Remove " + readable_name(type.name),
+            open_menu = [this, entity, id = type.id, title](const Vector2& at) {
+                m_popups.open_menu(at, {{.label = "Remove " + title,
                                          .action =
-                                             [this, entity, &type] {
+                                             [this, entity, id, title] {
                                                  m_editor.commands().push(std::make_unique<RemoveComponentCommand>(
-                                                     entity, type.id, "Remove " + readable_name(type.name)));
+                                                     entity, id, "Remove " + title));
                                              },
                                          .icon = "trash-2"}});
             };
 
-        auto& section =
-            m_sheet.add_section(readable_name(type.name), visual.icon, visual.star_class, std::move(open_menu));
+        auto& section = m_sheet.add_section(title, visual.icon, visual.star_class, std::move(open_menu));
         if (info->is_empty)
             return;
         const auto edit = edit_of(entity, type.id);
@@ -230,26 +257,29 @@ namespace star::editor {
     void InspectorPanel::open_add_menu(const Vector2& at) const {
         const auto entity = m_editor.selection().entity();
         std::vector<MenuItem> items;
-        for (const char* category : {"Rendering", "Physics", "Interface", "Game"}) {
+        for (const char* category : {"Rendering", "Physics", "Interface", "Scripts"}) {
             MenuItem group{.label = category};
             for (const auto* type : component_types()) {
                 const auto* info = component_info(type->id);
                 if (ecs::has_flag(info->flags, ecs::RegistrationFlags::Hidden) || info->has(entity) ||
                     category_of_component(type->name) != category)
                     continue;
-                group.items.push_back({.label = readable_name(type->name),
+                const auto title = readable_name(type->name);
+                group.items.push_back({.label = title,
                                        .action =
-                                           [this, entity, type] {
-                                               m_editor.commands().push(std::make_unique<AddComponentCommand>(
-                                                   entity, type->id, "Add " + readable_name(type->name)));
+                                           [this, entity, id = type->id, title] {
+                                               m_editor.commands().push(
+                                                   std::make_unique<AddComponentCommand>(entity, id, "Add " + title));
                                            },
                                        .icon = visual_of_component(type->name).icon});
             }
             if (!group.items.empty())
                 items.push_back(std::move(group));
         }
-        if (items.empty())
-            items.push_back({.label = "This entity has every component", .enabled = false});
+        if (!items.empty())
+            items.emplace_back();
+        items.push_back(
+            {.label = "New script...", .action = [this, at, entity] { m_scripts.open(at, entity); }, .icon = "plus"});
         m_popups.open_menu(at, items);
     }
 

@@ -1,0 +1,64 @@
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace Star.Runtime;
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct RawHit
+{
+    public ulong Entity;
+    public Vector3 Point;
+    public Vector3 Normal;
+    public float Distance;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct RawContact
+{
+    public ulong Entity;
+    public ulong Other;
+    public Vector3 Point;
+    public Vector3 Normal;
+    public byte HasBegun;
+    public byte IsTrigger;
+}
+
+internal static unsafe class Native
+{
+    public static NativeFunctions Functions;
+
+    public static string TextAt(byte* text) => Marshal.PtrToStringUTF8((nint)text) ?? "";
+
+    public static void WithText(string value, Action<nint, int> use)
+    {
+        var text = Encoding.UTF8.GetBytes(value);
+        fixed (byte* start = text)
+            use((nint)start, text.Length);
+    }
+
+    public static IReadOnlyList<Entity> ReadIds(Func<nint, int, int> fill)
+    {
+        var ids = new ulong[16];
+        while (true)
+        {
+            int count;
+            fixed (ulong* start = ids)
+                count = fill((nint)start, ids.Length);
+            if (count <= ids.Length)
+                return Array.ConvertAll(ids[..count], id => new Entity(id));
+            ids = new ulong[count];
+        }
+    }
+}
+
+internal static class EngineComponent<T> where T : Component
+{
+    public static readonly ulong Id = Activator.CreateInstance<T>().TypeId;
+
+    public static T Of(Entity entity)
+    {
+        var component = Activator.CreateInstance<T>();
+        component.Entity = entity;
+        return component;
+    }
+}

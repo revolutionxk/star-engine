@@ -46,45 +46,42 @@ namespace star::resources {
         return mesh;
     }
 
-    Mesh Mesh::sphere(const f32 radius, const u32 segments, const u32 rings) {
+    static Mesh rounded(const f32 radius, const f32 half_height, const u32 segments, const u32 rings) {
+        const bool has_side = half_height > 0.0f;
+        const u32 rows = has_side ? rings + 1 : rings;
+        const f32 length = math::Constantsf::pi * radius + 2.0f * half_height;
         Mesh mesh;
-
-        for (u32 y = 0; y <= rings; ++y) {
+        for (u32 y = 0; y <= rows; ++y) {
+            const bool is_below = has_side && y > rings / 2;
+            const f32 angle = static_cast<f32>(is_below ? y - 1 : y) / static_cast<f32>(rings) * math::Constantsf::pi;
+            const f32 v = (angle * radius + (is_below ? 2.0f * half_height : 0.0f)) / length;
+            const f32 lift = is_below ? -half_height : half_height;
             for (u32 x = 0; x <= segments; ++x) {
-                const f32 x_segment = static_cast<f32>(x) / static_cast<f32>(segments);
-                const f32 y_segment = static_cast<f32>(y) / static_cast<f32>(rings);
-                const f32 x_pos = radius * std::cos(x_segment * 2.0f * math::Constantsf::pi) *
-                                  std::sin(y_segment * math::Constantsf::pi);
-                const f32 y_pos = radius * std::cos(y_segment * math::Constantsf::pi);
-                const f32 z_pos = radius * std::sin(x_segment * 2.0f * math::Constantsf::pi) *
-                                  std::sin(y_segment * math::Constantsf::pi);
-
-                Vector3 position = {x_pos, y_pos, z_pos};
-                Vector3 normal = position.normalized();
-                const Vector2 tex_coord = {x_segment, y_segment};
-                const Vector4 tangent = {-std::sin(x_segment * 2.0f * math::Constantsf::pi), 0.0f,
-                                         std::cos(x_segment * 2.0f * math::Constantsf::pi), -1.0f};
-
-                mesh.vertices.push_back({position, normal, tex_coord, tangent});
+                const f32 u = static_cast<f32>(x) / static_cast<f32>(segments);
+                const f32 around = u * 2.0f * math::Constantsf::pi;
+                const Vector3 normal{std::cos(around) * std::sin(angle), std::cos(angle),
+                                     std::sin(around) * std::sin(angle)};
+                const Vector4 tangent{-std::sin(around), 0.0f, std::cos(around), -1.0f};
+                mesh.vertices.push_back({normal * radius + Vector3{0.0f, lift, 0.0f}, normal, {u, v}, tangent});
             }
         }
 
-        for (u32 y = 0; y < rings; ++y) {
+        for (u32 y = 0; y < rows; ++y) {
             for (u32 x = 0; x < segments; ++x) {
-                u32 first = (y * (segments + 1)) + x;
-                u32 second = first + segments + 1;
-
-                mesh.indices.push_back(first);
-                mesh.indices.push_back(second);
-                mesh.indices.push_back(first + 1);
-
-                mesh.indices.push_back(second);
-                mesh.indices.push_back(second + 1);
-                mesh.indices.push_back(first + 1);
+                const u32 first = y * (segments + 1) + x;
+                const u32 second = first + segments + 1;
+                mesh.indices.insert(mesh.indices.end(), {first, second, first + 1, second, second + 1, first + 1});
             }
         }
-
         return mesh;
+    }
+
+    Mesh Mesh::sphere(const f32 radius, const u32 segments, const u32 rings) {
+        return rounded(radius, 0.0f, segments, rings);
+    }
+
+    Mesh Mesh::capsule(const f32 radius, const f32 half_height, const u32 segments, const u32 rings) {
+        return rounded(radius, half_height, segments, rings);
     }
 
     Mesh Mesh::plane() {

@@ -1,0 +1,44 @@
+#pragma once
+
+#include <string>
+
+#include "star/core/types.hpp"
+#include "star/physics/physics_system.hpp"
+#include "star/scripting/script_host.hpp"
+
+namespace star::resources {
+    class ResourceManager;
+} // namespace star::resources
+
+namespace star::scene {
+    class Scene;
+} // namespace star::scene
+
+namespace star::runtime {
+    class Simulation {
+      public:
+        void start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts);
+        void stop();
+
+        void fixed_update(f32 fixed_dt);
+        void update(f32 delta_time, f32 alpha);
+        void listen_to(const scripting::GameInput& input);
+
+        [[nodiscard]] bool is_running() const noexcept {
+            return m_scene != nullptr;
+        }
+
+        [[nodiscard]] bool wants_to_quit() const noexcept;
+        [[nodiscard]] bool locks_mouse() const noexcept;
+
+      private:
+        void begin();
+        void open_scene(const std::string& name);
+
+        physics::PhysicsSystem m_physics;
+        scene::Scene* m_scene{nullptr};
+        resources::ResourceManager* m_resources{nullptr};
+        scripting::ScriptHost* m_scripts{nullptr};
+        scripting::GameInput m_input;
+    };
+} // namespace star::runtime

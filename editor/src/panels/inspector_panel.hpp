@@ -15,11 +15,13 @@ namespace star::resources {
 
 namespace star::editor {
     class EditorWindow;
+    class ScriptSheet;
 
     class InspectorPanel final : public Panel {
       public:
-        InspectorPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors)
-            : Panel("Inspector", "sliders-horizontal"), m_editor(editor), m_popups(popups),
+        InspectorPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors,
+                       ScriptSheet& scripts)
+            : Panel("Inspector", "sliders-horizontal"), m_editor(editor), m_popups(popups), m_scripts(scripts),
               m_sheet(instancer, popups, colors) {}
 
         [[nodiscard]] std::string view() const override {
@@ -36,6 +38,8 @@ namespace star::editor {
             std::vector<reflection::TypeId> components;
             Handle<resources::Shader> shader;
             u32 shader_revision{0};
+            u32 code_revision{0};
+            std::vector<std::string> missing;
 
             bool operator==(const Subject&) const = default;
         };
@@ -50,6 +54,7 @@ namespace star::editor {
         void show_entity(const ecs::Entity& entity);
         void show_material(const std::string& name);
         void add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type);
+        void add_missing(const ecs::Entity& entity, const std::string& name);
         void add_mesh_slots(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;
@@ -58,6 +63,7 @@ namespace star::editor {
 
         EditorWindow& m_editor;
         Popups& m_popups;
+        ScriptSheet& m_scripts;
         PropertySheet m_sheet;
         Subject m_subject;
         EditSession m_session;

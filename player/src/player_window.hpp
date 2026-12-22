@@ -20,6 +20,7 @@ namespace star::player {
         void on_shutdown() override;
         void on_update(f32 delta_time) override;
         void on_fixed_update(f32 fixed_dt) override;
+        void on_frame(f32 delta_time, f32 alpha) override;
 
         [[nodiscard]] bool uses_imgui() const override {
             return false;
@@ -35,5 +36,6 @@ namespace star::player {
         application::GraphicsSettings m_settings;
         application::GraphicsSettings m_saved_settings;
         std::unique_ptr<application::GraphicsMenu> m_graphics;
+        bool m_is_mouse_locked{false};
     };
 } // namespace star::player

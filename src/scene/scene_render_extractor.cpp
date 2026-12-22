@@ -5,7 +5,6 @@
 #include "star/core/common.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
-#include "star/ecs/components/transform_interpolation.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/fog.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
@@ -63,29 +62,14 @@ namespace star::scene {
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
         }
 
-        static WorldPose local_pose(const flecs::entity e, const f32 alpha) {
-            const auto* xf = e.try_get<components::Transform>();
-            if (!xf)
-                return {};
-
-            const auto* interp = alpha < 1.0f ? e.try_get<components::TransformInterpolation>() : nullptr;
-            if (!interp)
-                return {xf->to_matrix(), xf->rotation};
-
-            const Vector3 position = interp->previous_position.lerp(xf->position, alpha);
-            const Quaternion rotation = interp->previous_rotation.slerp(xf->rotation, alpha);
-            const Vector3 scale = interp->previous_scale.lerp(xf->scale, alpha);
-            return {Matrix4::translate(position) * Matrix4::from_quaternion(rotation) * Matrix4::scale(scale),
-                    rotation};
-        }
-
-        static WorldPose world_pose(const flecs::entity e, const f32 alpha, PoseCache& cache) {
+        static WorldPose world_pose(const flecs::entity e, PoseCache& cache) {
             if (const auto it = cache.find(e.id()); it != cache.end())
                 return it->second;
 
-            WorldPose pose = local_pose(e, alpha);
+            const auto* transform = e.try_get<components::Transform>();
+            WorldPose pose = transform ? WorldPose{transform->to_matrix(), transform->rotation} : WorldPose{};
             if (const flecs::entity parent = e.parent(); parent.is_valid()) {
-                const WorldPose inherited = world_pose(parent, alpha, cache);
+                const WorldPose inherited = world_pose(parent, cache);
                 pose = {inherited.matrix * pose.matrix, inherited.rotation * pose.rotation};
             }
 
@@ -105,7 +89,7 @@ namespace star::scene {
     SceneRenderExtractor::SceneRenderExtractor(SceneRenderExtractor&&) noexcept = default;
     SceneRenderExtractor& SceneRenderExtractor::operator=(SceneRenderExtractor&&) noexcept = default;
 
-    void SceneRenderExtractor::extract(Scene& scene, rendering::RenderScene& out, const f32 alpha) const {
+    void SceneRenderExtractor::extract(Scene& scene, rendering::RenderScene& out) const {
         out.clear();
         out.name = scene.name();
         out.settings = scene.render_settings();
@@ -130,7 +114,7 @@ namespace star::scene {
             snap.near_plane = cam.near_plane;
             snap.far_plane = cam.far_plane;
             snap.aspect_ratio = cam.aspect_ratio;
-            const WorldPose pose = QueryCache::world_pose(e, alpha, poses);
+            const WorldPose pose = QueryCache::world_pose(e, poses);
             snap.position = pose.position();
             snap.rotation = pose.rotation;
             snap.scale = xf.scale;
@@ -140,7 +124,7 @@ namespace star::scene {
         m_cache->lights.each([&](const flecs::entity e, const components::Light& light) {
             rendering::LightSnapshot snap;
             snap.type = to_snapshot(light.type);
-            const auto pose = QueryCache::world_pose(e, alpha, poses);
+            const auto pose = QueryCache::world_pose(e, poses);
             snap.position = pose.position();
             snap.direction = pose.rotation * Vector3::forward();
             snap.color = light.color;
@@ -170,8 +154,7 @@ namespace star::scene {
         m_cache->light_volumes.each([&](const flecs::entity e, const components::IndirectLightVolume& volume) {
             if (volume.enabled)
                 out.light_volumes.push_back({
-                    .center =
-                        QueryCache::world_pose(e, alpha, poses).position() + Vector3{0.0f, volume.size.y * 0.5f, 0.0f},
+                    .center = QueryCache::world_pose(e, poses).position() + Vector3{0.0f, volume.size.y * 0.5f, 0.0f},
                     .size = volume.size,
                     .spacing = volume.spacing,
                     .brightness = volume.brightness,
@@ -181,7 +164,7 @@ namespace star::scene {
         m_cache->reflection_probes.each([&](const flecs::entity e, const components::ReflectionProbe& probe) {
             if (!probe.enabled)
                 return;
-            const Vector3 floor = QueryCache::world_pose(e, alpha, poses).position();
+            const Vector3 floor = QueryCache::world_pose(e, poses).position();
             const Vector3 half{probe.size.x * 0.5f, 0.0f, probe.size.z * 0.5f};
             out.reflection_probes.push_back({
                 .eye = floor + Vector3{0.0f, probe.height, 0.0f},
@@ -199,7 +182,7 @@ namespace star::scene {
                 .density = fog.density,
                 .color = fog.color,
                 .scattering = fog.scattering,
-                .base_height = fog.base_height + QueryCache::world_pose(e, alpha, poses).position().y,
+                .base_height = fog.base_height + QueryCache::world_pose(e, poses).position().y,
                 .thinning = fog.thinning,
                 .ambient = fog.ambient,
                 .distance = fog.distance,
@@ -212,7 +195,7 @@ namespace star::scene {
                 if (!mr.visible || !mr.mesh.is_valid()) {
                     return;
                 }
-                const WorldPose pose = QueryCache::world_pose(e, alpha, poses);
+                const WorldPose pose = QueryCache::world_pose(e, poses);
 
                 rendering::RenderableSnapshot snap;
                 snap.model_matrix = pose.matrix;

@@ -49,10 +49,6 @@ namespace star::application {
         void fixed_update(f32 fixed_dt);
         void render(f32 delta_time, f32 alpha);
 
-        void set_render_interpolation(const bool enabled) noexcept {
-            m_render_interpolation = enabled;
-        }
-
         void use(const GraphicsSettings& settings) const;
 
         void push_layer(std::unique_ptr<Layer> layer);
@@ -108,6 +104,8 @@ namespace star::application {
 
         virtual void on_fixed_update(f32 /*fixed_dt*/) {}
 
+        virtual void on_frame(f32 /*delta_time*/, f32 /*alpha*/) {}
+
         virtual void on_render() {}
 
         [[nodiscard]] virtual bool uses_imgui() const {
@@ -136,6 +134,5 @@ namespace star::application {
         LayerStack m_layers;
 
         bool m_initialized{false};
-        bool m_render_interpolation{true};
     };
 } // namespace star::application

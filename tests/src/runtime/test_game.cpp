@@ -56,9 +56,9 @@ TEST_CASE("A game starts from its pack and runs its physics", "[runtime]") {
     CHECK(game->title() == "Falling");
 
     scene::Scene scene{"Game"};
-    REQUIRE(game->start(scene, resources));
+    REQUIRE(game->start(scene, resources, {}));
     for (int i = 0; i < 30; ++i)
-        game->step(scene, 1.0f / 60.0f);
+        game->simulation().fixed_update(1.0f / 60.0f);
 
     CHECK(scene.find_entity("Box").get<components::Transform>()->position.y < 9.5f);
 }
@@ -94,8 +94,8 @@ TEST_CASE("A game whose first scene is missing does not start", "[runtime]") {
     auto game = runtime::Game::open(file);
     REQUIRE(game.has_value());
     scene::Scene scene{"Game"};
-    const auto started = game->start(scene, resources);
+    const auto started = game->start(scene, resources, {});
     REQUIRE_FALSE(started);
-    CHECK(started.error() == scene::SceneError::NotFound);
+    CHECK(started.error() == runtime::GameError::SceneFailed);
     CHECK(started.error().subject == MAIN_SCENE);
 }

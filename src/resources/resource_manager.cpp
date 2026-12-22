@@ -80,6 +80,11 @@ namespace star::resources {
         return m_asset_source->read_file(name);
     }
 
+    Result<nlohmann::json, AssetError> ResourceManager::load_document(const AssetKind kind,
+                                                                      const std::string& name) const {
+        return m_asset_source->load_document(kind, name);
+    }
+
     TextureStore ResourceManager::texture_store() const {
         return TextureStore::of_project(m_asset_root);
     }
@@ -354,6 +359,7 @@ namespace star::resources {
         m_cube_mesh = add("__default_cube", Mesh::cube(1.0f));
         m_plane_mesh = add("__default_plane", Mesh::plane());
         m_sphere_mesh = add("__default_sphere", Mesh::sphere(1.0f, 32, 32));
+        m_capsule_mesh = add("__default_capsule", Mesh::capsule(0.5f, 0.5f, 32, 32));
 
         m_white_texture = add("__white", Texture{.width = 1, .height = 1, .pixels = {255, 255, 255, 255}});
         m_black_texture = add("__black", Texture{.width = 1, .height = 1, .pixels = {0, 0, 0, 255}});

@@ -1,0 +1,3 @@
+<label>New script</label>
+<input type="text" class="text" placeholder="Player" data-value="name" data-event-keydown="key(ev.key_identifier)"/>
+<button class="primary" data-class-disabled="name == ''" data-event-click="create()">Create</button>

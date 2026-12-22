@@ -1,0 +1,205 @@
+using System.Diagnostics;
+using System.Text.Json;
+
+namespace Star.Runtime;
+
+internal static unsafe class ScriptWorld
+{
+    private static readonly Dictionary<ulong, List<Script>> ByEntity = [];
+    private static readonly List<Entity> Doomed = [];
+    private static List<Script> _scripts = [];
+    private static bool _isRunning;
+
+    public static IReadOnlyList<Script> Scripts => _scripts;
+
+    public static void Begin()
+    {
+        Clear();
+        _isRunning = true;
+    }
+
+    public static void End()
+    {
+        _isRunning = false;
+        foreach (var script in _scripts.ToArray())
+            Retire(script);
+        Clear();
+    }
+
+    public static void Replace(IReadOnlyDictionary<Script, Script> replaced)
+    {
+        _scripts = _scripts.Where(replaced.ContainsKey).Select(script => replaced[script]).ToList();
+        ByEntity.Clear();
+        foreach (var script in _scripts)
+            Of(script.Entity.Id).Add(script);
+    }
+
+    public static T? Find<T>(ulong entity) where T : class =>
+        ByEntity.TryGetValue(entity, out var scripts) ? scripts.OfType<T>().FirstOrDefault() : null;
+
+    public static IEnumerable<T> All<T>() where T : class => _scripts.Where(script => script.IsAlive).OfType<T>().ToArray();
+
+    public static Script Add(Entity entity, Type type)
+    {
+        var description = GameCode.Find(type) ??
+                          throw new InvalidOperationException($"{type.Name} is not a script that can be added");
+        if (Native.Functions.ComponentAdd(entity.Id, description.Id) == 0)
+            throw new InvalidOperationException($"{entity} no longer exists");
+        return Attach(entity.Id, description);
+    }
+
+    public static void Create(ulong entity, ulong type, ReadOnlySpan<byte> values)
+    {
+        if (!_isRunning || GameCode.Find(type) is not { } description || Find(entity, type) != null)
+            return;
+        var reader = new Utf8JsonReader(values);
+        description.ReadValues(JsonElement.ParseValue(ref reader), Attach(entity, description));
+    }
+
+    public static void Remove(ulong entity, ulong type)
+    {
+        if (Find(entity, type) is not { } script)
+            return;
+        Retire(script);
+        var siblings = ByEntity[entity];
+        siblings.Remove(script);
+        if (siblings.Count == 0)
+            ByEntity.Remove(entity);
+    }
+
+    public static Script? Find(ulong entity, ulong type) =>
+        ByEntity.TryGetValue(entity, out var scripts) ? scripts.Find(script => script.TypeId == type) : null;
+
+    public static void StoreValues(Entity entity)
+    {
+        if (ByEntity.TryGetValue(entity.Id, out var scripts))
+            foreach (var script in scripts)
+            {
+                var values = script.Description.ValuesOf(script);
+                fixed (byte* start = values)
+                    Native.Functions.ComponentWrite(entity.Id, script.TypeId, start, values.Length);
+            }
+        foreach (var child in entity.Children)
+            StoreValues(child);
+    }
+
+    public static void DestroyLater(Entity entity) => Doomed.Add(entity);
+
+    public static void Update()
+    {
+        Start();
+        Each(type => type.HasUpdate, script => script.OnUpdate(), nameof(Script.OnUpdate));
+        Each(type => type.HasLateUpdate, script => script.OnLateUpdate(), nameof(Script.OnLateUpdate));
+        Finish();
+    }
+
+    public static void FixedUpdate()
+    {
+        Start();
+        Each(type => type.HasFixedUpdate, script => script.OnFixedUpdate(), nameof(Script.OnFixedUpdate));
+        Finish();
+    }
+
+    public static void Touch(ReadOnlySpan<RawContact> contacts)
+    {
+        foreach (var contact in contacts)
+        {
+            if (!ByEntity.TryGetValue(contact.Entity, out var scripts))
+                continue;
+            var other = new Entity(contact.Other);
+            var collision = new Collision(other, contact.Point, contact.Normal);
+            foreach (var script in scripts.ToArray())
+                switch (contact.IsTrigger != 0, contact.HasBegun != 0)
+                {
+                    case (true, true): Run(script, s => s.OnTriggerEnter(other), nameof(Script.OnTriggerEnter)); break;
+                    case (true, false): Run(script, s => s.OnTriggerExit(other), nameof(Script.OnTriggerExit)); break;
+                    case (false, true): Run(script, s => s.OnCollisionStart(collision), nameof(Script.OnCollisionStart)); break;
+                    case (false, false): Run(script, s => s.OnCollisionStop(collision), nameof(Script.OnCollisionStop)); break;
+                }
+        }
+        Finish();
+    }
+
+    private static Script Attach(ulong entity, ScriptType type)
+    {
+        var script = type.Create();
+        script.Entity = new Entity(entity);
+        _scripts.Add(script);
+        Of(entity).Add(script);
+        return script;
+    }
+
+    private static void Start()
+    {
+        for (var i = 0; i < _scripts.Count; ++i)
+            if (!_scripts[i].HasStarted)
+            {
+                _scripts[i].HasStarted = true;
+                Run(_scripts[i], script => script.OnStart(), nameof(Script.OnStart));
+            }
+    }
+
+    private static void Each(Predicate<ScriptType> wants, Action<Script> work, string method)
+    {
+        var count = _scripts.Count;
+        for (var i = 0; i < count; ++i)
+            if (wants(_scripts[i].Description))
+                Run(_scripts[i], work, method);
+    }
+
+    private static void Run(Script script, Action<Script> work, string method)
+    {
+        if (!script.IsAlive)
+            return;
+        try
+        {
+            work(script);
+        }
+        catch (Exception exception)
+        {
+            Report(script, method, exception);
+        }
+    }
+
+    private static void Report(Script script, string method, Exception exception)
+    {
+        var place = new StackTrace(exception, true).GetFrames().FirstOrDefault(frame => frame.GetFileName() != null);
+        var where = place != null ? $" at {GameCode.NameOf(place.GetFileName()!)}:{place.GetFileLineNumber()}" : "";
+        var problem = $"{script.GetType().Name}.{method} on {script.Entity}: {exception.GetType().Name}: {exception.Message}{where}";
+        if (problem == script.LastProblem)
+            return;
+        script.LastProblem = problem;
+        Log.Error(problem);
+    }
+
+    private static void Finish()
+    {
+        for (var i = 0; i < Doomed.Count; ++i)
+            Native.Functions.EntityDestroy(Doomed[i].Id);
+        Doomed.Clear();
+        _scripts.RemoveAll(script => !script.IsAlive);
+    }
+
+    private static void Retire(Script script)
+    {
+        if (!script.IsAlive)
+            return;
+        if (script.HasStarted)
+            Run(script, s => s.OnDestroy(), nameof(Script.OnDestroy));
+        script.IsAlive = false;
+    }
+
+    private static List<Script> Of(ulong entity)
+    {
+        if (!ByEntity.TryGetValue(entity, out var scripts))
+            ByEntity[entity] = scripts = [];
+        return scripts;
+    }
+
+    private static void Clear()
+    {
+        _scripts = [];
+        ByEntity.Clear();
+        Doomed.Clear();
+    }
+}

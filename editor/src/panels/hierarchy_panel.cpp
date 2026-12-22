@@ -54,7 +54,8 @@ namespace star::editor {
             m_expanded.insert(id);
     }
 
-    void HierarchyPanel::collect(const ecs::Entity& parent, const u32 depth, std::vector<Row>& rows) const {
+    void HierarchyPanel::collect(const ecs::Entity& parent, const std::string& path, const u32 depth,
+                                 std::vector<Row>& rows) const {
         const auto selected = m_editor.selection().entity();
         const bool is_searching = !m_search->empty();
         for (const auto& entity : parent.children()) {
@@ -65,6 +66,7 @@ namespace star::editor {
             if (!is_searching || contains_ignoring_case(name, *m_search))
                 rows.push_back({.id = entity.id(),
                                 .name = name.empty() ? "Unnamed" : name,
+                                .path = path + name,
                                 .icon = std::string{"/icons/"} + visual.icon + ".svg",
                                 .color = visual.star_class,
                                 .depth = is_searching ? 0 : depth,
@@ -72,7 +74,7 @@ namespace star::editor {
                                 .is_expanded = is_expanded,
                                 .is_selected = entity == selected});
             if (has_children && (is_expanded || is_searching))
-                collect(entity, depth + 1, rows);
+                collect(entity, path + name + "/", depth + 1, rows);
         }
     }
 
@@ -87,7 +89,7 @@ namespace star::editor {
             return;
 
         std::vector<Row> rows;
-        collect(m_editor.scene().root(), 0, rows);
+        collect(m_editor.scene().root(), {}, 0, rows);
         m_hint = !rows.empty()       ? ""
                  : m_search->empty() ? "This scene is empty. Use + to create the first entity."
                                      : "No entity has this name.";

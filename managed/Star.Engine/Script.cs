@@ -1,0 +1,39 @@
+using Star.Runtime;
+
+namespace Star;
+
+/// <summary>Code that lives on an entity. Every method is optional.</summary>
+public abstract class Script : Component
+{
+    internal ScriptType Description { get; set; } = null!;
+    internal bool HasStarted { get; set; }
+    internal bool IsAlive { get; set; } = true;
+    internal string LastProblem { get; set; } = "";
+
+    internal override ulong TypeId => Description.Id;
+
+    /// <summary>Runs once, before the first update.</summary>
+    protected internal virtual void OnStart() { }
+
+    /// <summary>Runs on every frame. Multiply by Time.Delta.</summary>
+    protected internal virtual void OnUpdate() { }
+
+    /// <summary>Runs after the OnUpdate of every script. Good for cameras.</summary>
+    protected internal virtual void OnLateUpdate() { }
+
+    /// <summary>Runs before every physics step. Good for forces and velocities.</summary>
+    protected internal virtual void OnFixedUpdate() { }
+
+    protected internal virtual void OnDestroy() { }
+
+    protected internal virtual void OnCollisionStart(Collision collision) { }
+
+    protected internal virtual void OnCollisionStop(Collision collision) { }
+
+    protected internal virtual void OnTriggerEnter(Entity other) { }
+
+    protected internal virtual void OnTriggerExit(Entity other) { }
+}
+
+/// <summary>What was touched, where, and which way the surface points.</summary>
+public readonly record struct Collision(Entity Other, Vector3 Point, Vector3 Normal);

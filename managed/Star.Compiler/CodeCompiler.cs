@@ -1,0 +1,96 @@
+using System.Reflection;
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
+using Microsoft.CodeAnalysis.Text;
+
+namespace Star.Compiler;
+
+internal sealed record CompileRequest(string Name, string Root, string[] Files, string[] References, bool IsRelease);
+
+internal sealed record CompileProblem(string File, int Line, int Column, string Code, string Message, bool IsError);
+
+internal sealed record CompileAnswer(byte[] Code, byte[] Symbols, CompileProblem[] Problems);
+
+internal static class CodeCompiler
+{
+    private const string Usings = """
+        global using System;
+        global using System.Collections.Generic;
+        global using System.Linq;
+        global using Star;
+        """;
+
+    private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
+    private static readonly Dictionary<string, (DateTime Changed, SyntaxTree Tree)> Trees = [];
+    private static readonly Dictionary<string, MetadataReference> References = [];
+    private static int _version;
+
+    public static CompileAnswer Compile(CompileRequest request)
+    {
+        var root = request.IsRelease ? "" : request.Root;
+        var shared = $"{Usings}\n[assembly: System.Reflection.AssemblyMetadata(\"Root\", {SymbolDisplay.FormatLiteral(root, quote: true)})]";
+        var trees = request.Files.Select(file => TreeOf(file, request))
+                           .Append(CSharpSyntaxTree.ParseText(shared, ParseOptions));
+        var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true,
+                                                   optimizationLevel: request.IsRelease ? OptimizationLevel.Release : OptimizationLevel.Debug,
+                                                   nullableContextOptions: NullableContextOptions.Annotations);
+        var compilation = CSharpCompilation.Create($"{request.Name}.{++_version}", trees, ReferencesOf(request), options);
+
+        using var code = new MemoryStream();
+        using var symbols = new MemoryStream();
+        var result = compilation.Emit(code, symbols,
+                                      options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
+        var problems = result.Diagnostics
+                             .Where(problem => problem.Severity >= DiagnosticSeverity.Warning && !problem.IsSuppressed)
+                             .OrderByDescending(problem => problem.Severity)
+                             .Select(problem => Describe(problem, request.Root))
+                             .ToArray();
+        return new(result.Success ? code.ToArray() : [], result.Success ? symbols.ToArray() : [], problems);
+    }
+
+    private static SyntaxTree TreeOf(string file, CompileRequest request)
+    {
+        var changed = File.GetLastWriteTimeUtc(file);
+        var name = request.IsRelease ? Path.GetRelativePath(request.Root, file).Replace('\\', '/') : file;
+        if (Trees.TryGetValue(name, out var known) && known.Changed == changed)
+            return known.Tree;
+        var tree = CSharpSyntaxTree.ParseText(SourceText.From(File.ReadAllText(file), Encoding.UTF8), ParseOptions, name);
+        Trees[name] = (changed, tree);
+        return tree;
+    }
+
+    private static IEnumerable<MetadataReference> ReferencesOf(CompileRequest request)
+    {
+        var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        return Directory.GetFiles(runtime, "*.dll").Where(IsManaged).Concat(request.References).Select(file =>
+        {
+            if (!References.TryGetValue(file, out var reference))
+                References[file] = reference = MetadataReference.CreateFromFile(file);
+            return reference;
+        });
+    }
+
+    private static bool IsManaged(string file)
+    {
+        if (References.ContainsKey(file))
+            return true;
+        try
+        {
+            return AssemblyName.GetAssemblyName(file) != null;
+        }
+        catch (BadImageFormatException)
+        {
+            return false;
+        }
+    }
+
+    private static CompileProblem Describe(Diagnostic problem, string root)
+    {
+        var place = problem.Location.GetLineSpan();
+        var file = Path.IsPathRooted(place.Path) ? Path.GetRelativePath(root, place.Path).Replace('\\', '/') : place.Path;
+        return new(file, place.StartLinePosition.Line + 1, place.StartLinePosition.Character + 1, problem.Id,
+                   problem.GetMessage(), problem.Severity == DiagnosticSeverity.Error);
+    }
+}

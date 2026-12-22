@@ -51,6 +51,7 @@ namespace star::resources {
         [[nodiscard]] Result<Handle<Shader>, AssetError> load_shader(const AssetId& id);
 
         [[nodiscard]] Result<std::vector<u8>, AssetError> read_file(const std::string& name) const;
+        [[nodiscard]] Result<nlohmann::json, AssetError> load_document(AssetKind kind, const std::string& name) const;
 
         [[nodiscard]] Result<void, AssetError> save_material(Handle<Material> handle, const std::string& name) const;
         [[nodiscard]] Result<void, AssetError> reload_shader(Handle<Shader> handle);
@@ -105,6 +106,10 @@ namespace star::resources {
 
         [[nodiscard]] Handle<Mesh> sphere_mesh() const noexcept {
             return m_sphere_mesh;
+        }
+
+        [[nodiscard]] Handle<Mesh> capsule_mesh() const noexcept {
+            return m_capsule_mesh;
         }
 
         [[nodiscard]] Handle<Mesh> plane_mesh() const noexcept {
@@ -172,6 +177,7 @@ namespace star::resources {
 
         Handle<Mesh> m_cube_mesh;
         Handle<Mesh> m_sphere_mesh;
+        Handle<Mesh> m_capsule_mesh;
         Handle<Mesh> m_plane_mesh;
         Handle<Texture> m_white_texture;
         Handle<Texture> m_black_texture;

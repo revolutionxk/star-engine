@@ -1,0 +1,166 @@
+using System.Collections;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
+namespace Star.Runtime;
+
+internal sealed class StateTransfer(Assembly from, Assembly to, IReadOnlyDictionary<ulong, ScriptType> types)
+{
+    private const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
+                                          BindingFlags.DeclaredOnly;
+
+    private const BindingFlags Shared = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic |
+                                        BindingFlags.DeclaredOnly;
+
+    private readonly Dictionary<object, object?> _moved = new(ReferenceEqualityComparer.Instance);
+
+    public IReadOnlyDictionary<Script, Script> MoveAll(IReadOnlyList<Script> scripts)
+    {
+        var replaced = new Dictionary<Script, Script>(ReferenceEqualityComparer.Instance);
+        foreach (var script in scripts)
+            if (script.IsAlive && types.TryGetValue(script.TypeId, out var type))
+            {
+                var fresh = type.Create();
+                fresh.Entity = script.Entity;
+                fresh.HasStarted = script.HasStarted;
+                replaced[script] = fresh;
+                _moved[script] = fresh;
+            }
+
+        foreach (var (old, fresh) in replaced)
+            CopyScript(old, fresh);
+        foreach (var type in from.GetTypes())
+            if (!IsGenerated(type) && !type.ContainsGenericParameters && to.GetType(type.FullName!) is { } same)
+                CopyShared(type, same);
+        return replaced;
+    }
+
+    private void CopyScript(Script old, Script fresh)
+    {
+        var initial = old.Description.Create();
+        for (var type = old.GetType(); type != null && type != typeof(Script); type = type.BaseType)
+            foreach (var field in type.GetFields(Declared))
+            {
+                var value = field.GetValue(old);
+                if (!Equals(value, field.GetValue(initial)))
+                    Put(FieldLike(field, fresh.GetType()), fresh, value);
+            }
+    }
+
+    private void CopyShared(Type old, Type fresh)
+    {
+        foreach (var field in old.GetFields(Shared))
+            if (!field.IsLiteral && !field.IsInitOnly && !IsGenerated(field) &&
+                fresh.GetField(field.Name, Shared) is { IsLiteral: false, IsInitOnly: false } target)
+                Put(target, null, field.GetValue(null));
+    }
+
+    private void Put(FieldInfo? field, object? owner, object? value)
+    {
+        if (field == null)
+            return;
+        var moved = Move(value);
+        if (moved == null ? !field.FieldType.IsValueType : field.FieldType.IsInstanceOfType(moved))
+            field.SetValue(owner, moved);
+        else if (moved is IConvertible && field.FieldType.IsPrimitive && moved.GetType().IsPrimitive &&
+                 moved is not (bool or char) && field.FieldType != typeof(bool) && field.FieldType != typeof(char))
+            field.SetValue(owner, Convert.ChangeType(moved, field.FieldType));
+    }
+
+    private object? Move(object? value)
+    {
+        if (value == null || !Holds(value.GetType()))
+            return value;
+        if (_moved.TryGetValue(value, out var known))
+            return known;
+
+        var type = value.GetType();
+        if (value is Delegate action)
+            return Rebind(action);
+        if (NewVersionOf(type) is not { } newType || IsGenerated(type))
+            return null;
+        if (type.IsEnum)
+            return Enum.TryParse(newType, value.ToString(), out var option) ? option : Activator.CreateInstance(newType);
+        if (value is Array array)
+            return MoveArray(array, newType);
+        if (value is IDictionary dictionary && Activator.CreateInstance(newType) is IDictionary target)
+        {
+            _moved[value] = target;
+            foreach (DictionaryEntry entry in dictionary)
+                if (Move(entry.Key) is { } key)
+                    target[key] = Move(entry.Value);
+            return target;
+        }
+
+        var fresh = RuntimeHelpers.GetUninitializedObject(newType);
+        if (!type.IsValueType)
+            _moved[value] = fresh;
+        for (var part = type; part != null && part != typeof(object); part = part.BaseType)
+            foreach (var field in part.GetFields(Declared))
+                Put(FieldLike(field, newType), fresh, field.GetValue(value));
+        return fresh;
+    }
+
+    private Array MoveArray(Array array, Type newType)
+    {
+        var lengths = Enumerable.Range(0, array.Rank).Select(array.GetLength).ToArray();
+        var fresh = Array.CreateInstance(newType.GetElementType()!, lengths);
+        _moved[array] = fresh;
+        if (array.Rank == 1)
+            for (var i = 0; i < array.Length; ++i)
+                if (Move(array.GetValue(i)) is { } item)
+                    fresh.SetValue(item, i);
+        return fresh;
+    }
+
+    private Delegate? Rebind(Delegate action)
+    {
+        if (action.GetInvocationList() is { Length: > 1 } several)
+            return Delegate.Combine(several.Select(Rebind).ToArray());
+        var owner = action.Method.DeclaringType is { } declaring && !IsGenerated(declaring) ? NewVersionOf(declaring) : null;
+        var target = Move(action.Target);
+        if (owner == null || NewVersionOf(action.GetType()) is not { } type || (action.Target != null && target == null))
+            return null;
+        var flags = Declared | BindingFlags.Static;
+        var parameters = action.Method.GetParameters().Select(parameter => NewVersionOf(parameter.ParameterType) ?? typeof(void)).ToArray();
+        var method = owner.GetMethod(action.Method.Name, flags, parameters);
+        return method != null ? Delegate.CreateDelegate(type, target, method, throwOnBindFailure: false) : null;
+    }
+
+    private bool Holds(Type type)
+    {
+        if (type.IsPrimitive || type == typeof(string) || type.Assembly == typeof(Script).Assembly)
+            return false;
+        if (type.Assembly == from || type.IsSubclassOf(typeof(Delegate)))
+            return true;
+        if (type.IsArray)
+            return type.GetElementType() is { } element && (element == typeof(object) || Holds(element));
+        return type.IsGenericType && type.GetGenericArguments().Any(argument => argument == typeof(object) || Holds(argument));
+    }
+
+    private Type? NewVersionOf(Type type)
+    {
+        if (type.IsArray)
+            return NewVersionOf(type.GetElementType()!) is { } element
+                       ? type.IsSZArray ? element.MakeArrayType() : element.MakeArrayType(type.GetArrayRank())
+                       : null;
+        if (type.IsConstructedGenericType)
+        {
+            var arguments = type.GetGenericArguments().Select(NewVersionOf).ToArray();
+            var definition = NewVersionOf(type.GetGenericTypeDefinition());
+            return definition != null && arguments.All(argument => argument != null) ? definition.MakeGenericType(arguments!) : null;
+        }
+        return type.Assembly == from ? to.GetType(type.FullName!) : type;
+    }
+
+    private static FieldInfo? FieldLike(FieldInfo old, Type fresh)
+    {
+        for (var type = fresh; type != null && type != typeof(object); type = type.BaseType)
+            if (type.Name == old.DeclaringType!.Name && type.GetField(old.Name, Declared) is { } field)
+                return field;
+        return null;
+    }
+
+    private static bool IsGenerated(MemberInfo member) =>
+        member.Name.Contains("<>") || member.IsDefined(typeof(CompilerGeneratedAttribute)) && member is Type;
+}

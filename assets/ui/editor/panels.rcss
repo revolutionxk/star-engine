@@ -25,14 +25,14 @@
 	white-space: nowrap;
 	overflow: hidden;
 	cursor: pointer;
-	transition: background-color var(--quick) cubic-out;
 }
 .item[entity] { drag: clone; }
-.item:hover { background-color: var(--section); }
+.item:hover { background-color: var(--section); transition: background-color var(--quick) cubic-out; }
 .item.selected { background-color: var(--accent-soft); }
 .item.over { background-color: var(--raised-hover); }
 .item .twist { flex: 0 0 16dp; height: 16dp; padding: 2dp; box-sizing: border-box; }
-.item .twist svg { width: 12dp; height: 12dp; image-color: var(--text-faint); transition: transform var(--smooth) quartic-out; }
+.item .twist svg { width: 12dp; height: 12dp; image-color: var(--text-faint); }
+.item:hover .twist svg { transition: transform var(--smooth) quartic-out; }
 .item .twist.open svg { transform: rotate(90deg); }
 .item .twist.leaf { visibility: hidden; }
 .item .kind { flex: 0 0 auto; width: 15dp; height: 15dp; margin: 0 7dp 0 2dp; }

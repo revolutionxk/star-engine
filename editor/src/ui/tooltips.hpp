@@ -20,11 +20,14 @@ namespace star::editor {
         static constexpr f32 WARM_TIME = 0.4f;
 
         void point_at(Rml::Element* element);
+        void show();
 
         const ui::Canvas& m_canvas;
         Rml::Element& m_bubble;
         Rml::Element* m_target{nullptr};
         std::string m_text;
+        Vector2 m_origin{};
+        Vector2 m_size{};
         f32 m_waited{0.0f};
         f32 m_cooling{0.0f};
         bool m_shown{false};

@@ -24,7 +24,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Rendering/Light Shafts | Sunlight and a spot crossing the air, in a hall lit by what bounces off the floor |
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |
 | Physics/Playground | Press play: a wall, dominoes, bounciness and friction |
-| Performance/Crowd | 1600 objects in a handful of draws |
+| Performance/Crowd | 1600 objects in a handful of draws. Press play: one C# system moves them all |
 | Interface/Hud, Interface/Menu | Screens of a game, seen in the Game panel |
 | Characters/Course | Skinned models in their bind pose, with stairs, slopes and jumps |
 | Gameplay/Level | A small game in C#: walk with WASD, jump with space, open the door, take the coins, ride the lift |

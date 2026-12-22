@@ -8,6 +8,7 @@
 #include "star/ecs/components/transform_interpolation.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/fog.hpp"
+#include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -46,6 +47,7 @@ namespace star::scene {
         flecs::query<const components::Light> lights;
         flecs::query<const components::Atmosphere> atmospheres;
         flecs::query<const components::Fog> fogs;
+        flecs::query<const components::IndirectLightVolume> light_volumes;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
 
         void rebuild_for(flecs::world& w) {
@@ -54,6 +56,7 @@ namespace star::scene {
             lights = w.query<const components::Light>();
             atmospheres = w.query<const components::Atmosphere>();
             fogs = w.query<const components::Fog>();
+            light_volumes = w.query<const components::IndirectLightVolume>();
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
         }
 
@@ -160,6 +163,17 @@ namespace star::scene {
             };
         });
         rendering::light_from_sky(out);
+
+        m_cache->light_volumes.each([&](const flecs::entity e, const components::IndirectLightVolume& volume) {
+            if (volume.enabled)
+                out.light_volumes.push_back({
+                    .center =
+                        QueryCache::world_pose(e, alpha, poses).position() + Vector3{0.0f, volume.size.y * 0.5f, 0.0f},
+                    .size = volume.size,
+                    .spacing = volume.spacing,
+                    .brightness = volume.brightness,
+                });
+        });
 
         m_cache->fogs.each([&](const flecs::entity e, const components::Fog& fog) {
             if (out.fog.has_value() || !fog.enabled || fog.density <= 0.0f)

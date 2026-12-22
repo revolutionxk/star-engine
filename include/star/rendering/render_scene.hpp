@@ -67,6 +67,13 @@ namespace star::rendering {
         f32 distance{120.0f};
     };
 
+    struct LightVolumeSnapshot {
+        Vector3 center{0.0f, 0.0f, 0.0f};
+        Vector3 size{12.0f, 6.0f, 12.0f};
+        f32 spacing{1.5f};
+        f32 brightness{1.0f};
+    };
+
     struct RenderableSnapshot {
         Matrix4 model_matrix{Matrix4::identity()};
         Vector3 world_position{};
@@ -87,6 +94,7 @@ namespace star::rendering {
         std::vector<LightSnapshot> lights;
         std::optional<AtmosphereSnapshot> atmosphere;
         std::optional<FogSnapshot> fog;
+        std::vector<LightVolumeSnapshot> light_volumes;
         std::vector<RenderableSnapshot> renderables;
         RenderSettings settings;
         std::string name;
@@ -97,6 +105,7 @@ namespace star::rendering {
             lights.clear();
             atmosphere.reset();
             fog.reset();
+            light_volumes.clear();
             renderables.clear();
             settings = {};
             active = false;

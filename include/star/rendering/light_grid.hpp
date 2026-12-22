@@ -22,11 +22,15 @@ namespace star::rendering {
 
         explicit LightGrid(graphics::Device& device);
 
-        void build(std::span<const LightBounds> lights, u32 first_light, const Matrix4& view,
-                   const Matrix4& projection);
+        void build(std::span<const Vector4> table, std::span<const LightBounds> lights, u32 first_light,
+                   const Matrix4& view, const Matrix4& projection);
 
         [[nodiscard]] f32 slices_per_octave() const noexcept {
             return m_slices_per_octave;
+        }
+
+        [[nodiscard]] u32 first_grid_texel() const noexcept {
+            return m_first_grid_texel;
         }
 
         [[nodiscard]] Handle<graphics::Texture> texture() const noexcept {
@@ -47,6 +51,7 @@ namespace star::rendering {
         f32 m_slices_per_octave{1.0f};
         std::vector<Entry> m_entries;
         std::array<u32, CELLS> m_counts{};
-        std::vector<f32> m_data;
+        std::vector<Vector4> m_data;
+        u32 m_first_grid_texel{0};
     };
 } // namespace star::rendering

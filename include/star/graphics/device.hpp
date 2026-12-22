@@ -6,6 +6,7 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/graphics/shader.hpp"
+#include "star/graphics/texture.hpp"
 #include "star/math/math.hpp"
 #include "star/platform/platform_data.hpp"
 
@@ -65,7 +66,8 @@ namespace star::graphics {
         virtual Handle<Buffer> create_buffer(const BufferDescriptor& descriptor) = 0;
         virtual Handle<Texture> create_texture(const TextureDescriptor& descriptor) = 0;
 
-        virtual Handle<Texture> create_readback_texture(u16 width, u16 height) = 0;
+        virtual Handle<Texture> create_readback_texture(u16 width, u16 height,
+                                                        TextureFormat format = TextureFormat::RGBA8) = 0;
         virtual Handle<Shader> create_shader(const ShaderDescriptor& descriptor) = 0;
         virtual Handle<Framebuffer> create_framebuffer(const FramebufferDescriptor& descriptor) = 0;
 

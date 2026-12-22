@@ -22,7 +22,7 @@ namespace star::graphics {
 
         Handle<Buffer> create_buffer(const BufferDescriptor& descriptor) override;
         Handle<Texture> create_texture(const TextureDescriptor& descriptor) override;
-        Handle<Texture> create_readback_texture(u16 width, u16 height) override;
+        Handle<Texture> create_readback_texture(u16 width, u16 height, TextureFormat format) override;
         Handle<Shader> create_shader(const ShaderDescriptor& descriptor) override;
         Handle<Framebuffer> create_framebuffer(const FramebufferDescriptor& descriptor) override;
 

@@ -258,9 +258,10 @@ namespace star::graphics {
     }
 
     void BGFXDeviceContext::update_texture(const Handle<Texture> handle, const u32 width, const u32 height,
-                                           const void* data, const std::size_t size_in_bytes) {
-        bgfx::updateTexture2D(bgfx::TextureHandle{static_cast<u16>(handle.id)}, 0, 0, 0, 0, static_cast<u16>(width),
-                              static_cast<u16>(height), bgfx::copy(data, static_cast<u32>(size_in_bytes)));
+                                           const void* data, const std::size_t size_in_bytes, const u32 first_row) {
+        bgfx::updateTexture2D(bgfx::TextureHandle{static_cast<u16>(handle.id)}, 0, 0, 0, static_cast<u16>(first_row),
+                              static_cast<u16>(width), static_cast<u16>(height),
+                              bgfx::copy(data, static_cast<u32>(size_in_bytes)));
     }
 
     UniformId BGFXDeviceContext::uniform(const std::string_view name, const UniformType type, const u16 num,

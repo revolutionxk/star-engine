@@ -27,7 +27,8 @@ namespace star::rendering {
         return {cell_of(from), cell_of(to)};
     }
 
-    LightGrid::LightGrid(graphics::Device& device) : m_texture(device, graphics::TextureFormat::R32F, sizeof(f32)) {}
+    LightGrid::LightGrid(graphics::Device& device)
+        : m_texture(device, graphics::TextureFormat::RGBA32F, sizeof(Vector4)) {}
 
     u32 LightGrid::slice_at(const f32 depth) const {
         const f32 slice = std::log2(std::max(depth, 1.0f)) * m_slices_per_octave;
@@ -62,8 +63,8 @@ namespace star::rendering {
         }
     }
 
-    void LightGrid::build(const std::span<const LightBounds> lights, const u32 first_light, const Matrix4& view,
-                          const Matrix4& projection) {
+    void LightGrid::build(const std::span<const Vector4> table, const std::span<const LightBounds> lights,
+                          const u32 first_light, const Matrix4& view, const Matrix4& projection) {
         m_counts.fill(0);
         m_entries.clear();
 
@@ -75,16 +76,21 @@ namespace star::rendering {
         for (u32 i = 0; i < lights.size(); ++i)
             add(first_light + i, view.transform_point(lights[i].center), lights[i].radius, projection);
 
-        m_data.assign(CELLS + m_entries.size(), 0.0f);
+        const std::size_t numbers = CELLS + m_entries.size();
+        m_data.assign(table.begin(), table.end());
+        m_data.resize(table.size() + (numbers + 3) / 4, Vector4{0.0f, 0.0f, 0.0f, 0.0f});
+        auto* grid = &m_data[table.size()].x;
+
         std::array<u32, CELLS> next{};
         u32 offset = 0;
         for (u32 cell = 0; cell < CELLS; ++cell) {
             next[cell] = offset;
-            m_data[cell] = static_cast<f32>(offset * 256 + m_counts[cell]);
+            grid[cell] = static_cast<f32>(offset * 256 + m_counts[cell]);
             offset += m_counts[cell];
         }
         for (const auto& [cell, light] : m_entries)
-            m_data[CELLS + next[cell]++] = static_cast<f32>(light);
+            grid[CELLS + next[cell]++] = static_cast<f32>(light);
+        m_first_grid_texel = static_cast<u32>(table.size());
         m_texture.upload(m_data);
     }
 } // namespace star::rendering

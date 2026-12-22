@@ -85,7 +85,12 @@ void main()
     for (int j = 0; j < count; ++j)
         light += lampReaching(position, way, int(gridTexel(first + j)) * LIGHT_TEXELS);
 
-    light += (irradianceFrom(vec3(0.001, 1.0, 0.0)) + irradianceFrom(vec3(0.001, -1.0, 0.0))) * (0.5 * u_fogNoise.w);
+    vec3 up = vec3(0.001, 1.0, 0.0);
+    vec3 down = vec3(0.001, -1.0, 0.0);
+    vec3 around = (irradianceFrom(up) + irradianceFrom(down)) * 0.5;
+    Indirect indirect = indirectAt(position, up, -way, down);
+    around = mix(around, (indirect.along + indirect.mirrored) * 0.5, indirect.cover);
+    light += around * u_fogNoise.w;
     vec4 lit = vec4(light * u_fogColor.rgb * density, density);
 
     vec3 middle = (vec3(cell) + 0.5) / size;

@@ -29,6 +29,10 @@ namespace star::rendering {
         m_ambient_ground = vec4("u_ambientGround");
         m_environment = vec4("u_environment");
         m_fog_reach = vec4("u_fogReach");
+        m_volume_places = vec4("u_volumePlace", IndirectLight::MOST_VOLUMES);
+        m_volume_counts = vec4("u_volumeCounts", IndirectLight::MOST_VOLUMES);
+        m_volume_looks = vec4("u_volumeLook", IndirectLight::MOST_VOLUMES);
+        m_volume_style = vec4("u_volumeStyle");
     }
 
     void ViewUniforms::upload_time(graphics::DeviceContext& gpu, const u32 view_id, const Vector4& time) {
@@ -59,5 +63,9 @@ namespace star::rendering {
         gpu.set_view_uniform(view_id, m_ambient_ground, &values.ambient_ground);
         gpu.set_view_uniform(view_id, m_environment, &values.environment);
         gpu.set_view_uniform(view_id, m_fog_reach, &values.fog_reach);
+        gpu.set_view_uniform(view_id, m_volume_places, values.volume_places.data(), IndirectLight::MOST_VOLUMES);
+        gpu.set_view_uniform(view_id, m_volume_counts, values.volume_counts.data(), IndirectLight::MOST_VOLUMES);
+        gpu.set_view_uniform(view_id, m_volume_looks, values.volume_looks.data(), IndirectLight::MOST_VOLUMES);
+        gpu.set_view_uniform(view_id, m_volume_style, &values.volume_style);
     }
 } // namespace star::rendering

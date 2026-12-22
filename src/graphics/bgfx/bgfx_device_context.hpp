@@ -36,8 +36,8 @@ namespace star::graphics {
         [[nodiscard]] bool set_instances(std::span<const Vector4> data, u32 vectors_each) override;
         void set_texture(UniformId sampler, u8 stage, Handle<Texture> handle, Sampling sampling) override;
         void set_image(u8 stage, Handle<Texture> handle, ImageAccess access, TextureFormat format) override;
-        void update_texture(Handle<Texture> handle, u32 width, u32 height, const void* data,
-                            std::size_t size_in_bytes) override;
+        void update_texture(Handle<Texture> handle, u32 width, u32 height, const void* data, std::size_t size_in_bytes,
+                            u32 first_row) override;
         void set_transient_vertex_buffer(u8 stream, const void* data, u32 num_vertices,
                                          VertexLayoutType layout_type) override;
         void set_transient_index_buffer(const void* data, u32 num_indices, bool is_32bit = false) override;

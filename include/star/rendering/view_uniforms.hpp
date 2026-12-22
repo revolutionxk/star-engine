@@ -4,6 +4,7 @@
 
 #include "star/graphics/device_context.hpp"
 #include "star/math/math.hpp"
+#include "star/rendering/indirect/indirect_light.hpp"
 #include "star/rendering/shadow_settings.hpp"
 
 namespace star::rendering {
@@ -30,6 +31,11 @@ namespace star::rendering {
         Vector4 ambient_ground;
         Vector4 environment;
         Vector4 fog_reach;
+
+        std::array<Vector4, IndirectLight::MOST_VOLUMES> volume_places{};
+        std::array<Vector4, IndirectLight::MOST_VOLUMES> volume_counts{};
+        std::array<Vector4, IndirectLight::MOST_VOLUMES> volume_looks{};
+        Vector4 volume_style{0.0f, 1.0f, 0.0f, 0.0f};
     };
 
     class ViewUniforms {
@@ -59,5 +65,9 @@ namespace star::rendering {
         graphics::UniformId m_ambient_ground;
         graphics::UniformId m_environment;
         graphics::UniformId m_fog_reach;
+        graphics::UniformId m_volume_places;
+        graphics::UniformId m_volume_counts;
+        graphics::UniformId m_volume_looks;
+        graphics::UniformId m_volume_style;
     };
 } // namespace star::rendering

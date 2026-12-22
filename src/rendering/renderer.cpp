@@ -13,6 +13,7 @@
 #include "star/rendering/passes/effect_pass.hpp"
 #include "star/rendering/passes/fog_pass.hpp"
 #include "star/rendering/passes/ibl_pass.hpp"
+#include "star/rendering/passes/indirect_light_pass.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
 #include "star/rendering/passes/scene_passes.hpp"
 #include "star/rendering/passes/shadow_pass.hpp"
@@ -33,6 +34,7 @@ namespace star::rendering {
           m_debug_renderer(std::make_unique<DebugRenderer>(resources)) {
         add_pass(std::make_unique<AtmospherePass>(device, resources, *m_render_system));
         add_pass(std::make_unique<IblPass>(device, resources, *m_render_system));
+        add_pass(std::make_unique<IndirectLightPass>(device, resources, *m_render_system, jobs));
         add_pass(std::make_unique<ShadowPass>(device, *m_render_system));
         add_pass(std::make_unique<GeometryPass>(*m_render_system));
         add_pass(std::make_unique<HalfDepthPass>(device, resources, m_post_settings, *m_render_system));

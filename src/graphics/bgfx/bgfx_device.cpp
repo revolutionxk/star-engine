@@ -267,8 +267,8 @@ namespace star::graphics {
         return Handle<Texture>{bgfx_handle.idx, 0};
     }
 
-    Handle<Texture> BGFXDevice::create_readback_texture(const u16 width, const u16 height) {
-        const bgfx::TextureHandle handle = bgfx::createTexture2D(width, height, false, 1, bgfx::TextureFormat::RGBA8,
+    Handle<Texture> BGFXDevice::create_readback_texture(const u16 width, const u16 height, const TextureFormat format) {
+        const bgfx::TextureHandle handle = bgfx::createTexture2D(width, height, false, 1, to_bgfx_format(format),
                                                                  BGFX_TEXTURE_BLIT_DST | BGFX_TEXTURE_READ_BACK);
         if (!bgfx::isValid(handle)) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create read-back texture ({}x{})", width, height);

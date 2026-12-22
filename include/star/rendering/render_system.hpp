@@ -7,7 +7,6 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
-#include "star/rendering/data_texture.hpp"
 #include "star/rendering/draw_list.hpp"
 #include "star/rendering/light_grid.hpp"
 #include "star/rendering/shadow_atlas.hpp"
@@ -32,6 +31,7 @@ namespace star::resources {
 } // namespace star::resources
 
 namespace star::rendering {
+    class IndirectLight;
     class Viewport;
     struct Frustum;
     struct LightSnapshot;
@@ -93,6 +93,7 @@ namespace star::rendering {
             Handle<graphics::Texture> dfg{};
             u32 levels{0};
             f32 strip_pad{0.0f};
+            u32 width{0};
 
             [[nodiscard]] bool is_valid() const noexcept {
                 return environment.is_valid() && dfg.is_valid();
@@ -111,6 +112,20 @@ namespace star::rendering {
 
         void set_ibl(const IblState& ibl) {
             m_ibl = ibl;
+        }
+
+        [[nodiscard]] const IblState& ibl() const noexcept {
+            return m_ibl;
+        }
+
+        static constexpr f32 GROUND_SHARE = 0.4f;
+
+        [[nodiscard]] const Color3& ambient() const noexcept {
+            return m_ambient;
+        }
+
+        void set_indirect_light(const IndirectLight* indirect) noexcept {
+            m_indirect = indirect;
         }
 
         [[nodiscard]] const SunLight& sun() const noexcept {
@@ -137,7 +152,7 @@ namespace star::rendering {
             graphics::UniformId fog;
             graphics::UniformId objects;
             graphics::UniformId lights;
-            graphics::UniformId light_grid;
+            graphics::UniformId probes;
         };
 
         struct Look {
@@ -163,7 +178,6 @@ namespace star::rendering {
         JobSystem* m_jobs;
 
         DrawList m_draws;
-        DataTexture m_lights;
         ShadowAtlas m_shadow_atlas;
         ViewUniforms m_view_uniforms;
         Samplers m_samplers;
@@ -185,5 +199,6 @@ namespace star::rendering {
         ShadowState m_shadow;
         EnvironmentState m_environment;
         IblState m_ibl;
+        const IndirectLight* m_indirect{nullptr};
     };
 } // namespace star::rendering

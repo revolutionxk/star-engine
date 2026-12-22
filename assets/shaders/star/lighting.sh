@@ -6,6 +6,7 @@
 #include "brdf.sh"
 #include "shadows.sh"
 #include "environment.sh"
+#include "indirect.sh"
 
 #define GRID_COLUMNS 16.0
 #define GRID_ROWS 9.0
@@ -23,7 +24,6 @@ uniform vec4 u_viewStyle;
 SAMPLER2D(s_ambientOcclusion, 9);
 SAMPLER2D(s_reflections, 10);
 SAMPLER2D(s_lights, 13);
-SAMPLER2D(s_lightGrid, 14);
 
 vec4 lightTexel(int index)
 {
@@ -32,7 +32,11 @@ vec4 lightTexel(int index)
 
 float gridTexel(int index)
 {
-    return texelFetch(s_lightGrid, tableCell(index), 0).x;
+    vec4 four = texelFetch(s_lights, tableCell(int(u_lightGrid.y) + (index >> 2)), 0);
+    int part = index & 3;
+    if (part == 0) return four.x;
+    if (part == 1) return four.y;
+    return part == 2 ? four.z : four.w;
 }
 
 int gridCell(vec2 ndc, float viewDepth)
@@ -153,17 +157,31 @@ Light lightAround(Surface s, vec3 albedo, vec4 reflected)
     float horizon = square(saturate(1.0 + dot(R, s.flatNormal)));
     float shaded = specularOcclusion(s.NdV, s.occlusion, s.roughness) * horizon;
     vec3 lobe = normalize(mix(R, s.normal, s.roughness * s.roughness));
-    vec3 around = radianceFrom(lobe, s.roughness) * shaded;
+    vec3 around = radianceFrom(lobe, s.roughness);
+    vec3 irradiance = irradianceFrom(s.normal);
+    float sheltered = 1.0;
+
+    Indirect indirect = indirectAt(s.position, s.normal, s.view, lobe);
+    if (indirect.cover > 0.0)
+    {
+        vec3 weights = vec3(0.2126, 0.7152, 0.0722);
+        float open = min(dot(indirect.mirrored, weights) / max(dot(irradianceFrom(lobe), weights), 1e-4), 1.0);
+        vec3 inside = mix(around * open, indirect.mirrored, smoothstep(0.2, 0.7, s.roughness));
+        around = mix(around, inside, indirect.cover);
+        irradiance = mix(irradiance, indirect.along, indirect.cover);
+        sheltered = mix(1.0, open, indirect.cover);
+    }
+    around *= shaded;
 
     Light sum;
-    sum.diffuse = irradianceFrom(s.normal) * s.diffuse * bouncedOcclusion(s.occlusion, albedo);
+    sum.diffuse = irradiance * s.diffuse * bouncedOcclusion(s.occlusion, albedo);
     sum.specular = mix(around, reflected.rgb, reflected.a) * mirrored;
     if (s.coat > 0.0)
     {
         float coatF = (0.04 + 0.96 * fifth(1.0 - saturate(dot(s.flatNormal, s.view)))) * s.coat;
         sum.diffuse *= 1.0 - coatF;
         sum.specular = sum.specular * (1.0 - coatF) +
-                       radianceFrom(reflect(-s.view, s.flatNormal), s.coatRoughness) * (coatF * shaded);
+                       radianceFrom(reflect(-s.view, s.flatNormal), s.coatRoughness) * (coatF * shaded * sheltered);
     }
     return sum;
 }

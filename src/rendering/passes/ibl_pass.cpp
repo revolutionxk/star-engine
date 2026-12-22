@@ -87,6 +87,7 @@ namespace star::rendering {
                 return;
             state.environment = m_environment.color_texture(0);
             state.levels = LEVELS;
+            state.width = m_environment.width();
             state.strip_pad = 1.0f / static_cast<f32>(m_environment.width());
         } else {
             m_environment.destroy();

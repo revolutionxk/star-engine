@@ -108,7 +108,7 @@ namespace star::graphics {
                                  Sampling sampling = Sampling::AsCreated) = 0;
         virtual void set_image(u8 stage, Handle<Texture> handle, ImageAccess access, TextureFormat format) = 0;
         virtual void update_texture(Handle<Texture> handle, u32 width, u32 height, const void* data,
-                                    std::size_t size_in_bytes) = 0;
+                                    std::size_t size_in_bytes, u32 first_row = 0) = 0;
 
         virtual void set_transient_vertex_buffer(u8 stream, const void* data, u32 num_vertices,
                                                  VertexLayoutType layout_type) = 0;

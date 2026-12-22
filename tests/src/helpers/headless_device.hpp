@@ -134,7 +134,7 @@ namespace test {
 
         void set_image(u8, Handle<graphics::Texture>, graphics::ImageAccess, graphics::TextureFormat) override {}
 
-        void update_texture(Handle<graphics::Texture>, u32, u32, const void*, std::size_t) override {}
+        void update_texture(Handle<graphics::Texture>, u32, u32, const void*, std::size_t, u32) override {}
 
         void set_transient_vertex_buffer(u8, const void*, u32, graphics::VertexLayoutType) override {}
 
@@ -247,7 +247,7 @@ namespace test {
             return {m_next_id++, 1};
         }
 
-        Handle<graphics::Texture> create_readback_texture(u16, u16) override {
+        Handle<graphics::Texture> create_readback_texture(u16, u16, graphics::TextureFormat) override {
             return {m_next_id++, 1};
         }
 

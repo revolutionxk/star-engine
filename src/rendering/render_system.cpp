@@ -7,6 +7,7 @@
 #include "star/graphics/device.hpp"
 #include "star/graphics/device_context.hpp"
 #include "star/rendering/frustum.hpp"
+#include "star/rendering/indirect/indirect_light.hpp"
 #include "star/rendering/passes/post_pass.hpp"
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/shader_inputs.hpp"
@@ -44,7 +45,7 @@ namespace star::rendering {
         FogStage,
         ObjectStage,
         LightStage,
-        LightGridStage,
+        ProbeStage,
     };
 
     constexpr f32 FOG_START = 0.3f;
@@ -79,8 +80,7 @@ namespace star::rendering {
     }
 
     RenderSystem::RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs)
-        : m_device(device), m_resources(resource_manager), m_jobs(jobs), m_draws(device),
-          m_lights(device, graphics::TextureFormat::RGBA32F, sizeof(Vector4)) {}
+        : m_device(device), m_resources(resource_manager), m_jobs(jobs), m_draws(device) {}
 
     void RenderSystem::set_environment(const Handle<resources::Texture> texture, const f32 intensity) {
         m_environment = {};
@@ -163,7 +163,6 @@ namespace star::rendering {
                 m_light_data.emplace_back(place(0, row), place(1, row), place(2, row), place(3, row));
             m_light_data.push_back(m_shadow_atlas.inside(shadow.tile, m_device.caps()));
         }
-        m_lights.upload(m_light_data);
     }
 
     void RenderSystem::begin_frame(const RenderScene& scene, const Vector3& eye, const f32 delta_time) {
@@ -192,7 +191,7 @@ namespace star::rendering {
             return far_one.bounds.center().distance_squared_to(eye) > near_one.bounds.center().distance_squared_to(eye);
         });
 
-        viewport.light_grid().build(m_light_bounds, m_directional_count, viewport.view_matrix(),
+        viewport.light_grid().build(m_light_data, m_light_bounds, m_directional_count, viewport.view_matrix(),
                                     viewport.projection_matrix());
     }
 
@@ -215,8 +214,9 @@ namespace star::rendering {
         const auto& images = viewport.resources();
         values.sun_direction = {m_sun.direction.x, m_sun.direction.y, m_sun.direction.z, 0.0f};
         values.sun_color = {m_sun.color.x, m_sun.color.y, m_sun.color.z, static_cast<f32>(m_shadow.cascade_count)};
-        values.light_grid = {viewport.light_grid().slices_per_octave(), 0.0f, static_cast<f32>(m_directional_count),
-                             0.0f};
+        values.light_grid = {viewport.light_grid().slices_per_octave(),
+                             static_cast<f32>(viewport.light_grid().first_grid_texel()),
+                             static_cast<f32>(m_directional_count), 0.0f};
         values.view_style = {
             !is_transparent && images.texture(resource_names::AO).is_valid() ? 1.0f : 0.0f,
             !is_transparent && images.texture(resource_names::REFLECTIONS).is_valid() ? 1.0f : 0.0f,
@@ -238,10 +238,25 @@ namespace star::rendering {
 
         const bool has_environment = m_environment.map.is_valid() && m_ibl.is_valid();
         values.ambient_sky = {m_ambient.x, m_ambient.y, m_ambient.z, 0.0f};
-        values.ambient_ground = values.ambient_sky * 0.4f;
+        values.ambient_ground = values.ambient_sky * GROUND_SHARE;
         const auto levels = static_cast<f32>(m_ibl.levels);
         values.environment = {has_environment ? m_environment.intensity : 0.0f, levels, 1.0f / (levels + 1.0f),
                               m_ibl.strip_pad};
+        if (m_indirect) {
+            const auto& probes = m_indirect->probes();
+            const auto& volumes = probes.volumes();
+            for (std::size_t i = 0; i < volumes.size(); ++i) {
+                const auto& volume = volumes[i];
+                values.volume_places[i] = {volume.origin.x, volume.origin.y, volume.origin.z, volume.spacing};
+                values.volume_counts[i] = {static_cast<f32>(volume.counts[0]), static_cast<f32>(volume.counts[1]),
+                                           static_cast<f32>(volume.counts[2]), static_cast<f32>(volume.first_probe)};
+                values.volume_looks[i] = {volume.brightness, probes.readiness(), 0.0f, 0.0f};
+            }
+            values.volume_style = {static_cast<f32>(volumes.size()), static_cast<f32>(m_indirect->atlas_height()),
+                                   static_cast<f32>(m_indirect->distance_row()),
+                                   static_cast<f32>(m_indirect->state_row())};
+        }
+
         const f32 fog_distance = std::min(m_fog_distance, viewport.far_plane());
         const bool has_fog = m_fog_distance > 0.0f && m_device.caps().supports_compute_shaders;
         values.fog_reach = {has_fog ? fog_distance : 0.0f, 1.0f / std::log2(std::max(fog_distance, 1.0f) / FOG_START),
@@ -270,7 +285,7 @@ namespace star::rendering {
             .fog = sampler("s_fog"),
             .objects = sampler("s_objects"),
             .lights = sampler("s_lights"),
-            .light_grid = sampler("s_lightGrid"),
+            .probes = sampler("s_probes"),
         };
     }
 
@@ -338,8 +353,8 @@ namespace star::rendering {
                         or_else(images.texture(resource_names::REFLECTIONS), black));
         if (const auto fog = images.texture(resource_names::FOG); fog.is_valid())
             gpu.set_texture(m_samplers.fog, FogStage, fog);
-        gpu.set_texture(m_samplers.lights, LightStage, m_lights.handle(), Sampling::Point);
-        gpu.set_texture(m_samplers.light_grid, LightGridStage, viewport.light_grid().texture(), Sampling::Point);
+        gpu.set_texture(m_samplers.lights, LightStage, viewport.light_grid().texture(), Sampling::Point);
+        gpu.set_texture(m_samplers.probes, ProbeStage, m_indirect ? m_indirect->atlas() : black);
     }
 
     void RenderSystem::submit(graphics::DeviceContext& gpu, const u32 view_id, const std::span<const u32> items,

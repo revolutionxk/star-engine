@@ -41,7 +41,7 @@ internal static unsafe class Bridge
         }
         catch (Exception exception)
         {
-            Send(Encoding.UTF8.GetBytes(exception.Message), context, receive);
+            Send(Encoding.UTF8.GetBytes(exception.GetBaseException().Message), context, receive);
             return 1;
         }
     }

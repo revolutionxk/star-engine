@@ -122,6 +122,7 @@ namespace star::editor {
             commands.clear();
             commands.mark_saved();
             m_scene_drag->cancel();
+            m_camera.start_at_main_camera(m_editor.scene().world());
         });
         events.subscribe<PlayStarted>([&commands](const PlayStarted&) { commands.suspend(); });
         events.subscribe<PlayStopped>([&commands](const PlayStopped&) { commands.resume(); });

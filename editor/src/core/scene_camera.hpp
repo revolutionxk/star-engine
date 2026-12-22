@@ -9,6 +9,10 @@ namespace star::resources {
     class ResourceManager;
 } // namespace star::resources
 
+namespace star::ecs {
+    class World;
+} // namespace star::ecs
+
 namespace star::editor {
     struct Preferences;
 
@@ -25,6 +29,7 @@ namespace star::editor {
 
         void look_at(const ecs::Entity& entity, const resources::ResourceManager& resources);
         void look_from(const Vector3& side);
+        void start_at_main_camera(const ecs::World& world);
 
         [[nodiscard]] Vector3 point_ahead() const;
 

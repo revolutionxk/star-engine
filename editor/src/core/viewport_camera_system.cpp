@@ -11,6 +11,7 @@ namespace star::editor {
     }
 
     void ViewportCameraSystem::initialize(const components::Transform& transform) {
+        m_goal.reset();
         re_sync_from(transform);
     }
 

@@ -5,6 +5,9 @@
 
 #include "placement.hpp"
 #include "preferences.hpp"
+#include "star/ecs/components/camera.hpp"
+#include "star/ecs/world.hpp"
+#include "star/ecs/world_transform.hpp"
 
 namespace star::editor {
     constexpr f32 LOOK_SENSITIVITY = 0.003f;
@@ -35,6 +38,14 @@ namespace star::editor {
         const f32 radius = std::max(bounds.half_extents().length(), 0.5f);
         m_distance = radius / std::sin(radians(m_lens.fov_y) * 0.5f) * 1.15f;
         m_system.fly_to(bounds.center() - m_transform.forward() * m_distance, m_transform.rotation);
+    }
+
+    void SceneCamera::start_at_main_camera(const ecs::World& world) {
+        world.each<const components::PrimaryCamera, const components::Transform>(
+            [this](const ecs::Entity& entity, const auto&...) {
+                m_transform = {.position = ecs::world_position(entity), .rotation = ecs::world_rotation(entity)};
+            });
+        m_system.initialize(m_transform);
     }
 
     void SceneCamera::look_from(const Vector3& side) {

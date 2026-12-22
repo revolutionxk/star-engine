@@ -138,17 +138,6 @@ namespace star::rendering {
         push_line(pos, pos + rotation * Vector3{0, 0, size}, pack_rgba({0, 0, 1, 1})); // Z — blue
     }
 
-    void DebugRenderer::draw_grid(const Vector3 center, const u32 cells, const f32 cell_size, const Color4 color) {
-        const u32 c = pack_rgba(color);
-        const f32 half = static_cast<f32>(cells) * cell_size * 0.5f;
-
-        for (u32 i = 0; i <= cells; ++i) {
-            const f32 t = -half + static_cast<f32>(i) * cell_size;
-            push_line({center.x - half, center.y, center.z + t}, {center.x + half, center.y, center.z + t}, c);
-            push_line({center.x + t, center.y, center.z - half}, {center.x + t, center.y, center.z + half}, c);
-        }
-    }
-
     void DebugRenderer::draw(graphics::DeviceContext& ctx, const u32 view_id) const {
         if (m_verts.empty() || !m_enabled || !m_shader.is_valid())
             return;
@@ -169,6 +158,7 @@ namespace star::rendering {
 
     void DebugRenderer::clear() {
         m_verts.clear();
+        m_grid.reset();
     }
 
 } // namespace star::rendering

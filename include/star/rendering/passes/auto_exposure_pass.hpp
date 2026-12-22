@@ -3,6 +3,8 @@
 #include "star/rendering/passes/post_pass.hpp"
 
 namespace star::rendering {
+    class ViewResources;
+
     class AutoExposurePass final : public PostPass {
       public:
         AutoExposurePass(graphics::Device& device, resources::ResourceManager& resources,
@@ -17,6 +19,8 @@ namespace star::rendering {
         }
 
         void render(const RenderContext& ctx) override;
+
+        [[nodiscard]] static Handle<graphics::Texture> previous(ViewResources& resources);
 
       private:
         static constexpr u32 LUM_SIZE = 64;

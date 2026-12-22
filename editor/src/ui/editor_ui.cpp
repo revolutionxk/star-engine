@@ -238,7 +238,7 @@ namespace star::editor {
     void EditorUi::pre_render(const f32) {
         auto& debug = m_editor.renderer().debug();
         if (m_preferences.show_grid)
-            debug.draw_grid({0.0f, 0.0f, 0.0f}, 100, 1.0f, {0.5f, 0.5f, 0.5f, 0.25f});
+            debug.draw_grid({});
         if (m_preferences.show_outlines)
             draw_entity_gizmos(m_editor.scene(), debug, m_editor.selection().entity());
     }

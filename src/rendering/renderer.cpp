@@ -34,7 +34,7 @@ namespace star::rendering {
         add_pass(std::make_unique<ShadowPass>(device, resources, *m_render_system));
         add_pass(std::make_unique<SceneRenderPass>(*m_render_system));
         add_pass(std::make_unique<SkyRenderPass>(*m_render_system, resources));
-        add_pass(std::make_unique<DebugRenderPass>(*m_debug_renderer));
+        add_pass(std::make_unique<DebugRenderPass>(*m_debug_renderer, m_post_settings));
         add_pass(std::make_unique<SsaoPass>(device, resources, m_post_settings));
         add_pass(std::make_unique<SsrPass>(device, resources, m_post_settings));
         add_pass(std::make_unique<TaaPass>(device, resources, m_post_settings));

@@ -1,6 +1,7 @@
 #include "star/rendering/passes/auto_exposure_pass.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "star/graphics/device.hpp"
@@ -11,6 +12,15 @@
 #include "star/resources/shader/shader.hpp"
 
 namespace star::rendering {
+    constexpr const char* FRAME_COUNTER = "exposure_frames";
+    constexpr std::array EXPOSURE_TARGETS{"exposure_a", "exposure_b"};
+
+    Handle<graphics::Texture> AutoExposurePass::previous(ViewResources& resources) {
+        const u64 frames = resources.counter(FRAME_COUNTER);
+        const auto* target = frames > 0 ? resources.find(EXPOSURE_TARGETS[(frames - 1) % 2]) : nullptr;
+        return target ? target->color_texture(0) : Handle<graphics::Texture>{};
+    }
+
     AutoExposurePass::AutoExposurePass(graphics::Device& device, resources::ResourceManager& resources,
                                        const PostProcessSettings& settings)
         : PostPass(device, resources, settings, resources::BuiltinShader::LumReduce) {}
@@ -69,15 +79,12 @@ namespace star::rendering {
             size /= REDUCE_FACTOR;
         }
 
-        RenderTarget* a = res.target("exposure_a", 1, 1, graphics::TextureFormat::RGBA16F);
-        RenderTarget* b = res.target("exposure_b", 1, 1, graphics::TextureFormat::RGBA16F);
-        if (!a || !b)
+        u64& frames = res.counter(FRAME_COUNTER);
+        const RenderTarget* out = res.target(EXPOSURE_TARGETS[frames % 2], 1, 1, graphics::TextureFormat::RGBA16F);
+        const RenderTarget* prev =
+            res.target(EXPOSURE_TARGETS[(frames + 1) % 2], 1, 1, graphics::TextureFormat::RGBA16F);
+        if (!out || !prev)
             return;
-
-        u64& frames = res.counter("exposure_frames");
-        const bool even = (frames % 2) == 0;
-        RenderTarget* out = even ? a : b;
-        const RenderTarget* prev = even ? b : a;
 
         const f32 speed = std::max(m_settings.exposure_speed, 0.0f);
         const f32 blend = 1.0f - std::exp(-ctx.frame.delta_time * speed);

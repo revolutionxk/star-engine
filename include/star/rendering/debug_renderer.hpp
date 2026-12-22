@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <vector>
 
 #include "star/core/handle.hpp"
@@ -23,6 +24,13 @@ namespace star::rendering {
 
     static_assert(sizeof(DebugVertex) == 16);
 
+    struct DebugGrid {
+        f32 cell{1.0f};
+        f32 cells_per_major_line{10.0f};
+        f32 reach{160.0f};
+        Color4 color{0.62f, 0.63f, 0.66f, 0.55f};
+    };
+
     class DebugRenderer {
       public:
         explicit DebugRenderer(resources::ResourceManager& resources);
@@ -46,7 +54,13 @@ namespace star::rendering {
 
         void draw_axis(Vector3 pos, Quaternion rotation = Quaternion::identity(), f32 size = 1.0f);
 
-        void draw_grid(Vector3 center, u32 cells = 10, f32 cell_size = 1.0f, Color4 color = {0.3f, 0.3f, 0.3f, 1.0f});
+        void draw_grid(const DebugGrid& grid) {
+            m_grid = grid;
+        }
+
+        [[nodiscard]] const std::optional<DebugGrid>& grid() const noexcept {
+            return m_grid;
+        }
 
         void draw(graphics::DeviceContext& ctx, u32 view_id) const;
         void clear();
@@ -66,6 +80,7 @@ namespace star::rendering {
         Handle<graphics::Shader> m_shader;
 
         std::vector<DebugVertex> m_verts;
+        std::optional<DebugGrid> m_grid;
         bool m_enabled{true};
     };
 

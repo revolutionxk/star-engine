@@ -31,6 +31,7 @@ namespace star::resources {
         {BuiltinShader::SkyView, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_sky_view)},
         {BuiltinShader::SkyCapture, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_sky_capture)},
         {BuiltinShader::Debug, BGFX_EMBEDDED_SHADER(v_debug), BGFX_EMBEDDED_SHADER(f_debug)},
+        {BuiltinShader::Grid, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_grid)},
         {BuiltinShader::Picking, BGFX_EMBEDDED_SHADER(v_pick), BGFX_EMBEDDED_SHADER(f_pick)},
         {BuiltinShader::Shadow, BGFX_EMBEDDED_SHADER(v_shadow), BGFX_EMBEDDED_SHADER(f_shadow)},
         {BuiltinShader::Tonemap, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_tonemap)},

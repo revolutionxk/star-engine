@@ -1,12 +1,16 @@
 #pragma once
+#include "star/graphics/device_context.hpp"
 #include "star/rendering/render_pass.hpp"
 
 namespace star::rendering {
     class DebugRenderer;
+    class Viewport;
+    struct DebugGrid;
+    struct PostProcessSettings;
 
     class DebugRenderPass final : public IRenderPass {
       public:
-        explicit DebugRenderPass(DebugRenderer& debug_renderer);
+        DebugRenderPass(DebugRenderer& debug_renderer, const PostProcessSettings& settings);
 
         std::string_view name() const override {
             return "Debug";
@@ -24,7 +28,20 @@ namespace star::rendering {
         void post_render(const FrameContext& frame) override;
 
       private:
+        void resolve_uniforms(graphics::DeviceContext& gpu);
+        void set_exposure(const RenderContext& ctx, Viewport& viewport) const;
+        void draw_grid(const RenderContext& ctx, Viewport& viewport, const DebugGrid& grid) const;
+
         DebugRenderer& m_debug_renderer;
+        const PostProcessSettings& m_settings;
+        graphics::UniformId m_params;
+        graphics::UniformId m_exposure;
+        graphics::UniformId m_post_params;
+        graphics::UniformId m_view_projection;
+        graphics::UniformId m_inverse_view_projection;
+        graphics::UniformId m_eye;
+        graphics::UniformId m_style;
+        graphics::UniformId m_color;
     };
 
 } // namespace star::rendering

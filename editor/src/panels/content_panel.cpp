@@ -142,7 +142,6 @@ namespace star::editor {
                            : extension == ".glb" || extension == ".gltf"    ? "Add to the scene"
                            : extension == ".hdr"                            ? "Use as environment"
                            : extension == project::layout::SHADER_EXTENSION ? "Edit"
-                           : extension == project::layout::CODE_EXTENSION   ? "Edit"
                                                                             : nullptr;
         std::vector<MenuItem> items;
         if (verb)

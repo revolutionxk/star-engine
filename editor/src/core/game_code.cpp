@@ -6,38 +6,15 @@
 
 #include <spdlog/fmt/fmt.h>
 
+#include "code_project.hpp"
 #include "star/core/file.hpp"
 #include "star/core/logger.hpp"
 #include "star/core/reflection/type_registry.hpp"
 #include "star/platform/system.hpp"
-#include "star/project/project.hpp"
 #include "star/publish/game_exporter.hpp"
 
 namespace star::editor {
     constexpr f32 SECONDS_BETWEEN_LOOKS = 0.4f;
-
-    constexpr std::string_view CODE_PROJECT = R"(<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <Nullable>annotations</Nullable>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <EnableDefaultItems>false</EnableDefaultItems>
-    <BaseIntermediateOutputPath>Cache/Code/obj/</BaseIntermediateOutputPath>
-    <OutputPath>Cache/Code/bin/</OutputPath>
-  </PropertyGroup>
-  <ItemGroup>
-    <Compile Include="Assets/**/*.cs" />
-    <Using Include="System" />
-    <Using Include="System.Collections.Generic" />
-    <Using Include="System.Linq" />
-    <Using Include="Star" />
-    <Reference Include="Star.Engine">
-      <HintPath>{}</HintPath>
-    </Reference>
-  </ItemGroup>
-</Project>
-)";
 
     constexpr std::string_view NEW_SCRIPT = R"(public sealed class {} : Script
 {{
@@ -66,18 +43,17 @@ namespace star::editor {
         return name;
     }
 
+    static bool is_code(const std::filesystem::path& extension) {
+        return extension == project::layout::CODE_EXTENSION;
+    }
+
+    static bool is_generator(const std::filesystem::path& extension) {
+        return extension == ".dll";
+    }
+
     static scripting::ScriptFolders script_folders() {
         const auto player = publish::player_folder(platform::base_path() / "players", publish::host_system());
         return {.managed = platform::base_path() / "managed", .dotnet = player / "dotnet"};
-    }
-
-    static void write_code_project(const std::filesystem::path& root, const std::string& name) {
-        const auto text = fmt::format(CODE_PROJECT, (script_folders().managed / "Star.Engine.dll").generic_string());
-        const auto file = root / (name + ".csproj");
-        if (const auto old = read_file(file); old && std::ranges::equal(*old, text))
-            return;
-        if (const auto error = write_file(file, text))
-            STAR_LOG_WARN(LogCategory::Scripting, "{} was not written. {}", file.string(), error.message());
     }
 
     static std::string describe(const scripting::CodeProblem& problem) {
@@ -91,27 +67,33 @@ namespace star::editor {
         m_scene = &scene;
         if (m_scripts)
             load({});
-        m_root = project.root();
-        m_name = project.name();
+        m_project = project;
         m_files.clear();
         m_has_loaded = false;
+        if (std::error_code ec; std::filesystem::exists(project.code_dir(), ec))
+            write_code_project(project, script_folders().managed);
         look();
     }
 
     GameCode::Files GameCode::find_files() const {
         Files files;
         std::error_code ec;
-        for (std::filesystem::recursive_directory_iterator it{m_root / project::layout::ASSETS, ec}, end;
-             !ec && it != end; it.increment(ec))
-            if (it->path().extension() == project::layout::CODE_EXTENSION && it->is_regular_file(ec))
+        for (std::filesystem::recursive_directory_iterator it{m_project->code_dir(), ec}, end; !ec && it != end;
+             it.increment(ec)) {
+            const auto name = it->path().filename();
+            if (it->is_directory(ec) && (name == "obj" || name == "bin"))
+                it.disable_recursion_pending();
+            else if (const auto kind = name.extension();
+                     (is_code(kind) || is_generator(kind)) && it->is_regular_file(ec))
                 files.emplace(it->path(), it->last_write_time(ec));
+        }
         return files;
     }
 
     void GameCode::update(const f32 delta_time) {
         collect();
         m_waited += delta_time;
-        if (m_waited < SECONDS_BETWEEN_LOOKS || m_root.empty())
+        if (m_waited < SECONDS_BETWEEN_LOOKS || !m_project)
             return;
         m_waited = 0.0f;
         look();
@@ -142,7 +124,7 @@ namespace star::editor {
     }
 
     void GameCode::build() {
-        write_code_project(m_root, m_name);
+        write_code_project(*m_project, script_folders().managed);
         m_build = std::async(std::launch::async, [scripts = m_scripts.get(), sources = sources()] {
             return sources.files.empty() ? scripting::CompiledCode{} : scripts->compile(sources);
         });
@@ -152,8 +134,7 @@ namespace star::editor {
         const auto class_name = class_name_from(name);
         if (class_name.empty())
             return std::unexpected("The name needs a letter");
-        const auto file =
-            m_root / project::layout::SCRIPTS / (class_name + std::string{project::layout::CODE_EXTENSION});
+        const auto file = m_project->code_dir() / (class_name + std::string{project::layout::CODE_EXTENSION});
         std::error_code ec;
         if (std::filesystem::exists(file, ec) || find_script(class_name))
             return std::unexpected("There is already a script named " + class_name);
@@ -161,6 +142,25 @@ namespace star::editor {
         if (const auto error = write_file(file, fmt::format(NEW_SCRIPT, class_name)))
             return std::unexpected(error.message());
         return file;
+    }
+
+    void GameCode::edit(const std::string_view script) const {
+        write_code_project(*m_project, script_folders().managed);
+        platform::edit_code(m_project->solution_path(), script.empty() ? std::filesystem::path{} : file_of(script));
+    }
+
+    std::filesystem::path GameCode::file_of(const std::string_view script) const {
+        const std::string name{script.substr(script.rfind('.') + 1)};
+        for (const auto& file : m_files | std::views::keys)
+            if (file.stem() == name)
+                return file;
+        for (const auto& file : m_files | std::views::keys)
+            if (const auto text = read_file(file)) {
+                const std::string_view code{reinterpret_cast<const char*>(text->data()), text->size()};
+                if (code.contains("class " + name) || code.contains("struct " + name))
+                    return file;
+            }
+        return {};
     }
 
     std::optional<reflection::TypeId> GameCode::find_script(const std::string_view name) const {
@@ -174,9 +174,9 @@ namespace star::editor {
     }
 
     scripting::CodeSources GameCode::sources() const {
-        scripting::CodeSources sources{.name = m_name, .root = m_root};
+        scripting::CodeSources sources{.name = m_project->name(), .root = m_project->root()};
         for (const auto& file : m_files | std::views::keys)
-            sources.files.push_back(file);
+            (is_code(file.extension()) ? sources.files : sources.generators).push_back(file);
         return sources;
     }
 
@@ -195,7 +195,7 @@ namespace star::editor {
     }
 
     void GameCode::finish() {
-        if (m_root.empty())
+        if (!m_project)
             return;
         look();
         while (m_build.valid()) {
@@ -209,7 +209,7 @@ namespace star::editor {
             return;
         const auto game = m_build.get();
         report(game);
-        if (game.is_usable() || m_files.empty())
+        if (game.is_usable() || sources().files.empty())
             load(game);
         look();
     }

@@ -11,5 +11,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
     <Product>Star Engine</Product>
+    <StarBuild>$(MSBuildThisFileDirectory)../build/</StarBuild>
+    <BaseIntermediateOutputPath Condition="'$(BaseIntermediateOutputPath)' == ''">$(StarBuild)ide/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(StarBuild)ide/bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <StarGenerated Condition="'$(StarGenerated)' == '' and Exists('$(StarBuild)debug/managed/generated')">$(StarBuild)debug/managed/generated</StarGenerated>
+    <StarGenerated Condition="'$(StarGenerated)' == ''">$(StarBuild)release/managed/generated</StarGenerated>
   </PropertyGroup>
 </Project>

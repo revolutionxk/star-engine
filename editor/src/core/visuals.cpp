@@ -128,8 +128,6 @@ namespace star::editor {
             return {"palette", "k"};
         if (is_any({project::layout::SHADER_EXTENSION}))
             return {"sparkles", "m"};
-        if (is_any({project::layout::CODE_EXTENSION}))
-            return {"file-code", "o"};
         if (is_any({".gltf", ".glb", ".obj", ".fbx"}))
             return {"box", "k"};
         if (is_any({".hdr", ".exr"}))

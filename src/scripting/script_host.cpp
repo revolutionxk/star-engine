@@ -220,13 +220,14 @@ namespace star::scripting {
         std::vector<std::string> files;
         for (const auto& file : sources.files)
             files.push_back(to_utf8(file));
+        std::vector<std::string> generators;
+        for (const auto& file : sources.generators)
+            generators.push_back(to_utf8(file));
         const auto request =
             nlohmann::json{
-                {"name", sources.name},
-                {"root", to_utf8(sources.root)},
-                {"files", files},
-                {"references", {to_utf8(m_impl->runtime.folder() / "Star.Engine.dll")}},
-                {"isRelease", sources.is_release},
+                {"name", sources.name},     {"root", to_utf8(sources.root)},
+                {"files", files},           {"references", {to_utf8(m_impl->runtime.folder() / "Star.Engine.dll")}},
+                {"generators", generators}, {"isRelease", sources.is_release},
             }
                 .dump();
         std::string problems;

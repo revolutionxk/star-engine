@@ -55,6 +55,7 @@ namespace star::scripting {
         std::string name;
         std::filesystem::path root;
         std::vector<std::filesystem::path> files;
+        std::vector<std::filesystem::path> generators;
         bool is_release{false};
     };
 

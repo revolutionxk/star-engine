@@ -161,14 +161,21 @@ namespace star::editor {
         const auto title = readable_name(type.name);
         std::function<void(const Vector2&)> open_menu;
         if (!ecs::has_flag(info->flags, ecs::RegistrationFlags::Required))
-            open_menu = [this, entity, id = type.id, title](const Vector2& at) {
-                m_popups.open_menu(at, {{.label = "Remove " + title,
-                                         .action =
-                                             [this, entity, id, title] {
-                                                 m_editor.commands().push(std::make_unique<RemoveComponentCommand>(
-                                                     entity, id, "Remove " + title));
-                                             },
-                                         .icon = "trash-2"}});
+            open_menu = [this, entity, id = type.id, title, name = std::string{type.name}](const Vector2& at) {
+                std::vector<MenuItem> items;
+                if (const auto* scripts = m_editor.code().scripts();
+                    scripts && std::ranges::contains(scripts->types(), id))
+                    items.push_back({.label = "Edit " + title,
+                                     .action = [this, name] { m_editor.code().edit(name); },
+                                     .icon = "file-code"});
+                items.push_back({.label = "Remove " + title,
+                                 .action =
+                                     [this, entity, id, title] {
+                                         m_editor.commands().push(
+                                             std::make_unique<RemoveComponentCommand>(entity, id, "Remove " + title));
+                                     },
+                                 .icon = "trash-2"});
+                m_popups.open_menu(at, items);
             };
 
         auto& section = m_sheet.add_section(title, visual.icon, visual.star_class, std::move(open_menu));

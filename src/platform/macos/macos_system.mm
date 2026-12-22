@@ -11,6 +11,25 @@ namespace star::platform {
         [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[ url_of(file) ]];
     }
 
+    void edit_code(const std::filesystem::path& solution, const std::filesystem::path& file) {
+        auto* workspace = NSWorkspace.sharedWorkspace;
+        auto* what = [NSMutableArray arrayWithObject:url_of(solution)];
+        auto* app = [workspace URLForApplicationToOpenURL:url_of(solution)];
+        if (!app) {
+            app = [workspace URLForApplicationWithBundleIdentifier:@"com.microsoft.VSCode"];
+            what[0] = url_of(solution.parent_path());
+        }
+        if (!file.empty())
+            [what addObject:url_of(file)];
+        if (app)
+            [workspace openURLs:what
+                withApplicationAtURL:app
+                       configuration:NSWorkspaceOpenConfiguration.configuration
+                   completionHandler:nil];
+        else
+            edit_text_file(file.empty() ? solution : file);
+    }
+
     void remember_recent_file(const std::filesystem::path& file) {
         [NSDocumentController.sharedDocumentController noteNewRecentDocumentURL:url_of(file)];
     }

@@ -213,10 +213,8 @@ namespace star::editor {
         const auto extension = lowercase(path.extension().string());
         if (extension == ".glb" || extension == ".gltf")
             import_model(path, entity);
-        else if (extension == project::layout::CODE_EXTENSION)
-            add_script(entity, path);
         else if (extension != project::layout::MATERIAL_EXTENSION)
-            m_notifications.error("This can't go on an entity", "Drop a script, a material or a model");
+            m_notifications.error("This can't go on an entity", "Drop a material or a model");
         else if (!entity.is_valid() || !entity.has<components::MeshRenderer>())
             m_notifications.error("The material was not applied", "Drop it on an entity that has a mesh");
         else if (const auto material = load_material(asset); material.is_valid())
@@ -240,7 +238,7 @@ namespace star::editor {
             return;
         }
         m_new_script = {.owner = owner, .file = *created, .revision = m_code->revision()};
-        platform::open_file(*created);
+        m_code->edit(created->stem().string());
     }
 
     void EditorWindow::add_new_script() {
@@ -282,8 +280,6 @@ namespace star::editor {
             load_environment(path);
         else if (extension == project::layout::SHADER_EXTENSION)
             platform::edit_text_file(path);
-        else if (extension == project::layout::CODE_EXTENSION)
-            platform::open_file(path);
         else
             platform::show_file(path);
     }

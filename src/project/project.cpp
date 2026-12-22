@@ -46,7 +46,8 @@ namespace star::project {
         if (std::filesystem::exists(project.m_root, ec))
             return fail(ProjectError::AlreadyExists, project.m_root.string());
 
-        for (const std::string_view folder : {layout::ASSETS, layout::SCENES, layout::CONFIG, layout::CACHE}) {
+        for (const std::string_view folder :
+             {layout::CODE, layout::ASSETS, layout::SCENES, layout::CONFIG, layout::CACHE}) {
             std::filesystem::create_directories(project.m_root / folder, ec);
             if (ec)
                 return fail(ProjectError::WriteFailed, (project.m_root / folder).string(), ec.message());

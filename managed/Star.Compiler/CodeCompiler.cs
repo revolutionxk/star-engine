@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Star.Compiler;
 
-internal sealed record CompileRequest(string Name, string Root, string[] Files, string[] References, bool IsRelease);
+internal sealed record CompileRequest(string Name, string Root, string[] Files, string[] References, string[] Generators, bool IsRelease);
 
 internal sealed record CompileProblem(string File, int Line, int Column, string Code, string Message, bool IsError);
 
@@ -44,16 +44,24 @@ internal static class CodeCompiler
                                                    nullableContextOptions: NullableContextOptions.Annotations);
         var compilation = CSharpCompilation.Create($"{request.Name}.{++_version}", trees, ReferencesOf(request), options);
 
+        var found = new List<Diagnostic>();
+        var wrapper = new MemberWrapper(compilation);
+        var wrapped = wrapper.Apply();
+        found.AddRange(wrapper.Problems);
+        var complete = Generators.Run(wrapped, request.Generators, ParseOptions, found);
+
         using var code = new MemoryStream();
         using var symbols = new MemoryStream();
-        var result = compilation.Emit(code, symbols,
+        var result = complete.Emit(code, symbols,
                                       options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
+        var isUsable = result.Success && found.All(problem => problem.Severity != DiagnosticSeverity.Error);
         var problems = result.Diagnostics
+                             .Concat(found)
                              .Where(problem => problem.Severity >= DiagnosticSeverity.Warning && !problem.IsSuppressed)
                              .OrderByDescending(problem => problem.Severity)
                              .Select(problem => Describe(problem, request.Root))
                              .ToArray();
-        return new(result.Success ? code.ToArray() : [], result.Success ? symbols.ToArray() : [], problems);
+        return new(isUsable ? code.ToArray() : [], isUsable ? symbols.ToArray() : [], problems);
     }
 
     private static SyntaxTree TreeOf(string file, CompileRequest request)

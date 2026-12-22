@@ -65,6 +65,19 @@ namespace star::platform {
             open_folder(file.parent_path());
     }
 
+    static bool open_with_its_app(const std::filesystem::path& file) {
+        return reinterpret_cast<INT_PTR>(
+                   ShellExecuteW(nullptr, L"open", file.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
+    }
+
+    void edit_code(const std::filesystem::path& solution, const std::filesystem::path& file) {
+        const bool is_open = open_with_its_app(solution);
+        if (is_open && !file.empty())
+            (void)open_with_its_app(file);
+        else if (!is_open)
+            edit_text_file(file.empty() ? solution : file);
+    }
+
     void remember_recent_file(const std::filesystem::path& file) {
         constexpr UINT WIDE_PATH = 3;
         SHAddToRecentDocs(WIDE_PATH, file.wstring().c_str());
@@ -88,6 +101,14 @@ namespace star::platform {
     #else
     void show_file(const std::filesystem::path& file) {
         open_folder(file.parent_path());
+    }
+
+    void edit_code(const std::filesystem::path& solution, const std::filesystem::path& file) {
+        std::vector<std::string> arguments{"code", solution.parent_path().string()};
+        if (!file.empty())
+            arguments.push_back(file.string());
+        if (!run_process(arguments))
+            edit_text_file(file.empty() ? solution : file);
     }
 
     void remember_recent_file(const std::filesystem::path&) {}
@@ -190,19 +211,6 @@ namespace star::platform {
         const bool finished = SDL_WaitProcess(process, true, &exit_code);
         SDL_DestroyProcess(process);
         return finished && exit_code == 0;
-    }
-
-    void open_file(const std::filesystem::path& file) {
-#if defined(STAR_PLATFORM_MACOS)
-        if (!run_process({"/usr/bin/open", file.string()}))
-            edit_text_file(file);
-#elif defined(STAR_PLATFORM_WINDOWS)
-        if (reinterpret_cast<INT_PTR>(
-                ShellExecuteW(nullptr, L"open", file.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL)) <= 32)
-            edit_text_file(file);
-#else
-        edit_text_file(file);
-#endif
     }
 
     void edit_text_file(const std::filesystem::path& file) {

@@ -163,6 +163,22 @@ namespace star::editor::ui {
         return changed;
     }
 
+    inline void direction_control(Vector3& direction, FieldsResult* status) {
+        constexpr float to_deg = math::Constants<f32>::rad_to_deg;
+        float elevation = std::asin(std::clamp(-direction.y, -1.0f, 1.0f)) * to_deg;
+        float azimuth = std::atan2(-direction.x, -direction.z) * to_deg;
+
+        bool changed = float_control("Elevation", &elevation, 0.25f, -89.9f, 89.9f, "%.1f\u00b0", status);
+        changed |= float_control("Azimuth", &azimuth, 0.5f, -360.0f, 360.0f, "%.1f\u00b0", status);
+        if (!changed)
+            return;
+
+        const float height = radians(elevation);
+        const float heading = radians(azimuth);
+        direction =
+            -Vector3{std::cos(height) * std::sin(heading), std::sin(height), std::cos(height) * std::cos(heading)};
+    }
+
     inline FieldsResult field_runtime(const star::reflection::RuntimeField& field, void* comp) {
         FieldsResult status;
 
@@ -225,6 +241,8 @@ namespace star::editor::ui {
             if (color) {
                 ImGui::ColorEdit3(label, v->data);
                 status.merge(capture_item_status());
+            } else if (field.has_attr<star::reflection::attr::Normalized>()) {
+                direction_control(*v, &status);
             } else {
                 vector3_control(label, v->data, 0.f, sp, &status);
             }

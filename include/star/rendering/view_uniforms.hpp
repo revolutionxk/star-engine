@@ -12,6 +12,7 @@ namespace star::rendering {
         Vector4 eye;
         Vector4 screen;
         Vector4 time;
+        Vector4 quality;
         Matrix4 view_proj_now;
         Matrix4 view_proj_before;
         Matrix4 world_to_view;
@@ -43,7 +44,7 @@ namespace star::rendering {
     class ViewUniforms {
       public:
         void upload(graphics::DeviceContext& gpu, u32 view_id, const ViewValues& values);
-        void upload_time(graphics::DeviceContext& gpu, u32 view_id, const Vector4& time);
+        void upload_frame(graphics::DeviceContext& gpu, u32 view_id, const Vector4& time, const Vector4& quality);
 
       private:
         void resolve(graphics::DeviceContext& gpu);
@@ -51,6 +52,7 @@ namespace star::rendering {
         graphics::UniformId m_eye;
         graphics::UniformId m_screen;
         graphics::UniformId m_time;
+        graphics::UniformId m_quality;
         graphics::UniformId m_view_proj_now;
         graphics::UniformId m_view_proj_before;
         graphics::UniformId m_world_to_view;

@@ -13,6 +13,7 @@ namespace star::rendering {
         m_eye = vec4("u_eye");
         m_screen = vec4("u_screen");
         m_time = vec4("u_time");
+        m_quality = vec4("u_quality");
         m_view_proj_now = mat4("u_viewProjNow");
         m_view_proj_before = mat4("u_viewProjBefore");
         m_world_to_view = mat4("u_worldToView");
@@ -37,18 +38,20 @@ namespace star::rendering {
         m_volume_style = vec4("u_volumeStyle");
     }
 
-    void ViewUniforms::upload_time(graphics::DeviceContext& gpu, const u32 view_id, const Vector4& time) {
+    void ViewUniforms::upload_frame(graphics::DeviceContext& gpu, const u32 view_id, const Vector4& time,
+                                    const Vector4& quality) {
         if (!m_eye.is_valid())
             resolve(gpu);
         gpu.set_view_uniform(view_id, m_time, &time);
+        gpu.set_view_uniform(view_id, m_quality, &quality);
     }
 
     void ViewUniforms::upload(graphics::DeviceContext& gpu, const u32 view_id, const ViewValues& values) {
         if (!m_eye.is_valid())
             resolve(gpu);
+        upload_frame(gpu, view_id, values.time, values.quality);
         gpu.set_view_uniform(view_id, m_eye, &values.eye);
         gpu.set_view_uniform(view_id, m_screen, &values.screen);
-        gpu.set_view_uniform(view_id, m_time, &values.time);
         gpu.set_view_uniform(view_id, m_view_proj_now, &values.view_proj_now);
         gpu.set_view_uniform(view_id, m_view_proj_before, &values.view_proj_before);
         gpu.set_view_uniform(view_id, m_world_to_view, &values.world_to_view);

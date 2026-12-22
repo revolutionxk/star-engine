@@ -31,6 +31,7 @@ namespace star::rendering {
         Detail reflections = Detail::High;
         Detail indirect_light = Detail::High;
         Detail fog = Detail::High;
+        QualityLevel shaders = QualityLevel::High;
 
         [[nodiscard]] static RenderQuality of(QualityLevel level);
         [[nodiscard]] std::optional<QualityLevel> level() const;
@@ -56,6 +57,8 @@ namespace star {
             field("indirect_light", "Bounced light", &rendering::RenderQuality::indirect_light) | rendering::DETAILS |
                 attr::Tooltip{"Light that surfaces pass to each other inside indirect light volumes"},
             field("fog", "Fog", &rendering::RenderQuality::fog) | rendering::DETAILS |
-                attr::Tooltip{"Light crossing the air"});
+                attr::Tooltip{"Light crossing the air"},
+            field("shaders", "Project shaders", &rendering::RenderQuality::shaders) | rendering::QUALITY_LEVELS |
+                attr::Tooltip{"What quality() answers in the shaders of the project"});
     };
 } // namespace star

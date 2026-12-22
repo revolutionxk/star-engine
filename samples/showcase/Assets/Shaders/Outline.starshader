@@ -3,7 +3,7 @@ uniform vec4 u_lines; // 1.0, 0.08, 0.35, 30.0
 
 void effect(inout vec3 color, vec2 uv)
 {
-    vec2 texel = u_screen.zw * u_lines.x;
+    vec2 texel = sceneTexel() * u_lines.x;
     float here = distanceAt(uv);
     vec3 normal = normalAt(uv);
 

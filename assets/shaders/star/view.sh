@@ -9,6 +9,17 @@ uniform mat4 u_viewProjBefore;
 uniform mat4 u_worldToView;
 uniform vec4 u_lens;
 uniform vec4 u_detail;
+uniform vec4 u_quality;
+
+#define QUALITY_LOW 0
+#define QUALITY_MEDIUM 1
+#define QUALITY_HIGH 2
+#define QUALITY_ULTRA 3
+
+int quality()
+{
+    return int(u_quality.x);
+}
 
 float interleavedNoise(vec2 pixel)
 {

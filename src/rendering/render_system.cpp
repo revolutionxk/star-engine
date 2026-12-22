@@ -174,15 +174,16 @@ namespace star::rendering {
         }
     }
 
-    void RenderSystem::set_shadow_detail(const Detail detail) {
-        m_shadow_detail = detail;
-        m_shadow_atlas.set_sun_size(SHADOW_DETAILS[static_cast<std::size_t>(detail)].size);
+    void RenderSystem::set_quality(const RenderQuality& quality) {
+        m_quality = quality;
+        m_shadow_atlas.set_sun_size(SHADOW_DETAILS[static_cast<std::size_t>(quality.shadows)].size);
     }
+
 
     void RenderSystem::begin_frame(const RenderScene& scene, const Vector3& eye, const f32 delta_time) {
         m_time = {m_time.x + delta_time, m_time.x, delta_time, 0.0f};
         const std::span<const LightSnapshot> lights = scene.lights;
-        m_shadow_atlas.plan(m_shadow_detail == Detail::Off ? lights.first(0) : lights, eye,
+        m_shadow_atlas.plan(m_quality.shadows == Detail::Off ? lights.first(0) : lights, eye,
                             m_device.caps().homogeneous_depth);
         collect_lights(scene);
         m_draws.build(scene, m_resources);
@@ -220,6 +221,7 @@ namespace star::rendering {
                       viewport.taa_enabled() ? std::fmod(static_cast<f32>(viewport.taa_index()), NOISE_FRAMES) : 0.0f};
         values.screen = {width, height, 1.0f / width, 1.0f / height};
         values.time = m_time;
+        values.quality = {static_cast<f32>(m_quality.shaders), 0.0f, 1.0f / width, 1.0f / height};
         values.view_proj_now = viewport.cur_view_proj();
         values.view_proj_before = viewport.prev_view_proj();
         values.world_to_view = viewport.view_matrix();
@@ -250,7 +252,7 @@ namespace star::rendering {
         }
         values.shadow_style = {m_shadow.bias * TEXELS_PER_DEPTH_BIAS, m_shadow.normal_bias, m_shadow.sun_spread,
                                static_cast<f32>(m_shadow_atlas.width()) / static_cast<f32>(m_shadow_atlas.height())};
-        const auto& [size, taps, search_taps] = SHADOW_DETAILS[static_cast<std::size_t>(m_shadow_detail)];
+        const auto& [size, taps, search_taps] = SHADOW_DETAILS[static_cast<std::size_t>(m_quality.shadows)];
         values.detail = {viewport.taa_enabled() ? std::log2(viewport.render_scale()) : 0.0f,
                          1.0f / static_cast<f32>(m_shadow_atlas.width()), taps, search_taps};
 
@@ -454,7 +456,7 @@ namespace star::rendering {
         });
 
         gpu.set_view_transform(view_id, Matrix4::identity(), view_proj);
-        m_view_uniforms.upload_time(gpu, view_id, m_time);
+        m_view_uniforms.upload_frame(gpu, view_id, m_time, {static_cast<f32>(m_quality.shaders), 0.0f, 0.0f, 0.0f});
         submit(gpu, view_id, m_casters,
                {.pass = ShaderPass::Shadow,
                 .masked_pass = ShaderPass::ShadowMasked,

@@ -11,14 +11,16 @@ namespace star::rendering {
                         .occlusion = Detail::Low,
                         .reflections = Detail::Off,
                         .indirect_light = Detail::Low,
-                        .fog = Detail::Low};
+                        .fog = Detail::Low,
+                        .shaders = level};
             case QualityLevel::Medium:
                 return {.render_scale = 0.8f,
                         .shadows = Detail::Medium,
                         .occlusion = Detail::Medium,
                         .reflections = Detail::Low,
                         .indirect_light = Detail::Medium,
-                        .fog = Detail::Medium};
+                        .fog = Detail::Medium,
+                        .shaders = level};
             case QualityLevel::High:
                 return {};
             case QualityLevel::Ultra:
@@ -26,7 +28,8 @@ namespace star::rendering {
                         .occlusion = Detail::Ultra,
                         .reflections = Detail::Ultra,
                         .indirect_light = Detail::Ultra,
-                        .fog = Detail::Ultra};
+                        .fog = Detail::Ultra,
+                        .shaders = level};
         }
         return {};
     }

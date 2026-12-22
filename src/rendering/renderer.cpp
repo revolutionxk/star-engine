@@ -178,7 +178,7 @@ namespace star::rendering {
         if (quality == m_quality)
             return;
         m_quality = quality;
-        m_render_system->set_shadow_detail(quality.shadows);
+        m_render_system->set_quality(quality);
         for (const auto& [id, view] : m_views)
             if (view.viewport)
                 view.viewport->forget_history();

@@ -81,7 +81,7 @@ namespace star::rendering {
             m_shadow = shadow;
         }
 
-        void set_shadow_detail(Detail detail);
+        void set_quality(const RenderQuality& quality);
 
         struct FogState {
             f32 distance{0.0f};
@@ -210,7 +210,7 @@ namespace star::rendering {
         std::vector<u32> m_casters;
         std::vector<Vector4> m_instances;
 
-        Detail m_shadow_detail{Detail::High};
+        RenderQuality m_quality;
         ShadowState m_shadow;
         FogState m_fog;
         EnvironmentState m_environment;

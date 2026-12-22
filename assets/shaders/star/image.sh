@@ -7,6 +7,11 @@ SAMPLER2D(s_color, 0);
 SAMPLER2D(s_sceneDepth, 1);
 SAMPLER2D(s_sceneNormal, 2);
 
+vec2 sceneTexel()
+{
+    return u_quality.zw;
+}
+
 vec3 colorAt(vec2 uv)
 {
     return texture2DLod(s_color, uv, 0.0).rgb;

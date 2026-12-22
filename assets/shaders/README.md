@@ -63,13 +63,25 @@ function also runs with the time of the last frame to find the velocity. `custom
 `colorAt(uv)`, `distanceAt(uv)` in meters, `normalAt(uv)`, `placeAt(uv)` in the world and
 `isSky(uv)`.
 
+Distances and normals can be smaller than the image. Compare neighbors `sceneTexel()` apart instead
+of `u_screen.zw`.
+
 ### Everywhere
 
 `u_time.x` seconds, `u_time.z` seconds since the last frame, `u_eye.xyz`, `u_screen` with the size
 and one over the size, `interleavedNoise(pixel)`.
 
-Players can draw at a lower resolution. `texture2DBias(s_albedo, uv, u_detail.x)` keeps a texture
-sharp there.
+### Quality
+
+`quality()` is the level the player chose for project shaders: `QUALITY_LOW`, `QUALITY_MEDIUM`,
+`QUALITY_HIGH` or `QUALITY_ULTRA`. Do less work on the lower ones:
+
+```glsl
+int steps = quality() >= QUALITY_HIGH ? 24 : 8;
+```
+
+Players can also draw at a lower resolution. `texture2DBias(s_albedo, uv, u_detail.x)` keeps a
+texture sharp there.
 
 ### Samplers
 

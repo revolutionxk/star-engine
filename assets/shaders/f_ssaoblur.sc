@@ -1,18 +1,19 @@
 $input v_texcoord0
 
 #include <bgfx_shader.sh>
+#include "depth_packing.sh"
 
 SAMPLER2D(s_ao, 0);
-SAMPLER2D(s_depth, 1);
 
 uniform vec4 u_ssaoBlurParams;
 
 void main()
 {
-    vec2 texel = u_ssaoBlurParams.xy;
+    ivec2 last = ivec2(u_ssaoBlurParams.xy) - ivec2(1, 1);
+    ivec2 center = ivec2(v_texcoord0 * u_ssaoBlurParams.xy);
     float sharp = u_ssaoBlurParams.z;
 
-    float centerDepth = texture2D(s_depth, v_texcoord0).x;
+    float centerDepth = unpackDepth(texelFetch(s_ao, center, 0).yzw);
     float sum = 0.0;
     float wsum = 0.0;
 
@@ -20,11 +21,9 @@ void main()
     {
         for (int y = -2; y <= 2; ++y)
         {
-            vec2 o = vec2(float(x), float(y)) * texel;
-            float ao = texture2D(s_ao, v_texcoord0 + o).x;
-            float d = texture2D(s_depth, v_texcoord0 + o).x;
-            float w = exp(-abs(d - centerDepth) * sharp);
-            sum += ao * w;
+            vec4 taken = texelFetch(s_ao, clamp(center + ivec2(x, y), ivec2(0, 0), last), 0);
+            float w = exp(-abs(unpackDepth(taken.yzw) - centerDepth) * sharp);
+            sum += taken.x * w;
             wsum += w;
         }
     }

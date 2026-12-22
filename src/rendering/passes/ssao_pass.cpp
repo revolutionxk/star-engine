@@ -71,10 +71,9 @@ namespace star::rendering {
         const u32 blur_view = ctx.frame.views.acquire("SsaoBlur");
         bind_target(gpu, blur_view, *blurred);
         gpu.set_uniform(m_post_params, &no_flip);
-        const Vector4 blur{1.0f / static_cast<f32>(w), 1.0f / static_cast<f32>(h), 5000.0f, 0.0f};
+        const Vector4 blur{static_cast<f32>(w), static_cast<f32>(h), 5000.0f, 0.0f};
         gpu.set_uniform(m_blur_params, &blur);
         gpu.set_texture(m_s_ao, 0, raw->color_texture(0));
-        gpu.set_texture(m_s_depth, 1, depth);
         draw_fullscreen(gpu, blur_view, blur_shader);
 
         res.publish(resource_names::AO, blurred->color_texture(0));

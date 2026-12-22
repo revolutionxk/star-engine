@@ -2,6 +2,7 @@ $input v_texcoord0
 
 #include <bgfx_shader.sh>
 #include "shaderlib.sh"
+#include "depth_packing.sh"
 
 SAMPLER2D(s_depth, 0);
 SAMPLER2D(s_gbuffer, 1);
@@ -44,7 +45,7 @@ void main()
     float depth = texture2D(s_depth, uv).x;
 
     if (depth >= 0.9999) {
-        gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
+        gl_FragColor = vec4(1.0, packDepth(depth));
         return;
     }
 
@@ -139,5 +140,5 @@ void main()
     float grazeFade = smoothstep(0.08, 0.25, NdotV);
     visibility = mix(1.0, visibility, grazeFade);
 
-    gl_FragColor = vec4(visibility, visibility, visibility, 1.0);
+    gl_FragColor = vec4(visibility, packDepth(depth));
 }

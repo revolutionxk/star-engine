@@ -1,24 +1,21 @@
 #include "console_panel.hpp"
 
 #include <imgui.h>
-#include <spdlog/spdlog.h>
 
 namespace star::editor {
+    constexpr std::size_t MAX_LOG_ENTRIES = 2000;
+
     void ConsolePanel::on_attach() {
         const auto sink = std::make_shared<EditorLogSink_mt>(
             [this](std::string msg, const LogLevel level) { add_pending(std::move(msg), level); });
+        sink->set_level(spdlog::level::info);
+        sink->set_pattern("[%T] [%n] %v");
         m_sink = sink;
-        spdlog::default_logger()->sinks().push_back(sink);
+        Logger::add_sink(sink);
     }
 
     void ConsolePanel::on_detach() {
-        if (!m_sink)
-            return;
-
-        if (const auto logger = spdlog::default_logger()) {
-            auto& sinks = logger->sinks();
-            sinks.erase(std::ranges::remove(sinks, m_sink).begin(), sinks.end());
-        }
+        Logger::remove_sink(m_sink);
         m_sink.reset();
     }
 
@@ -32,6 +29,8 @@ namespace star::editor {
             m_logs.push_back(std::move(entry));
             m_should_scroll_to_bottom = true;
         }
+        if (m_logs.size() > MAX_LOG_ENTRIES)
+            m_logs.erase(m_logs.begin(), m_logs.end() - MAX_LOG_ENTRIES);
     }
 
     void ConsolePanel::on_imgui_render() {

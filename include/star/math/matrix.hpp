@@ -11,6 +11,13 @@
 
 namespace star::math {
     template<std::floating_point T>
+    struct Placement {
+        Vector3T<T> position;
+        QuaternionT<T> rotation;
+        Vector3T<T> scale;
+    };
+
+    template<std::floating_point T>
     struct alignas(16) Matrix4T {
         union {
             T m[16];
@@ -81,6 +88,24 @@ namespace star::math {
             }
 
             return q.normalized();
+        }
+
+        [[nodiscard]] Placement<T> decompose() const {
+            const Vector3T<T> x{m[0], m[1], m[2]};
+            const Vector3T<T> y{m[4], m[5], m[6]};
+            const Vector3T<T> z{m[8], m[9], m[10]};
+            const bool mirrored = x.cross(y).dot(z) < T(0);
+            const Vector3T<T> scale{mirrored ? -x.length() : x.length(), y.length(), z.length()};
+
+            Matrix4T rotation;
+            const T lengths[]{scale.x, scale.y, scale.z};
+            for (u32 axis = 0; axis < 3; ++axis) {
+                if (std::abs(lengths[axis]) <= T(1e-6))
+                    continue;
+                for (u32 row = 0; row < 3; ++row)
+                    rotation(axis, row) = (*this)(axis, row) / lengths[axis];
+            }
+            return {{m[12], m[13], m[14]}, rotation.to_quaternion(), scale};
         }
 
         Matrix4T operator*(const Matrix4T& other) const {

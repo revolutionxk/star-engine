@@ -103,3 +103,17 @@ TEST_CASE("Matrix4 - inversed falls back to identity for a singular matrix", "[m
     REQUIRE(Matrix4::scale({1.0f, 0.0f, 1.0f}).inversed().m[0] == 1.0f);
     REQUIRE(Matrix4::scale({1.0f, 0.0f, 1.0f}).inversed().m[5] == 1.0f);
 }
+
+TEST_CASE("Matrix4 - decompose splits a mirrored matrix into parts that rebuild it", "[math][matrix4]") {
+    const Matrix4 original = Matrix4::translate({4.0f, -1.0f, 2.0f}) *
+                             Matrix4::from_quaternion(Quaternion::from_euler(0.2f, 0.9f, 0.1f)) *
+                             Matrix4::scale({1.0f, -2.0f, 1.5f});
+
+    const auto [position, rotation, scale] = original.decompose();
+    const Matrix4 rebuilt = Matrix4::translate(position) * Matrix4::from_quaternion(rotation) * Matrix4::scale(scale);
+
+    for (u32 i = 0; i < 16; ++i) {
+        INFO("element " << i);
+        CHECK(rebuilt.m[i] == Catch::Approx(original.m[i]).margin(1e-4f));
+    }
+}

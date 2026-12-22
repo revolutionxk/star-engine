@@ -13,26 +13,8 @@ namespace star::components {
         }
 
         [[nodiscard]] static Transform from_matrix(const Matrix4& matrix) {
-            const auto& m = matrix.m;
-            const Vector3 x{m[0], m[1], m[2]};
-            const Vector3 y{m[4], m[5], m[6]};
-            const Vector3 z{m[8], m[9], m[10]};
-            const bool mirrored = x.cross(y).dot(z) < 0.0f;
-
-            Transform result;
-            result.position = {m[12], m[13], m[14]};
-            result.scale = {mirrored ? -x.length() : x.length(), y.length(), z.length()};
-
-            Matrix4 rotation = Matrix4::identity();
-            const f32 lengths[]{result.scale.x, result.scale.y, result.scale.z};
-            for (u32 axis = 0; axis < 3; ++axis) {
-                if (std::abs(lengths[axis]) <= 1e-6f)
-                    continue;
-                for (u32 row = 0; row < 3; ++row)
-                    rotation.m[axis * 4 + row] = m[axis * 4 + row] / lengths[axis];
-            }
-            result.rotation = rotation.to_quaternion();
-            return result;
+            const auto [position, rotation, scale] = matrix.decompose();
+            return {position, rotation, scale};
         }
 
         [[nodiscard]] Vector3 forward() const {

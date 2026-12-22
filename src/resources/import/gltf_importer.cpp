@@ -1,5 +1,6 @@
 #include "star/resources/import/gltf_importer.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -228,49 +229,6 @@ namespace star::resources {
         return m;
     }
 
-    static void decompose(const cgltf_float m[16], Vector3& t, Quaternion& r, Vector3& s) {
-        t = {m[12], m[13], m[14]};
-        Vector3 c0{m[0], m[1], m[2]};
-        Vector3 c1{m[4], m[5], m[6]};
-        Vector3 c2{m[8], m[9], m[10]};
-        s = {c0.length(), c1.length(), c2.length()};
-        if (s.x > 1e-8f)
-            c0 = c0 / s.x;
-        if (s.y > 1e-8f)
-            c1 = c1 / s.y;
-        if (s.z > 1e-8f)
-            c2 = c2 / s.z;
-
-        const float trace = c0.x + c1.y + c2.z;
-        Quaternion q{0.0f, 0.0f, 0.0f, 1.0f};
-        if (trace > 0.0f) {
-            float k = std::sqrt(trace + 1.0f) * 2.0f;
-            q.w = 0.25f * k;
-            q.x = (c1.z - c2.y) / k;
-            q.y = (c2.x - c0.z) / k;
-            q.z = (c0.y - c1.x) / k;
-        } else if (c0.x > c1.y && c0.x > c2.z) {
-            float k = std::sqrt(1.0f + c0.x - c1.y - c2.z) * 2.0f;
-            q.w = (c1.z - c2.y) / k;
-            q.x = 0.25f * k;
-            q.y = (c1.x + c0.y) / k;
-            q.z = (c2.x + c0.z) / k;
-        } else if (c1.y > c2.z) {
-            float k = std::sqrt(1.0f + c1.y - c0.x - c2.z) * 2.0f;
-            q.w = (c2.x - c0.z) / k;
-            q.x = (c1.x + c0.y) / k;
-            q.y = 0.25f * k;
-            q.z = (c2.y + c1.z) / k;
-        } else {
-            float k = std::sqrt(1.0f + c2.z - c0.x - c1.y) * 2.0f;
-            q.w = (c0.y - c1.x) / k;
-            q.x = (c2.x + c0.z) / k;
-            q.y = (c2.y + c1.z) / k;
-            q.z = 0.25f * k;
-        }
-        r = q;
-    }
-
     std::vector<std::string> part_names(const RawModel& model) {
         std::vector<std::string> names;
         const auto add = [&names](const auto& parts) {
@@ -408,7 +366,12 @@ namespace star::resources {
             node.name = gn.name ? gn.name : ("node_" + std::to_string(ni));
 
             if (gn.has_matrix) {
-                decompose(gn.matrix, node.position, node.rotation, node.scale);
+                Matrix4 matrix;
+                std::ranges::copy(gn.matrix, matrix.m);
+                const auto [position, rotation, scale] = matrix.decompose();
+                node.position = position;
+                node.rotation = rotation;
+                node.scale = scale;
             } else {
                 if (gn.has_translation)
                     node.position = {gn.translation[0], gn.translation[1], gn.translation[2]};

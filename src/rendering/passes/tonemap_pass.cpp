@@ -5,6 +5,8 @@
 #include "star/rendering/viewport.hpp"
 
 namespace star::rendering {
+    constexpr f32 SHARPNESS = 0.18f;
+
     TonemapPass::TonemapPass(graphics::Device& device, resources::ResourceManager& resources,
                              const PostProcessSettings& settings)
         : PostPass(device, resources, settings, resources::BuiltinShader::Tonemap) {}
@@ -15,7 +17,6 @@ namespace star::rendering {
         m_tonemap_params = gpu.uniform("u_tonemapParams", UniformType::Vec4);
         m_s_hdr = gpu.uniform("s_hdr", UniformType::Sampler);
         m_s_bloom = gpu.uniform("s_bloom", UniformType::Sampler);
-        m_s_ao = gpu.uniform("s_ao", UniformType::Sampler);
         m_s_exposure = gpu.uniform("s_exposure", UniformType::Sampler);
     }
 
@@ -34,13 +35,14 @@ namespace star::rendering {
             return;
 
         const auto bloom = res.texture(resource_names::BLOOM);
-        const auto ao = res.texture(resource_names::AO);
 
         const u32 w = viewport->width();
         const u32 h = viewport->height();
 
-        const RenderTarget* ldr =
-            m_settings.resolve_needs_fxaa() ? res.target("ldr", w, h, graphics::TextureFormat::RGBA8) : nullptr;
+        const bool has_grades = !effects_of(resources::ShaderKind::Grade, m_settings, m_resources).empty();
+        const RenderTarget* ldr = m_settings.resolve_needs_fxaa() || has_grades
+                                      ? res.target("ldr", w, h, graphics::TextureFormat::RGBA8)
+                                      : nullptr;
 
         if (ldr) {
             bind_target(gpu, ctx.view_id, *ldr);
@@ -49,22 +51,22 @@ namespace star::rendering {
         }
 
         const f32 bloom_intensity = bloom.is_valid() ? m_settings.bloom_intensity : 0.0f;
-        const f32 ao_strength = ao.is_valid() ? m_settings.ssao_strength : 0.0f;
+        const f32 sharpness = m_settings.enabled && m_settings.taa_enabled ? SHARPNESS : 0.0f;
         const f32 manual_exposure = m_settings.enabled ? m_settings.exposure : 1.0f;
-        const Vector4 params{flip_v(m_device), manual_exposure, bloom_intensity, ao_strength};
+        const Vector4 params{flip_v(m_device), manual_exposure, bloom_intensity, sharpness};
         gpu.set_uniform(m_post_params, &params);
 
         const auto exposure = res.texture(resource_names::EXPOSURE);
         const bool auto_exposure = m_settings.auto_exposure_enabled && exposure.is_valid();
 
         const Tonemap tonemap = m_settings.enabled ? m_settings.tonemap : Tonemap::None;
-        const Vector4 tonemap_params{static_cast<f32>(tonemap), auto_exposure ? 1.0f : 0.0f, 0.0f, 0.0f};
+        const Vector4 tonemap_params{static_cast<f32>(tonemap), auto_exposure ? 1.0f : 0.0f, 1.0f / static_cast<f32>(w),
+                                     1.0f / static_cast<f32>(h)};
         gpu.set_uniform(m_tonemap_params, &tonemap_params);
 
         gpu.set_texture(m_s_hdr, 0, lit);
         gpu.set_texture(m_s_bloom, 1, bloom.is_valid() ? bloom : lit);
-        gpu.set_texture(m_s_ao, 2, ao.is_valid() ? ao : lit);
-        gpu.set_texture(m_s_exposure, 3, auto_exposure ? exposure : lit);
+        gpu.set_texture(m_s_exposure, 2, auto_exposure ? exposure : lit);
         draw_fullscreen(gpu, ctx.view_id, m_shader);
 
         if (ldr) {
@@ -98,7 +100,12 @@ namespace star::rendering {
         const u32 w = viewport->width();
         const u32 h = viewport->height();
 
-        bind_target(gpu, ctx.view_id, viewport->display_framebuffer(), w, h);
+        const bool has_grades = !effects_of(resources::ShaderKind::Grade, m_settings, m_resources).empty();
+        const RenderTarget* smoothed =
+            has_grades ? res.target("ldr_smooth", w, h, graphics::TextureFormat::RGBA8) : nullptr;
+        bind_target(gpu, ctx.view_id, smoothed ? smoothed->framebuffer() : viewport->display_framebuffer(), w, h);
+        if (smoothed)
+            res.publish(resource_names::LDR, smoothed->color_texture());
 
         const Vector4 flip_params{flip_v(m_device), 0.0f, 0.0f, 0.0f};
         gpu.set_uniform(m_post_params, &flip_params);

@@ -57,6 +57,16 @@ namespace star::rendering {
         f32 night{0.0f};
     };
 
+    struct FogSnapshot {
+        f32 density{0.02f};
+        Color3 color{1.0f, 1.0f, 1.0f};
+        f32 scattering{0.6f};
+        f32 base_height{0.0f};
+        f32 thinning{0.08f};
+        f32 ambient{1.0f};
+        f32 distance{120.0f};
+    };
+
     struct RenderableSnapshot {
         Matrix4 model_matrix{Matrix4::identity()};
         Vector3 world_position{};
@@ -76,6 +86,7 @@ namespace star::rendering {
         std::optional<CameraSnapshot> primary_camera;
         std::vector<LightSnapshot> lights;
         std::optional<AtmosphereSnapshot> atmosphere;
+        std::optional<FogSnapshot> fog;
         std::vector<RenderableSnapshot> renderables;
         RenderSettings settings;
         std::string name;
@@ -85,6 +96,7 @@ namespace star::rendering {
             primary_camera.reset();
             lights.clear();
             atmosphere.reset();
+            fog.reset();
             renderables.clear();
             settings = {};
             active = false;

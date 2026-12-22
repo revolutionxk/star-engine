@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -37,6 +38,8 @@ namespace star::rendering {
         bool has_bounds{false};
         bool casts_shadow{true};
         bool is_mirrored{false};
+        f32 radius{0.0f};
+        std::array<Vector4, 3> rows{};
         u32 layer{0};
         u32 object{0};
     };

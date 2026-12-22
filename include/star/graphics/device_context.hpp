@@ -103,7 +103,7 @@ namespace star::graphics {
 
         virtual void set_vertex_buffer(u8 stream, Handle<Buffer> handle) = 0;
         virtual void set_index_buffer(Handle<Buffer> handle) = 0;
-        [[nodiscard]] virtual bool set_instances(std::span<const Vector4> instances) = 0;
+        [[nodiscard]] virtual bool set_instances(std::span<const Vector4> data, u32 vectors_each) = 0;
         virtual void set_texture(UniformId sampler, u8 stage, Handle<Texture> handle,
                                  Sampling sampling = Sampling::AsCreated) = 0;
         virtual void set_image(u8 stage, Handle<Texture> handle, ImageAccess access, TextureFormat format) = 0;

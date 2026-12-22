@@ -30,5 +30,6 @@ namespace star::rendering {
         graphics::UniformId m_s_velocity;
         graphics::UniformId m_s_history;
         graphics::UniformId m_s_traced;
+        graphics::UniformId m_s_half_depth;
     };
 } // namespace star::rendering

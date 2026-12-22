@@ -217,13 +217,14 @@ namespace star::graphics {
         }
     }
 
-    bool BGFXDeviceContext::set_instances(const std::span<const Vector4> instances) {
-        const auto count = static_cast<u32>(instances.size());
-        if (bgfx::getAvailInstanceDataBuffer(count, sizeof(Vector4)) < count)
+    bool BGFXDeviceContext::set_instances(const std::span<const Vector4> data, const u32 vectors_each) {
+        const auto count = static_cast<u32>(data.size()) / vectors_each;
+        const auto stride = static_cast<u16>(vectors_each * sizeof(Vector4));
+        if (bgfx::getAvailInstanceDataBuffer(count, stride) < count)
             return false;
         bgfx::InstanceDataBuffer buffer{};
-        bgfx::allocInstanceDataBuffer(&buffer, count, sizeof(Vector4));
-        std::memcpy(buffer.data, instances.data(), instances.size_bytes());
+        bgfx::allocInstanceDataBuffer(&buffer, count, stride);
+        std::memcpy(buffer.data, data.data(), data.size_bytes());
         bgfx::setInstanceDataBuffer(&buffer);
         return true;
     }

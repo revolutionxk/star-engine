@@ -24,7 +24,6 @@ namespace star::rendering {
         graphics::UniformId m_tonemap_params;
         graphics::UniformId m_s_hdr;
         graphics::UniformId m_s_bloom;
-        graphics::UniformId m_s_ao;
         graphics::UniformId m_s_exposure;
     };
 

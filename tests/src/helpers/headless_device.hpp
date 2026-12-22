@@ -121,8 +121,8 @@ namespace test {
 
         void set_index_buffer(Handle<graphics::Buffer>) override {}
 
-        bool set_instances(const std::span<const Vector4> instances) override {
-            m_instance_count += static_cast<u32>(instances.size());
+        bool set_instances(const std::span<const Vector4> data, const u32 vectors_each) override {
+            m_instance_count += static_cast<u32>(data.size()) / vectors_each;
             return true;
         }
 

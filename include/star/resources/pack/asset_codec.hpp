@@ -15,6 +15,9 @@ namespace star::resources {
     [[nodiscard]] std::vector<u8> encode_texture(const RawTexture& texture);
     [[nodiscard]] std::optional<RawTexture> decode_texture(std::span<const u8> bytes);
 
+    [[nodiscard]] std::vector<u8> encode_shader(const RawShader& shader);
+    [[nodiscard]] std::optional<RawShader> decode_shader(std::span<const u8> bytes);
+
     [[nodiscard]] std::vector<u8> encode_document(const nlohmann::json& document);
     [[nodiscard]] std::optional<nlohmann::json> decode_document(std::span<const u8> bytes);
 } // namespace star::resources

@@ -29,7 +29,8 @@ namespace star::resources {
         return *it;
     }
 
-    ProjectAssetSource::ProjectAssetSource(std::filesystem::path root) : m_root(std::move(root)) {
+    ProjectAssetSource::ProjectAssetSource(std::filesystem::path root)
+        : m_root(std::move(root)), m_shader_compiler(ShaderCompiler::beside_the_program()) {
         if (!m_root.empty())
             index_metas();
     }
@@ -86,6 +87,13 @@ namespace star::resources {
         else
             texture.error().subject = name;
         return texture;
+    }
+
+    Result<RawShader, AssetError>
+    ProjectAssetSource::load_shader(const std::string& name, const std::vector<graphics::ShaderLanguage>& languages) {
+        return read_file(name).and_then([&](const std::vector<u8>& bytes) {
+            return m_shader_compiler.compile(name, std::string{bytes.begin(), bytes.end()}, languages);
+        });
     }
 
     Result<nlohmann::json, AssetError> ProjectAssetSource::load_document(const AssetKind kind,

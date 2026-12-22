@@ -77,6 +77,58 @@ namespace star::resources {
         return texture;
     }
 
+    std::vector<u8> encode_shader(const RawShader& shader) {
+        ByteWriter out;
+        out.write(shader.kind);
+        out.write(static_cast<u32>(shader.parameters.size()));
+        for (const auto& parameter : shader.parameters) {
+            out.write_string(parameter.name);
+            out.write(parameter.kind);
+            out.write(parameter.initial);
+            out.write(parameter.stage);
+        }
+        out.write(static_cast<u32>(shader.variants.size()));
+        for (const auto& variant : shader.variants) {
+            out.write(variant.language);
+            for (const auto& [vertex, fragment] : variant.programs) {
+                out.write(static_cast<u32>(vertex.size()));
+                out.write(static_cast<u32>(fragment.size()));
+                out.write_array(vertex);
+                out.write_array(fragment);
+            }
+        }
+        return out.take();
+    }
+
+    std::optional<RawShader> decode_shader(const std::span<const u8> bytes) {
+        ByteReader in{bytes};
+        RawShader shader;
+        u32 count = 0;
+        if (!in.read(shader.kind) || !in.read(count))
+            return std::nullopt;
+        for (u32 i = 0; i < count; ++i) {
+            auto& parameter = shader.parameters.emplace_back();
+            if (!in.read_string(parameter.name) || !in.read(parameter.kind) || !in.read(parameter.initial) ||
+                !in.read(parameter.stage))
+                return std::nullopt;
+        }
+        if (!in.read(count))
+            return std::nullopt;
+        for (u32 i = 0; i < count; ++i) {
+            auto& variant = shader.variants.emplace_back();
+            if (!in.read(variant.language))
+                return std::nullopt;
+            for (auto& [vertex, fragment] : variant.programs) {
+                u32 vertex_size = 0;
+                u32 fragment_size = 0;
+                if (!in.read(vertex_size) || !in.read(fragment_size) || !in.read_array(vertex, vertex_size) ||
+                    !in.read_array(fragment, fragment_size))
+                    return std::nullopt;
+            }
+        }
+        return in.at_end() ? std::optional{std::move(shader)} : std::nullopt;
+    }
+
     std::vector<u8> encode_document(const nlohmann::json& document) {
         return nlohmann::json::to_cbor(document);
     }

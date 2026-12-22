@@ -1,7 +1,10 @@
 #pragma once
 
+#include <vector>
+
 #include "star/core/reflection/reflect.hpp"
 #include "star/core/types.hpp"
+#include "star/rendering/image_effect.hpp"
 
 namespace star::rendering {
     enum class Tonemap : u8 {
@@ -46,6 +49,8 @@ namespace star::rendering {
 
         bool taa_enabled = true;
         f32 taa_blend = 0.9f;
+
+        std::vector<ImageEffect> effects;
 
         [[nodiscard]] bool resolve_needs_fxaa() const noexcept {
             return enabled && fxaa_enabled && !taa_enabled;

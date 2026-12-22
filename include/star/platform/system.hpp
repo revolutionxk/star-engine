@@ -21,6 +21,7 @@ namespace star::platform {
     [[nodiscard]] std::filesystem::path user_data_path(const std::string& application);
 
     void show_file(const std::filesystem::path& file);
+    void edit_text_file(const std::filesystem::path& file);
     void remember_recent_file(const std::filesystem::path& file);
     [[nodiscard]] bool move_to_trash(const std::filesystem::path& file);
 
@@ -38,5 +39,11 @@ namespace star::platform {
     [[nodiscard]] std::string clipboard_text();
     void set_clipboard_text(const std::string& text);
 
+    struct ProcessResult {
+        int exit_code{-1};
+        std::string output;
+    };
+
     [[nodiscard]] bool run_process(const std::vector<std::string>& arguments);
+    [[nodiscard]] ProcessResult run_and_read(const std::vector<std::string>& arguments);
 } // namespace star::platform

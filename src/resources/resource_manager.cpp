@@ -1,5 +1,7 @@
 #include "star/resources/resource_manager.hpp"
 
+#include <algorithm>
+
 #include "shader/builtin_shader_registry.hpp"
 #include "star/core/common.hpp"
 #include "star/core/file.hpp"
@@ -7,6 +9,7 @@
 #include "star/graphics/device.hpp"
 #include "star/graphics/shader.hpp"
 #include "star/resources/asset_meta.hpp"
+#include "star/resources/import/shader_compiler.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/resources/source/project_asset_source.hpp"
 
@@ -21,38 +24,6 @@ namespace star::resources {
                 break;
         }
         return {};
-    }
-
-    static constexpr std::string_view compiled_shader_extension() {
-#if defined(STAR_PLATFORM_WINDOWS)
-        return ".dx11.bin";
-#elif defined(STAR_PLATFORM_APPLE)
-        return ".metal.bin";
-#else
-        return ".glsl.bin";
-#endif
-    }
-
-    static std::filesystem::path compiled_shader(std::filesystem::path source) {
-        source += compiled_shader_extension();
-        return source;
-    }
-
-    static Result<graphics::ShaderDescriptor, AssetError> read_shader(const std::string& name,
-                                                                      const std::filesystem::path& vertex_file,
-                                                                      const std::filesystem::path& fragment_file) {
-        auto vertex = read_file(vertex_file);
-        if (!vertex)
-            return fail(AssetError::NotFound, vertex_file.string());
-        auto fragment = read_file(fragment_file);
-        if (!fragment)
-            return fail(AssetError::NotFound, fragment_file.string());
-
-        using Stage = graphics::ShaderDescriptor::Stage;
-        return graphics::ShaderDescriptor{
-            .stages = {{Stage::Vertex, std::move(*vertex)}, {Stage::Fragment, std::move(*fragment)}},
-            .name = name,
-        };
     }
 
     static UUID uuid_for(const std::string& name, const UUID& uuid) {
@@ -92,6 +63,7 @@ namespace star::resources {
         remove_if<Material>(from_project);
         remove_if<Mesh>(from_project);
         remove_if<Texture>(from_project);
+        remove_if<Shader>(from_project);
         m_asset_source = std::move(source);
     }
 
@@ -154,40 +126,62 @@ namespace star::resources {
         });
     }
 
-    Result<Handle<Shader>, AssetError> ResourceManager::load_shader(const std::filesystem::path& vertex_file,
-                                                                    const std::filesystem::path& fragment_file) {
-        const std::string name = vertex_file.string() + "+" + fragment_file.string();
-        if (const auto loaded = m_shaders.find(name); loaded.is_valid())
-            return loaded;
+    Result<Shader, AssetError> ResourceManager::read_shader(const std::string& name) {
+        const auto language = m_device.caps().shader_language;
+        const auto raw = m_asset_source->load_shader(name, {language});
+        if (!raw)
+            return std::unexpected(raw.error());
 
-        Shader shader{.vertex_file = compiled_shader(vertex_file), .fragment_file = compiled_shader(fragment_file)};
-        const auto descriptor = read_shader(name, shader.vertex_file, shader.fragment_file);
-        if (!descriptor)
-            return std::unexpected(descriptor.error());
+        const auto variant = std::ranges::find(raw->variants, language, &RawShader::Variant::language);
+        if (variant == raw->variants.end())
+            return fail(AssetError::Unsupported, name, "it was not compiled for this system");
 
-        shader.handle = m_device.create_shader(*descriptor);
-        if (!shader.handle.is_valid())
-            return fail(AssetError::UploadFailed, name);
-        return m_shaders.add({.name = name}, std::move(shader));
+        using Stage = graphics::ShaderDescriptor::Stage;
+        Shader shader{.kind = raw->kind, .parameters = raw->parameters};
+        for (std::size_t pass = 0; pass < SHADER_PASS_COUNT; ++pass) {
+            const auto& [vertex, fragment] = variant->programs[pass];
+            if (vertex.empty() || fragment.empty())
+                continue;
+            shader.programs[pass] = m_device.create_shader(
+                {.stages = {{Stage::Vertex, vertex}, {Stage::Fragment, fragment}}, .name = name});
+            if (!shader.programs[pass].is_valid()) {
+                release(shader);
+                return fail(AssetError::UploadFailed, name);
+            }
+        }
+        return shader;
+    }
+
+    Result<Shader, AssetError> ResourceManager::without_programs(const std::string& name,
+                                                                 const Error<AssetError>& error) const {
+        const auto source = m_asset_source->read_file(name);
+        if (!source)
+            return std::unexpected(error);
+        STAR_LOG_ERROR(LogCategory::Resources, "A shader is not working. {}", describe(error));
+        return Shader{.parameters = ShaderCompiler::parameters_of(std::string{source->begin(), source->end()}),
+                      .problem = describe(error)};
+    }
+
+    Result<Handle<Shader>, AssetError> ResourceManager::load_shader(const AssetId& id) {
+        return load<Shader>(id, {}, [this](const AssetId& asset) {
+            return read_shader(asset.name)
+                .or_else([&](const Error<AssetError>& error) { return without_programs(asset.name, error); })
+                .transform([&](Shader shader) { return m_shaders.add(asset, std::move(shader)); });
+        });
     }
 
     Result<void, AssetError> ResourceManager::reload_shader(const Handle<Shader> handle) {
         auto* shader = m_shaders.get(handle);
-        if (!shader)
-            return fail(AssetError::NotFound);
-
         const auto name = m_shaders.id_of(handle).name;
-        if (shader->vertex_file.empty())
-            return fail(AssetError::Unsupported, name, "built-in shaders have no files to reload");
+        if (!shader || is_builtin(name))
+            return fail(AssetError::Unsupported, name);
 
-        const auto descriptor = read_shader(name, shader->vertex_file, shader->fragment_file);
-        if (!descriptor)
-            return std::unexpected(descriptor.error());
-
-        const auto reloaded = m_device.create_shader(*descriptor);
-        if (!reloaded.is_valid())
-            return fail(AssetError::UploadFailed, name);
-        m_device.destroy_shader(std::exchange(shader->handle, reloaded));
+        auto reloaded = read_shader(name);
+        if (!reloaded) {
+            shader->problem = describe(reloaded.error());
+            return std::unexpected(reloaded.error());
+        }
+        release(std::exchange(*shader, std::move(*reloaded)));
         return {};
     }
 
@@ -299,7 +293,9 @@ namespace star::resources {
     }
 
     void ResourceManager::release(const Shader& shader) const {
-        m_device.destroy_shader(shader.handle);
+        for (const auto program : shader.programs)
+            if (program.is_valid())
+                m_device.destroy_shader(program);
     }
 
     template<Asset T, typename Predicate>
@@ -317,8 +313,14 @@ namespace star::resources {
         m_white_texture = add("__white", Texture{.width = 1, .height = 1, .pixels = {255, 255, 255, 255}});
         m_black_texture = add("__black", Texture{.width = 1, .height = 1, .pixels = {0, 0, 0, 255}});
 
-        const auto material_program = create_embedded_program(m_device, BuiltinShader::Material);
-        m_default_shader = m_shaders.add({.name = "__simple_shader"}, Shader{.handle = material_program});
+        m_default_shader = m_shaders.add({.name = "__simple_shader"},
+                                         Shader{.programs = {
+                                                    create_embedded_program(m_device, BuiltinShader::Color),
+                                                    create_embedded_program(m_device, BuiltinShader::Geometry),
+                                                    create_embedded_program(m_device, BuiltinShader::GeometryMasked),
+                                                    create_embedded_program(m_device, BuiltinShader::Shadow),
+                                                    create_embedded_program(m_device, BuiltinShader::ShadowMasked),
+                                                }});
         m_default_material = add("__default_material", Material{.shader = m_default_shader});
     }
 } // namespace star::resources

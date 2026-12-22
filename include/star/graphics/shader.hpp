@@ -6,6 +6,15 @@
 #include "star/core/types.hpp"
 
 namespace star::graphics {
+    enum class ShaderLanguage : u8 {
+        None,
+        Metal,
+        SpirV,
+        Glsl,
+        Essl,
+        Dxbc
+    };
+
     struct ShaderDescriptor {
         enum class Stage : u8 {
             Vertex,

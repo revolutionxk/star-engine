@@ -110,6 +110,8 @@ namespace star::editor {
             return {"clapperboard", "o"};
         if (is_any({project::layout::MATERIAL_EXTENSION}))
             return {"palette", "k"};
+        if (is_any({project::layout::SHADER_EXTENSION}))
+            return {"sparkles", "m"};
         if (is_any({".gltf", ".glb", ".obj", ".fbx"}))
             return {"box", "k"};
         if (is_any({".hdr", ".exr"}))

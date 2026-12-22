@@ -10,6 +10,7 @@ namespace star::rendering {
     struct ViewValues {
         Vector4 eye;
         Vector4 screen;
+        Vector4 time;
         Matrix4 view_proj_now;
         Matrix4 view_proj_before;
         Matrix4 world_to_view;
@@ -28,17 +29,20 @@ namespace star::rendering {
         Vector4 ambient_sky;
         Vector4 ambient_ground;
         Vector4 environment;
+        Vector4 fog_reach;
     };
 
     class ViewUniforms {
       public:
         void upload(graphics::DeviceContext& gpu, u32 view_id, const ViewValues& values);
+        void upload_time(graphics::DeviceContext& gpu, u32 view_id, const Vector4& time);
 
       private:
         void resolve(graphics::DeviceContext& gpu);
 
         graphics::UniformId m_eye;
         graphics::UniformId m_screen;
+        graphics::UniformId m_time;
         graphics::UniformId m_view_proj_now;
         graphics::UniformId m_view_proj_before;
         graphics::UniformId m_world_to_view;
@@ -54,5 +58,6 @@ namespace star::rendering {
         graphics::UniformId m_ambient_sky;
         graphics::UniformId m_ambient_ground;
         graphics::UniformId m_environment;
+        graphics::UniformId m_fog_reach;
     };
 } // namespace star::rendering

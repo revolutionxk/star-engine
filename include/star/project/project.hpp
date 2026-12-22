@@ -12,6 +12,7 @@ namespace star::project {
         inline constexpr std::string_view PROJECT_EXTENSION = ".starproject";
         inline constexpr std::string_view SCENE_EXTENSION = ".starscene";
         inline constexpr std::string_view MATERIAL_EXTENSION = ".starmat";
+        inline constexpr std::string_view SHADER_EXTENSION = ".starshader";
         inline constexpr std::string_view ASSETS = "Assets";
         inline constexpr std::string_view SCENES = "Assets/Scenes";
         inline constexpr std::string_view MATERIALS = "Assets/Materials";

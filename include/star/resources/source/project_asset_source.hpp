@@ -4,6 +4,7 @@
 #include <string>
 #include <unordered_map>
 
+#include "star/resources/import/shader_compiler.hpp"
 #include "star/resources/source/asset_source.hpp"
 
 namespace star::resources {
@@ -15,6 +16,8 @@ namespace star::resources {
 
         [[nodiscard]] Result<RawMesh, AssetError> load_mesh(const std::string& name) override;
         [[nodiscard]] Result<RawTexture, AssetError> load_texture(const std::string& name, TextureUse use) override;
+        [[nodiscard]] Result<RawShader, AssetError>
+        load_shader(const std::string& name, const std::vector<graphics::ShaderLanguage>& languages) override;
         [[nodiscard]] Result<nlohmann::json, AssetError> load_document(AssetKind kind,
                                                                        const std::string& name) override;
         [[nodiscard]] Result<std::vector<u8>, AssetError> read_file(const std::string& name) override;
@@ -26,6 +29,7 @@ namespace star::resources {
         [[nodiscard]] const Result<RawModel, AssetError>& model(const std::string& file);
 
         std::filesystem::path m_root;
+        ShaderCompiler m_shader_compiler;
         std::unordered_map<UUID, std::string> m_names;
         std::unordered_map<std::string, Result<RawModel, AssetError>> m_models;
     };

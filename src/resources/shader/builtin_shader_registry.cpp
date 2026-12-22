@@ -15,9 +15,9 @@ namespace star::resources {
     };
 
     const EmbeddedProgram PROGRAMS[] = {
-        {BuiltinShader::Material, BGFX_EMBEDDED_SHADER(v_material), BGFX_EMBEDDED_SHADER(f_material)},
-        {BuiltinShader::Geometry, BGFX_EMBEDDED_SHADER(v_material), BGFX_EMBEDDED_SHADER(f_geometry)},
-        {BuiltinShader::GeometryMasked, BGFX_EMBEDDED_SHADER(v_material), BGFX_EMBEDDED_SHADER(f_geometry_masked)},
+        {BuiltinShader::Color, BGFX_EMBEDDED_SHADER(v_surface), BGFX_EMBEDDED_SHADER(f_color)},
+        {BuiltinShader::Geometry, BGFX_EMBEDDED_SHADER(v_surface), BGFX_EMBEDDED_SHADER(f_geometry)},
+        {BuiltinShader::GeometryMasked, BGFX_EMBEDDED_SHADER(v_surface), BGFX_EMBEDDED_SHADER(f_geometry_masked)},
         {BuiltinShader::ImGui, BGFX_EMBEDDED_SHADER(v_imgui), BGFX_EMBEDDED_SHADER(f_imgui)},
         {BuiltinShader::Sky, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_sky)},
         {BuiltinShader::Skybox, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_skybox)},
@@ -35,12 +35,13 @@ namespace star::resources {
         {BuiltinShader::BloomDown, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_bloom_down)},
         {BuiltinShader::BloomUp, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_bloom_up)},
         {BuiltinShader::Fxaa, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_fxaa)},
-        {BuiltinShader::AoDepth, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ao_depth)},
+        {BuiltinShader::HalfDepth, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_half_depth)},
         {BuiltinShader::Ao, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ao)},
         {BuiltinShader::AoBlur, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ao_blur)},
         {BuiltinShader::AoUpsample, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ao_upsample)},
         {BuiltinShader::Reflections, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_reflections)},
         {BuiltinShader::ReflectionsBlur, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_reflections_blur)},
+        {BuiltinShader::FogSky, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_fog_sky)},
         {BuiltinShader::Taa, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_taa)},
         {BuiltinShader::IblBrdf, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_brdf)},
         {BuiltinShader::IblIrradiance, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_irradiance)},
@@ -50,6 +51,16 @@ namespace star::resources {
         {BuiltinShader::Copy, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_copy)},
         {BuiltinShader::Ui, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui)},
         {BuiltinShader::UiGradient, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui_gradient)},
+    };
+
+    struct EmbeddedCompute {
+        BuiltinShader id;
+        bgfx::EmbeddedShader shader;
+    };
+
+    const EmbeddedCompute COMPUTE_PROGRAMS[] = {
+        {BuiltinShader::FogLight, BGFX_EMBEDDED_SHADER(c_fog_light)},
+        {BuiltinShader::FogSum, BGFX_EMBEDDED_SHADER(c_fog_sum)},
     };
 
     EmbeddedShaderPair embedded_pair_for(const BuiltinShader id) noexcept {
@@ -68,7 +79,22 @@ namespace star::resources {
         return {match->data, match->data + match->size};
     }
 
+    static Handle<graphics::Shader> create_compute_program(graphics::Device& device,
+                                                           const bgfx::EmbeddedShader& shader) {
+        const auto* caps = bgfx::getCaps();
+        if ((caps->supported & BGFX_CAPS_COMPUTE) == 0)
+            return {};
+        graphics::ShaderDescriptor descriptor{.name = shader.name};
+        descriptor.stages.push_back(
+            {graphics::ShaderDescriptor::Stage::Compute, bytecode_for(shader, caps->rendererType)});
+        return device.create_shader(descriptor);
+    }
+
     Handle<graphics::Shader> create_embedded_program(graphics::Device& device, const BuiltinShader id) {
+        if (const auto compute = std::ranges::find(COMPUTE_PROGRAMS, id, &EmbeddedCompute::id);
+            compute != std::end(COMPUTE_PROGRAMS))
+            return create_compute_program(device, compute->shader);
+
         const auto pair = embedded_pair_for(id);
         if (pair.vertex == nullptr || pair.fragment == nullptr) {
             return {};

@@ -67,6 +67,41 @@ namespace star::resources {
         material.double_sided = body.value("double_sided", material.double_sided);
     }
 
+    nlohmann::json inputs_to_json(const ShaderInputs& inputs, const ResourceManager& resources) {
+        auto json = nlohmann::json::object();
+        for (const auto& [name, value] : inputs.values)
+            json[name] = value;
+        for (const auto& [name, texture] : inputs.images)
+            json[name] = resources.id_of(texture).name;
+        return json;
+    }
+
+    void read_inputs(const nlohmann::json& json, ShaderInputs& inputs, const Handle<Shader> handle,
+                     ResourceManager& resources) {
+        const auto* shader = resources.get(handle);
+        if (!shader)
+            return;
+        for (const auto& parameter : shader->parameters) {
+            const auto it = json.find(parameter.name);
+            if (it == json.end())
+                continue;
+            if (!parameter.is_texture()) {
+                inputs.set(parameter.name, it->get<Vector4>());
+                continue;
+            }
+            const auto use =
+                parameter.kind == ShaderParameter::Kind::ColorTexture ? TextureUse::Color : TextureUse::Data;
+            const AssetId id{.name = it->get<std::string>()};
+            if (id.is_empty())
+                continue;
+            if (const auto texture = resources.load_texture(id, use))
+                inputs.set(parameter.name, *texture);
+            else
+                STAR_LOG_WARN(LogCategory::Resources, "A shader is without its {}. {}", parameter.name,
+                              describe(texture.error()));
+        }
+    }
+
     const nlohmann::json& material_body(const nlohmann::json& document) {
         return document.contains(MATERIAL_KEY) ? document[MATERIAL_KEY] : document;
     }
@@ -83,6 +118,7 @@ namespace star::resources {
     nlohmann::json material_to_json(const Material& material, const ResourceManager& resources) {
         nlohmann::json body;
         body["shader"] = resources.id_of(material.shader).name;
+        body["inputs"] = inputs_to_json(material.inputs, resources);
         write_surface(body, material);
         for (const auto& slot : TEXTURE_SLOTS)
             body[slot.key] = resources.id_of(material.*slot.texture).name;
@@ -103,8 +139,15 @@ namespace star::resources {
         const nlohmann::json& body = material_body(document);
 
         Material material;
-        const auto shader = resources.find<Shader>(body.value("shader", std::string{}));
-        material.shader = shader.is_valid() ? shader : resources.default_shader();
+        material.shader = resources.default_shader();
+        if (const auto name = body.value("shader", std::string{}); !name.empty()) {
+            if (const auto shader = resources.load_shader({.name = name}))
+                material.shader = *shader;
+            else
+                STAR_LOG_WARN(LogCategory::Resources, "A material uses the standard shader. {}",
+                              describe(shader.error()));
+        }
+        read_inputs(body.value("inputs", nlohmann::json::object()), material.inputs, material.shader, resources);
         read_surface(body, material);
 
         for (const auto& slot : TEXTURE_SLOTS) {

@@ -7,7 +7,12 @@
 
 #include "../ui/panel.hpp"
 #include "../ui/properties.hpp"
+#include "star/core/handle.hpp"
 #include "star/ecs/entity.hpp"
+
+namespace star::resources {
+    struct Shader;
+} // namespace star::resources
 
 namespace star::editor {
     class EditorWindow;
@@ -30,6 +35,8 @@ namespace star::editor {
             u64 entity{0};
             std::string material;
             std::vector<std::type_index> components;
+            Handle<resources::Shader> shader;
+            u32 shader_revision{0};
 
             bool operator==(const Subject&) const = default;
         };

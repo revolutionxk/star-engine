@@ -4,7 +4,7 @@
 
 namespace star::resources {
     enum class BuiltinShader : u8 {
-        Material,
+        Color,
         Geometry,
         GeometryMasked,
         ImGui,
@@ -23,12 +23,15 @@ namespace star::resources {
         BloomDown,
         BloomUp,
         Fxaa,
-        AoDepth,
+        HalfDepth,
         Ao,
         AoBlur,
         AoUpsample,
         Reflections,
         ReflectionsBlur,
+        FogLight,
+        FogSum,
+        FogSky,
         Taa,
         IblBrdf,
         IblIrradiance,

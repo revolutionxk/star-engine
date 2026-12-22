@@ -137,11 +137,12 @@ namespace star::editor {
 
     void ContentPanel::open_menu(const Vector2& at, const File& file) {
         const auto extension = lowercase(file.path.extension().string());
-        const char* verb = file.is_folder                                  ? "Open"
-                           : extension == project::layout::SCENE_EXTENSION ? "Open scene"
-                           : extension == ".glb" || extension == ".gltf"   ? "Add to the scene"
-                           : extension == ".hdr"                           ? "Use as environment"
-                                                                           : nullptr;
+        const char* verb = file.is_folder                                   ? "Open"
+                           : extension == project::layout::SCENE_EXTENSION  ? "Open scene"
+                           : extension == ".glb" || extension == ".gltf"    ? "Add to the scene"
+                           : extension == ".hdr"                            ? "Use as environment"
+                           : extension == project::layout::SHADER_EXTENSION ? "Edit"
+                                                                            : nullptr;
         std::vector<MenuItem> items;
         if (verb)
             items.push_back({.label = verb, .action = [this, file] { open(file); }});

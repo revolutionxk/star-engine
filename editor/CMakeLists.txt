@@ -88,6 +88,11 @@ add_dependencies(${EDITOR_NAME} host_player)
 add_custom_command(TARGET ${EDITOR_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E rm -rf "${EDITOR_DATA_DIR}/assets"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets" "${EDITOR_DATA_DIR}/assets"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${bgfx_SOURCE_DIR}/bgfx/src/bgfx_shader.sh" "${EDITOR_DATA_DIR}/assets/shaders/bgfx_shader.sh"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${EDITOR_DATA_DIR}/tools"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "$<TARGET_FILE:bgfx::shaderc>" "${EDITOR_DATA_DIR}/tools/shaderc${CMAKE_EXECUTABLE_SUFFIX}"
 )
 
 if (MSVC AND WIN32 AND NOT MSVC_VERSION VERSION_LESS 142)

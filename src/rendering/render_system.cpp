@@ -9,6 +9,7 @@
 #include "star/rendering/frustum.hpp"
 #include "star/rendering/passes/post_pass.hpp"
 #include "star/rendering/render_scene.hpp"
+#include "star/rendering/shader_inputs.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/material/material.hpp"
 #include "star/resources/mesh/mesh.hpp"
@@ -16,10 +17,13 @@
 #include "star/resources/shader/shader.hpp"
 
 namespace star::rendering {
+    using resources::ShaderPass;
+
     constexpr f32 WIDEST_INNER_ANGLE = 89.0f;
     constexpr f32 WIDEST_OUTER_ANGLE = 89.9f;
     constexpr f32 SMALLEST_ANGLE_GAP = 0.1f;
     constexpr u32 LIGHT_TEXELS = 4;
+    constexpr u32 VECTORS_PER_INSTANCE = 4;
     constexpr u32 SHADOW_TEXELS = 5;
     constexpr Color3 NO_SUN_AMBIENT{0.036f, 0.044f, 0.056f};
     constexpr f32 NOISE_FRAMES = 64.0f;
@@ -37,10 +41,13 @@ namespace star::rendering {
         DfgStage,
         AmbientOcclusionStage,
         ReflectionStage,
-        ObjectStage = 12,
+        FogStage,
+        ObjectStage,
         LightStage,
         LightGridStage,
     };
+
+    constexpr f32 FOG_START = 0.3f;
 
     static void upload_property(graphics::DeviceContext& gpu, const MaterialProperty& property) {
         const auto set_vector = [&](const Vector4& value) {
@@ -159,7 +166,9 @@ namespace star::rendering {
         m_lights.upload(m_light_data);
     }
 
-    void RenderSystem::begin_frame(const RenderScene& scene, const Vector3& eye) {
+    void RenderSystem::begin_frame(const RenderScene& scene, const Vector3& eye, const f32 delta_time) {
+        m_time = {m_time.x + delta_time, m_time.x, delta_time, 0.0f};
+        m_fog_distance = scene.fog ? scene.fog->distance : 0.0f;
         m_shadow_atlas.plan(scene.lights, eye, m_device.caps().homogeneous_depth);
         collect_lights(scene);
         m_draws.build(scene, m_resources);
@@ -196,6 +205,7 @@ namespace star::rendering {
         values.eye = {eye.x, eye.y, eye.z,
                       viewport.taa_enabled() ? std::fmod(static_cast<f32>(viewport.taa_index()), NOISE_FRAMES) : 0.0f};
         values.screen = {width, height, 1.0f / width, 1.0f / height};
+        values.time = m_time;
         values.view_proj_now = viewport.cur_view_proj();
         values.view_proj_before = viewport.prev_view_proj();
         values.world_to_view = viewport.view_matrix();
@@ -232,6 +242,10 @@ namespace star::rendering {
         const auto levels = static_cast<f32>(m_ibl.levels);
         values.environment = {has_environment ? m_environment.intensity : 0.0f, levels, 1.0f / (levels + 1.0f),
                               m_ibl.strip_pad};
+        const f32 fog_distance = std::min(m_fog_distance, viewport.far_plane());
+        const bool has_fog = m_fog_distance > 0.0f && m_device.caps().supports_compute_shaders;
+        values.fog_reach = {has_fog ? fog_distance : 0.0f, 1.0f / std::log2(std::max(fog_distance, 1.0f) / FOG_START),
+                            0.0f, 0.0f};
         return values;
     }
 
@@ -253,6 +267,7 @@ namespace star::rendering {
             .dfg = sampler("s_dfg"),
             .ambient_occlusion = sampler("s_ambientOcclusion"),
             .reflections = sampler("s_reflections"),
+            .fog = sampler("s_fog"),
             .objects = sampler("s_objects"),
             .lights = sampler("s_lights"),
             .light_grid = sampler("s_lightGrid"),
@@ -260,11 +275,10 @@ namespace star::rendering {
     }
 
     Handle<graphics::Shader> RenderSystem::program_for(const DrawItem& item, const Look& look) const {
-        if (look.uses_material_shader)
-            if (const auto* shader = m_resources.get(item.material->shader); shader && shader->handle.is_valid())
-                return shader->handle;
-        return m_resources.program(item.material->alpha_mode == resources::AlphaMode::Mask ? look.masked_shader
-                                                                                           : look.shader);
+        const auto pass = item.material->alpha_mode == resources::AlphaMode::Mask ? look.masked_pass : look.pass;
+        if (const auto* shader = m_resources.get(item.material->shader); shader && shader->program(pass).is_valid())
+            return shader->program(pass);
+        return m_resources.get(m_resources.default_shader())->program(pass);
     }
 
     bool RenderSystem::same_batch(const DrawItem& a, const DrawItem& b, const Look& look) {
@@ -273,9 +287,10 @@ namespace star::rendering {
         if (a.material == b.material)
             return true;
         const auto is_plain = [](const DrawItem& item) {
-            return item.material->alpha_mode == resources::AlphaMode::Opaque && !item.material->double_sided;
+            return item.material->alpha_mode == resources::AlphaMode::Opaque && !item.material->double_sided &&
+                   item.material->inputs.values.empty() && item.material->inputs.images.empty();
         };
-        return look.is_shadow && is_plain(a) && is_plain(b);
+        return look.is_shadow && a.material->shader == b.material->shader && is_plain(a) && is_plain(b);
     }
 
     void RenderSystem::bind_material(graphics::DeviceContext& gpu, const DrawItem& item, const Look& look) {
@@ -286,25 +301,25 @@ namespace star::rendering {
             gpu.set_texture(sampler, stage, image && image->handle.is_valid() ? image->handle : white);
         };
         const auto& material = *item.material;
-        if (look.is_shadow) {
-            if (material.alpha_mode == resources::AlphaMode::Mask)
-                bind(m_samplers.albedo, AlbedoStage, material.albedo_texture);
-            return;
-        }
-        bind(m_samplers.albedo, AlbedoStage, material.albedo_texture);
-        bind(m_samplers.normal, NormalStage, material.normal_texture);
-        bind(m_samplers.metal_rough, MetalRoughStage, material.metallic_roughness_texture);
-        if (!look.uses_material_shader)
-            return;
-        bind(m_samplers.emissive, EmissiveStage, material.emissive_texture);
-        bind(m_samplers.occlusion, OcclusionStage, material.occlusion_texture);
+        const bool is_custom = material.shader != m_resources.default_shader();
+        if (is_custom)
+            bind_inputs(gpu, material.shader, material.inputs, m_resources);
         if (item.parameters)
             for (const auto& property : *item.parameters)
                 upload_property(gpu, property);
+
+        if (look.is_shadow && !is_custom && material.alpha_mode != resources::AlphaMode::Mask)
+            return;
+        bind(m_samplers.albedo, AlbedoStage, material.albedo_texture);
+        bind(m_samplers.normal, NormalStage, material.normal_texture);
+        bind(m_samplers.metal_rough, MetalRoughStage, material.metallic_roughness_texture);
+        bind(m_samplers.emissive, EmissiveStage, material.emissive_texture);
+        bind(m_samplers.occlusion, OcclusionStage, material.occlusion_texture);
     }
 
-    void RenderSystem::bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport) const {
+    void RenderSystem::bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport) {
         using graphics::Sampling;
+        resolve_samplers(gpu);
         const auto white = m_resources.get(m_resources.white_texture())->handle;
         const auto black = m_resources.get(m_resources.black_texture())->handle;
         const auto or_else = [](const Handle<graphics::Texture> texture, const Handle<graphics::Texture> stand_in) {
@@ -321,6 +336,8 @@ namespace star::rendering {
                         or_else(images.texture(resource_names::AO), white));
         gpu.set_texture(m_samplers.reflections, ReflectionStage,
                         or_else(images.texture(resource_names::REFLECTIONS), black));
+        if (const auto fog = images.texture(resource_names::FOG); fog.is_valid())
+            gpu.set_texture(m_samplers.fog, FogStage, fog);
         gpu.set_texture(m_samplers.lights, LightStage, m_lights.handle(), Sampling::Point);
         gpu.set_texture(m_samplers.light_grid, LightGridStage, viewport.light_grid().texture(), Sampling::Point);
     }
@@ -335,11 +352,13 @@ namespace star::rendering {
                 const auto& item = m_draws[items[end]];
                 if (end > begin && !same_batch(first, item, look))
                     break;
+                m_instances.insert(m_instances.end(), item.rows.begin(), item.rows.end());
                 m_instances.emplace_back(static_cast<f32>(item.object), look.flattens_near ? 1.0f : 0.0f, 0.0f, 0.0f);
             }
 
             const auto program = program_for(first, look);
-            if (!program.is_valid() || !gpu.has_room_for(program) || !gpu.set_instances(m_instances))
+            if (!program.is_valid() || !gpu.has_room_for(program) ||
+                !gpu.set_instances(m_instances, VECTORS_PER_INSTANCE))
                 continue;
 
             state.cull = first.material->double_sided ? graphics::CullMode::None
@@ -361,48 +380,43 @@ namespace star::rendering {
     }
 
     void RenderSystem::draw_geometry(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
-        using resources::BuiltinShader;
         describe_view(gpu, view_id, viewport);
-        submit(gpu, view_id, m_opaque,
-               {.shader = BuiltinShader::Geometry, .masked_shader = BuiltinShader::GeometryMasked}, {}, nullptr);
+        submit(gpu, view_id, m_opaque, {.pass = ShaderPass::Geometry, .masked_pass = ShaderPass::GeometryMasked}, {},
+               nullptr);
     }
 
     void RenderSystem::draw_opaque(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
-        using resources::BuiltinShader;
         describe_view(gpu, view_id, viewport);
-        submit(
-            gpu, view_id, m_opaque,
-            {.shader = BuiltinShader::Material, .masked_shader = BuiltinShader::Material, .uses_material_shader = true},
-            {.depth_test = graphics::DepthTest::Equal, .depth_write = false}, &viewport);
+        submit(gpu, view_id, m_opaque, {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color},
+               {.depth_test = graphics::DepthTest::Equal, .depth_write = false}, &viewport);
     }
 
     void RenderSystem::draw_transparent(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
-        using resources::BuiltinShader;
         if (m_transparent.empty())
             return;
         gpu.keep_draw_order(view_id, true);
         m_view_uniforms.upload(gpu, view_id, values_of(viewport, true));
-        submit(
-            gpu, view_id, m_transparent,
-            {.shader = BuiltinShader::Material, .masked_shader = BuiltinShader::Material, .uses_material_shader = true},
-            {.blend_mode = graphics::BlendMode::Premultiplied, .depth_write = false}, &viewport);
+        submit(gpu, view_id, m_transparent, {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color},
+               {.blend_mode = graphics::BlendMode::Premultiplied, .depth_write = false}, &viewport);
     }
 
     void RenderSystem::draw_casters(graphics::DeviceContext& gpu, const u32 view_id, const Matrix4& view_proj,
-                                    const bool from_the_sun) {
-        using resources::BuiltinShader;
+                                    const bool from_the_sun, const f32 smallest_radius) {
         Frustum lit = Frustum::extract(view_proj, m_device.caps().homogeneous_depth);
         if (from_the_sun)
             lit.ignore_near_plane();
         m_draws.cull(lit, m_jobs, m_casters);
-        std::erase_if(m_casters, [this](const u32 i) {
-            return !m_draws[i].casts_shadow || m_draws[i].material->alpha_mode == resources::AlphaMode::Blend;
+        std::erase_if(m_casters, [this, smallest_radius](const u32 i) {
+            const auto& item = m_draws[i];
+            return !item.casts_shadow || item.material->alpha_mode == resources::AlphaMode::Blend ||
+                   (item.has_bounds && item.radius < smallest_radius);
         });
 
         gpu.set_view_transform(view_id, Matrix4::identity(), view_proj);
+        m_view_uniforms.upload_time(gpu, view_id, m_time);
         submit(gpu, view_id, m_casters,
-               {.shader = BuiltinShader::Shadow,
-                .masked_shader = BuiltinShader::ShadowMasked,
+               {.pass = ShaderPass::Shadow,
+                .masked_pass = ShaderPass::ShadowMasked,
                 .is_shadow = true,
                 .flattens_near = from_the_sun},
                {.color_write = false}, nullptr);

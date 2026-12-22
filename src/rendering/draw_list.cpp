@@ -22,6 +22,13 @@ namespace star::rendering {
         return {center - extents, center + extents};
     }
 
+    static std::array<Vector4, 3> rows_of(const Matrix4& matrix) {
+        const auto row = [&matrix](const u32 i) {
+            return Vector4{matrix(0, i), matrix(1, i), matrix(2, i), matrix(3, i)};
+        };
+        return {row(0), row(1), row(2)};
+    }
+
     static bool is_mirrored(const Matrix4& model) {
         const Vector3 x{model(0, 0), model(0, 1), model(0, 2)};
         const Vector3 y{model(1, 0), model(1, 1), model(1, 2)};
@@ -44,12 +51,8 @@ namespace star::rendering {
     }
 
     void DrawList::write_object(const RenderableSnapshot& renderable, const DrawItem& item) {
-        const auto write_rows = [this](const Matrix4& matrix) {
-            for (u32 row = 0; row < 3; ++row)
-                m_object_data.emplace_back(matrix(0, row), matrix(1, row), matrix(2, row), matrix(3, row));
-        };
-        write_rows(renderable.model_matrix);
-        write_rows(remember(renderable));
+        for (const auto& row : rows_of(remember(renderable)))
+            m_object_data.push_back(row);
 
         const auto& material = *item.material;
         Vector4 base = material.albedo_color;
@@ -100,8 +103,11 @@ namespace star::rendering {
                 .layer = renderable.layer,
                 .object = object++,
             };
-            if (item.has_bounds)
+            item.rows = rows_of(renderable.model_matrix);
+            if (item.has_bounds) {
                 item.bounds = placed(renderable.bounds, renderable.model_matrix);
+                item.radius = item.bounds.half_extents().length();
+            }
             if (std::ranges::any_of(renderable.parameters, is_custom))
                 item.parameters = &renderable.parameters;
             write_object(renderable, item);

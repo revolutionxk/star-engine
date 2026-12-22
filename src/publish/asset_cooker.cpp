@@ -45,6 +45,8 @@ namespace star::publish {
             if (node.is_object()) {
                 add_mesh(node.value("mesh", resources::AssetId{}));
                 add_material(node.value("material", resources::AssetId{}));
+                if (const auto shader = node.find("shader"); shader != node.end() && shader->is_object())
+                    add_shader(shader->get<resources::AssetId>(), node.value("inputs", nlohmann::json::object()));
                 add_texture(node.value("environment", resources::AssetId{}), resources::TextureUse::Environment);
             }
             for (const auto& child : node)
@@ -73,10 +75,31 @@ namespace star::publish {
         void add_material(const resources::AssetId& reference) {
             add(resources::AssetKind::Material, reference, [this](const std::string& name) {
                 const auto document = m_source.load_document(resources::AssetKind::Material, name);
-                if (document)
+                if (document) {
                     for (const auto& [texture, use] : resources::material_textures(*document))
                         add_texture({.name = texture}, use);
+                    const auto& body = resources::material_body(*document);
+                    add_shader({.name = body.value("shader", std::string{})},
+                               body.value("inputs", nlohmann::json::object()));
+                }
                 return document.transform(resources::encode_document);
+            });
+        }
+
+        void add_shader(const resources::AssetId& reference, const nlohmann::json& inputs) {
+            using Kind = resources::ShaderParameter::Kind;
+            const auto asset = m_source.resolve(reference);
+            const auto source = asset ? m_source.read_file(asset->name) : fail(resources::AssetError::NotFound);
+            if (source)
+                for (const auto& parameter :
+                     resources::ShaderCompiler::parameters_of(std::string{source->begin(), source->end()}))
+                    if (parameter.is_texture())
+                        add_texture({.name = inputs.value(parameter.name, std::string{})},
+                                    parameter.kind == Kind::ColorTexture ? resources::TextureUse::Color
+                                                                         : resources::TextureUse::Data);
+            add(resources::AssetKind::Shader, reference, [this](const std::string& name) {
+                return m_source.load_shader(name, resources::ShaderCompiler::languages_of_this_system())
+                    .transform(resources::encode_shader);
             });
         }
 

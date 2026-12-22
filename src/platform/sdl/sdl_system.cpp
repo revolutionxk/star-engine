@@ -7,11 +7,16 @@ EXTERN_C DECLSPEC_IMPORT void STDAPICALLTYPE SHAddToRecentDocs(UINT flags, LPCVO
 #endif
 // clang-format on
 
+#ifdef __APPLE__
+    #include <sys/resource.h>
+#endif
+
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_misc.h>
 #include <SDL3/SDL_process.h>
+#include <SDL3/SDL_properties.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <spdlog/fmt/fmt.h>
@@ -147,14 +152,37 @@ namespace star::platform {
         SDL_SetClipboardText(text.c_str());
     }
 
-    bool run_process(const std::vector<std::string>& arguments) {
+    static SDL_Process* start(const SDL_PropertiesID options) {
+#ifdef STAR_PLATFORM_MACOS
+        static const int limited = [] {
+            constexpr rlim_t MOST_OPEN_FILES = 10240;
+            rlimit limit{};
+            if (getrlimit(RLIMIT_NOFILE, &limit) != 0 || limit.rlim_cur <= MOST_OPEN_FILES)
+                return 0;
+            limit.rlim_cur = MOST_OPEN_FILES;
+            return setrlimit(RLIMIT_NOFILE, &limit);
+        }();
+        (void)limited;
+#endif
+        SDL_Process* process = SDL_CreateProcessWithProperties(options);
+        SDL_DestroyProperties(options);
+        return process;
+    }
+
+    static std::vector<const char*> null_terminated(const std::vector<std::string>& arguments) {
         std::vector<const char*> argv;
         argv.reserve(arguments.size() + 1);
         for (const auto& argument : arguments)
             argv.push_back(argument.c_str());
         argv.push_back(nullptr);
+        return argv;
+    }
 
-        SDL_Process* process = SDL_CreateProcess(argv.data(), false);
+    bool run_process(const std::vector<std::string>& arguments) {
+        const auto argv = null_terminated(arguments);
+        const SDL_PropertiesID options = SDL_CreateProperties();
+        SDL_SetPointerProperty(options, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, const_cast<const char**>(argv.data()));
+        SDL_Process* process = start(options);
         if (!process)
             return false;
 
@@ -162,5 +190,37 @@ namespace star::platform {
         const bool finished = SDL_WaitProcess(process, true, &exit_code);
         SDL_DestroyProcess(process);
         return finished && exit_code == 0;
+    }
+
+    void edit_text_file(const std::filesystem::path& file) {
+#if defined(STAR_PLATFORM_MACOS)
+        (void)run_process({"/usr/bin/open", "-t", file.string()});
+#elif defined(STAR_PLATFORM_WINDOWS)
+        ShellExecuteW(nullptr, L"open", L"notepad.exe", (L"\"" + file.wstring() + L"\"").c_str(), nullptr,
+                      SW_SHOWNORMAL);
+#else
+        (void)run_process({"xdg-open", file.string()});
+#endif
+    }
+
+    ProcessResult run_and_read(const std::vector<std::string>& arguments) {
+        const auto argv = null_terminated(arguments);
+        const SDL_PropertiesID options = SDL_CreateProperties();
+        SDL_SetPointerProperty(options, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, const_cast<const char**>(argv.data()));
+        SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_NULL);
+        SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+        SDL_SetBooleanProperty(options, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
+        SDL_Process* process = start(options);
+        if (!process)
+            return {.output = SDL_GetError()};
+
+        ProcessResult result;
+        std::size_t size = 0;
+        if (void* output = SDL_ReadProcess(process, &size, &result.exit_code)) {
+            result.output.assign(static_cast<const char*>(output), size);
+            SDL_free(output);
+        }
+        SDL_DestroyProcess(process);
+        return result;
     }
 } // namespace star::platform

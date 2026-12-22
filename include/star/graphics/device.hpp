@@ -5,17 +5,16 @@
 
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
+#include "star/graphics/shader.hpp"
 #include "star/math/math.hpp"
 #include "star/platform/platform_data.hpp"
 
 namespace star::graphics {
     struct BufferDescriptor;
-    struct ShaderDescriptor;
     struct TextureDescriptor;
     struct FramebufferDescriptor;
 
     struct Buffer;
-    struct Shader;
     struct Texture;
     struct Framebuffer;
 
@@ -46,6 +45,7 @@ namespace star::graphics {
         bool origin_bottom_left = false;
         bool homogeneous_depth = false;
         bool times_passes = false;
+        ShaderLanguage shader_language = ShaderLanguage::None;
     };
 
     class Device {

@@ -43,8 +43,7 @@ namespace star::resources {
         [[nodiscard]] Result<Handle<Mesh>, AssetError> load_mesh(const AssetId& id);
         [[nodiscard]] Result<Handle<Texture>, AssetError> load_texture(const AssetId& id, TextureUse use);
         [[nodiscard]] Result<Handle<Material>, AssetError> load_material(const AssetId& id);
-        [[nodiscard]] Result<Handle<Shader>, AssetError> load_shader(const std::filesystem::path& vertex_file,
-                                                                     const std::filesystem::path& fragment_file);
+        [[nodiscard]] Result<Handle<Shader>, AssetError> load_shader(const AssetId& id);
 
         [[nodiscard]] Result<std::vector<u8>, AssetError> read_file(const std::string& name) const;
 
@@ -73,6 +72,11 @@ namespace star::resources {
         template<Asset T>
         [[nodiscard]] Handle<T> find(const std::string& name) const {
             return assets<T>().find(name);
+        }
+
+        template<Asset T>
+        [[nodiscard]] std::vector<Handle<T>> all() const {
+            return assets<T>().all();
         }
 
         [[nodiscard]] Handle<Texture> find_texture(const std::string& name, TextureUse use) const;
@@ -134,6 +138,10 @@ namespace star::resources {
         template<Asset T, typename Load>
         [[nodiscard]] Result<Handle<T>, AssetError> load(const AssetId& id, std::string_view variant,
                                                          const Load& read_and_add);
+
+        [[nodiscard]] Result<Shader, AssetError> read_shader(const std::string& name);
+        [[nodiscard]] Result<Shader, AssetError> without_programs(const std::string& name,
+                                                                  const Error<AssetError>& error) const;
 
         [[nodiscard]] bool upload(Mesh& mesh) const;
         [[nodiscard]] bool upload(Texture& texture) const;

@@ -17,6 +17,7 @@
 #include "core/project_manager.hpp"
 #include "core/scene_snapshot.hpp"
 #include "core/selection.hpp"
+#include "core/shader_watcher.hpp"
 #include "star/application/app_window.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/resources/import/async_model_loader.hpp"
@@ -65,6 +66,10 @@ namespace star::editor {
 
         [[nodiscard]] Notifications& notifications() noexcept {
             return m_notifications;
+        }
+
+        [[nodiscard]] u32 shader_revision() const noexcept {
+            return m_shader_revision;
         }
 
         [[nodiscard]] EditorEvents& events() noexcept {
@@ -136,6 +141,8 @@ namespace star::editor {
         std::unique_ptr<resources::AsyncModelLoader> m_model_loader;
         std::map<u64, ModelReady> m_models_on_the_way;
         std::unique_ptr<IconRegistry> m_icons;
+        std::unique_ptr<ShaderWatcher> m_shader_watcher;
+        u32 m_shader_revision{0};
 
         physics::PhysicsSystem m_physics;
         PlayState m_play_state{PlayState::Editing};

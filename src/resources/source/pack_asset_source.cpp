@@ -37,6 +37,16 @@ namespace star::resources {
         return texture;
     }
 
+    Result<RawShader, AssetError> PackAssetSource::load_shader(const std::string& name,
+                                                               const std::vector<graphics::ShaderLanguage>&) {
+        auto shader = read(AssetKind::Shader, name).and_then([&name](const std::vector<u8>& bytes) {
+            return decoded(decode_shader(bytes), name);
+        });
+        if (shader)
+            shader->name = name;
+        return shader;
+    }
+
     Result<nlohmann::json, AssetError> PackAssetSource::load_document(const AssetKind kind, const std::string& name) {
         return read(kind, name).and_then([&name](const std::vector<u8>& bytes) {
             return decoded(decode_document(bytes), name);

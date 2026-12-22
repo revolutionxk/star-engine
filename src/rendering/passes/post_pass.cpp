@@ -5,6 +5,20 @@
 #include "star/resources/shader/shader.hpp"
 
 namespace star::rendering {
+    std::vector<const ImageEffect*> effects_of(const resources::ShaderKind kind, const PostProcessSettings& settings,
+                                               const resources::ResourceManager& resources) {
+        std::vector<const ImageEffect*> effects;
+        if (!settings.enabled)
+            return effects;
+        for (const auto& effect : settings.effects) {
+            const auto* shader = resources.get(effect.shader);
+            if (effect.enabled && shader && shader->kind == kind &&
+                shader->program(resources::ShaderPass::Effect).is_valid())
+                effects.push_back(&effect);
+        }
+        return effects;
+    }
+
     PostPass::PostPass(graphics::Device& device, resources::ResourceManager& resources,
                        const PostProcessSettings& settings, const resources::BuiltinShader shader)
         : m_device(device), m_resources(resources), m_settings(settings), m_shader(resources.program(shader)) {}

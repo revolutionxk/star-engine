@@ -33,7 +33,7 @@ namespace star::graphics {
 
         void set_vertex_buffer(u8 stream, Handle<Buffer> handle) override;
         void set_index_buffer(Handle<Buffer> handle) override;
-        [[nodiscard]] bool set_instances(std::span<const Vector4> instances) override;
+        [[nodiscard]] bool set_instances(std::span<const Vector4> data, u32 vectors_each) override;
         void set_texture(UniformId sampler, u8 stage, Handle<Texture> handle, Sampling sampling) override;
         void set_image(u8 stage, Handle<Texture> handle, ImageAccess access, TextureFormat format) override;
         void update_texture(Handle<Texture> handle, u32 width, u32 height, const void* data,

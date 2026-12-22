@@ -8,6 +8,7 @@
 #include "../core/visuals.hpp"
 #include "../editor_window.hpp"
 #include "../ui/popups.hpp"
+#include "../ui/shader_fields.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/material_property.hpp"
@@ -46,8 +47,13 @@ namespace star::editor {
 
     InspectorPanel::Subject InspectorPanel::current_subject() const {
         const auto& selection = m_editor.selection();
-        if (const auto* material = selection.material())
-            return {.material = *material};
+        if (const auto* name = selection.material()) {
+            const auto& resources = m_editor.resources();
+            const auto* material = resources.get(resources.find<resources::Material>(*name));
+            return {.material = *name,
+                    .shader = material ? material->shader : Handle<resources::Shader>{},
+                    .shader_revision = m_editor.shader_revision()};
+        }
         const auto entity = selection.entity();
         if (!entity.is_valid())
             return {};
@@ -272,6 +278,33 @@ namespace star::editor {
                                 .set = [material, member](const f32& value) { material().*member = value; }};
         };
         const auto edit = Edit::untracked();
+        const auto shader = material().shader;
+        const bool is_standard = shader == resources.default_shader();
+        std::function<void(const Vector2&)> shader_menu;
+        if (!is_standard)
+            shader_menu = [this, material, &resources](const Vector2& at) {
+                m_popups.open_menu(at, {{.label = "Use the standard shader", .action = [material, &resources] {
+                                             material().shader = resources.default_shader();
+                                             material().inputs = {};
+                                         }}});
+            };
+        auto& look = m_sheet.add_section("Shader", "sparkles", "m", std::move(shader_menu)).properties;
+        look.add_asset(
+                "Shader", "sparkles",
+                [&resources, shader, is_standard] {
+                    return is_standard ? std::string{"Standard"} : resources.id_of(shader).name;
+                },
+                [this, material, &resources](const std::string& asset) {
+                    if (!asset.ends_with(project::layout::SHADER_EXTENSION))
+                        return;
+                    if (const auto loaded = resources.load_shader({.name = asset}))
+                        material().shader = *loaded;
+                    else
+                        m_editor.notifications().error("The shader was not loaded", describe(loaded.error()));
+                })
+            .tip = "Drop a .starshader file from the project here";
+        add_shader_fields(look, resources, shader, [material] { return &material().inputs; }, edit);
+
         auto& surface = m_sheet.add_section("Surface", "palette", "k").properties;
         surface.add_color("Albedo", color(&resources::Material::albedo_color), true, edit);
         surface.add_number("Metallic", number(&resources::Material::metallic), UNIT_STYLE, edit);

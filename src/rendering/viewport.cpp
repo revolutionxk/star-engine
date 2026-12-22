@@ -10,6 +10,7 @@
 
 namespace star::rendering {
     constexpr u32 BACKGROUND = 0x303030ff;
+    constexpr u32 JITTER_STEPS = 16;
 
     static f32 halton(u32 index, const u32 base) {
         f32 f = 1.0f;
@@ -83,8 +84,9 @@ namespace star::rendering {
         }
 
         ++m_taa_index;
-        const f32 jx = (halton(m_taa_index, 2) - 0.5f) * 2.0f / static_cast<f32>(m_width);
-        const f32 jy = (halton(m_taa_index, 3) - 0.5f) * 2.0f / static_cast<f32>(m_height);
+        const u32 step = m_taa_index % JITTER_STEPS + 1;
+        const f32 jx = (halton(step, 2) - 0.5f) * 2.0f / static_cast<f32>(m_width);
+        const f32 jy = (halton(step, 3) - 0.5f) * 2.0f / static_cast<f32>(m_height);
         m_render_projection = m_projection_matrix;
         m_render_projection(2, 0) += jx;
         m_render_projection(2, 1) += jy;

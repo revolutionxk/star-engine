@@ -20,6 +20,7 @@ namespace star::rendering {
         m_s_velocity = gpu.uniform("s_velocity", UniformType::Sampler);
         m_s_history = gpu.uniform("s_history", UniformType::Sampler);
         m_s_traced = gpu.uniform("s_traced", UniformType::Sampler);
+        m_s_half_depth = gpu.uniform("s_halfDepth", UniformType::Sampler);
     }
 
     void SsrPass::render(const RenderContext& ctx) {
@@ -50,6 +51,7 @@ namespace star::rendering {
         gpu.set_texture(m_s_geometry, 1, geometry, Sampling::Point);
         gpu.set_texture(m_s_velocity, 2, images.texture(resource_names::VELOCITY), Sampling::Point);
         gpu.set_texture(m_s_history, 3, viewport->hdr_color_texture());
+        gpu.set_texture(m_s_half_depth, 4, images.texture(resource_names::HALF_DEPTH), Sampling::Point);
         draw_fullscreen(gpu, ctx.view_id, m_shader);
 
         const u32 view = ctx.frame.views.acquire("ReflectBlur");

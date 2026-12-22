@@ -3,11 +3,9 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
+#include "star/resources/shader/shader.hpp"
 
 namespace star::resources {
-    struct Shader;
-    struct Texture;
-
     enum class AlphaMode : u8 {
         Opaque,
         Mask,
@@ -35,5 +33,7 @@ namespace star::resources {
         AlphaMode alpha_mode{AlphaMode::Opaque};
         f32 alpha_cutoff{0.5f};
         bool double_sided{false};
+
+        ShaderInputs inputs;
     };
 } // namespace star::resources

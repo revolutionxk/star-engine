@@ -54,6 +54,14 @@ namespace star::editor {
         build_empty_scene(scene);
 
         m_icons = std::make_unique<IconRegistry>(resources());
+        m_shader_watcher = std::make_unique<ShaderWatcher>(resources(), [this](const auto& name, const auto& result) {
+            ++m_shader_revision;
+            const auto shader = std::filesystem::path{name}.stem().string();
+            if (result)
+                m_notifications.info("Reloaded the shader " + shader);
+            else
+                m_notifications.error("The shader " + shader + " has an error", result.error().detail);
+        });
         m_model_loader =
             std::make_unique<resources::AsyncModelLoader>(application::Application::instance().jobs(), resources());
         push_overlay(std::make_unique<EditorUi>(*this));
@@ -79,6 +87,8 @@ namespace star::editor {
         window().set_edited(has_unsaved_changes());
         collect_file_requests();
         collect_imported_models();
+        if (const auto* project = m_projects.active())
+            m_shader_watcher->update(project->root(), delta_time);
     }
 
     void EditorWindow::on_fixed_update(const f32 fixed_dt) {
@@ -219,6 +229,8 @@ namespace star::editor {
             import_model(path);
         else if (extension == ".hdr")
             load_environment(path);
+        else if (extension == project::layout::SHADER_EXTENSION)
+            platform::edit_text_file(path);
         else
             platform::show_file(path);
     }

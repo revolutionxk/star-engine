@@ -27,7 +27,7 @@ namespace star::graphics {
 
 namespace star::resources {
     class ResourceManager;
-    enum class BuiltinShader : u8;
+    enum class ShaderPass : u8;
     struct Texture;
 } // namespace star::resources
 
@@ -47,14 +47,16 @@ namespace star::rendering {
       public:
         RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs = nullptr);
 
-        void begin_frame(const RenderScene& scene, const Vector3& eye);
+        void begin_frame(const RenderScene& scene, const Vector3& eye, f32 delta_time = 0.0f);
         void begin_view(Viewport& viewport);
 
         void describe_view(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
+        void bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport);
         void draw_geometry(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_opaque(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_transparent(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
-        void draw_casters(graphics::DeviceContext& gpu, u32 view_id, const Matrix4& view_proj, bool from_the_sun);
+        void draw_casters(graphics::DeviceContext& gpu, u32 view_id, const Matrix4& view_proj, bool from_the_sun,
+                          f32 smallest_radius = 0.0f);
 
         struct CascadeState {
             Matrix4 view_proj{Matrix4::identity()};
@@ -132,15 +134,15 @@ namespace star::rendering {
             graphics::UniformId dfg;
             graphics::UniformId ambient_occlusion;
             graphics::UniformId reflections;
+            graphics::UniformId fog;
             graphics::UniformId objects;
             graphics::UniformId lights;
             graphics::UniformId light_grid;
         };
 
         struct Look {
-            resources::BuiltinShader shader;
-            resources::BuiltinShader masked_shader;
-            bool uses_material_shader{false};
+            resources::ShaderPass pass;
+            resources::ShaderPass masked_pass;
             bool is_shadow{false};
             bool flattens_near{false};
         };
@@ -155,7 +157,6 @@ namespace star::rendering {
         void submit(graphics::DeviceContext& gpu, u32 view_id, std::span<const u32> items, const Look& look,
                     graphics::PipelineState state, const Viewport* viewport);
         void bind_material(graphics::DeviceContext& gpu, const DrawItem& item, const Look& look);
-        void bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport) const;
 
         graphics::Device& m_device;
         resources::ResourceManager& m_resources;
@@ -167,11 +168,13 @@ namespace star::rendering {
         ViewUniforms m_view_uniforms;
         Samplers m_samplers;
 
+        Vector4 m_time{0.0f, 0.0f, 0.0f, 0.0f};
         SunLight m_sun;
         Color3 m_ambient{0.0f, 0.0f, 0.0f};
         std::vector<Vector4> m_light_data;
         std::vector<LightBounds> m_light_bounds;
         u32 m_directional_count{0};
+        f32 m_fog_distance{0.0f};
 
         std::vector<u32> m_visible;
         std::vector<u32> m_opaque;

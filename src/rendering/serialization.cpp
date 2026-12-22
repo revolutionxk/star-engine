@@ -8,6 +8,7 @@
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/render_settings.hpp"
+#include "star/resources/material_asset.hpp"
 #include "star/resources/resource_manager.hpp"
 
 namespace star::rendering {
@@ -128,9 +129,32 @@ namespace star::components {
 } // namespace star::components
 
 namespace star::rendering {
+    static nlohmann::json write_effects(const std::vector<ImageEffect>& effects, const ecs::WriteContext& context) {
+        auto json = nlohmann::json::array();
+        for (const auto& [shader, inputs, enabled] : effects)
+            json.push_back({{"shader", context.resources.id_of(shader)},
+                            {"inputs", resources::inputs_to_json(inputs, context.resources)},
+                            {"enabled", enabled}});
+        return json;
+    }
+
+    static std::vector<ImageEffect> read_effects(const nlohmann::json& json, ecs::ReadContext& context) {
+        std::vector<ImageEffect> effects;
+        for (const auto& entry : json) {
+            ImageEffect effect{.enabled = entry.value("enabled", true)};
+            read_asset(entry, "shader", effect.shader, context,
+                       [&](const resources::AssetId& id) { return context.resources.load_shader(id); });
+            resources::read_inputs(entry.value("inputs", nlohmann::json::object()), effect.inputs, effect.shader,
+                                   context.resources);
+            effects.push_back(std::move(effect));
+        }
+        return effects;
+    }
+
     nlohmann::json to_json(const RenderSettings& value, const ecs::WriteContext& context) {
         return {
             {"post", ecs::to_json(value.post, context)},
+            {"effects", write_effects(value.post.effects, context)},
             {"shadows", ecs::to_json(value.shadows, context)},
             {"environment", context.resources.id_of(value.environment)},
             {"environment_intensity", value.environment_intensity},
@@ -139,6 +163,7 @@ namespace star::rendering {
 
     void from_json(const nlohmann::json& j, RenderSettings& value, ecs::ReadContext& context) {
         ecs::from_json(j.value("post", nlohmann::json::object()), value.post, context);
+        value.post.effects = read_effects(j.value("effects", nlohmann::json::array()), context);
         ecs::from_json(j.value("shadows", nlohmann::json::object()), value.shadows, context);
         read_asset(j, "environment", value.environment, context, [&](const resources::AssetId& id) {
             return context.resources.load_texture(id, resources::TextureUse::Environment);

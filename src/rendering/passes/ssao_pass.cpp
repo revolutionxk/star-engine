@@ -13,6 +13,31 @@ namespace star::rendering {
 
     constexpr f32 FURTHEST_PER_FADE = 2.0f;
 
+    HalfDepthPass::HalfDepthPass(graphics::Device& device, resources::ResourceManager& resources,
+                                 const PostProcessSettings& settings, RenderSystem& render_system)
+        : PostPass(device, resources, settings, BuiltinShader::HalfDepth), m_render_system(render_system) {}
+
+    void HalfDepthPass::resolve_uniforms(graphics::DeviceContext& gpu) {
+        m_s_depth = gpu.uniform("s_depth", graphics::UniformType::Sampler);
+    }
+
+    void HalfDepthPass::render(const RenderContext& ctx) {
+        Viewport* viewport = ctx.frame.viewport;
+        if (!m_settings.enabled || (!m_settings.ssao_enabled && !m_settings.ssr_enabled) || !viewport ||
+            !viewport->has_camera() || !ensure_ready(ctx.gpu))
+            return;
+        auto& images = viewport->resources();
+        const auto* target = images.target("half_depth", (viewport->width() + 1) / 2, (viewport->height() + 1) / 2,
+                                           graphics::TextureFormat::R32F);
+        if (!target)
+            return;
+        bind_target(ctx.gpu, ctx.view_id, *target, graphics::ClearFlags::None);
+        m_render_system.describe_view(ctx.gpu, ctx.view_id, *viewport);
+        ctx.gpu.set_texture(m_s_depth, 0, images.texture(resource_names::DEPTH), graphics::Sampling::Point);
+        draw_fullscreen(ctx.gpu, ctx.view_id, m_shader);
+        images.publish(resource_names::HALF_DEPTH, target->color_texture());
+    }
+
     SsaoPass::SsaoPass(graphics::Device& device, resources::ResourceManager& resources,
                        const PostProcessSettings& settings, RenderSystem& render_system)
         : PostPass(device, resources, settings, BuiltinShader::Ao), m_render_system(render_system) {}
@@ -38,11 +63,11 @@ namespace star::rendering {
         auto& images = viewport->resources();
         const u32 width = (viewport->width() + 1) / 2;
         const u32 height = (viewport->height() + 1) / 2;
-        const auto* half_depth = images.target("ao_depth", width, height, TextureFormat::R32F);
+        const auto half_depth = images.texture(resource_names::HALF_DEPTH);
         const auto* raw = images.target("ao_raw", width, height, TextureFormat::R8);
         const auto* blurred = images.target("ao_blurred", width, height, TextureFormat::R8);
         const auto* full = images.target("ao", viewport->width(), viewport->height(), TextureFormat::R8);
-        if (!half_depth || !raw || !blurred || !full)
+        if (!half_depth.is_valid() || !raw || !blurred || !full)
             return;
 
         auto& gpu = ctx.gpu;
@@ -60,18 +85,15 @@ namespace star::rendering {
             draw_fullscreen(gpu, view, m_resources.program(shader));
         };
 
-        gpu.set_texture(m_s_depth, 0, depth, Sampling::Point);
-        draw("AoDepth", *half_depth, BuiltinShader::AoDepth);
-
-        gpu.set_texture(m_s_depth, 0, half_depth->color_texture(), Sampling::Point);
+        gpu.set_texture(m_s_depth, 0, half_depth, Sampling::Point);
         gpu.set_texture(m_s_geometry, 1, images.texture(resource_names::NORMAL), Sampling::Point);
         draw("Ao", *raw, BuiltinShader::Ao);
 
-        gpu.set_texture(m_s_depth, 0, half_depth->color_texture(), Sampling::Point);
+        gpu.set_texture(m_s_depth, 0, half_depth, Sampling::Point);
         gpu.set_texture(m_s_ao, 1, raw->color_texture(), Sampling::Point);
         draw("AoBlur", *blurred, BuiltinShader::AoBlur);
 
-        gpu.set_texture(m_s_depth, 0, half_depth->color_texture(), Sampling::Point);
+        gpu.set_texture(m_s_depth, 0, half_depth, Sampling::Point);
         gpu.set_texture(m_s_ao, 1, blurred->color_texture(), Sampling::Point);
         gpu.set_texture(m_s_full_depth, 2, depth, Sampling::Point);
         draw("AoUpsample", *full, BuiltinShader::AoUpsample);

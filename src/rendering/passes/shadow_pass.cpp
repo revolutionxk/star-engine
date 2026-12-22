@@ -158,7 +158,8 @@ namespace star::rendering {
                 state.cascades[i] = fit_cascade(*viewport, -sun.direction, splits[i], splits[i + 1]);
                 const u32 view = ctx.frame.views.acquire("SunShadow");
                 bind_tile(ctx.gpu, view, ShadowAtlas::sun_tile(i));
-                m_render_system.draw_casters(ctx.gpu, view, state.cascades[i].view_proj, true);
+                m_render_system.draw_casters(ctx.gpu, view, state.cascades[i].view_proj, true,
+                                             state.cascades[i].texel_world_size);
             }
         }
         m_render_system.set_shadow(state);

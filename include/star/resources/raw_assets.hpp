@@ -1,13 +1,16 @@
 #pragma once
 
+#include <array>
 #include <filesystem>
 #include <string>
 #include <vector>
 
 #include "star/core/types.hpp"
+#include "star/graphics/shader.hpp"
 #include "star/graphics/vertex.hpp"
 #include "star/math/math.hpp"
 #include "star/resources/material/material.hpp"
+#include "star/resources/shader/shader.hpp"
 #include "star/resources/texture/texture.hpp"
 
 namespace star::resources {
@@ -47,6 +50,23 @@ namespace star::resources {
         std::string name;
         std::vector<graphics::Vertex> vertices;
         std::vector<u32> indices;
+    };
+
+    struct RawShader {
+        struct Program {
+            std::vector<u8> vertex;
+            std::vector<u8> fragment;
+        };
+
+        struct Variant {
+            graphics::ShaderLanguage language{graphics::ShaderLanguage::None};
+            std::array<Program, SHADER_PASS_COUNT> programs;
+        };
+
+        std::string name;
+        ShaderKind kind{ShaderKind::Surface};
+        std::vector<ShaderParameter> parameters;
+        std::vector<Variant> variants;
     };
 
     struct ModelPrimitive {

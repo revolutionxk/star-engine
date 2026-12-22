@@ -7,6 +7,7 @@
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/components/transform_interpolation.hpp"
 #include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/fog.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -44,6 +45,7 @@ namespace star::scene {
         flecs::query<const components::Camera, const components::Transform, const components::PrimaryCamera> cameras;
         flecs::query<const components::Light> lights;
         flecs::query<const components::Atmosphere> atmospheres;
+        flecs::query<const components::Fog> fogs;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
 
         void rebuild_for(flecs::world& w) {
@@ -51,6 +53,7 @@ namespace star::scene {
             cameras = w.query<const components::Camera, const components::Transform, const components::PrimaryCamera>();
             lights = w.query<const components::Light>();
             atmospheres = w.query<const components::Atmosphere>();
+            fogs = w.query<const components::Fog>();
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
         }
 
@@ -157,6 +160,20 @@ namespace star::scene {
             };
         });
         rendering::light_from_sky(out);
+
+        m_cache->fogs.each([&](const flecs::entity e, const components::Fog& fog) {
+            if (out.fog.has_value() || !fog.enabled || fog.density <= 0.0f)
+                return;
+            out.fog = rendering::FogSnapshot{
+                .density = fog.density,
+                .color = fog.color,
+                .scattering = fog.scattering,
+                .base_height = fog.base_height + QueryCache::world_pose(e, alpha, poses).position().y,
+                .thinning = fog.thinning,
+                .ambient = fog.ambient,
+                .distance = fog.distance,
+            };
+        });
 
         out.renderables.reserve(64);
         m_cache->renderables.each(

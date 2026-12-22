@@ -6,6 +6,25 @@
 #include "star/graphics/device.hpp"
 
 namespace star::rendering {
+    ViewResources::~ViewResources() {
+        clear();
+    }
+
+    Handle<graphics::Texture> ViewResources::volume(const std::string_view id, const u32 width, const u32 height,
+                                                    const u32 depth, const graphics::TextureFormat format) {
+        if (const auto it = m_volumes.find(id); it != m_volumes.end())
+            return it->second;
+        const auto texture = m_device->create_texture({
+            .width = width,
+            .height = height,
+            .depth = depth,
+            .format = format,
+            .wrap = graphics::TextureWrap::Clamp,
+            .is_written_by_compute = true,
+        });
+        return m_volumes.emplace(std::string{id}, texture).first->second;
+    }
+
     void ViewResources::begin_frame() {
         m_published.clear();
     }
@@ -77,6 +96,10 @@ namespace star::rendering {
             }
         }
         m_targets.clear();
+        for (const auto& [name, texture] : m_volumes)
+            if (texture.is_valid())
+                m_device->destroy_texture(texture);
+        m_volumes.clear();
         m_published.clear();
         m_counters.clear();
     }

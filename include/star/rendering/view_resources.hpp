@@ -18,7 +18,7 @@ namespace star::rendering {
       public:
         explicit ViewResources(graphics::Device& device) : m_device(&device) {}
 
-        ~ViewResources() = default;
+        ~ViewResources();
 
         ViewResources(const ViewResources&) = delete;
         ViewResources& operator=(const ViewResources&) = delete;
@@ -27,6 +27,9 @@ namespace star::rendering {
 
         RenderTarget* target(std::string_view id, u32 width, u32 height, graphics::TextureFormat format,
                              bool with_depth = false);
+
+        [[nodiscard]] Handle<graphics::Texture> volume(std::string_view id, u32 width, u32 height, u32 depth,
+                                                       graphics::TextureFormat format);
 
         [[nodiscard]] RenderTarget* find(std::string_view id) const;
 
@@ -53,6 +56,7 @@ namespace star::rendering {
 
         graphics::Device* m_device;
         std::map<std::string, Entry, std::less<>> m_targets;
+        std::map<std::string, Handle<graphics::Texture>, std::less<>> m_volumes;
         std::map<std::string, Handle<graphics::Texture>, std::less<>> m_published;
         std::map<std::string, u64, std::less<>> m_counters;
     };

@@ -45,6 +45,7 @@ namespace star::editor {
                         std::string_view skipped = {});
 
         Property& add_number(std::string label, Binding<f32> binding, NumberStyle style, Edit edit);
+        Property& add_vector(std::string label, const Binding<Vector4>& binding, NumberStyle style, const Edit& edit);
         Property& add_color(std::string label, Binding<Vector4> binding, bool has_alpha, Edit edit);
         Property& add_asset(std::string label, std::string icon, std::function<std::string()> name,
                             AssetField::Accept accept);

@@ -1,6 +1,6 @@
 set(SHADER_HEADERS_DIR "${CMAKE_BINARY_DIR}/include/generated/shaders")
 set(VARYINGS "${PROJECT_SOURCE_DIR}/assets/shaders/varying.def.sc")
-file(GLOB SHADER_INCLUDES CONFIGURE_DEPENDS "assets/shaders/*.sh")
+file(GLOB_RECURSE SHADER_INCLUDES CONFIGURE_DEPENDS "assets/shaders/*.sh")
 
 if (WIN32)
     set(SHADER_TARGETS "dx11 s_5_0 WINDOWS" "spv spirv LINUX" "glsl 430 LINUX")
@@ -30,7 +30,7 @@ function(compile_shaders TYPE)
                     PROFILE ${PROFILE}
                     O 3
                     VARYINGDEF "${VARYINGS}"
-                    INCLUDES "${bgfx_SOURCE_DIR}/bgfx/src"
+                    INCLUDES "${bgfx_SOURCE_DIR}/bgfx/src" "${PROJECT_SOURCE_DIR}/assets/shaders"
             )
             list(APPEND HEADERS "${HEADER}")
             list(APPEND COMMANDS COMMAND bgfx::shaderc ${CLI})
@@ -51,9 +51,9 @@ foreach (TARGET IN LISTS SHADER_TARGETS)
     file(MAKE_DIRECTORY "${SHADER_HEADERS_DIR}/${LANGUAGE}")
 endforeach ()
 
-file(GLOB VERTEX_SHADERS CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}" "assets/shaders/v_*.sc")
-file(GLOB FRAGMENT_SHADERS CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}" "assets/shaders/f_*.sc")
-file(GLOB COMPUTE_SHADERS CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}" "assets/shaders/c_*.sc")
+file(GLOB_RECURSE VERTEX_SHADERS CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}" "assets/shaders/v_*.sc")
+file(GLOB_RECURSE FRAGMENT_SHADERS CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}" "assets/shaders/f_*.sc")
+file(GLOB_RECURSE COMPUTE_SHADERS CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}" "assets/shaders/c_*.sc")
 set(ALL_HEADERS "")
 compile_shaders(VERTEX ${VERTEX_SHADERS})
 compile_shaders(FRAGMENT ${FRAGMENT_SHADERS})

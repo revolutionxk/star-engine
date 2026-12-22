@@ -12,6 +12,7 @@ namespace star::rendering {
         };
         m_eye = vec4("u_eye");
         m_screen = vec4("u_screen");
+        m_time = vec4("u_time");
         m_view_proj_now = mat4("u_viewProjNow");
         m_view_proj_before = mat4("u_viewProjBefore");
         m_world_to_view = mat4("u_worldToView");
@@ -27,6 +28,13 @@ namespace star::rendering {
         m_ambient_sky = vec4("u_ambientSky");
         m_ambient_ground = vec4("u_ambientGround");
         m_environment = vec4("u_environment");
+        m_fog_reach = vec4("u_fogReach");
+    }
+
+    void ViewUniforms::upload_time(graphics::DeviceContext& gpu, const u32 view_id, const Vector4& time) {
+        if (!m_eye.is_valid())
+            resolve(gpu);
+        gpu.set_view_uniform(view_id, m_time, &time);
     }
 
     void ViewUniforms::upload(graphics::DeviceContext& gpu, const u32 view_id, const ViewValues& values) {
@@ -34,6 +42,7 @@ namespace star::rendering {
             resolve(gpu);
         gpu.set_view_uniform(view_id, m_eye, &values.eye);
         gpu.set_view_uniform(view_id, m_screen, &values.screen);
+        gpu.set_view_uniform(view_id, m_time, &values.time);
         gpu.set_view_uniform(view_id, m_view_proj_now, &values.view_proj_now);
         gpu.set_view_uniform(view_id, m_view_proj_before, &values.view_proj_before);
         gpu.set_view_uniform(view_id, m_world_to_view, &values.world_to_view);
@@ -49,5 +58,6 @@ namespace star::rendering {
         gpu.set_view_uniform(view_id, m_ambient_sky, &values.ambient_sky);
         gpu.set_view_uniform(view_id, m_ambient_ground, &values.ambient_ground);
         gpu.set_view_uniform(view_id, m_environment, &values.environment);
+        gpu.set_view_uniform(view_id, m_fog_reach, &values.fog_reach);
     }
 } // namespace star::rendering

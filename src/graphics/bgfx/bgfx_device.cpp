@@ -13,6 +13,26 @@
 #include "star/platform/window.hpp"
 
 namespace star::graphics {
+    static ShaderLanguage language_of(const bgfx::RendererType::Enum renderer) {
+        switch (renderer) {
+            case bgfx::RendererType::Metal:
+                return ShaderLanguage::Metal;
+            case bgfx::RendererType::Vulkan:
+                return ShaderLanguage::SpirV;
+            case bgfx::RendererType::OpenGL:
+                return ShaderLanguage::Glsl;
+            case bgfx::RendererType::OpenGLES:
+                return ShaderLanguage::Essl;
+            case bgfx::RendererType::Direct3D11:
+            case bgfx::RendererType::Direct3D12:
+                return ShaderLanguage::Dxbc;
+            default:
+                return ShaderLanguage::None;
+        }
+    }
+
+    constexpr u32 TRANSIENT_VERTEX_BYTES = 24u << 20;
+
     u32 BGFXDevice::encode_buffer(const BufferKind kind, const u16 index) {
         return (static_cast<u32>(kind) << 16) | index;
     }
@@ -51,6 +71,7 @@ namespace star::graphics {
         init.profile = config.profile;
         const u32 reset_flags = (config.vsync ? BGFX_RESET_VSYNC : 0u);
         init.resolution.reset = reset_flags;
+        init.limits.maxTransientVbSize = TRANSIENT_VERTEX_BYTES;
 
         if (!bgfx::init(init)) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Failed to initialize bgfx");
@@ -79,6 +100,7 @@ namespace star::graphics {
             .origin_bottom_left = caps->originBottomLeft,
             .homogeneous_depth = caps->homogeneousDepth,
             .times_passes = caps->rendererType != bgfx::RendererType::Metal,
+            .shader_language = language_of(caps->rendererType),
         };
 
         m_context = std::make_unique<BGFXDeviceContext>(this, config.platform.native_window_handle, reset_flags);

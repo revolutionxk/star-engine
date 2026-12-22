@@ -1,0 +1,61 @@
+#pragma once
+
+#include <optional>
+
+#include "star/core/reflection/reflect.hpp"
+#include "star/core/types.hpp"
+
+namespace star::rendering {
+    enum class QualityLevel : u8 {
+        Low,
+        Medium,
+        High,
+        Ultra,
+    };
+
+    enum class Detail : u8 {
+        Off,
+        Low,
+        Medium,
+        High,
+        Ultra,
+    };
+
+    inline constexpr reflection::attr::EnumOptions QUALITY_LEVELS{"Low", "Medium", "High", "Ultra"};
+    inline constexpr reflection::attr::EnumOptions DETAILS{"Off", "Low", "Medium", "High", "Ultra"};
+
+    struct RenderQuality {
+        f32 render_scale = 1.0f;
+        Detail shadows = Detail::High;
+        Detail occlusion = Detail::High;
+        Detail reflections = Detail::High;
+        Detail indirect_light = Detail::High;
+        Detail fog = Detail::High;
+
+        [[nodiscard]] static RenderQuality of(QualityLevel level);
+        [[nodiscard]] std::optional<QualityLevel> level() const;
+
+        bool operator==(const RenderQuality&) const = default;
+    };
+} // namespace star::rendering
+
+namespace star {
+    template<>
+    struct reflection::TypeInfo<rendering::RenderQuality> {
+        static constexpr std::string_view name = "RenderQuality";
+        static constexpr auto fields = std::make_tuple(
+            field("render_scale", "Resolution", &rendering::RenderQuality::render_scale) | attr::Speed{0.005f} |
+                attr::Range{0.5f, 1.0f} |
+                attr::Tooltip{"Share of the screen that is drawn. The rest is rebuilt from the frames before"},
+            field("shadows", "Shadows", &rendering::RenderQuality::shadows) | rendering::DETAILS |
+                attr::Tooltip{"Sharpness and softness of shadows, and how far they reach"},
+            field("occlusion", "Contact shadows", &rendering::RenderQuality::occlusion) | rendering::DETAILS |
+                attr::Tooltip{"Darkens creases and places where surfaces touch"},
+            field("reflections", "Reflections", &rendering::RenderQuality::reflections) | rendering::DETAILS |
+                attr::Tooltip{"Polished surfaces reflect what is on the screen"},
+            field("indirect_light", "Bounced light", &rendering::RenderQuality::indirect_light) | rendering::DETAILS |
+                attr::Tooltip{"Light that surfaces pass to each other inside indirect light volumes"},
+            field("fog", "Fog", &rendering::RenderQuality::fog) | rendering::DETAILS |
+                attr::Tooltip{"Light crossing the air"});
+    };
+} // namespace star

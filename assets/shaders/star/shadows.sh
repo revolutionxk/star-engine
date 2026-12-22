@@ -2,9 +2,9 @@
 #define STAR_SHADOWS_SH
 
 #define MAX_CASCADES 4
-#define SHADOW_ATLAS_WIDTH 4096.0
 #define GOLDEN_ANGLE 2.39996323
 
+#include "view.sh"
 #include "brdf.sh"
 
 uniform mat4 u_cascades[MAX_CASCADES];
@@ -63,9 +63,9 @@ float sunShadow(vec3 position, vec3 normal, vec3 sun, float viewDepth, int count
     float search = min(u_shadowStyle.z * 40.0, 1.5) + 2.0 * texel;
     float blockers = 0.0;
     float blockerDepth = 0.0;
-    for (int i = 0; i < 8; ++i)
+    for (int i = 0; i < int(u_detail.w); ++i)
     {
-        vec2 offset = vogelDisk(i, 8.0, turn);
+        vec2 offset = vogelDisk(i, u_detail.w, turn);
         vec2 uv = clamp(place.xy + offset * (search * uvPerMeter), tile.xy, tile.zw);
         float depth = texture2DLod(s_shadowDepth, uv, 0.0).x;
         if (depth < place.z - length(offset) * search * lean)
@@ -80,7 +80,7 @@ float sunShadow(vec3 position, vec3 normal, vec3 sun, float viewDepth, int count
 
     float away = (place.z - blockerDepth / blockers) * depthRange;
     float radius = clamp(away * u_shadowStyle.z, 1.4 * texel, search);
-    float lit = litThrough(place, tile, radius * uvPerMeter, radius * lean, turn, 12);
+    float lit = litThrough(place, tile, radius * uvPerMeter, radius * lean, turn, int(u_detail.z));
     return mix(lit, 1.0, saturate((viewDepth / reach - 0.9) * 10.0));
 }
 

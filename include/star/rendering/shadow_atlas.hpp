@@ -28,18 +28,26 @@ namespace star::rendering {
 
     class ShadowAtlas {
       public:
-        static constexpr u32 WIDTH = 4096;
-        static constexpr u32 SUN_TILE = 2048;
-        static constexpr u32 LOCAL_TILE = 1024;
+        void set_sun_size(const u32 size) noexcept {
+            m_sun_size = size;
+        }
 
         void plan(std::span<const LightSnapshot> lights, const Vector3& eye, bool homogeneous_depth);
 
-        [[nodiscard]] static ShadowTile sun_tile(u32 cascade) noexcept {
-            return {(cascade % 2) * SUN_TILE, (cascade / 2) * SUN_TILE, SUN_TILE};
+        [[nodiscard]] u32 sun_size() const noexcept {
+            return m_sun_size;
+        }
+
+        [[nodiscard]] ShadowTile sun_tile(const u32 cascade) const noexcept {
+            return {(cascade % 2) * m_sun_size, (cascade / 2) * m_sun_size, m_sun_size};
+        }
+
+        [[nodiscard]] u32 width() const noexcept {
+            return m_sun_size * 2;
         }
 
         [[nodiscard]] u32 height() const noexcept {
-            return m_locals.empty() ? WIDTH : WIDTH * 2;
+            return m_locals.empty() ? width() : width() * 2;
         }
 
         [[nodiscard]] std::span<const LocalShadow> locals() const noexcept {
@@ -51,9 +59,11 @@ namespace star::rendering {
         [[nodiscard]] Vector4 inside(const ShadowTile& tile, const graphics::DeviceCaps& caps) const;
 
       private:
+        [[nodiscard]] ShadowTile local_tile(u32 block) const noexcept;
         void add_spot(const LightSnapshot& light, u32 index, u32 block, bool homogeneous_depth);
         void add_point(const LightSnapshot& light, u32 index, u32 block, bool homogeneous_depth);
 
+        u32 m_sun_size{2048};
         std::vector<LocalShadow> m_locals;
     };
 } // namespace star::rendering

@@ -63,7 +63,7 @@ NUM_THREADS(8, 8, 4)
 void main()
 {
     ivec3 cell = ivec3(gl_GlobalInvocationID);
-    vec3 size = vec3(FOG_WIDTH, FOG_HEIGHT, FOG_SLICES);
+    vec3 size = u_fogSize.xyz;
     vec3 at = (vec3(cell) + u_fogNoise.xyz) / size;
     vec2 ndc = at.xy * 2.0 - 1.0;
     float viewDepth = fogDistance(at.z);

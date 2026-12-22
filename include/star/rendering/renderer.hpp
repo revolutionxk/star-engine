@@ -7,6 +7,7 @@
 #include "star/core/types.hpp"
 #include "star/rendering/frame_context.hpp"
 #include "star/rendering/render_graph.hpp"
+#include "star/rendering/render_quality.hpp"
 #include "star/rendering/render_settings.hpp"
 #include "star/rendering/render_view.hpp"
 #include "star/rendering/view_allocator.hpp"
@@ -40,6 +41,12 @@ namespace star::rendering {
         void render(const RenderScene* scene, f32 delta_time);
         void resize(u32 width, u32 height);
 
+        void set_quality(const RenderQuality& quality);
+
+        [[nodiscard]] const RenderQuality& quality() const noexcept {
+            return m_quality;
+        }
+
         void add_pass(std::unique_ptr<IRenderPass> pass);
         void remove_pass(std::string_view name);
 
@@ -69,6 +76,7 @@ namespace star::rendering {
         graphics::Device& m_device;
         resources::ResourceManager& m_resources;
 
+        RenderQuality m_quality;
         PostProcessSettings m_post_settings;
         std::unique_ptr<ViewAllocator> m_view_allocator;
         std::unique_ptr<RenderSystem> m_render_system;

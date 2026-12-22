@@ -71,6 +71,7 @@ namespace star::rendering {
             .scene = scene,
             .delta_time = delta_time,
             .frame_index = m_frame_index,
+            .quality = m_quality,
         };
 
         auto& context = *m_device.context();
@@ -82,6 +83,8 @@ namespace star::rendering {
 
     void Renderer::apply_settings(const RenderSettings& settings) {
         m_post_settings = settings.post;
+        m_post_settings.ssao_enabled &= m_quality.occlusion != Detail::Off;
+        m_post_settings.ssr_enabled &= m_quality.reflections != Detail::Off;
         m_render_system->set_environment(settings.environment, settings.environment_intensity);
         if (auto* shadows = pass<ShadowPass>())
             shadows->set_settings(settings.shadows);
@@ -112,6 +115,7 @@ namespace star::rendering {
 
     void Renderer::prepare_view(const RenderView& view, const RenderScene* scene) const {
         Viewport& viewport = *view.viewport;
+        viewport.set_render_scale(m_quality.render_scale);
 
         if (view.camera && view.camera_transform) {
             viewport.set_camera(*view.camera, *view.camera_transform);
@@ -168,6 +172,16 @@ namespace star::rendering {
 
     void Renderer::remove_pass(const std::string_view name) {
         m_graph.remove_pass(name);
+    }
+
+    void Renderer::set_quality(const RenderQuality& quality) {
+        if (quality == m_quality)
+            return;
+        m_quality = quality;
+        m_render_system->set_shadow_detail(quality.shadows);
+        for (const auto& [id, view] : m_views)
+            if (view.viewport)
+                view.viewport->forget_history();
     }
 
     void Renderer::resize(const u32 width, const u32 height) {

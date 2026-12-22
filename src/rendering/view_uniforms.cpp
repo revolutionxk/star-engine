@@ -21,6 +21,7 @@ namespace star::rendering {
         m_sun_color = vec4("u_sunColor");
         m_light_grid = vec4("u_lightGrid");
         m_view_style = vec4("u_viewStyle");
+        m_detail = vec4("u_detail");
         m_cascades = mat4("u_cascades", MAX_SHADOW_CASCADES);
         m_cascade_tiles = vec4("u_cascadeTiles", MAX_SHADOW_CASCADES);
         m_cascade_spans = vec4("u_cascadeSpans", MAX_SHADOW_CASCADES);
@@ -29,6 +30,7 @@ namespace star::rendering {
         m_ambient_ground = vec4("u_ambientGround");
         m_environment = vec4("u_environment");
         m_fog_reach = vec4("u_fogReach");
+        m_fog_size = vec4("u_fogSize");
         m_volume_places = vec4("u_volumePlace", IndirectLight::MOST_VOLUMES);
         m_volume_counts = vec4("u_volumeCounts", IndirectLight::MOST_VOLUMES);
         m_volume_looks = vec4("u_volumeLook", IndirectLight::MOST_VOLUMES);
@@ -55,6 +57,7 @@ namespace star::rendering {
         gpu.set_view_uniform(view_id, m_sun_color, &values.sun_color);
         gpu.set_view_uniform(view_id, m_light_grid, &values.light_grid);
         gpu.set_view_uniform(view_id, m_view_style, &values.view_style);
+        gpu.set_view_uniform(view_id, m_detail, &values.detail);
         gpu.set_view_uniform(view_id, m_cascades, values.cascades.data(), MAX_SHADOW_CASCADES);
         gpu.set_view_uniform(view_id, m_cascade_tiles, values.cascade_tiles.data(), MAX_SHADOW_CASCADES);
         gpu.set_view_uniform(view_id, m_cascade_spans, values.cascade_spans.data(), MAX_SHADOW_CASCADES);
@@ -63,6 +66,7 @@ namespace star::rendering {
         gpu.set_view_uniform(view_id, m_ambient_ground, &values.ambient_ground);
         gpu.set_view_uniform(view_id, m_environment, &values.environment);
         gpu.set_view_uniform(view_id, m_fog_reach, &values.fog_reach);
+        gpu.set_view_uniform(view_id, m_fog_size, &values.fog_size);
         gpu.set_view_uniform(view_id, m_volume_places, values.volume_places.data(), IndirectLight::MOST_VOLUMES);
         gpu.set_view_uniform(view_id, m_volume_counts, values.volume_counts.data(), IndirectLight::MOST_VOLUMES);
         gpu.set_view_uniform(view_id, m_volume_looks, values.volume_looks.data(), IndirectLight::MOST_VOLUMES);

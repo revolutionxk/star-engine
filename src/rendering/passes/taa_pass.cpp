@@ -13,6 +13,7 @@ namespace star::rendering {
         using graphics::UniformType;
 
         m_params = gpu.uniform("u_taa", UniformType::Vec4);
+        m_shift = gpu.uniform("u_taaShift", UniformType::Vec4);
         m_s_current = gpu.uniform("s_current", UniformType::Sampler);
         m_s_history = gpu.uniform("s_history", UniformType::Sampler);
         m_s_depth = gpu.uniform("s_depth", UniformType::Sampler);
@@ -48,10 +49,13 @@ namespace star::rendering {
         const RenderTarget* history = even ? b : a;
 
         bind_target(gpu, ctx.view_id, *out, graphics::ClearFlags::None);
-        m_render_system.describe_view(gpu, ctx.view_id, *viewport);
+        m_render_system.describe_output(gpu, ctx.view_id, *viewport);
         const bool has_history = frames > 0 && viewport->has_history();
-        const Vector4 params{m_settings.taa_blend, has_history ? 1.0f : 0.0f, 0.0f, 0.0f};
+        const Vector4 params{m_settings.taa_blend, has_history ? 1.0f : 0.0f,
+                             static_cast<f32>(viewport->render_width()), static_cast<f32>(viewport->render_height())};
+        const Vector4 shift{viewport->jitter().x, viewport->jitter().y, viewport->render_scale(), 0.0f};
         gpu.set_uniform(m_params, &params);
+        gpu.set_uniform(m_shift, &shift);
         gpu.set_texture(m_s_current, 0, lit, graphics::Sampling::Point);
         gpu.set_texture(m_s_history, 1, history->color_texture(0));
         gpu.set_texture(m_s_depth, 2, depth, graphics::Sampling::Point);

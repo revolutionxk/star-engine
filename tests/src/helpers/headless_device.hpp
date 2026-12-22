@@ -101,6 +101,8 @@ namespace test {
 
         void resize(u32, u32) override {}
 
+        void set_vsync(bool) override {}
+
         void touch(u32) override {}
 
         void set_view_name(u32, std::string_view) override {}

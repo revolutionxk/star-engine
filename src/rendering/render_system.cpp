@@ -30,6 +30,15 @@ namespace star::rendering {
     constexpr f32 NOISE_FRAMES = 64.0f;
     constexpr f32 TEXELS_PER_DEPTH_BIAS = 20.0f;
 
+    struct ShadowDetail {
+        u32 size;
+        f32 taps;
+        f32 search_taps;
+    };
+
+    constexpr std::array<ShadowDetail, 5> SHADOW_DETAILS{
+        {{1024, 0.0f, 0.0f}, {1024, 5.0f, 4.0f}, {1536, 8.0f, 6.0f}, {2048, 12.0f, 8.0f}, {3072, 20.0f, 12.0f}}};
+
     enum SamplerStage : u8 {
         AlbedoStage,
         NormalStage,
@@ -165,10 +174,16 @@ namespace star::rendering {
         }
     }
 
+    void RenderSystem::set_shadow_detail(const Detail detail) {
+        m_shadow_detail = detail;
+        m_shadow_atlas.set_sun_size(SHADOW_DETAILS[static_cast<std::size_t>(detail)].size);
+    }
+
     void RenderSystem::begin_frame(const RenderScene& scene, const Vector3& eye, const f32 delta_time) {
         m_time = {m_time.x + delta_time, m_time.x, delta_time, 0.0f};
-        m_fog_distance = scene.fog ? scene.fog->distance : 0.0f;
-        m_shadow_atlas.plan(scene.lights, eye, m_device.caps().homogeneous_depth);
+        const std::span<const LightSnapshot> lights = scene.lights;
+        m_shadow_atlas.plan(m_shadow_detail == Detail::Off ? lights.first(0) : lights, eye,
+                            m_device.caps().homogeneous_depth);
         collect_lights(scene);
         m_draws.build(scene, m_resources);
     }
@@ -197,8 +212,8 @@ namespace star::rendering {
 
     ViewValues RenderSystem::values_of(const Viewport& viewport, const bool is_transparent) const {
         const auto& eye = viewport.camera_position();
-        const auto width = static_cast<f32>(viewport.width());
-        const auto height = static_cast<f32>(viewport.height());
+        const auto width = static_cast<f32>(viewport.render_width());
+        const auto height = static_cast<f32>(viewport.render_height());
 
         ViewValues values;
         values.eye = {eye.x, eye.y, eye.z,
@@ -227,14 +242,17 @@ namespace star::rendering {
         const auto& caps = m_device.caps();
         for (u32 i = 0; i < m_shadow.cascade_count; ++i) {
             const auto& cascade = m_shadow.cascades[i];
-            const auto tile = ShadowAtlas::sun_tile(i);
+            const auto tile = m_shadow_atlas.sun_tile(i);
             values.cascades[i] = m_shadow_atlas.to_atlas(cascade.view_proj, tile, caps);
             values.cascade_tiles[i] = m_shadow_atlas.inside(tile, caps);
             values.cascade_spans[i] = {cascade.split_far, cascade.texel_world_size, cascade.depth_range,
-                                       1.0f / (cascade.texel_world_size * static_cast<f32>(ShadowAtlas::WIDTH))};
+                                       1.0f / (cascade.texel_world_size * static_cast<f32>(m_shadow_atlas.width()))};
         }
         values.shadow_style = {m_shadow.bias * TEXELS_PER_DEPTH_BIAS, m_shadow.normal_bias, m_shadow.sun_spread,
-                               static_cast<f32>(ShadowAtlas::WIDTH) / static_cast<f32>(m_shadow_atlas.height())};
+                               static_cast<f32>(m_shadow_atlas.width()) / static_cast<f32>(m_shadow_atlas.height())};
+        const auto& [size, taps, search_taps] = SHADOW_DETAILS[static_cast<std::size_t>(m_shadow_detail)];
+        values.detail = {viewport.taa_enabled() ? std::log2(viewport.render_scale()) : 0.0f,
+                         1.0f / static_cast<f32>(m_shadow_atlas.width()), taps, search_taps};
 
         const bool has_environment = m_environment.map.is_valid() && m_ibl.is_valid();
         values.ambient_sky = {m_ambient.x, m_ambient.y, m_ambient.z, 0.0f};
@@ -257,10 +275,10 @@ namespace star::rendering {
                                    static_cast<f32>(m_indirect->state_row())};
         }
 
-        const f32 fog_distance = std::min(m_fog_distance, viewport.far_plane());
-        const bool has_fog = m_fog_distance > 0.0f && m_device.caps().supports_compute_shaders;
-        values.fog_reach = {has_fog ? fog_distance : 0.0f, 1.0f / std::log2(std::max(fog_distance, 1.0f) / FOG_START),
-                            0.0f, 0.0f};
+        const f32 fog_distance = std::min(m_fog.distance, viewport.far_plane());
+        values.fog_reach = {fog_distance, 1.0f / std::log2(std::max(fog_distance, 1.0f) / FOG_START), 0.0f, 0.0f};
+        values.fog_size = {static_cast<f32>(m_fog.columns), static_cast<f32>(m_fog.rows),
+                           static_cast<f32>(m_fog.slices), 0.0f};
         return values;
     }
 
@@ -392,6 +410,14 @@ namespace star::rendering {
 
     void RenderSystem::describe_view(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
         m_view_uniforms.upload(gpu, view_id, values_of(viewport, false));
+    }
+
+    void RenderSystem::describe_output(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
+        const auto width = static_cast<f32>(viewport.width());
+        const auto height = static_cast<f32>(viewport.height());
+        auto values = values_of(viewport, false);
+        values.screen = {width, height, 1.0f / width, 1.0f / height};
+        m_view_uniforms.upload(gpu, view_id, values);
     }
 
     void RenderSystem::draw_geometry(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {

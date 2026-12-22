@@ -25,6 +25,7 @@ namespace star::rendering {
 
         RenderSystem& m_render_system;
         graphics::UniformId m_params;
+        graphics::UniformId m_shift;
         graphics::UniformId m_s_current;
         graphics::UniformId m_s_history;
         graphics::UniformId m_s_depth;

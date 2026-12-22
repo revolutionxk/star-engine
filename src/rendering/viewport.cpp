@@ -1,5 +1,8 @@
 #include "star/rendering/viewport.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 #include "star/core/common.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -10,7 +13,7 @@
 
 namespace star::rendering {
     constexpr u32 BACKGROUND = 0x303030ff;
-    constexpr u32 JITTER_STEPS = 16;
+    constexpr f32 JITTERS_PER_PIXEL = 16.0f;
 
     static f32 halton(u32 index, const u32 base) {
         f32 f = 1.0f;
@@ -25,7 +28,8 @@ namespace star::rendering {
 
     Viewport::Viewport(graphics::Device& device, const ViewportOutput output)
         : m_device(&device), m_output(output), m_resources(device), m_light_grid(device) {
-        create_render_targets();
+        create_scene_targets();
+        create_display_target();
         STAR_LOG_INFO(LogCategory::Rendering, "Viewport created ({}x{})", m_width, m_height);
     }
 
@@ -45,14 +49,40 @@ namespace star::rendering {
         STAR_LOG_INFO(LogCategory::Rendering, "Viewport resized to {}x{}", width, height);
 
         m_steady_frames = 0;
-        create_render_targets();
+        create_scene_targets();
+        create_display_target();
+    }
+
+    void Viewport::set_render_scale(const f32 scale) {
+        if (scale == m_render_scale)
+            return;
+        m_render_scale = scale;
+        m_steady_frames = 0;
+        create_scene_targets();
+    }
+
+    void Viewport::forget_history() {
+        m_steady_frames = 0;
+        m_resources.clear();
+    }
+
+    static u32 scaled(const u32 size, const f32 scale) {
+        return std::max(static_cast<u32>(std::lround(static_cast<f32>(size) * scale)), 1u);
+    }
+
+    u32 Viewport::render_width() const noexcept {
+        return scaled(m_width, m_render_scale);
+    }
+
+    u32 Viewport::render_height() const noexcept {
+        return scaled(m_height, m_render_scale);
     }
 
     void Viewport::bind_target(graphics::DeviceContext& context, const u32 view_id, const RenderTarget* target,
                                const graphics::ClearFlags clear) const {
         const bool has_target = target && target->is_valid();
         context.set_view_framebuffer(view_id, has_target ? target->framebuffer() : Handle<graphics::Framebuffer>{});
-        context.set_view_rect(view_id, 0, 0, static_cast<u16>(m_width), static_cast<u16>(m_height));
+        context.set_view_rect(view_id, 0, 0, static_cast<u16>(render_width()), static_cast<u16>(render_height()));
         context.set_view_clear(view_id, clear, BACKGROUND, 1.0f, 0);
         if (m_has_camera)
             context.set_view_transform(view_id, m_view_matrix,
@@ -79,17 +109,19 @@ namespace star::rendering {
         m_cur_view_proj = m_projection_matrix * m_view_matrix;
 
         if (!m_taa_enabled || m_width == 0 || m_height == 0) {
+            m_jitter = {0.0f, 0.0f};
             m_render_projection = m_projection_matrix;
             return;
         }
 
         ++m_taa_index;
-        const u32 step = m_taa_index % JITTER_STEPS + 1;
-        const f32 jx = (halton(step, 2) - 0.5f) * 2.0f / static_cast<f32>(m_width);
-        const f32 jy = (halton(step, 3) - 0.5f) * 2.0f / static_cast<f32>(m_height);
+        const auto steps = static_cast<u32>(JITTERS_PER_PIXEL / (m_render_scale * m_render_scale));
+        const u32 step = m_taa_index % steps + 1;
+        m_jitter = {(halton(step, 2) - 0.5f) * 2.0f / static_cast<f32>(render_width()),
+                    (halton(step, 3) - 0.5f) * 2.0f / static_cast<f32>(render_height())};
         m_render_projection = m_projection_matrix;
-        m_render_projection(2, 0) += jx;
-        m_render_projection(2, 1) += jy;
+        m_render_projection(2, 0) += m_jitter.x;
+        m_render_projection(2, 1) += m_jitter.y;
     }
 
     void Viewport::set_camera(const components::Camera& camera, const components::Transform& transform) {
@@ -133,27 +165,30 @@ namespace star::rendering {
         return {};
     }
 
-    void Viewport::create_render_targets() {
+    void Viewport::create_scene_targets() {
         using graphics::TextureFormat;
         m_render_target = std::make_unique<RenderTarget>();
         m_geometry_target = std::make_unique<RenderTarget>();
-        bool created =
-            m_geometry_target->create(*m_device, m_width, m_height, {TextureFormat::RGB10A2, TextureFormat::RG16F},
-                                      {.depth = true, .depth_format = TextureFormat::D32F});
-        created = created && m_render_target->create(*m_device, m_width, m_height, {TextureFormat::RGBA16F},
-                                                     {.shared_depth = m_geometry_target->depth_texture()});
+        const u32 width = render_width();
+        const u32 height = render_height();
+        if (m_geometry_target->create(*m_device, width, height, {TextureFormat::RGB10A2, TextureFormat::RG16F},
+                                      {.depth = true, .depth_format = TextureFormat::D32F}) &&
+            m_render_target->create(*m_device, width, height, {TextureFormat::RGBA16F},
+                                    {.shared_depth = m_geometry_target->depth_texture()}))
+            return;
+        STAR_LOG_ERROR(LogCategory::Rendering, "Failed to create the {}x{} targets of the scene", width, height);
+        m_render_target.reset();
+        m_geometry_target.reset();
+    }
 
-        if (m_output == ViewportOutput::Texture) {
-            m_display_target = std::make_unique<RenderTarget>();
-            created &= m_display_target->create(*m_device, m_width, m_height, {TextureFormat::RGBA8});
-        }
-
-        if (!created) {
-            STAR_LOG_ERROR(LogCategory::Rendering, "Failed to create viewport render targets");
-            m_render_target.reset();
-            m_geometry_target.reset();
-            m_display_target.reset();
-        }
+    void Viewport::create_display_target() {
+        if (m_output != ViewportOutput::Texture)
+            return;
+        m_display_target = std::make_unique<RenderTarget>();
+        if (m_display_target->create(*m_device, m_width, m_height, {graphics::TextureFormat::RGBA8}))
+            return;
+        STAR_LOG_ERROR(LogCategory::Rendering, "Failed to create the {}x{} target of the display", m_width, m_height);
+        m_display_target.reset();
     }
 
     bool Viewport::needs_uv_y_flip() const {

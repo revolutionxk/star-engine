@@ -145,6 +145,15 @@ namespace star::graphics {
         STAR_LOG_DEBUG(LogCategory::Graphics, "Device context resized to {}x{}", width, height);
     }
 
+    void BGFXDeviceContext::set_vsync(const bool enabled) {
+        const u32 flags = enabled ? m_reset_flags | BGFX_RESET_VSYNC : m_reset_flags & ~BGFX_RESET_VSYNC;
+        const bgfx::Stats* stats = bgfx::getStats();
+        if (flags == m_reset_flags || !stats)
+            return;
+        m_reset_flags = flags;
+        bgfx::reset(stats->width, stats->height, m_reset_flags);
+    }
+
     void BGFXDeviceContext::set_view_clear(const u32 view_id, const ClearFlags flags, const u32 rgba, const f32 depth,
                                            const u8 stencil) {
         m_current_view = view_id;

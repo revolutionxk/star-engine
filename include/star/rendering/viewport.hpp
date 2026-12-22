@@ -34,6 +34,8 @@ namespace star::rendering {
         Viewport& operator=(const Viewport&) = delete;
 
         void resize(u32 width, u32 height);
+        void set_render_scale(f32 scale);
+        void forget_history();
 
         void bind_geometry(graphics::DeviceContext& context, u32 view_id) const;
         void bind(graphics::DeviceContext& context, u32 view_id) const;
@@ -71,6 +73,13 @@ namespace star::rendering {
         [[nodiscard]] u32 height() const {
             return m_height;
         }
+
+        [[nodiscard]] f32 render_scale() const noexcept {
+            return m_render_scale;
+        }
+
+        [[nodiscard]] u32 render_width() const noexcept;
+        [[nodiscard]] u32 render_height() const noexcept;
 
         [[nodiscard]] Ray ray_through(const Vector2& place) const {
             return Ray::through_screen(m_cur_view_proj, place);
@@ -116,6 +125,10 @@ namespace star::rendering {
             return m_taa_index;
         }
 
+        [[nodiscard]] const Vector2& jitter() const noexcept {
+            return m_jitter;
+        }
+
         void update_temporal();
 
         [[nodiscard]] const Matrix4& prev_view_proj() const {
@@ -135,7 +148,8 @@ namespace star::rendering {
       private:
         void bind_target(graphics::DeviceContext& context, u32 view_id, const RenderTarget* target,
                          graphics::ClearFlags clear) const;
-        void create_render_targets();
+        void create_scene_targets();
+        void create_display_target();
         void update_camera_matrices(const components::Camera& camera, const components::Transform& transform);
 
         graphics::Device* m_device;
@@ -145,6 +159,7 @@ namespace star::rendering {
 
         u32 m_width{1280};
         u32 m_height{720};
+        f32 m_render_scale{1.0f};
 
         std::unique_ptr<RenderTarget> m_geometry_target;
         std::unique_ptr<RenderTarget> m_render_target;
@@ -160,6 +175,7 @@ namespace star::rendering {
         bool m_taa_enabled{false};
         u32 m_taa_index{0};
         u32 m_steady_frames{0};
+        Vector2 m_jitter{0.0f, 0.0f};
         Matrix4 m_render_projection{Matrix4::identity()};
         Matrix4 m_cur_view_proj{Matrix4::identity()};
         Matrix4 m_prev_view_proj{Matrix4::identity()};

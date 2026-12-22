@@ -22,6 +22,7 @@ namespace star::graphics {
         void end_frame() override;
 
         void resize(u32 width, u32 height) override;
+        void set_vsync(bool enabled) override;
 
         void touch(u32 view_id) override;
         void set_view_name(u32 view_id, std::string_view name) override;

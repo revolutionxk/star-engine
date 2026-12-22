@@ -1,6 +1,7 @@
 #include "star/rendering/indirect/indirect_light.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <thread>
@@ -28,6 +29,7 @@ namespace star::rendering {
     constexpr u32 HURRIED_SAMPLES = 12;
     constexpr std::size_t MOST_INDICES_COPIED = 60000;
     constexpr f32 BRIGHTEST_ALBEDO = 0.92f;
+    constexpr std::array SPACINGS{0.0f, 1.6f, 1.25f, 1.0f, 0.8f};
 
     class Hash {
       public:
@@ -100,14 +102,17 @@ namespace star::rendering {
         };
     }
 
-    static std::vector<ProbeVolume> volumes_in(const RenderScene& scene) {
+    static std::vector<ProbeVolume> volumes_in(const RenderScene& scene, const Detail detail) {
         std::vector<ProbeVolume> volumes;
         u32 first = 0;
         for (const auto& snapshot : scene.light_volumes) {
             if (volumes.size() == IndirectLight::MOST_VOLUMES)
                 break;
             ProbeVolume volume{
-                .spacing = std::max(snapshot.spacing, 0.1f), .first_probe = first, .brightness = snapshot.brightness};
+                .spacing = std::max(snapshot.spacing, 0.1f) * SPACINGS[static_cast<std::size_t>(detail)],
+                .first_probe = first,
+                .brightness = snapshot.brightness,
+            };
             const auto fit = [&] {
                 for (int axis = 0; axis < 3; ++axis)
                     volume.counts[static_cast<std::size_t>(axis)] = std::max(
@@ -388,8 +393,10 @@ namespace star::rendering {
             prepare_scene(scene, now);
     }
 
-    void IndirectLight::update(const RenderScene& scene, const std::shared_ptr<const SkyMap>& sky) {
-        auto volumes = m_jobs && scene.active ? volumes_in(scene) : std::vector<ProbeVolume>{};
+    void IndirectLight::update(const RenderScene& scene, const std::shared_ptr<const SkyMap>& sky,
+                               const Detail detail) {
+        auto volumes =
+            m_jobs && scene.active && detail != Detail::Off ? volumes_in(scene, detail) : std::vector<ProbeVolume>{};
         if (volumes != m_probes.volumes())
             start(std::move(volumes));
         if (m_probes.count() == 0 || !sky || m_batch.remaining.load(std::memory_order_acquire) > 0)

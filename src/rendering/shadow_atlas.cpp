@@ -8,16 +8,14 @@
 #include "star/rendering/render_scene.hpp"
 
 namespace star::rendering {
-    constexpr u32 LOCAL_BLOCKS =
-        (ShadowAtlas::WIDTH / ShadowAtlas::LOCAL_TILE) * (ShadowAtlas::WIDTH / ShadowAtlas::LOCAL_TILE);
-    constexpr u32 BLOCKS_PER_ROW = ShadowAtlas::WIDTH / ShadowAtlas::LOCAL_TILE;
+    constexpr u32 BLOCKS_PER_ROW = 4;
+    constexpr u32 LOCAL_BLOCKS = BLOCKS_PER_ROW * BLOCKS_PER_ROW;
     constexpr u32 POINT_BLOCKS = 2;
-    constexpr u32 POINT_TILE = ShadowAtlas::LOCAL_TILE / 2;
     constexpr f32 BORDER_TEXELS = 4.0f;
 
-    static ShadowTile block_tile(const u32 block) {
-        return {(block % BLOCKS_PER_ROW) * ShadowAtlas::LOCAL_TILE,
-                ShadowAtlas::WIDTH + (block / BLOCKS_PER_ROW) * ShadowAtlas::LOCAL_TILE, ShadowAtlas::LOCAL_TILE};
+    ShadowTile ShadowAtlas::local_tile(const u32 block) const noexcept {
+        const u32 size = width() / BLOCKS_PER_ROW;
+        return {(block % BLOCKS_PER_ROW) * size, width() + (block / BLOCKS_PER_ROW) * size, size};
     }
 
     static LocalShadow seen_from(const LightSnapshot& light, const u32 index, const Vector3& way, const f32 half_width,
@@ -35,7 +33,7 @@ namespace star::rendering {
     void ShadowAtlas::add_spot(const LightSnapshot& light, const u32 index, const u32 block,
                                const bool homogeneous_depth) {
         const f32 half_width = std::tan(radians(std::clamp(light.outer_cone_angle_deg, 1.0f, 80.0f)));
-        m_locals.push_back(seen_from(light, index, light.direction, half_width, block_tile(block), homogeneous_depth));
+        m_locals.push_back(seen_from(light, index, light.direction, half_width, local_tile(block), homogeneous_depth));
     }
 
     void ShadowAtlas::add_point(const LightSnapshot& light, const u32 index, const u32 block,
@@ -44,8 +42,9 @@ namespace star::rendering {
                                           Vector3{0.0f, 1.0f, 0.0f}, Vector3{0.0f, -1.0f, 0.0f},
                                           Vector3{0.0f, 0.0f, 1.0f}, Vector3{0.0f, 0.0f, -1.0f}};
         for (u32 face = 0; face < ways.size(); ++face) {
-            const auto [x, y, size] = block_tile(block + face / 4);
-            const ShadowTile tile{x + (face % 2) * POINT_TILE, y + (face / 2 % 2) * POINT_TILE, POINT_TILE};
+            const auto [x, y, size] = local_tile(block + face / 4);
+            const u32 half = size / 2;
+            const ShadowTile tile{x + (face % 2) * half, y + (face / 2 % 2) * half, half};
             m_locals.push_back(seen_from(light, index, ways[face], 1.0f, tile, homogeneous_depth));
         }
     }
@@ -77,7 +76,7 @@ namespace star::rendering {
 
     Matrix4 ShadowAtlas::to_atlas(const Matrix4& view_proj, const ShadowTile& tile,
                                   const graphics::DeviceCaps& caps) const {
-        const Vector2 atlas{static_cast<f32>(WIDTH), static_cast<f32>(height())};
+        const Vector2 atlas{static_cast<f32>(width()), static_cast<f32>(height())};
         const f32 half = static_cast<f32>(tile.size) * 0.5f;
         const f32 x = static_cast<f32>(tile.x) + half;
         const f32 y = static_cast<f32>(tile.y) + half;
@@ -95,7 +94,7 @@ namespace star::rendering {
     }
 
     Vector4 ShadowAtlas::inside(const ShadowTile& tile, const graphics::DeviceCaps& caps) const {
-        const f32 atlas_width = static_cast<f32>(WIDTH);
+        const f32 atlas_width = static_cast<f32>(width());
         const f32 atlas_height = static_cast<f32>(height());
         const f32 size = static_cast<f32>(tile.size);
         const f32 x = static_cast<f32>(tile.x);

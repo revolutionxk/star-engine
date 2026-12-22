@@ -7,11 +7,10 @@ SAMPLER2D(s_depth, 0);
 SAMPLER2D(s_geometry, 1);
 
 uniform vec4 u_ao;
+uniform vec4 u_aoSize;
 
 #define PI 3.14159265
 #define HALF_PI 1.57079633
-#define SLICES 3
-#define STEPS 4
 #define FALLOFF 0.615
 
 vec3 placeAt(vec2 uv)
@@ -49,10 +48,12 @@ void main()
     float turn = fract((float((tile.x + tile.y) & 3) * 4.0 + float(tile.x & 3)) / 16.0 + u_eye.w * 0.61803399);
     float shift = fract(float((tile.y - tile.x) & 3) / 4.0 + 0.125 + u_eye.w * 0.75487767);
 
+    float slices = u_aoSize.z;
+    float steps = u_aoSize.w;
     float seen = 0.0;
-    for (int slice = 0; slice < SLICES; ++slice)
+    for (int slice = 0; slice < int(slices); ++slice)
     {
-        float angle = (float(slice) + turn) * (PI / float(SLICES));
+        float angle = (float(slice) + turn) * (PI / slices);
         vec2 way = vec2(cos(angle), sin(angle));
         vec3 flatWay = vec3(way, 0.0);
         vec3 tangent = flatWay - view * dot(flatWay, view);
@@ -67,9 +68,9 @@ void main()
         float ahead = lowestAhead;
         float behind = lowestBehind;
         vec2 uvWay = uvOf(way) - uvOf(vec2_splat(0.0));
-        for (int i = 0; i < STEPS; ++i)
+        for (int i = 0; i < int(steps); ++i)
         {
-            float t = (float(i) + shift) / float(STEPS);
+            float t = (float(i) + shift) / steps;
             vec2 offset = uvWay * 2.0 * (reach * t * t + smallest);
             ahead = max(ahead, raised(placeAt(uv + offset) - place, view, lowestAhead, radius));
             behind = max(behind, raised(placeAt(uv - offset) - place, view, lowestBehind, radius));
@@ -81,7 +82,7 @@ void main()
         seen += size * 0.25 * (2.0 * cosN + 2.0 * (h0 + h1) * sinN - cos(2.0 * h0 - n) - cos(2.0 * h1 - n));
     }
 
-    float visibility = pow(saturate(seen / float(SLICES)), u_ao.y);
+    float visibility = pow(saturate(seen / slices), u_ao.y);
     float faded = saturate((away / u_ao.z - 0.7) / 0.3);
     gl_FragColor = vec4_splat(mix(1.0, visibility, u_ao.w * (1.0 - faded)));
 }

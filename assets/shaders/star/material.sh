@@ -64,9 +64,9 @@ vec3 bumped(vec3 N, vec4 tangent, vec3 bump)
 
 Material standardMaterial(Pixel pixel)
 {
-    vec4 base = objectTexel(pixel.object, 3) * texture2D(s_albedo, pixel.uv);
+    vec4 base = objectTexel(pixel.object, 3) * texture2DBias(s_albedo, pixel.uv, u_detail.x);
     vec4 factors = objectTexel(pixel.object, 4);
-    vec3 metalRough = texture2D(s_metalRough, pixel.uv).xyz;
+    vec3 metalRough = texture2DBias(s_metalRough, pixel.uv, u_detail.x).xyz;
     vec4 finish = objectTexel(pixel.object, 6);
 
     Material material;
@@ -74,14 +74,14 @@ Material standardMaterial(Pixel pixel)
     material.opacity = base.a;
     material.metallic = saturate(factors.x * metalRough.b);
     material.roughness = factors.y * metalRough.g;
-    material.occlusion = mix(1.0, texture2D(s_occlusion, pixel.uv).x, factors.w);
+    material.occlusion = mix(1.0, texture2DBias(s_occlusion, pixel.uv, u_detail.x).x, factors.w);
     material.clearcoat = finish.x;
     material.clearcoatRoughness = finish.y;
-    material.emissive = objectTexel(pixel.object, 5).rgb * texture2D(s_emissive, pixel.uv).rgb;
+    material.emissive = objectTexel(pixel.object, 5).rgb * texture2DBias(s_emissive, pixel.uv, u_detail.x).rgb;
     material.normal = pixel.normal;
     if (factors.z > 0.0)
     {
-        vec3 bump = texture2D(s_normal, pixel.uv).xyz * 2.0 - 1.0;
+        vec3 bump = texture2DBias(s_normal, pixel.uv, u_detail.x).xyz * 2.0 - 1.0;
         bump.xy *= factors.z;
         material.normal = bumped(pixel.normal, pixel.tangent, bump);
     }

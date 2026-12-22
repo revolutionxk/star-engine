@@ -11,7 +11,7 @@ SAMPLER2D(s_halfDepth, 4);
 
 uniform vec4 u_reflections;
 
-#define STEPS 56
+#define MOST_STEPS 96
 #define REFINEMENTS 6
 #define ROUGHEST 0.6
 
@@ -72,12 +72,12 @@ void main()
     vec2 room = (step(vec2_splat(0.0), span) - from) / (abs(span) + 1e-6) * sign(span + 1e-9);
     float cut = saturate(min(abs(room.x), abs(room.y)));
     float pixels = length(span * cut * u_screen.xy);
-    int steps = int(clamp(pixels * 0.5, 4.0, geometry.z > 0.25 ? 28.0 : float(STEPS)));
+    int steps = int(clamp(pixels * 0.5, 4.0, u_reflections.w * (geometry.z > 0.25 ? 0.5 : 1.0)));
     float stride = cut / float(steps);
 
     float before = 0.0;
     float rayBefore = -place.z;
-    for (int i = 0; i < STEPS; ++i)
+    for (int i = 0; i < MOST_STEPS; ++i)
     {
         if (i >= steps)
             break;

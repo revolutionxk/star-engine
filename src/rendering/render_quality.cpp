@@ -1,0 +1,40 @@
+#include "star/rendering/render_quality.hpp"
+
+#include <array>
+
+namespace star::rendering {
+    RenderQuality RenderQuality::of(const QualityLevel level) {
+        switch (level) {
+            case QualityLevel::Low:
+                return {.render_scale = 0.67f,
+                        .shadows = Detail::Low,
+                        .occlusion = Detail::Low,
+                        .reflections = Detail::Off,
+                        .indirect_light = Detail::Low,
+                        .fog = Detail::Low};
+            case QualityLevel::Medium:
+                return {.render_scale = 0.8f,
+                        .shadows = Detail::Medium,
+                        .occlusion = Detail::Medium,
+                        .reflections = Detail::Low,
+                        .indirect_light = Detail::Medium,
+                        .fog = Detail::Medium};
+            case QualityLevel::High:
+                return {};
+            case QualityLevel::Ultra:
+                return {.shadows = Detail::Ultra,
+                        .occlusion = Detail::Ultra,
+                        .reflections = Detail::Ultra,
+                        .indirect_light = Detail::Ultra,
+                        .fog = Detail::Ultra};
+        }
+        return {};
+    }
+
+    std::optional<QualityLevel> RenderQuality::level() const {
+        for (const auto level : {QualityLevel::Low, QualityLevel::Medium, QualityLevel::High, QualityLevel::Ultra})
+            if (*this == of(level))
+                return level;
+        return std::nullopt;
+    }
+} // namespace star::rendering

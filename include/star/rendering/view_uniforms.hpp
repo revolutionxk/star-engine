@@ -21,6 +21,7 @@ namespace star::rendering {
         Vector4 sun_color;
         Vector4 light_grid;
         Vector4 view_style;
+        Vector4 detail{0.0f, 1.0f, 1.0f, 1.0f};
 
         std::array<Matrix4, MAX_SHADOW_CASCADES> cascades{};
         std::array<Vector4, MAX_SHADOW_CASCADES> cascade_tiles{};
@@ -31,6 +32,7 @@ namespace star::rendering {
         Vector4 ambient_ground;
         Vector4 environment;
         Vector4 fog_reach;
+        Vector4 fog_size;
 
         std::array<Vector4, IndirectLight::MOST_VOLUMES> volume_places{};
         std::array<Vector4, IndirectLight::MOST_VOLUMES> volume_counts{};
@@ -57,6 +59,7 @@ namespace star::rendering {
         graphics::UniformId m_sun_color;
         graphics::UniformId m_light_grid;
         graphics::UniformId m_view_style;
+        graphics::UniformId m_detail;
         graphics::UniformId m_cascades;
         graphics::UniformId m_cascade_tiles;
         graphics::UniformId m_cascade_spans;
@@ -65,6 +68,7 @@ namespace star::rendering {
         graphics::UniformId m_ambient_ground;
         graphics::UniformId m_environment;
         graphics::UniformId m_fog_reach;
+        graphics::UniformId m_fog_size;
         graphics::UniformId m_volume_places;
         graphics::UniformId m_volume_counts;
         graphics::UniformId m_volume_looks;

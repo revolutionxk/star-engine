@@ -29,8 +29,8 @@ namespace star::rendering {
         }
 
       private:
-        [[nodiscard]] u32 active_cascade_count() const;
-        void compute_splits(f32 near_plane, f32 far_plane, std::array<f32, MAX_SHADOW_CASCADES + 1>& out) const;
+        void compute_splits(f32 near_plane, f32 far_plane, u32 count,
+                            std::array<f32, MAX_SHADOW_CASCADES + 1>& out) const;
         [[nodiscard]] RenderSystem::CascadeState fit_cascade(const Viewport& viewport, const Vector3& light_dir,
                                                              f32 split_near, f32 split_far) const;
 

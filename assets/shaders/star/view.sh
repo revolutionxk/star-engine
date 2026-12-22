@@ -8,6 +8,7 @@ uniform mat4 u_viewProjNow;
 uniform mat4 u_viewProjBefore;
 uniform mat4 u_worldToView;
 uniform vec4 u_lens;
+uniform vec4 u_detail;
 
 float interleavedNoise(vec2 pixel)
 {

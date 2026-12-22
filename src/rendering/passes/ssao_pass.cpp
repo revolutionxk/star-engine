@@ -1,6 +1,7 @@
 #include "star/rendering/passes/ssao_pass.hpp"
 
 #include <algorithm>
+#include <array>
 
 #include "star/rendering/render_system.hpp"
 #include "star/rendering/render_target.hpp"
@@ -12,6 +13,13 @@ namespace star::rendering {
     using resources::BuiltinShader;
 
     constexpr f32 FURTHEST_PER_FADE = 2.0f;
+
+    struct Rays {
+        f32 slices;
+        f32 steps;
+    };
+
+    constexpr std::array<Rays, 5> RAYS{{{}, {2.0f, 2.0f}, {2.0f, 3.0f}, {3.0f, 4.0f}, {5.0f, 6.0f}}};
 
     HalfDepthPass::HalfDepthPass(graphics::Device& device, resources::ResourceManager& resources,
                                  const PostProcessSettings& settings, RenderSystem& render_system)
@@ -27,8 +35,8 @@ namespace star::rendering {
             !viewport->has_camera() || !ensure_ready(ctx.gpu))
             return;
         auto& images = viewport->resources();
-        const auto* target = images.target("half_depth", (viewport->width() + 1) / 2, (viewport->height() + 1) / 2,
-                                           graphics::TextureFormat::R32F);
+        const auto* target = images.target("half_depth", (viewport->render_width() + 1) / 2,
+                                           (viewport->render_height() + 1) / 2, graphics::TextureFormat::R32F);
         if (!target)
             return;
         bind_target(ctx.gpu, ctx.view_id, *target, graphics::ClearFlags::None);
@@ -61,18 +69,19 @@ namespace star::rendering {
             return;
 
         auto& images = viewport->resources();
-        const u32 width = (viewport->width() + 1) / 2;
-        const u32 height = (viewport->height() + 1) / 2;
+        const u32 width = (viewport->render_width() + 1) / 2;
+        const u32 height = (viewport->render_height() + 1) / 2;
         const auto half_depth = images.texture(resource_names::HALF_DEPTH);
         const auto* raw = images.target("ao_raw", width, height, TextureFormat::R8);
         const auto* blurred = images.target("ao_blurred", width, height, TextureFormat::R8);
-        const auto* full = images.target("ao", viewport->width(), viewport->height(), TextureFormat::R8);
+        const auto* full = images.target("ao", viewport->render_width(), viewport->render_height(), TextureFormat::R8);
         if (!half_depth.is_valid() || !raw || !blurred || !full)
             return;
 
         auto& gpu = ctx.gpu;
         const auto depth = images.texture(resource_names::DEPTH);
-        const Vector4 size{static_cast<f32>(width), static_cast<f32>(height), 0.0f, 0.0f};
+        const auto [slices, steps] = RAYS[static_cast<std::size_t>(ctx.frame.quality.occlusion)];
+        const Vector4 size{static_cast<f32>(width), static_cast<f32>(height), slices, steps};
         const Vector4 params{m_settings.ssao_radius, m_settings.ssao_power, m_settings.ssao_fade * FURTHEST_PER_FADE,
                              std::min(m_settings.ssao_strength, 1.0f)};
 

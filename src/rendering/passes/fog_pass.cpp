@@ -1,5 +1,6 @@
 #include "star/rendering/passes/fog_pass.hpp"
 
+#include <array>
 #include <cmath>
 
 #include "star/graphics/device.hpp"
@@ -15,9 +16,15 @@ namespace star::rendering {
     using graphics::TextureFormat;
     using resources::BuiltinShader;
 
-    constexpr u32 FOG_WIDTH = 160;
-    constexpr u32 FOG_HEIGHT = 90;
-    constexpr u32 FOG_SLICES = 64;
+    struct FogGrid {
+        u32 columns;
+        u32 rows;
+        u32 slices;
+    };
+
+    constexpr std::array<FogGrid, 5> FOG_GRIDS{{{}, {96, 54, 48}, {128, 72, 64}, {160, 90, 64}, {240, 135, 96}}};
+    constexpr u32 CELLS_PER_GROUP = 8;
+    constexpr u32 SLICES_PER_GROUP = 4;
     constexpr f32 STEADINESS = 0.93f;
     constexpr u32 SHAKES = 64;
 
@@ -36,18 +43,21 @@ namespace star::rendering {
     }
 
     void FogPass::render(const RenderContext& ctx) {
+        m_render_system.set_fog({});
         auto* viewport = ctx.frame.viewport;
-        if (!viewport || !viewport->has_camera() || !ctx.frame.scene || !ctx.frame.scene->fog ||
-            !m_device.caps().supports_compute_shaders)
+        const Detail detail = ctx.frame.quality.fog;
+        if (detail == Detail::Off || !viewport || !viewport->has_camera() || !ctx.frame.scene ||
+            !ctx.frame.scene->fog || !m_device.caps().supports_compute_shaders)
             return;
         const auto light_program = m_resources.program(BuiltinShader::FogLight);
         const auto sum_program = m_resources.program(BuiltinShader::FogSum);
         if (!light_program.is_valid() || !sum_program.is_valid())
             return;
 
+        const auto [columns, rows, slices] = FOG_GRIDS[static_cast<std::size_t>(detail)];
         auto& images = viewport->resources();
         const auto volume = [&](const std::string_view id) {
-            return images.volume(id, FOG_WIDTH, FOG_HEIGHT, FOG_SLICES, TextureFormat::RGBA16F);
+            return images.volume(id, columns, rows, slices, TextureFormat::RGBA16F);
         };
         u64& frames = images.counter("fog_frames");
         const auto lit = volume(frames % 2 == 0 ? "fog_lit_a" : "fog_lit_b");
@@ -59,6 +69,9 @@ namespace star::rendering {
         auto& gpu = ctx.gpu;
         resolve_uniforms(gpu);
         const auto& fog = *ctx.frame.scene->fog;
+        m_render_system.set_fog({.distance = fog.distance, .columns = columns, .rows = rows, .slices = slices});
+        const u32 across = (columns + CELLS_PER_GROUP - 1) / CELLS_PER_GROUP;
+        const u32 down = (rows + CELLS_PER_GROUP - 1) / CELLS_PER_GROUP;
         const Vector4 air{fog.density, fog.base_height, fog.thinning, fog.scattering};
         const Vector4 color{fog.color.x, fog.color.y, fog.color.z,
                             frames > 0 && viewport->has_history() ? STEADINESS : 0.0f};
@@ -73,13 +86,13 @@ namespace star::rendering {
         m_render_system.bind_lighting(gpu, *viewport);
         gpu.set_texture(m_s_before, 0, before);
         gpu.set_image(1, lit, graphics::ImageAccess::Write, TextureFormat::RGBA16F);
-        gpu.dispatch(ctx.view_id, light_program, FOG_WIDTH / 8, (FOG_HEIGHT + 7) / 8, FOG_SLICES / 4);
+        gpu.dispatch(ctx.view_id, light_program, across, down, slices / SLICES_PER_GROUP);
 
         const u32 view = ctx.frame.views.acquire("FogSum");
         m_render_system.describe_view(gpu, view, *viewport);
         gpu.set_texture(m_s_lit, 0, lit);
         gpu.set_image(1, sum, graphics::ImageAccess::Write, TextureFormat::RGBA16F);
-        gpu.dispatch(view, sum_program, FOG_WIDTH / 8, (FOG_HEIGHT + 7) / 8, 1);
+        gpu.dispatch(view, sum_program, across, down, 1);
 
         images.publish(resource_names::FOG, sum);
         ++frames;

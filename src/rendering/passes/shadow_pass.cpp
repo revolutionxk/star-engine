@@ -12,17 +12,13 @@
 
 namespace star::rendering {
     constexpr f32 SUN_SIZE = 0.53f;
+    constexpr std::array<u32, 5> MOST_CASCADES{0, 2, 3, MAX_SHADOW_CASCADES, MAX_SHADOW_CASCADES};
 
     ShadowPass::ShadowPass(graphics::Device& device, RenderSystem& render_system)
         : m_device(device), m_render_system(render_system) {}
 
-    u32 ShadowPass::active_cascade_count() const {
-        return std::clamp(m_settings.cascade_count, 1u, MAX_SHADOW_CASCADES);
-    }
-
-    void ShadowPass::compute_splits(const f32 near_plane, const f32 far_plane,
+    void ShadowPass::compute_splits(const f32 near_plane, const f32 far_plane, const u32 count,
                                     std::array<f32, MAX_SHADOW_CASCADES + 1>& out) const {
-        const u32 count = active_cascade_count();
         const f32 range_far = std::min(far_plane, std::max(near_plane + 1.0f, m_settings.max_distance));
         const f32 lambda = std::clamp(m_settings.split_lambda, 0.0f, 1.0f);
 
@@ -81,7 +77,8 @@ namespace star::rendering {
         }
         radius = std::ceil(radius * 16.0f) / 16.0f;
 
-        const f32 texel_world = radius * 2.0f / static_cast<f32>(ShadowAtlas::SUN_TILE);
+        const auto size = static_cast<f32>(m_render_system.shadow_atlas().sun_size());
+        const f32 texel_world = radius * 2.0f / size;
 
         const Vector3 up = std::abs(light_dir.y) > 0.99f ? Vector3{0.0f, 0.0f, 1.0f} : Vector3{0.0f, 1.0f, 0.0f};
         const Vector3 eye = center - light_dir * (radius * 2.0f);
@@ -91,7 +88,7 @@ namespace star::rendering {
 
         const Matrix4 unsnapped = light_proj * light_view;
         const Vector4 origin = unsnapped * Vector4{0.0f, 0.0f, 0.0f, 1.0f};
-        constexpr f32 half_size = static_cast<f32>(ShadowAtlas::SUN_TILE) * 0.5f;
+        const f32 half_size = size * 0.5f;
         const f32 tx = origin.x * half_size;
         const f32 ty = origin.y * half_size;
         light_proj(3, 0) += (std::round(tx) - tx) / half_size;
@@ -128,15 +125,18 @@ namespace star::rendering {
         m_render_system.set_shadow({});
 
         const Viewport* viewport = ctx.frame.viewport;
-        if (!m_settings.enabled || !ctx.frame.scene || !ctx.frame.scene->active || !viewport || !viewport->has_camera())
+        const Detail detail = ctx.frame.quality.shadows;
+        if (detail == Detail::Off || !ctx.frame.scene || !ctx.frame.scene->active || !viewport ||
+            !viewport->has_camera())
             return;
         const auto& sun = m_render_system.sun();
         const auto& atlas = m_render_system.shadow_atlas();
-        if (!sun.casts_shadow && atlas.locals().empty())
+        const bool has_sun = m_settings.enabled && sun.casts_shadow;
+        if (!has_sun && atlas.locals().empty())
             return;
 
-        if ((!m_target.is_valid() || m_target.height() != atlas.height()) &&
-            !m_target.create(m_device, ShadowAtlas::WIDTH, atlas.height(), {},
+        if ((!m_target.is_valid() || m_target.width() != atlas.width() || m_target.height() != atlas.height()) &&
+            !m_target.create(m_device, atlas.width(), atlas.height(), {},
                              {.depth = true, .depth_format = graphics::TextureFormat::D16}))
             return;
 
@@ -150,14 +150,15 @@ namespace star::rendering {
         };
 
         draw_locals(ctx);
-        if (sun.casts_shadow) {
-            state.cascade_count = active_cascade_count();
+        if (has_sun) {
+            state.cascade_count =
+                std::clamp(m_settings.cascade_count, 1u, MOST_CASCADES[static_cast<std::size_t>(detail)]);
             std::array<f32, MAX_SHADOW_CASCADES + 1> splits{};
-            compute_splits(viewport->near_plane(), viewport->far_plane(), splits);
+            compute_splits(viewport->near_plane(), viewport->far_plane(), state.cascade_count, splits);
             for (u32 i = 0; i < state.cascade_count; ++i) {
                 state.cascades[i] = fit_cascade(*viewport, -sun.direction, splits[i], splits[i + 1]);
                 const u32 view = ctx.frame.views.acquire("SunShadow");
-                bind_tile(ctx.gpu, view, ShadowAtlas::sun_tile(i));
+                bind_tile(ctx.gpu, view, atlas.sun_tile(i));
                 m_render_system.draw_casters(ctx.gpu, view, state.cascades[i].view_proj, true,
                                              state.cascades[i].texel_world_size);
             }

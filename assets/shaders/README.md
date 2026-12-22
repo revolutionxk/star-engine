@@ -68,6 +68,9 @@ function also runs with the time of the last frame to find the velocity. `custom
 `u_time.x` seconds, `u_time.z` seconds since the last frame, `u_eye.xyz`, `u_screen` with the size
 and one over the size, `interleavedNoise(pixel)`.
 
+Players can draw at a lower resolution. `texture2DBias(s_albedo, uv, u_detail.x)` keeps a texture
+sharp there.
+
 ### Samplers
 
 Material shaders can use 15. The five standard textures (0 to 4) can hold anything the shader

@@ -9,6 +9,7 @@ SAMPLER2D(s_depth, 2);
 SAMPLER2D(s_velocity, 3);
 
 uniform vec4 u_taa;
+uniform vec4 u_taaShift;
 
 vec3 toYCoCg(vec3 c)
 {
@@ -74,11 +75,15 @@ vec2 movedSince(vec2 uv, float depth, ivec2 texel)
 
 void main()
 {
-    ivec2 pixel = ivec2(gl_FragCoord.xy);
-    ivec2 last = ivec2(u_screen.xy) - ivec2(1, 1);
     vec2 uv = gl_FragCoord.xy * u_screen.zw;
+    vec2 place = uvOf(ndcOf(uv) - u_taaShift.xy) * u_taa.zw;
+    ivec2 last = ivec2(u_taa.zw) - ivec2(1, 1);
+    ivec2 pixel = clamp(ivec2(place), ivec2(0, 0), last);
+    bool isRebuilding = u_taaShift.z < 1.0;
 
     vec3 current = vec3_splat(0.0);
+    float weights = 0.0;
+    float closeness = 0.0;
     vec3 mean = vec3_splat(0.0);
     vec3 squares = vec3_splat(0.0);
     vec3 lowest = vec3_splat(1e9);
@@ -90,8 +95,11 @@ void main()
         {
             ivec2 texel = clamp(pixel + ivec2(x, y), ivec2(0, 0), last);
             vec3 taken = compressed(texelFetch(s_current, texel, 0).rgb);
-            if (x == 0 && y == 0)
-                current = taken;
+            vec2 away = (vec2(texel) + 0.5 - place) / u_taaShift.z;
+            float weight = isRebuilding ? exp(-2.29 * dot(away, away)) : float(x == 0 && y == 0);
+            current += taken * weight;
+            weights += weight;
+            closeness = max(closeness, weight);
             mean += taken;
             squares += taken * taken;
             lowest = min(lowest, taken);
@@ -103,6 +111,8 @@ void main()
                 nearestTexel = texel;
             }
         }
+
+    current /= max(weights, 1e-4);
 
     vec2 moved = movedSince(uv, nearest, nearestTexel);
     vec2 old = uvOf(ndcOf(uv) - moved * 2.0);
@@ -123,5 +133,6 @@ void main()
     float steady = pow(1.0 - saturate(unlike), 2.0);
     float speed = length(moved * u_screen.xy);
     float keep = mix(u_taa.x - 0.06, min(u_taa.x + 0.05, 0.97), steady) - saturate(speed * 0.05) * 0.08;
-    gl_FragColor = vec4(expanded(mix(current, history, max(keep, 0.0))), 1.0);
+    keep = 1.0 - (1.0 - max(keep, 0.0)) * max(closeness, 0.1);
+    gl_FragColor = vec4(expanded(mix(current, history, keep)), 1.0);
 }

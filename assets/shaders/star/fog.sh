@@ -3,12 +3,10 @@
 
 #include "view.sh"
 
-#define FOG_WIDTH 160.0
-#define FOG_HEIGHT 90.0
-#define FOG_SLICES 64.0
 #define FOG_START 0.3
 
 uniform vec4 u_fogReach;
+uniform vec4 u_fogSize;
 
 SAMPLER3D(s_fog, 11);
 
@@ -26,7 +24,7 @@ vec4 fogAt(vec2 ndc, float away)
 {
     if (u_fogReach.x <= 0.0)
         return vec4(0.0, 0.0, 0.0, 1.0);
-    return texture3DLod(s_fog, vec3(ndc * 0.5 + 0.5, fogSlice(away) - 0.5 / FOG_SLICES), 0.0);
+    return texture3DLod(s_fog, vec3(ndc * 0.5 + 0.5, fogSlice(away) - 0.5 / u_fogSize.z), 0.0);
 }
 
 #endif

@@ -9,6 +9,7 @@
 #include "star/math/math.hpp"
 #include "star/rendering/draw_list.hpp"
 #include "star/rendering/light_grid.hpp"
+#include "star/rendering/render_quality.hpp"
 #include "star/rendering/shadow_atlas.hpp"
 #include "star/rendering/shadow_settings.hpp"
 #include "star/rendering/view_uniforms.hpp"
@@ -51,6 +52,7 @@ namespace star::rendering {
         void begin_view(Viewport& viewport);
 
         void describe_view(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
+        void describe_output(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport);
         void draw_geometry(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_opaque(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
@@ -77,6 +79,19 @@ namespace star::rendering {
 
         void set_shadow(const ShadowState& shadow) {
             m_shadow = shadow;
+        }
+
+        void set_shadow_detail(Detail detail);
+
+        struct FogState {
+            f32 distance{0.0f};
+            u32 columns{0};
+            u32 rows{0};
+            u32 slices{0};
+        };
+
+        void set_fog(const FogState& fog) noexcept {
+            m_fog = fog;
         }
 
         struct EnvironmentState {
@@ -188,7 +203,6 @@ namespace star::rendering {
         std::vector<Vector4> m_light_data;
         std::vector<LightBounds> m_light_bounds;
         u32 m_directional_count{0};
-        f32 m_fog_distance{0.0f};
 
         std::vector<u32> m_visible;
         std::vector<u32> m_opaque;
@@ -196,7 +210,9 @@ namespace star::rendering {
         std::vector<u32> m_casters;
         std::vector<Vector4> m_instances;
 
+        Detail m_shadow_detail{Detail::High};
         ShadowState m_shadow;
+        FogState m_fog;
         EnvironmentState m_environment;
         IblState m_ibl;
         const IndirectLight* m_indirect{nullptr};

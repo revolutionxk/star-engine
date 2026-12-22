@@ -71,7 +71,7 @@ namespace star::rendering {
         const auto& scene = *ctx.frame.scene;
         if (!scene.light_volumes.empty())
             follow_sky(ctx);
-        m_light.update(scene, m_sky);
+        m_light.update(scene, m_sky, ctx.frame.quality.indirect_light);
         m_render_system.set_indirect_light(m_light.atlas().is_valid() ? &m_light : nullptr);
     }
 } // namespace star::rendering

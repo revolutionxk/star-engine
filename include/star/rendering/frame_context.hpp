@@ -1,6 +1,7 @@
 #pragma once
 
 #include "star/core/types.hpp"
+#include "star/rendering/render_quality.hpp"
 
 namespace star::graphics {
     class Device;
@@ -29,6 +30,7 @@ namespace star::rendering {
 
         f32 delta_time{0.0f};
         u64 frame_index{0};
+        RenderQuality quality{};
     };
 
     struct RenderContext {

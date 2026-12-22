@@ -8,6 +8,7 @@
 
 #include "star/core/handle.hpp"
 #include "star/rendering/indirect/light_probes.hpp"
+#include "star/rendering/render_quality.hpp"
 
 namespace star {
     class JobSystem;
@@ -37,7 +38,7 @@ namespace star::rendering {
         IndirectLight(const IndirectLight&) = delete;
         IndirectLight& operator=(const IndirectLight&) = delete;
 
-        void update(const RenderScene& scene, const std::shared_ptr<const SkyMap>& sky);
+        void update(const RenderScene& scene, const std::shared_ptr<const SkyMap>& sky, Detail detail = Detail::High);
 
         [[nodiscard]] Handle<graphics::Texture> atlas() const noexcept {
             return m_atlas;

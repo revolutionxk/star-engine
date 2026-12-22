@@ -92,6 +92,7 @@ namespace star::graphics {
         virtual void end_frame() = 0;
 
         virtual void resize(u32 width, u32 height) = 0;
+        virtual void set_vsync(bool enabled) = 0;
 
         virtual void touch(u32 view_id) = 0;
         virtual void set_view_name(u32 view_id, std::string_view name) = 0;

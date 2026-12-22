@@ -47,7 +47,7 @@ namespace star::rendering {
             const u32 view = ctx.frame.views.acquire(name());
             bind_target(ctx.gpu, view, target ? target->framebuffer() : viewport->display_framebuffer(),
                         viewport->width(), viewport->height());
-            m_render_system.describe_view(ctx.gpu, view, *viewport);
+            m_render_system.describe_output(ctx.gpu, view, *viewport);
             ctx.gpu.set_texture(m_s_color, 0, images.texture(source));
             ctx.gpu.set_texture(m_s_depth, 1, images.texture(resource_names::DEPTH), Sampling::Point);
             ctx.gpu.set_texture(m_s_normal, 2, images.texture(resource_names::NORMAL), Sampling::Point);

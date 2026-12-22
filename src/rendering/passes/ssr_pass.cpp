@@ -1,5 +1,7 @@
 #include "star/rendering/passes/ssr_pass.hpp"
 
+#include <array>
+
 #include "star/rendering/render_system.hpp"
 #include "star/rendering/render_target.hpp"
 #include "star/rendering/view_allocator.hpp"
@@ -7,6 +9,8 @@
 #include "star/resources/resource_manager.hpp"
 
 namespace star::rendering {
+    constexpr std::array STEPS{0.0f, 20.0f, 36.0f, 56.0f, 96.0f};
+
     SsrPass::SsrPass(graphics::Device& device, resources::ResourceManager& resources,
                      const PostProcessSettings& settings, RenderSystem& render_system)
         : PostPass(device, resources, settings, resources::BuiltinShader::Reflections), m_render_system(render_system) {
@@ -32,17 +36,18 @@ namespace star::rendering {
             return;
 
         auto& images = viewport->resources();
-        const auto* traced =
-            images.target("reflections_traced", viewport->width(), viewport->height(), TextureFormat::RGBA16F);
+        const auto* traced = images.target("reflections_traced", viewport->render_width(), viewport->render_height(),
+                                           TextureFormat::RGBA16F);
         const auto* blurred =
-            images.target("reflections", viewport->width(), viewport->height(), TextureFormat::RGBA16F);
+            images.target("reflections", viewport->render_width(), viewport->render_height(), TextureFormat::RGBA16F);
         if (!traced || !blurred)
             return;
 
         auto& gpu = ctx.gpu;
         const auto depth = images.texture(resource_names::DEPTH);
         const auto geometry = images.texture(resource_names::NORMAL);
-        const Vector4 params{m_settings.ssr_max_distance, m_settings.ssr_thickness, m_settings.ssr_intensity, 0.0f};
+        const Vector4 params{m_settings.ssr_max_distance, m_settings.ssr_thickness, m_settings.ssr_intensity,
+                             STEPS[static_cast<std::size_t>(ctx.frame.quality.reflections)]};
 
         bind_target(gpu, ctx.view_id, *traced, graphics::ClearFlags::None);
         m_render_system.describe_view(gpu, ctx.view_id, *viewport);

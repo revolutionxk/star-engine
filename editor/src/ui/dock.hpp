@@ -60,6 +60,7 @@ namespace star::editor {
         struct Tab {
             std::string title;
             std::string icon;
+            int alerts{0};
             bool is_active{false};
 
             bool operator==(const Tab&) const = default;
@@ -67,6 +68,7 @@ namespace star::editor {
             static void describe(auto&& member) {
                 member("title", &Tab::title);
                 member("icon", &Tab::icon);
+                member("alerts", &Tab::alerts);
                 member("is_active", &Tab::is_active);
             }
         };

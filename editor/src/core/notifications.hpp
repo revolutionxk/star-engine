@@ -4,15 +4,10 @@
 #include <utility>
 #include <vector>
 
+#include "severity.hpp"
 #include "star/core/types.hpp"
 
 namespace star::editor {
-    enum class Severity : u8 {
-        Info,
-        Warning,
-        Error
-    };
-
     struct Notification {
         u64 id{0};
         Severity severity{Severity::Info};

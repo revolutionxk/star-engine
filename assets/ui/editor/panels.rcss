@@ -36,7 +36,7 @@
 .item .twist.open svg { transform: rotate(90deg); }
 .item .twist.leaf { visibility: hidden; }
 .item .kind { flex: 0 0 auto; width: 15dp; height: 15dp; margin: 0 7dp 0 2dp; }
-.item .label { flex: 1 1 0; overflow: hidden; }
+.item .label { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; }
 
 .o { image-color: var(--class-o); }
 .b { image-color: var(--class-b); }
@@ -107,14 +107,58 @@
 .asset:hover .file, .asset.selected .file { color: var(--text); }
 
 .log { font-size: 12dp; }
-.log .item { height: 20dp; cursor: arrow; }
+.log .item { height: 22dp; cursor: arrow; animation: var(--smooth) cubic-out 1 fade; }
+.log .tint { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; border-left: 2dp transparent; pointer-events: none; }
 .log .time { flex: 0 0 62dp; color: var(--text-faint); }
-.log .from { flex: 0 0 96dp; color: var(--text-faint); }
-.log .item.warn .label { color: var(--class-g); }
-.log .item.error .label { color: var(--class-m); }
-.filter { padding: 3dp 9dp; margin-left: 4dp; border-radius: var(--radius); color: var(--text-faint); cursor: pointer; transition: color var(--quick) cubic-out, background-color var(--quick) cubic-out; }
-.filter:hover { color: var(--text); }
-.filter.on { color: var(--text); background-color: var(--raised); }
+.log .from { flex: 0 0 84dp; color: var(--text-faint); }
+.log .from.drawing { color: var(--class-o); }
+.log .from.world { color: var(--axis-y); }
+.log .from.assets { color: var(--class-b); }
+.log .from.game { color: var(--class-k); }
+.log .mark { flex: 0 0 auto; width: 13dp; height: 13dp; margin-right: 7dp; visibility: hidden; }
+.log .label .name { color: var(--class-b); }
+.log .label .number { color: var(--class-o); }
+.log .times { flex: 0 0 auto; min-width: 16dp; height: 16dp; padding: 0 5dp; margin-left: 8dp; box-sizing: border-box; border-radius: 8dp; font-size: 11dp; line-height: 16dp; text-align: center; color: var(--text); background-color: var(--raised); }
+.log .warning .tint { opacity: 0.12; background-color: var(--class-g); border-color: var(--class-g); }
+.log .error .tint { opacity: 0.16; background-color: var(--class-m); border-color: var(--class-m); }
+.log .warning .mark { visibility: visible; image-color: var(--class-g); }
+.log .error .mark { visibility: visible; image-color: var(--class-m); }
+.log .warning .label { color: var(--class-g); }
+.log .error .label { color: var(--class-m); }
+.filter { display: flex; align-items: center; height: 24dp; padding: 0 9dp; margin-left: 4dp; box-sizing: border-box; border-radius: var(--radius); color: var(--text-faint); opacity: 0.6; cursor: pointer; transition: opacity var(--quick) cubic-out, color var(--quick) cubic-out, background-color var(--quick) cubic-out, transform var(--quick) quartic-out; }
+.filter svg { width: 13dp; height: 13dp; margin-right: 6dp; image-color: var(--text-faint); }
+.filter:hover { opacity: 1; background-color: var(--section); }
+.filter:active { transform: scale(0.96); }
+.filter.on { opacity: 1; color: var(--text); background-color: var(--raised); }
+.filter.on svg { image-color: var(--class-o); }
+.filter.on.warning svg { image-color: var(--class-g); }
+.filter.on.error svg { image-color: var(--class-m); }
+.filter.on.empty { color: var(--text-faint); }
+.filter.on.empty svg { image-color: var(--text-faint); }
+.latest
+{
+	position: absolute;
+	left: 50%;
+	bottom: 12dp;
+	display: flex;
+	align-items: center;
+	width: 84dp;
+	height: 26dp;
+	margin-left: -42dp;
+	padding: 0 12dp;
+	box-sizing: border-box;
+	border-radius: 13dp;
+	color: var(--accent-text);
+	background-color: var(--accent);
+	cursor: pointer;
+	opacity: 0;
+	transform: translateY(8dp);
+	pointer-events: none;
+	transition: opacity var(--smooth) cubic-out, transform var(--smooth) quartic-out, background-color var(--quick) cubic-out;
+}
+.latest svg { width: 13dp; height: 13dp; margin-right: 6dp; image-color: var(--accent-text); }
+.latest:hover { background-color: var(--accent-hover); }
+rows:behind + .latest { opacity: 1; transform: translateY(0); pointer-events: auto; }
 
 .metric { display: flex; padding: 2dp 14dp; }
 .metric .name { flex: 1 1 0; color: var(--text-soft); }

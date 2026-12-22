@@ -1,38 +1,61 @@
 #include "console_panel.hpp"
 
 #include <algorithm>
-#include <iterator>
+#include <array>
 #include <utility>
 
 #include <spdlog/pattern_formatter.h>
 
+#include "../core/log_text.hpp"
+#include "../ui/popups.hpp"
 #include "star/core/logger.hpp"
+#include "star/core/text.hpp"
 #include "star/platform/system.hpp"
+#include "star/ui/dom.hpp"
 
 namespace star::editor {
-    static const char* name_of(const LogLevel level) {
-        switch (level) {
-            case LogLevel::Error:
+    constexpr std::array TOPICS{
+        std::pair{LogCategory::Rendering, "drawing"}, std::pair{LogCategory::Graphics, "drawing"},
+        std::pair{LogCategory::Physics, "world"},     std::pair{LogCategory::Scene, "world"},
+        std::pair{LogCategory::Audio, "world"},       std::pair{LogCategory::Resources, "assets"},
+        std::pair{LogCategory::Network, "assets"},    std::pair{LogCategory::Game, "game"},
+        std::pair{LogCategory::Scripting, "game"},
+    };
+
+    static const char* name_of(const Severity severity) {
+        switch (severity) {
+            case Severity::Error:
                 return "error";
-            case LogLevel::Warning:
+            case Severity::Warning:
                 return "warning";
-            case LogLevel::Info:
+            case Severity::Info:
                 break;
         }
         return "info";
     }
 
-    ConsolePanel::ConsolePanel()
-        : Panel("Console", "terminal", Region::Bottom),
-          m_filters({{"Info", "info"}, {"Warnings", "warning"}, {"Errors", "error"}}) {
-        const auto sink = std::make_shared<EditorLogSink_mt>([this](std::string line, const LogLevel level) {
+    static std::string topic_of(const std::string_view category) {
+        const auto topic =
+            std::ranges::find(TOPICS, category, [](const auto& entry) { return to_string(entry.first); });
+        return topic != TOPICS.end() ? topic->second : "engine";
+    }
+
+    static std::string title_of(const std::string& category) {
+        return category.size() > 2 ? category.substr(0, 1) + lowercase(category.substr(1)) : category;
+    }
+
+    ConsolePanel::ConsolePanel(Popups& popups)
+        : Panel("Console", "terminal", Region::Bottom), m_popups(popups),
+          m_filters({{"Messages", name_of(Severity::Info)},
+                     {"Warnings", name_of(Severity::Warning)},
+                     {"Errors", name_of(Severity::Error)}}) {
+        const auto sink = std::make_shared<EditorLogSink_mt>([this](const std::string& line, const Severity severity) {
             const auto time_end = line.find('\t');
             const auto from_end = line.find('\t', time_end + 1);
-            const std::scoped_lock lock{m_mutex};
-            m_arrived.push_back({.time = line.substr(0, time_end),
-                                 .from = line.substr(time_end + 1, from_end - time_end - 1),
-                                 .text = line.substr(from_end + 1),
-                                 .level = name_of(level)});
+            m_history.write({.time = line.substr(0, time_end),
+                             .from = line.substr(time_end + 1, from_end - time_end - 1),
+                             .text = line.substr(from_end + 1),
+                             .severity = severity});
         });
         sink->set_level(spdlog::level::info);
         sink->set_formatter(
@@ -54,29 +77,74 @@ namespace star::editor {
             auto& is_on = filters[static_cast<std::size_t>(index)].is_on;
             is_on = !is_on;
             m_filters = std::move(filters);
+            m_has_changed = true;
         });
-        model.on("clear", [this] { m_all.clear(); });
+        model.on("clear", [this] { clear(); });
         model.on("copy", [](const std::string& text) { platform::set_clipboard_text(text); });
+        model.on("press", [this](Rml::Event& event, const std::string& text, const int button) {
+            if (button == ui::RIGHT_BUTTON)
+                open_menu(ui::mouse_of(event), text);
+        });
+        model.on("show_latest", [this] { m_rows.scroll_to(static_cast<int>(m_shown.size()) - 1); });
     }
 
-    bool ConsolePanel::passes(const Row& row) const {
-        const auto filter = std::ranges::find(*m_filters, row.level, &Filter::level);
-        return filter->is_on && (m_search->empty() || row.text.contains(*m_search) || row.from.contains(*m_search));
+    void ConsolePanel::open_menu(const Vector2& at, const std::string& text) {
+        m_popups.open_menu(
+            at, {{.label = "Copy message", .action = [text] { platform::set_clipboard_text(text); }, .icon = "copy"},
+                 {.label = "Copy all", .action = [this] { platform::set_clipboard_text(shown_text()); }},
+                 {},
+                 {.label = "Clear", .action = [this] { clear(); }, .icon = "trash-2"}});
+    }
+
+    ConsolePanel::Row ConsolePanel::row_of(const LogMessage& message) {
+        return {.time = message.time,
+                .from = title_of(message.from),
+                .topic = topic_of(message.from),
+                .text = message.text,
+                .colored = colored(message.text),
+                .level = name_of(message.severity),
+                .times = message.times};
+    }
+
+    std::string ConsolePanel::shown_text() const {
+        std::string text;
+        for (const auto& message : m_shown)
+            text += message->time + "  " + title_of(message->from) + "  " + message->text + "\n";
+        return text;
+    }
+
+    void ConsolePanel::clear() {
+        m_history.clear();
+        m_has_changed = true;
+    }
+
+    void ConsolePanel::publish() {
+        auto filters = *m_filters;
+        for (auto& filter : filters)
+            filter.count = 0;
+        m_shown.clear();
+        for (const auto& message : m_history.messages()) {
+            auto& filter = filters[static_cast<std::size_t>(message->severity)];
+            filter.count += message->times;
+            if (filter.is_on && (contains_ignoring_case(message->text, m_searched) ||
+                                 contains_ignoring_case(message->from, m_searched)))
+                m_shown.push_back(message);
+        }
+        m_filters = std::move(filters);
+        m_rows.set(m_shown.size(), [this](const std::size_t index) { return row_of(*m_shown[index]); });
     }
 
     void ConsolePanel::update(const f32) {
-        {
-            const std::scoped_lock lock{m_mutex};
-            std::ranges::move(m_arrived, std::back_inserter(m_all));
-            m_arrived.clear();
-        }
-        if (m_all.size() > MAX_ROWS)
-            m_all.erase(m_all.begin(), m_all.end() - MAX_ROWS);
+        m_has_changed |= m_history.receive();
         if (!is_visible())
             return;
 
-        std::vector<Row> shown;
-        std::ranges::copy_if(m_all, std::back_inserter(shown), [this](const Row& row) { return passes(row); });
-        m_rows.set(std::move(shown));
+        m_seen_errors = m_history.errors();
+        if (*m_search != m_searched) {
+            m_searched = *m_search;
+            m_has_changed = true;
+        }
+        if (std::exchange(m_has_changed, false))
+            publish();
     }
 } // namespace star::editor

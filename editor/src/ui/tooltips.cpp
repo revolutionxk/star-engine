@@ -6,6 +6,12 @@
 #include <RmlUi/Core/ElementDocument.h>
 
 namespace star::editor {
+    static std::string tip_of(Rml::Element& element) {
+        const bool is_needed =
+            !element.HasAttribute("tip-when-cut") || element.GetScrollWidth() > element.GetClientWidth();
+        return is_needed ? element.GetAttribute<Rml::String>("tip", {}) : Rml::String{};
+    }
+
     Tooltips::Tooltips(Rml::Element& document, Rml::Element& bubble) : m_bubble(bubble) {
         ui::on(document, "mouseover", [this](Rml::Event& event) {
             auto* element = event.GetTargetElement();
@@ -14,13 +20,14 @@ namespace star::editor {
             point_at(element);
         });
         ui::on(document, "mousedown", [this](Rml::Event&) { point_at(nullptr); });
+        ui::on(document, "mousescroll", [this](Rml::Event&) { point_at(nullptr); });
     }
 
     void Tooltips::point_at(Rml::Element* element) {
         if (element == m_target)
             return;
         m_target = element;
-        m_text = element ? element->GetAttribute<Rml::String>("tip", {}) : std::string{};
+        m_text = element ? tip_of(*element) : std::string{};
         m_waited = m_cooling > 0.0f ? DELAY : 0.0f;
         if (m_shown) {
             m_bubble.SetClass("shown", false);

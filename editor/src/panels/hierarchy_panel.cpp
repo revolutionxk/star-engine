@@ -10,8 +10,6 @@
 #include "star/scene/scene.hpp"
 
 namespace star::editor {
-    constexpr int RIGHT_BUTTON = 1;
-
     void HierarchyPanel::show_in(ui::Model& model) {
         model.show("search", m_search);
         model.show("hint", m_hint);
@@ -29,13 +27,13 @@ namespace star::editor {
         });
         model.on("press", [this](Rml::Event& event, const u64 id, const int button) {
             m_editor.selection().select(entity_of(id));
-            if (button == RIGHT_BUTTON)
+            if (button == ui::RIGHT_BUTTON)
                 open_menu(ui::mouse_of(event), entity_of(id));
         });
         model.on("press_empty", [this](Rml::Event& event, const int button) {
             if (event.GetTargetElement() != event.GetCurrentElement())
                 return;
-            if (button == RIGHT_BUTTON)
+            if (button == ui::RIGHT_BUTTON)
                 open_menu(ui::mouse_of(event), {});
             else
                 m_editor.selection().clear();

@@ -66,6 +66,9 @@
 {
 	position: fixed;
 	max-width: 260dp;
+	max-height: 220dp;
+	overflow: hidden;
+	word-break: break-word;
 	padding: 5dp 9dp;
 	border-radius: 5dp;
 	font-size: 12dp;

@@ -97,7 +97,7 @@ namespace star::editor {
         m_scene = &m_dock->add<ScenePanel>(m_editor, *m_picking, *m_popups, m_preferences, m_camera);
         m_game = &m_dock->add<GamePanel>(device);
         m_dock->add<ContentPanel>(m_editor, *m_popups);
-        m_dock->add<ConsolePanel>();
+        m_dock->add<ConsolePanel>(*m_popups);
         m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors);
         m_dock->add<RenderingPanel>(m_editor, m_properties, *m_popups, *m_colors);
         m_dock->add<MetricsPanel>(device);

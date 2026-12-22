@@ -1,10 +1,19 @@
 <div class="bar">
 	<input type="text" class="search" placeholder="Search messages" data-value="search"/>
-	<div class="filter" data-for="filter, i : filters" data-class-on="filter.is_on" data-event-click="toggle(i)">{{filter.label}}</div>
+	<div class="filter" data-for="filter, i : filters" data-class-warning="filter.level == 'warning'" data-class-error="filter.level == 'error'" data-class-on="filter.is_on" data-class-empty="filter.count == 0" data-attr-tip="filter.label" data-event-click="toggle(i)">
+		<svg data-attr-src="'/icons/' + (filter.level == 'error' ? 'circle-x' : filter.level == 'warning' ? 'triangle-alert' : 'info') + '.svg'"/><span>{{filter.count}}</span>
+	</div>
 	<div class="tool" tip="Clear the messages" data-event-click="clear()"><svg src="/icons/trash-2.svg"/></div>
 </div>
-<rows class="list log" row="20" stick="end" data-attr-count="rows_count" data-event-range="rows_scrolled(ev.first, ev.visible)">
-	<div class="item" data-for="row, i : rows" data-style-top="(rows_first + i) * 20 + 'dp'" data-attr-tip="row.text" data-class-warn="row.level == 'warning'" data-class-error="row.level == 'error'" data-event-dblclick="copy(row.text)">
-		<div class="time">{{row.time}}</div><div class="from">{{row.from}}</div><div class="label">{{row.text}}</div>
+<div class="hint" data-if="rows_count == 0">{{search != '' ? 'No message matches your search.' : 'Nothing to show yet.'}}</div>
+<rows class="list log" row="22" stick="end" data-attr-count="rows_count" data-attr-reveal="rows_target" data-event-range="rows_scrolled(ev.first, ev.visible)">
+	<div class="item" data-for="row, i : rows" data-class-warning="row.level == 'warning'" data-class-error="row.level == 'error'" data-style-top="(rows_first + i) * 22 + 'dp'" data-event-mousedown="press(row.text, ev.button)" data-event-dblclick="copy(row.text)">
+		<div class="tint"/>
+		<div class="time">{{row.time}}</div>
+		<div data-attr-class="'from ' + row.topic">{{row.from}}</div>
+		<svg class="mark" data-attr-src="row.level == 'error' ? '/icons/circle-x.svg' : '/icons/triangle-alert.svg'"/>
+		<div class="label" tip-when-cut="" data-attr-tip="row.text" data-rml="row.colored"/>
+		<div class="times" data-if="row.times > 1">{{row.times}}</div>
 	</div>
 </rows>
+<div class="latest" data-event-click="show_latest()"><svg src="/icons/arrow-down-to-line.svg"/><span>Latest</span></div>

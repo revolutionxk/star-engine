@@ -49,8 +49,7 @@ namespace star::editor {
         }
         model.show("drop_region", m_drop_region);
         model.on("tab_pressed", [this](const std::string& title, const int button) {
-            constexpr int MIDDLE = 2;
-            (button == MIDDLE ? m_to_close : m_to_activate) = entry_named(title);
+            (button == ui::MIDDLE_BUTTON ? m_to_close : m_to_activate) = entry_named(title);
         });
         model.on("tab_over", [this](const std::string& region) { m_drop_region = region; });
         model.on("tab_dropped", [this](Rml::Event& event, const std::string& region) {
@@ -199,6 +198,7 @@ namespace star::editor {
                 if (entry->is_open && entry->region == region)
                     shown.tabs.push_back({.title = entry->panel->title(),
                                           .icon = "/icons/" + entry->panel->icon() + ".svg",
+                                          .alerts = entry->panel->alerts(),
                                           .is_active = m_places[i].active == entry.get()});
             m_places[i].shown = std::move(shown);
         }

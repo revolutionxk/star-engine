@@ -146,6 +146,7 @@ svg
 .tab:hover svg { image-color: var(--text-soft); }
 .tab.active svg { image-color: var(--accent); }
 .tab:drag { opacity: 0.35; }
+.tab .alerts { min-width: 16dp; height: 16dp; margin: 0 -4dp 0 7dp; padding: 0 5dp; box-sizing: border-box; border-radius: 8dp; font-size: 11dp; line-height: 16dp; text-align: center; color: var(--void); background-color: var(--class-m); animation: var(--smooth) quartic-out 1 pop; }
 tab-line
 {
 	position: absolute;

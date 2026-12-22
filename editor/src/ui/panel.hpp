@@ -43,6 +43,10 @@ namespace star::editor {
             return false;
         }
 
+        [[nodiscard]] virtual int alerts() const {
+            return 0;
+        }
+
         [[nodiscard]] const std::string& title() const noexcept {
             return m_title;
         }

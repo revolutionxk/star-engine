@@ -48,8 +48,7 @@ namespace star::editor {
         const auto file = [this](const int index) -> const File& { return m_files[static_cast<std::size_t>(index)]; };
         model.on("go_to", [this](const int crumb) { go_to(m_trail[static_cast<std::size_t>(crumb)]); });
         model.on("press", [this, file](Rml::Event& event, const int index, const int button) {
-            constexpr int RIGHT_BUTTON = 1;
-            if (button != RIGHT_BUTTON)
+            if (button != ui::RIGHT_BUTTON)
                 return;
             m_selected = file(index).path.filename().string();
             open_menu(ui::mouse_of(event), file(index));

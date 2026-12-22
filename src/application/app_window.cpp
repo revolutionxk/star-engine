@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "star/application/application.hpp"
+#include "star/application/graphics_settings.hpp"
 #include "star/graphics/device.hpp"
 #include "star/graphics/device_context.hpp"
 #include "star/imgui/imgui_default_pass.hpp"
@@ -134,6 +135,12 @@ namespace star::application {
         on_render();
         for (const auto& layer : m_layers)
             layer->render();
+    }
+
+    void AppWindow::use(const GraphicsSettings& settings) const {
+        m_renderer->set_quality(settings.quality);
+        m_device->context()->set_vsync(settings.vsync);
+        Application::instance().game_loop().set_target_fps(settings.limits_frames ? settings.most_frames : 0);
     }
 
     void AppWindow::push_layer(std::unique_ptr<Layer> layer) {

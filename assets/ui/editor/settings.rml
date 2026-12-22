@@ -26,6 +26,9 @@
 					<div>{{theme.label}}</div>
 				</div>
 			</div>
+			<div class="levels" data-if="page == 'graphics' && query == ''">
+				<div class="level" data-for="item, i : levels" data-class-on="i == level" data-event-click="use_level(i)"><div class="name">{{item.label}}</div><div class="note">{{item.note}}</div></div>
+			</div>
 			<template src="sections"/>
 			<div class="accordion keys" data-if="page == 'shortcuts' && query == ''"><div class="shortcut" data-for="shortcut : shortcuts"><div class="name">{{shortcut.label}}</div><div class="cap">{{shortcut.keys}}</div></div></div>
 			<div class="about" data-if="page == 'about' && query == ''"><svg src="/editor/mark.svg"/><h2>Star Engine</h2><p>Version {{version}}</p><p>{{graphics}}</p></div>

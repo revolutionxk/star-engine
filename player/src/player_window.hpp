@@ -1,8 +1,11 @@
 #pragma once
 
+#include <filesystem>
 #include <memory>
 
 #include "star/application/app_window.hpp"
+#include "star/application/graphics_menu.hpp"
+#include "star/application/graphics_settings.hpp"
 #include "star/rendering/render_view.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/runtime/game.hpp"
@@ -27,5 +30,10 @@ namespace star::player {
         scene::Scene* m_scene{nullptr};
         std::unique_ptr<rendering::Viewport> m_viewport;
         rendering::ViewId m_view{rendering::INVALID_VIEW};
+
+        std::filesystem::path m_settings_file;
+        application::GraphicsSettings m_settings;
+        application::GraphicsSettings m_saved_settings;
+        std::unique_ptr<application::GraphicsMenu> m_graphics;
     };
 } // namespace star::player

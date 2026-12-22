@@ -5,6 +5,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "star/application/graphics_settings.hpp"
 #include "star/core/types.hpp"
 
 namespace star::editor {
@@ -24,6 +25,7 @@ namespace star::editor {
         f32 fly_boost{3.0f};
         f32 look_speed{1.0f};
         f32 field_of_view{45.0f};
+        application::GraphicsSettings graphics;
         nlohmann::json layout{};
         nlohmann::json own_layout{};
 
@@ -43,6 +45,7 @@ namespace star::editor {
             member("reopen_project", &Preferences::reopen_project);
             member("fly_speed", &Preferences::fly_speed);
             member("field_of_view", &Preferences::field_of_view);
+            member("graphics", &Preferences::graphics);
         }
 
         [[nodiscard]] static std::filesystem::path file();

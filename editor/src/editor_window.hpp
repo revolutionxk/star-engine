@@ -52,6 +52,10 @@ namespace star::editor {
         [[nodiscard]] scene::Scene& scene() const;
         [[nodiscard]] IconRegistry& icons();
 
+        [[nodiscard]] ProjectManager& projects() noexcept {
+            return m_projects;
+        }
+
         [[nodiscard]] const ProjectManager& projects() const noexcept {
             return m_projects;
         }

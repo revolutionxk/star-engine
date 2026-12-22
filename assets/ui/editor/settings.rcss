@@ -40,6 +40,15 @@ body { flex-direction: row; background-color: var(--panel); }
 .preview .line.short { top: 38dp; width: 32dp; }
 .preview .dot { right: 10dp; bottom: 9dp; width: 10dp; height: 10dp; border-radius: 5dp; }
 
+.levels { display: flex; margin: 0 8dp 16dp 8dp; }
+.level { flex: 1 1 0; margin-right: 8dp; padding: 11dp 12dp; border-radius: 9dp; border: 2dp transparent; background-color: var(--raised); cursor: pointer; transition: border-color var(--smooth) cubic-out, background-color var(--quick) cubic-out, transform var(--quick) quartic-out; }
+.level:last-child { margin-right: 0; }
+.level:hover { background-color: var(--field); }
+.level:active { transform: scale(0.97); }
+.level.on { border-color: var(--accent); }
+.level .name { margin-bottom: 3dp; }
+.level .note { font-size: 11dp; color: var(--text-soft); }
+
 .look-graphite { background-color: #1f2023; }
 .look-graphite .strip, .look-system .strip { background-color: #131416; }
 .look-graphite .side, .look-system .side { background-color: #28292d; }

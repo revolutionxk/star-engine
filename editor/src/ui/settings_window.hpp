@@ -18,6 +18,7 @@ namespace star::editor {
                        const std::vector<platform::Menu>& menus);
 
         void update();
+        void go_to(const std::string& page);
 
         [[nodiscard]] ui::Canvas& canvas() const noexcept {
             return m_window.canvas();
@@ -58,6 +59,18 @@ namespace star::editor {
             }
         };
 
+        struct Level {
+            std::string label;
+            std::string note;
+
+            bool operator==(const Level&) const = default;
+
+            static void describe(auto&& member) {
+                member("label", &Level::label);
+                member("note", &Level::note);
+            }
+        };
+
         struct Shortcut {
             std::string label;
             std::string keys;
@@ -74,6 +87,7 @@ namespace star::editor {
         void show_page();
         void add_interface();
         void add_scene_view();
+        void add_graphics();
         void add_start();
         void add_project();
         void collect_shortcuts(const std::vector<platform::MenuItem>& items);
@@ -92,6 +106,8 @@ namespace star::editor {
         ui::Value<std::string> m_title;
         ui::Value<std::string> m_query;
         ui::Value<std::vector<Theme>> m_themes;
+        ui::Value<std::vector<Level>> m_levels;
+        ui::Value<int> m_level{-1};
         ui::Value<std::vector<Shortcut>> m_shortcuts;
         ui::Value<std::string> m_version;
         ui::Value<std::string> m_graphics;

@@ -6,6 +6,7 @@
 
 #include "star/core/result.hpp"
 #include "star/core/types.hpp"
+#include "star/physics/step_rate.hpp"
 
 namespace star::project {
     namespace layout {
@@ -82,10 +83,19 @@ namespace star::project {
             m_default_scene = std::move(relative_path);
         }
 
+        [[nodiscard]] u32 physics_rate() const noexcept {
+            return m_physics_rate;
+        }
+
+        void set_physics_rate(const u32 steps_per_second) noexcept {
+            m_physics_rate = physics::usable_step_rate(steps_per_second);
+        }
+
       private:
         std::filesystem::path m_root;
         std::string m_name;
         std::string m_engine_version;
         std::string m_default_scene;
+        u32 m_physics_rate{physics::DEFAULT_STEP_RATE};
     };
 } // namespace star::project

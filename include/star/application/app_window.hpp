@@ -32,6 +32,8 @@ namespace star::ui {
 } // namespace star::ui
 
 namespace star::application {
+    struct GraphicsSettings;
+
     class AppWindow {
       public:
         explicit AppWindow(platform::WindowConfiguration config);
@@ -50,6 +52,8 @@ namespace star::application {
         void set_render_interpolation(const bool enabled) noexcept {
             m_render_interpolation = enabled;
         }
+
+        void use(const GraphicsSettings& settings) const;
 
         void push_layer(std::unique_ptr<Layer> layer);
         void push_overlay(std::unique_ptr<Layer> overlay);

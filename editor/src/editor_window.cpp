@@ -83,11 +83,14 @@ namespace star::editor {
 
     void EditorWindow::on_update(const f32 delta_time) {
         set_render_interpolation(m_play_state == PlayState::Playing);
+        const auto* project = m_projects.active();
+        application::Application::instance().game_loop().set_fixed_rate(project ? project->physics_rate()
+                                                                                : physics::DEFAULT_STEP_RATE);
         m_notifications.update(delta_time);
         window().set_edited(has_unsaved_changes());
         collect_file_requests();
         collect_imported_models();
-        if (const auto* project = m_projects.active())
+        if (project)
             m_shader_watcher->update(project->root(), delta_time);
     }
 

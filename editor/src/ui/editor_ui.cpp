@@ -57,6 +57,7 @@ namespace star::editor {
         Rml::Factory::RegisterElementInstancer("property", &m_properties);
 
         m_canvas = &ui.create_canvas("editor");
+        m_graphics = std::make_unique<application::GraphicsMenu>(ui.game(), m_preferences.graphics);
         apply_preferences();
         m_popups = std::make_unique<Popups>(*m_canvas);
         create_models();
@@ -147,6 +148,7 @@ namespace star::editor {
     }
 
     void EditorUi::shutdown() {
+        m_graphics.reset();
         m_editor.window().set_drag_test({});
         m_settings.reset();
         m_scene_drag.reset();
@@ -351,14 +353,18 @@ namespace star::editor {
         m_dock->reload();
     }
 
-    void EditorUi::open_settings() {
+    void EditorUi::open_settings(const std::string& page) {
         if (!m_settings)
             m_settings = std::make_unique<SettingsWindow>(m_editor, m_preferences, m_properties, menus());
+        if (!page.empty())
+            m_settings->go_to(page);
         m_settings->focus();
     }
 
     void EditorUi::apply_preferences() {
         m_canvas->set_zoom(m_preferences.zoom);
+        m_graphics->update();
+        m_editor.use(m_preferences.graphics);
 
         const bool follows_system = m_preferences.theme == SYSTEM_THEME;
         const std::string theme = !follows_system                    ? m_preferences.theme
@@ -480,6 +486,30 @@ namespace star::editor {
         };
     }
 
+    std::vector<MenuItem> EditorUi::frame_rate_menu() {
+        auto& graphics = m_preferences.graphics;
+        const auto entry = [&graphics](std::string label, const bool vsync, const bool limits, const u32 most) {
+            const bool is_used =
+                graphics.limits_frames == limits && (limits ? graphics.most_frames == most : graphics.vsync == vsync);
+            return MenuItem{.label = std::move(label),
+                            .action =
+                                [&graphics, vsync, limits, most] {
+                                    graphics.vsync = vsync;
+                                    graphics.limits_frames = limits;
+                                    if (limits)
+                                        graphics.most_frames = most;
+                                },
+                            .checked = is_used};
+        };
+        std::vector<MenuItem> items{
+            entry("Follow the screen", true, false, 0), entry("Unlimited", false, false, 0), {}};
+        for (const u32 most : {15u, 30u, 60u, 120u, 240u})
+            items.push_back(entry(fmt::format("{} fps", most), false, true, most));
+        items.emplace_back();
+        items.push_back({.label = "Another value...", .action = [this] { open_settings("graphics"); }});
+        return items;
+    }
+
     std::vector<MenuItem> EditorUi::view_menu() {
         std::vector<MenuItem> items;
         for (const auto* panel : m_dock->panels()) {
@@ -507,6 +537,7 @@ namespace star::editor {
                                     },
                                 .icon = "save"});
         items.push_back({.label = "Layout", .icon = "panels-top-left", .items = std::move(arrangements)});
+        items.push_back({.label = "Frame rate", .icon = "gauge", .items = frame_rate_menu()});
         items.push_back({.label = "Maximize the panel under the mouse",
                          .action =
                              [this] {

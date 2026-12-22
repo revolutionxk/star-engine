@@ -1,6 +1,7 @@
 #include "settings_window.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
@@ -24,6 +25,7 @@ namespace star::editor {
           m_popups(m_window.canvas()), m_colors(m_window.canvas(), m_popups), m_sheet(instancer, m_popups, m_colors),
           m_pages({{"appearance", "Appearance", "/icons/palette.svg"},
                    {"scene", "Scene view", "/icons/axis-3d.svg"},
+                   {"graphics", "Graphics", "/icons/monitor.svg"},
                    {"shortcuts", "Shortcuts", "/icons/keyboard.svg"},
                    {"start", "Start", "/icons/play.svg"},
                    {"project", "Project", "/icons/folder-open.svg"},
@@ -33,6 +35,13 @@ namespace star::editor {
         for (const auto& [id, label] : THEMES)
             themes.push_back({id, label});
         m_themes = std::move(themes);
+        m_levels = std::vector<Level>{{"Low", "Old computers, battery"},
+                                      {"Medium", "Most laptops"},
+                                      {"High", "Most computers"},
+                                      {"Ultra", "Strong graphics cards"}};
+        auto& types = reflection::TypeRegistry::instance();
+        types.register_type<rendering::RenderQuality>();
+        types.register_type<application::GraphicsSettings>();
         for (const auto& menu : menus)
             collect_shortcuts(menu.items());
 
@@ -49,6 +58,11 @@ namespace star::editor {
             const auto* element = context.GetElementAtPoint({point.x, point.y});
             return element && element->IsClassSet("grab");
         });
+    }
+
+    void SettingsWindow::go_to(const std::string& page) {
+        m_page = page;
+        m_query = std::string{};
     }
 
     void SettingsWindow::collect_shortcuts(const std::vector<platform::MenuItem>& items) {
@@ -70,15 +84,17 @@ namespace star::editor {
         model.show("title", m_title);
         model.show("query", m_query);
         model.show("themes", m_themes);
+        model.show("levels", m_levels);
+        model.show("level", m_level);
         model.show("shortcuts", m_shortcuts);
         model.show("version", m_version);
         model.show("graphics", m_graphics);
         model.show("buttons_width", m_buttons_width);
         model.show("has_own_buttons", m_has_own_buttons);
         model.show("preferences", m_preferences);
-        model.on("go_to", [this](const std::string& page) {
-            m_page = page;
-            m_query = std::string{};
+        model.on("go_to", [this](const std::string& page) { go_to(page); });
+        model.on("use_level", [this](const int level) {
+            m_preferences.graphics.quality = rendering::RenderQuality::of(static_cast<rendering::QualityLevel>(level));
         });
         model.on("close", [&window] { window.request_close(); });
         m_sheet.show_in(model);
@@ -126,6 +142,26 @@ namespace star::editor {
                                        {.step = 0.01f, .min = 0.01f, .max = 2.0f}, edit);
     }
 
+    void SettingsWindow::add_graphics() {
+        const auto& types = reflection::TypeRegistry::instance();
+        const auto edit = Edit::untracked();
+        auto& graphics = m_preferences.graphics;
+
+        auto& frames = m_sheet.add_section("Frame rate", "gauge", "g").properties;
+        frames.add_fields(*types.find<application::GraphicsSettings>(), [&graphics] { return &graphics; }, edit);
+
+        auto& quality = m_sheet.add_section("Quality", "sparkles", "b").properties;
+        auto& scale = graphics.quality.render_scale;
+        quality
+            .add_number("Resolution",
+                        {.get = [&scale] { return scale * 100.0f; },
+                         .set = [&scale](const f32& percent) { scale = percent * 0.01f; }},
+                        {.step = 0.5f, .min = 50.0f, .max = 100.0f, .decimals = 0, .unit = " %"}, edit)
+            .tip = "Share of the screen that is drawn. The rest is rebuilt from the frames before";
+        quality.add_fields(
+            *types.find<rendering::RenderQuality>(), [&graphics] { return &graphics.quality; }, edit, "render_scale");
+    }
+
     void SettingsWindow::add_start() {
         m_sheet.add_section("When the editor opens", "play", "g")
             .properties.add_switch("Open the last project", setting(m_preferences, &Preferences::reopen_project));
@@ -140,6 +176,28 @@ namespace star::editor {
         list.add_asset("Folder", "folder", text(project->root().string()), nullptr);
         list.add_asset("First scene", "clapperboard", text(project->default_scene()), nullptr);
         list.add_button("Show in folder", [root = project->root()] { platform::show_file(root); });
+
+        auto& projects = m_editor.projects();
+        auto& physics = m_sheet.add_section("Physics", "weight", "o").properties;
+        physics
+            .add_number("Steps per second",
+                        {.get = [&projects] { return static_cast<f32>(projects.active()->physics_rate()); },
+                         .set =
+                             [&projects](const f32& rate) {
+                                 projects.set_physics_rate(static_cast<u32>(std::lround(std::max(rate, 0.0f))));
+                             }},
+                        {.step = 0.5f,
+                         .min = static_cast<f32>(physics::SLOWEST_STEP_RATE),
+                         .max = static_cast<f32>(physics::FASTEST_STEP_RATE),
+                         .decimals = 0},
+                        {.begin = [] {},
+                         .commit =
+                             [this] {
+                                 if (const auto saved = m_editor.projects().save(); !saved)
+                                     m_editor.notifications().error("The project was not saved",
+                                                                    describe(saved.error()));
+                             }})
+            .tip = "More steps are smoother and cost more. The frame rate does not change them";
     }
 
     void SettingsWindow::show_page() {
@@ -154,6 +212,8 @@ namespace star::editor {
             add_interface();
         if (shows("scene"))
             add_scene_view();
+        if (shows("graphics"))
+            add_graphics();
         if (shows("start"))
             add_start();
         if (shows("project"))
@@ -166,6 +226,8 @@ namespace star::editor {
         if (m_shown_page != *m_page || m_shown_search != *m_query)
             show_page();
         m_buttons_width = m_window.window().system_buttons_width();
+        const auto level = m_preferences.graphics.quality.level();
+        m_level = level ? static_cast<int>(*level) : -1;
         m_popups.update();
         m_sheet.refresh();
     }

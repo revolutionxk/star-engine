@@ -74,6 +74,7 @@ namespace star::project {
             project.m_name = body.value("name", manifest.stem().string());
             project.m_engine_version = body.value("engine_version", std::string{VERSION});
             project.m_default_scene = body.value("default_scene", std::string{});
+            project.set_physics_rate(body.value("physics_rate", physics::DEFAULT_STEP_RATE));
             return project;
         } catch (const nlohmann::json::exception& error) {
             return fail(ProjectError::Malformed, manifest.string(), error.what());
@@ -86,6 +87,7 @@ namespace star::project {
                                            {"name", m_name},
                                            {"engine_version", m_engine_version},
                                            {"default_scene", m_default_scene},
+                                           {"physics_rate", m_physics_rate},
                                        }}};
         if (const auto error = write_file(manifest_path(), document.dump(4)))
             return fail(ProjectError::WriteFailed, manifest_path().string(), error.message());

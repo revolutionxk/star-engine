@@ -29,6 +29,10 @@ namespace star::runtime {
             return m_manifest.title;
         }
 
+        [[nodiscard]] u32 physics_rate() const noexcept {
+            return m_manifest.physics_rate;
+        }
+
         [[nodiscard]] Result<scene::SceneReport, scene::SceneError> start(scene::Scene& scene,
                                                                           resources::ResourceManager& resources);
         void step(scene::Scene& scene, f32 fixed_dt);

@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <string>
 
 #include "../core/editor_input_manager.hpp"
 #include "../core/preferences.hpp"
@@ -15,6 +16,7 @@
 #include "properties.hpp"
 #include "scene_drag.hpp"
 #include "settings_window.hpp"
+#include "star/application/graphics_menu.hpp"
 #include "star/application/layer.hpp"
 #include "star/rendering/render_view.hpp"
 #include "toasts.hpp"
@@ -58,13 +60,14 @@ namespace star::editor {
         void follow_focus();
         void update_game_screens(f32 delta_time);
         void apply_preferences();
-        void open_settings();
+        void open_settings(const std::string& page = {});
 
         [[nodiscard]] std::vector<platform::Menu> menus();
         [[nodiscard]] std::vector<MenuItem> application_menu();
         [[nodiscard]] std::vector<MenuItem> file_menu();
         [[nodiscard]] std::vector<MenuItem> edit_menu();
         [[nodiscard]] std::vector<MenuItem> view_menu();
+        [[nodiscard]] std::vector<MenuItem> frame_rate_menu();
         [[nodiscard]] std::vector<MenuItem> help_menu();
         [[nodiscard]] Vector2 mouse_pixel() const;
         [[nodiscard]] bool can_use_viewport(const Vector2& mouse) const;
@@ -84,6 +87,7 @@ namespace star::editor {
         std::unique_ptr<ProjectSheet> m_projects;
         std::unique_ptr<BuildSheet> m_build;
         std::unique_ptr<Palette> m_palette;
+        std::unique_ptr<application::GraphicsMenu> m_graphics;
         std::unique_ptr<SettingsWindow> m_settings;
         ScenePanel* m_scene{nullptr};
         GamePanel* m_game{nullptr};

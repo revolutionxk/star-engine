@@ -11,7 +11,7 @@ using namespace star;
 
 struct OutputFixture {
     OutputFixture() {
-        REQUIRE(test::HeadlessBgfx::ready());
+        REQUIRE(bgfx_ready);
     }
 
     void finish(rendering::Viewport& viewport) {
@@ -25,6 +25,7 @@ struct OutputFixture {
         fxaa.render({frame, context, views.acquire("Fxaa")});
     }
 
+    bool bgfx_ready{test::HeadlessBgfx::ready()};
     test::HeadlessDevice device;
     resources::ResourceManager resources{device};
     test::RecordingContext& context{device.recording()};

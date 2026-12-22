@@ -126,6 +126,8 @@ TEST_CASE("A model name cannot hold the part separator", "[editor][import]") {
 
     CHECK(import_model(project, folder.add_model("test_cube.glb", "Downloads/robot#2.glb")) ==
           "Assets/Models/robot_2/robot_2.glb");
+    CHECK(import_model(project, folder.add_model("test_cube.glb", "Game/Assets/Props/lamp#1.glb")) ==
+          "Assets/Models/lamp_1/lamp_1.glb");
 }
 
 TEST_CASE("A model that cannot be brought whole leaves nothing behind", "[editor][import]") {

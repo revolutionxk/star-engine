@@ -38,15 +38,10 @@ namespace star::publish {
                 if (!node.is_structured())
                     return;
 
-                const auto reference = [&node](const char* key) {
-                    const auto it = node.find(key);
-                    return it != node.end() && it->is_string() ? resources::read_asset_id(node, key)
-                                                               : resources::AssetId{};
-                };
                 if (node.is_object()) {
-                    add_mesh(reference("Mesh"));
-                    add_material(reference("Material"));
-                    add_texture(reference("Environment"), resources::TextureUse::Environment);
+                    add_mesh(resources::read_asset_id(node, "Mesh"));
+                    add_material(resources::read_asset_id(node, "Material"));
+                    add_texture(resources::read_asset_id(node, "Environment"), resources::TextureUse::Environment);
                 }
                 for (const auto& child : node)
                     add_references(child);

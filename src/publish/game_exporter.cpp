@@ -67,6 +67,14 @@ namespace star::publish {
             return static_cast<unsigned char>(c) < 32 || std::string_view{"<>:\"/\\|?*"}.contains(c);
         }
 
+        bool is_reserved_on_windows(const std::string& name) {
+            std::string device = name.substr(0, name.find('.'));
+            std::ranges::transform(device, device.begin(), [](const unsigned char c) { return std::toupper(c); });
+            if (device.size() == 4 && std::isdigit(static_cast<unsigned char>(device.back())))
+                return device.starts_with("COM") || device.starts_with("LPT");
+            return device == "CON" || device == "PRN" || device == "AUX" || device == "NUL";
+        }
+
         std::string escape_xml(const std::string& text) {
             std::string escaped;
             for (const char c : text) {
@@ -155,6 +163,8 @@ namespace star::publish {
         std::string name = title;
         std::ranges::replace_if(name, detail::is_forbidden_in_file_names, '_');
         name.erase(name.find_last_not_of(". ") + 1);
+        if (detail::is_reserved_on_windows(name))
+            name.insert(0, 1, '_');
         return name.empty() ? "Game" : name;
     }
 

@@ -123,4 +123,8 @@ TEST_CASE("File names are valid on every system", "[publish][export]") {
     CHECK(publish::file_name_for("The End...") == "The End");
     CHECK(publish::file_name_for("Ação") == "Ação");
     CHECK(publish::file_name_for("...") == "Game");
+    CHECK(publish::file_name_for("Aux") == "_Aux");
+    CHECK(publish::file_name_for("com1.2") == "_com1.2");
+    CHECK(publish::file_name_for("Console") == "Console");
+    CHECK(publish::file_name_for("Comet") == "Comet");
 }

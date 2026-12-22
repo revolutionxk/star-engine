@@ -3,6 +3,13 @@
 #include <nlohmann/json.hpp>
 
 namespace star::resources {
+    namespace detail {
+        std::string text_at(const nlohmann::json& j, const std::string& key) {
+            const auto it = j.find(key);
+            return it != j.end() && it->is_string() ? it->get<std::string>() : std::string{};
+        }
+    } // namespace detail
+
     bool is_builtin(const std::string& name) {
         return name.starts_with("__");
     }
@@ -14,6 +21,6 @@ namespace star::resources {
     }
 
     AssetId read_asset_id(const nlohmann::json& j, const std::string& key) {
-        return {UUID::parse(j.value(key + "Uuid", std::string{})).value_or(UUID{}), j.value(key, std::string{})};
+        return {UUID::parse(detail::text_at(j, key + "Uuid")).value_or(UUID{}), detail::text_at(j, key)};
     }
 } // namespace star::resources

@@ -55,9 +55,9 @@ namespace star::editor {
             return std::nullopt;
         }
 
-        const auto existing = project.to_relative(source);
-        if (*existing.begin() == project::layout::ASSETS)
-            return existing.generic_string();
+        const auto existing = project.to_relative(source).generic_string();
+        if (existing.starts_with(std::string{project::layout::ASSETS} + '/') && !existing.contains('#'))
+            return existing;
 
         std::string name = source.stem().string();
         std::ranges::replace(name, '#', '_');

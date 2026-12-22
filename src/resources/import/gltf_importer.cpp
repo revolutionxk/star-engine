@@ -231,19 +231,19 @@ namespace star::resources {
             }
             r = q;
         }
-
-        std::vector<std::string> part_names(const RawModel& model) {
-            std::vector<std::string> names;
-            const auto add = [&names](const auto& parts) {
-                for (const auto& part : parts)
-                    names.push_back(part.name.substr(part.name.find('#')));
-            };
-            add(model.meshes);
-            add(model.materials);
-            add(model.textures);
-            return names;
-        }
     } // namespace detail
+
+    std::vector<std::string> part_names(const RawModel& model) {
+        std::vector<std::string> names;
+        const auto add = [&names](const auto& parts) {
+            for (const auto& part : parts)
+                names.push_back(part.name.substr(part.name.find('#')));
+        };
+        add(model.meshes);
+        add(model.materials);
+        add(model.textures);
+        return names;
+    }
 
     std::optional<std::vector<std::filesystem::path>> gltf_dependencies(const std::filesystem::path& path) {
         const cgltf_options options{};
@@ -429,7 +429,7 @@ namespace star::resources {
         model.roots = raw.roots;
 
         const UUID model_uuid =
-            raw.source_path.empty() ? UUID::generate() : ensure_asset_uuid(raw.source_path, detail::part_names(raw));
+            raw.source_path.empty() ? UUID::generate() : ensure_asset_uuid(raw.source_path, part_names(raw));
 
         for (const RawTexture& raw_texture : raw.textures) {
             if (resources.texture_by_name(raw_texture.name, raw_texture.use).is_valid())

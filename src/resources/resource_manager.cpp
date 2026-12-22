@@ -186,16 +186,12 @@ namespace star::resources {
     }
 
     graphics::ResourceHandle<Texture> ResourceManager::get_or_load_texture(const AssetId& id, const TextureUse use) {
-        if (const auto loaded = texture_by_name(id.name, use); loaded.is_valid())
+        const auto asset = is_builtin(id.name) ? std::nullopt : m_asset_source->resolve(id);
+        if (const auto loaded = texture_by_name(asset ? asset->name : id.name, use); loaded.is_valid())
             return loaded;
-
-        const auto asset = m_asset_source->resolve(id);
-        if (asset) {
-            if (const auto loaded = texture_by_name(asset->name, use); loaded.is_valid())
-                return loaded;
+        if (asset)
             if (auto raw = m_asset_source->load_texture(asset->name, use))
                 return create_texture(asset->name, to_texture(std::move(*raw)), asset->uuid);
-        }
         if (!id.name.empty())
             STAR_LOG_ERROR(LogCategory::Resources, "Failed to load texture '{}'", id.name);
         return {};
@@ -361,7 +357,8 @@ namespace star::resources {
         }
 
         m_textures.path_to_id.erase(detail::texture_key(it->second.name, texture->desc.use));
-        m_textures.uuid_to_id.erase(it->second.uuid);
+        if (m_textures.by_uuid(it->second.uuid) == handle)
+            m_textures.uuid_to_id.erase(it->second.uuid);
         m_textures.resources.erase(it);
         m_textures.release_id(handle.id);
 

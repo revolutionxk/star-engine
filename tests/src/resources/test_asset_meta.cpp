@@ -102,3 +102,32 @@ TEST_CASE("distinct assets get distinct uuids", "[resources][meta]") {
     test::clean(a);
     test::clean(b);
 }
+
+TEST_CASE("a meta with an empty uuid is treated as missing", "[resources][meta]") {
+    const auto asset = test::make_asset("zero.png");
+    std::ofstream{meta_path_for(asset)} << R"({"uuid": "00000000000000000000000000000000"})";
+
+    CHECK_FALSE(read_asset_meta(asset).has_value());
+    CHECK(ensure_asset_uuid(asset).is_valid());
+    test::clean(asset);
+}
+
+TEST_CASE("damaged fields of a meta do not cost the asset its identity", "[resources][meta]") {
+    const auto asset = test::make_asset("parts.glb");
+    const auto parts_from = [&asset](const std::string& parts) {
+        std::ofstream{meta_path_for(asset)} << R"({"uuid": "0123456789abcdef0123456789abcdef", "parts": )" << parts
+                                            << "}";
+        const auto meta = read_asset_meta(asset);
+        REQUIRE(meta.has_value());
+        CHECK(meta->uuid.to_string() == "0123456789abcdef0123456789abcdef");
+        return meta->parts;
+    };
+
+    CHECK(parts_from("null").empty());
+    CHECK(parts_from("7").empty());
+    CHECK(parts_from(R"(["#m0_p0", 3, null, "loose", "#mat0"])") == std::vector<std::string>{"#m0_p0", "#mat0"});
+
+    std::ofstream{meta_path_for(asset)} << R"({"uuid": 12})";
+    CHECK_FALSE(read_asset_meta(asset).has_value());
+    test::clean(asset);
+}

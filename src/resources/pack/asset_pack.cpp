@@ -36,7 +36,8 @@ namespace star::resources {
             const auto stored = read(offset, stored_size);
             if (!stored)
                 return std::unexpected(stored.error());
-            if (ZSTD_getFrameContentSize(stored->data(), stored->size()) != size_unpacked)
+            const u64 frame_size = ZSTD_getFrameContentSize(stored->data(), stored->size());
+            if (frame_size >= ZSTD_CONTENTSIZE_ERROR || frame_size != size_unpacked)
                 return std::unexpected(PackError::Corrupt);
 
             std::vector<u8> bytes(size_unpacked);

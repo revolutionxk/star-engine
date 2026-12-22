@@ -39,6 +39,8 @@ namespace star::resources {
         }
     };
 
+    [[nodiscard]] std::vector<std::string> part_names(const RawModel& model);
+
     [[nodiscard]] std::optional<std::vector<std::filesystem::path>>
     gltf_dependencies(const std::filesystem::path& path);
 

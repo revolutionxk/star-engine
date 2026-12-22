@@ -7,6 +7,26 @@
 #include "star/core/logger.hpp"
 
 namespace star::resources {
+    namespace detail {
+        UUID uuid_in(const nlohmann::json& document) {
+            const auto it = document.find("uuid");
+            if (it == document.end() || !it->is_string())
+                return {};
+            return UUID::parse(it->get_ref<const std::string&>()).value_or(UUID{});
+        }
+
+        std::vector<std::string> parts_in(const nlohmann::json& document) {
+            std::vector<std::string> parts;
+            const auto it = document.find("parts");
+            if (it == document.end() || !it->is_array())
+                return parts;
+            for (const auto& part : *it)
+                if (part.is_string() && part.get_ref<const std::string&>().starts_with('#'))
+                    parts.push_back(part);
+            return parts;
+        }
+    } // namespace detail
+
     std::filesystem::path meta_path_for(const std::filesystem::path& asset_path) {
         std::filesystem::path meta = asset_path;
         meta += META_EXTENSION;
@@ -27,12 +47,12 @@ namespace star::resources {
             return std::nullopt;
         }
 
-        const auto uuid = UUID::parse(document.value("uuid", std::string{}));
-        if (!uuid) {
+        const UUID uuid = detail::uuid_in(document);
+        if (!uuid.is_valid()) {
             STAR_LOG_WARN(LogCategory::Resources, "Asset meta '{}' has no usable uuid", path.string());
             return std::nullopt;
         }
-        return AssetMeta{*uuid, document.value("parts", std::vector<std::string>{})};
+        return AssetMeta{uuid, detail::parts_in(document)};
     }
 
     bool write_asset_meta(const std::filesystem::path& asset_path, const AssetMeta& meta) {

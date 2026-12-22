@@ -3,6 +3,7 @@
 #include "helpers/headless_device.hpp"
 #include "helpers/project_folder.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/resources/asset_meta.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/pack/asset_codec.hpp"
 #include "star/resources/pack/asset_pack_writer.hpp"
@@ -66,6 +67,18 @@ TEST_CASE("An imported model is back when the project is reopened", "[resources]
 
     SECTION("after its meta file was lost") {
         std::filesystem::remove(project.root() / (std::string{MODEL} + ".meta"));
+    }
+
+    SECTION("after its meta file was lost, the scene saved and the model moved") {
+        std::filesystem::remove(project.root() / (std::string{MODEL} + ".meta"));
+        {
+            ResourceManager resources{device};
+            resources.set_asset_root(project.root());
+            scene::Scene scene{"Main"};
+            scene::load_scene(scene, document);
+            document = scene::serialize_scene(scene);
+        }
+        project.move(MODEL, "Assets/Props/box.glb");
     }
 
     ResourceManager resources{device};
@@ -184,6 +197,43 @@ TEST_CASE("An environment is loaded with its mip levels", "[resources][source]")
     const auto* last = reinterpret_cast<const f32*>(device.last_texture().bytes.data()) + 10 * 4;
     CHECK(first[0] > first[1]);
     CHECK(last[0] == first[0]);
+}
+
+TEST_CASE("An environment is found by its identity before its old name", "[resources][source]") {
+    REQUIRE(test::HeadlessBgfx::ready());
+    test::HeadlessDevice device;
+    const test::ProjectFolder project{"replaced"};
+    project.add_environment("Assets/sky.hdr");
+    const AssetId saved{ensure_asset_uuid(project.root() / "Assets/sky.hdr"), "Assets/sky.hdr"};
+    project.move("Assets/sky.hdr", "Assets/old_sky.hdr");
+    project.add_environment("Assets/sky.hdr");
+
+    ResourceManager resources{device};
+    resources.set_asset_root(project.root());
+    const auto replacement = resources.get_or_load_texture({.name = "Assets/sky.hdr"}, TextureUse::Environment);
+    const auto original = resources.get_or_load_texture(saved, TextureUse::Environment);
+
+    CHECK(resources.texture_name(replacement) == "Assets/sky.hdr");
+    CHECK(resources.texture_name(original) == "Assets/old_sky.hdr");
+}
+
+TEST_CASE("Destroying one use of an image keeps the other one reachable", "[resources][source]") {
+    REQUIRE(test::HeadlessBgfx::ready());
+    test::HeadlessDevice device;
+    const test::ProjectFolder project{"uses"};
+    project.add_image("Assets/wall.tga");
+    ResourceManager resources{device};
+    resources.set_asset_root(project.root());
+
+    const auto data = resources.get_or_load_texture({.name = "Assets/wall.tga"}, TextureUse::Data);
+    const auto color = resources.get_or_load_texture({.name = "Assets/wall.tga"}, TextureUse::Color);
+    REQUIRE(color.is_valid());
+    REQUIRE(data != color);
+    const auto uuid = resources.texture_uuid(color);
+
+    resources.destroy_texture(data);
+
+    CHECK(resources.texture_by_uuid(uuid) == color);
 }
 
 TEST_CASE("A pack serves the same assets as the project folder", "[resources][source]") {

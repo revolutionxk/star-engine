@@ -108,8 +108,11 @@ namespace star::resources {
 
     const RawModel& ProjectAssetSource::model(const std::string& file) {
         const auto [it, inserted] = m_models.try_emplace(file);
-        if (inserted)
+        if (inserted) {
             it->second = parse_gltf(m_root / file, file);
+            if (it->second.ok)
+                ensure_asset_uuid(m_root / file, part_names(it->second));
+        }
         return it->second;
     }
 } // namespace star::resources

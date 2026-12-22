@@ -7,6 +7,7 @@
 #include "star/project/project.hpp"
 #include "star/publish/asset_cooker.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/resources/asset_meta.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/runtime/game.hpp"
@@ -111,6 +112,26 @@ TEST_CASE("Cooking tells which used assets are missing", "[publish][cook]") {
 
     REQUIRE(report.has_value());
     CHECK(report->missing == std::vector<std::string>{"Assets/bricks.png", "Assets/wall.glb#m0_p0"});
+}
+
+TEST_CASE("Assets that a scene only knows by identity are cooked", "[publish][cook]") {
+    const test::ProjectFolder folder{"cook_identity"};
+    const auto project = *project::Project::create(folder.root(), "Game");
+    const auto wall = folder.add_material(in_game("Assets/Materials/Wall.starmat"), nlohmann::json::object());
+    const auto uuid = resources::ensure_asset_uuid(wall).to_string();
+    const nlohmann::json renderer{{"Mesh", 5}, {"MaterialUuid", uuid}};
+    folder.add_text(
+        in_game(project.default_scene()),
+        nlohmann::json{{"entities", {{{"name", "Wall"}, {"components", {{"MeshRenderer", renderer}}}}}}}.dump());
+
+    const auto pack_file = folder.root() / runtime::PACK_FILE;
+    const auto report = publish::cook_project(project, pack_file);
+
+    REQUIRE(report.has_value());
+    CHECK(report->missing.empty());
+    const auto pack = resources::AssetPack::open(pack_file);
+    REQUIRE(pack.has_value());
+    CHECK(pack->find(resources::AssetKind::Material, "Assets/Materials/Wall.starmat"));
 }
 
 TEST_CASE("A project without a saved first scene cannot be cooked", "[publish][cook]") {

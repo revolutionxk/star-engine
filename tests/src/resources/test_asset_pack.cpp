@@ -1,3 +1,4 @@
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <numeric>
@@ -89,6 +90,12 @@ TEST_CASE("Empty assets and empty packs are valid", "[resources][pack]") {
     CHECK(pack->read(pack->entries().front()) == std::vector<u8>{});
 }
 
+static std::size_t table_offset(const std::vector<u8>& pack) {
+    u64 offset = 0;
+    std::memcpy(&offset, pack.data() + 16, sizeof(offset));
+    return offset;
+}
+
 TEST_CASE("Opening something that is not a usable pack says why", "[resources][pack]") {
     const auto good = utils::read_binary_file(sample_pack("good.starpak"));
     const auto file = pack_file("bad.starpak");
@@ -116,6 +123,12 @@ TEST_CASE("Opening something that is not a usable pack says why", "[resources][p
     auto wild_table = good;
     std::fill_n(wild_table.begin() + 16, 24, u8{0xff});
     CHECK(error_for(wild_table) == PackError::Corrupt);
+
+    auto endless_table = good;
+    std::fill_n(endless_table.begin() + 32, 8, u8{0xff});
+    endless_table[32] = 0xfe;
+    endless_table[table_offset(good)] ^= 0xff;
+    CHECK(error_for(endless_table) == PackError::Corrupt);
 
     auto damaged_table = good;
     damaged_table[good.size() - 12] ^= 0x10;

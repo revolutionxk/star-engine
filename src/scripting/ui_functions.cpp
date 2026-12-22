@@ -1,8 +1,10 @@
 #include "ui_functions.hpp"
 
+#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -38,7 +40,6 @@ namespace star::scripting {
 
     static ui::Canvas* s_canvas{nullptr};
     static std::unordered_map<u64, Rml::ElementPtr> s_loose;
-    static std::unordered_map<u64, std::vector<std::string>> s_styles;
     static std::vector<WaitingEvent> s_events;
     static bool s_is_drawing{false};
 
@@ -110,8 +111,14 @@ namespace star::scripting {
         return element != nullptr;
     }
 
-    static bool is_mouse_event(const std::string_view name) {
-        return name == "click" || name == "dblclick" || name.starts_with("mouse") || name.starts_with("drag");
+    static std::string native_name_of(const std::string_view event) {
+        if (event == "input")
+            return "change";
+        if (event == "mouseenter")
+            return "mouseover";
+        if (event == "mouseleave")
+            return "mouseout";
+        return std::string{event};
     }
 
     static std::string type_of(const Rml::Element& input) {
@@ -136,71 +143,110 @@ namespace star::scripting {
 
     class ScreenListener final : public Rml::EventListener {
       public:
-        ScreenListener(const u64 body, const u64 element, std::string name)
-            : m_name(std::move(name)), m_body(body), m_element(element) {}
+        explicit ScreenListener(const u64 body) : m_body(body) {}
+
+        ~ScreenListener() override {
+            for (const auto& name : m_heard)
+                document_of(m_body)->RemoveEventListener(name, this, true);
+        }
+
+        ScreenListener(const ScreenListener&) = delete;
+        ScreenListener& operator=(const ScreenListener&) = delete;
+
+        void hear(const std::string& name) {
+            if (m_heard.insert(name).second)
+                document_of(m_body)->AddEventListener(name, this, true);
+        }
 
         void ProcessEvent(Rml::Event& event) override {
-            if (s_is_drawing || is_stopped(event))
+            if (s_is_drawing)
                 return;
-            if (event == Rml::EventId::Change || m_name == "change")
+            const auto& name = event.GetType();
+            const bool is_text = event == Rml::EventId::Textinput;
+            if (event == Rml::EventId::Change)
                 tell_change(event);
+            else if (event == Rml::EventId::Blur)
+                tell_blur(event);
             else
-                tell(event, {});
-        }
+                tell_along(event, name);
+            if (event == Rml::EventId::Mouseover)
+                tell(event, *event.GetTargetElement(), "mouseenter");
+            if (event == Rml::EventId::Mouseout)
+                tell(event, *event.GetTargetElement(), "mouseleave");
 
-        void OnAttach(Rml::Element*) override {
-            ++m_uses;
-        }
-
-        void OnDetach(Rml::Element*) override {
-            if (--m_uses == 0)
-                delete this;
+            const bool is_prevented = (is_text && m_ignores_text) || is_marked(event, "prevent-" + name);
+            if (event == Rml::EventId::Keydown)
+                m_ignores_text = is_prevented;
+            if (is_prevented)
+                event.StopImmediatePropagation();
         }
 
       private:
-        [[nodiscard]] bool is_stopped(const Rml::Event& event) const {
-            const auto stop = "stop-" + event.GetType();
-            for (const auto* element = event.GetTargetElement(); element && element != element_of(m_element);
-                 element = element->GetParentNode())
-                if (element->HasAttribute(stop))
+        static bool is_marked(const Rml::Event& event, const std::string& mark) {
+            for (const auto* element = event.GetTargetElement(); element; element = element->GetParentNode())
+                if (element->HasAttribute(mark))
                     return true;
             return false;
         }
 
         void tell_change(const Rml::Event& event) {
             const auto& input = *event.GetTargetElement();
-            if (m_name == "input" || !is_text_field(input)) {
-                if (event == Rml::EventId::Change &&
-                    (type_of(input) != "radio" || event.GetParameter("checked", false)))
-                    tell(event, value_in(event));
+            if (type_of(input) == "radio" && !event.GetParameter("checked", false))
                 return;
-            }
-            if (event == Rml::EventId::Change && !event.GetParameter("linebreak", false))
-                m_has_typed = true;
-            else if (std::exchange(m_has_typed, false))
-                tell(event, input.GetAttribute<Rml::String>("value", {}));
+            const auto value = value_in(event);
+            const bool is_done = !is_text_field(input) || event.GetParameter("linebreak", false);
+            if (!event.GetParameter("linebreak", false))
+                tell_along(event, "input", value);
+            if (!is_done)
+                m_edited = &input;
+            else if (!is_text_field(input) || std::exchange(m_edited, nullptr) == &input)
+                tell_along(event, "change", value);
         }
 
-        void tell(const Rml::Event& event, std::string value) const {
+        void tell_blur(const Rml::Event& event) {
+            const auto& input = *event.GetTargetElement();
+            if (std::exchange(m_edited, nullptr) == &input)
+                tell_along(event, "change", input.GetAttribute<Rml::String>("value", {}));
+            tell(event, input, "blur");
+        }
+
+        void tell_along(const Rml::Event& event, const std::string& name, const std::string& value = {}) const {
+            for (const auto* element = event.GetTargetElement(); element; element = element->GetParentNode()) {
+                tell(event, *element, name, value);
+                if (event == Rml::EventId::Focus || element->HasAttribute("stop-" + name))
+                    return;
+            }
+        }
+
+        void tell(const Rml::Event& event, const Rml::Element& element, const std::string& name,
+                  const std::string& value = {}) const {
+            if (!element.HasAttribute("hears-" + name))
+                return;
             const auto pressed = [&event](const char* key, const i32 bit) {
                 return event.GetParameter(key, 0) != 0 ? bit : 0;
             };
             s_events.push_back({.body = m_body,
-                                .element = m_element,
-                                .name = m_name,
-                                .value = std::move(value),
+                                .element = reinterpret_cast<u64>(&element),
+                                .name = name,
+                                .value = value,
                                 .key = name_of_key(event.GetParameter("key_identifier", 0)),
                                 .mouse = {event.GetParameter("mouse_x", 0.0f), event.GetParameter("mouse_y", 0.0f)},
                                 .button = event.GetParameter("button", 0),
                                 .modifiers = pressed("shift_key", 1) | pressed("ctrl_key", 2) | pressed("alt_key", 4)});
         }
 
-        std::string m_name;
+        std::unordered_set<std::string> m_heard;
+        const Rml::Element* m_edited{nullptr};
         u64 m_body;
-        u64 m_element;
-        i32 m_uses{0};
-        bool m_has_typed{false};
+        bool m_ignores_text{false};
     };
+
+    struct OpenScreen {
+        std::vector<std::string> styles;
+        std::unique_ptr<ScreenListener> listener;
+    };
+
+    static std::unordered_map<u64, OpenScreen> s_screens;
 
     static void forget_events_in(const u64 owner) {
         for (auto& event : s_events)
@@ -233,16 +279,16 @@ namespace star::scripting {
         s_canvas = canvas;
         s_events.clear();
         s_loose.clear();
-        s_styles.clear();
+        s_screens.clear();
     }
 
     void read_screen_styles_again() {
         if (!s_canvas)
             return;
         Rml::Factory::ClearStyleSheetCache();
-        for (const auto& [body, files] : s_styles) {
+        for (const auto& [body, screen] : s_screens) {
             document_of(body)->SetStyleSheetContainer(nullptr);
-            for (const auto& file : files)
+            for (const auto& file : screen.styles)
                 add_style(*document_of(body), file);
         }
     }
@@ -265,6 +311,7 @@ namespace star::scripting {
             return 0;
         auto* document = s_canvas->context().LoadDocumentFromMemory(EMPTY_SCREEN, "Code/");
         const auto body = reinterpret_cast<u64>(static_cast<Rml::Element*>(document));
+        s_screens[body].listener = std::make_unique<ScreenListener>(body);
         for (const auto* file : ENGINE_STYLES)
             ui_add_style(body, file);
         document->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -276,7 +323,7 @@ namespace star::scripting {
             return;
         const Drawing drawing;
         forget_events_in(body);
-        s_styles.erase(body);
+        s_screens.erase(body);
         document_of(body)->Close();
     }
 
@@ -292,7 +339,7 @@ namespace star::scripting {
     void ui_add_style(const u64 body, const char* file) {
         if (body == 0)
             return;
-        s_styles[body].emplace_back(file);
+        s_screens[body].styles.emplace_back(file);
         add_style(*document_of(body), file);
     }
 
@@ -375,15 +422,19 @@ namespace star::scripting {
             target.SetClass(type_of(target), true);
     }
 
-    void ui_listen(const u64 body, const u64 element, const char* event) {
-        if (element == 0)
+    void ui_hear(const u64 body, const char* event) {
+        if (body == 0)
             return;
-        const std::string name{event};
-        auto* listener = new ScreenListener{body, element, name};
-        element_of(element)->AddEventListener(name == "input" ? "change" : name, listener);
-        if (name == "change")
-            element_of(element)->AddEventListener("blur", listener);
-        if (is_mouse_event(name))
-            element_of(element)->SetPseudoClass("listening", true);
+        auto& listener = *s_screens.at(body).listener;
+        listener.hear(native_name_of(event));
+        if (std::string_view{event} == "change")
+            listener.hear("blur");
+        if (std::string_view{event} == "keydown")
+            listener.hear("textinput");
+    }
+
+    void ui_focus(const u64 element) {
+        if (element != 0)
+            element_of(element)->Focus();
     }
 } // namespace star::scripting

@@ -9,6 +9,7 @@ internal sealed class UiNode(ulong handle)
     public int? Component { get; init; }
     public string Tag { get; init; } = "";
     public string? Choice { get; set; }
+    public string? Reference { get; set; }
     public bool IsSwitch { get; set; }
 
     public UiNode Host => Handle != 0 ? this : Parent!.Host;

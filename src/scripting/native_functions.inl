@@ -51,4 +51,5 @@ STAR_NATIVE(ui_markup, i32(u64 body, const char* markup, u64* elements, i32 capa
 STAR_NATIVE(ui_insert, void(u64 parent, u64 element, u64 before))
 STAR_NATIVE(ui_remove, void(u64 element))
 STAR_NATIVE(ui_set_attribute, void(u64 element, const char* name, const char* value))
-STAR_NATIVE(ui_listen, void(u64 body, u64 element, const char* event))
+STAR_NATIVE(ui_hear, void(u64 body, const char* event))
+STAR_NATIVE(ui_focus, void(u64 element))

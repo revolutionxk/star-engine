@@ -7,6 +7,9 @@ namespace Star.Runtime;
 
 internal static class GameCode
 {
+    private const int ManyVersions = 4;
+
+    private static readonly List<WeakReference> Kept = [];
     private static CodeContext? _context;
     private static Dictionary<ulong, ScriptType> _types = [];
 
@@ -14,14 +17,16 @@ internal static class GameCode
 
     public static string NameOf(string file)
     {
-        var root = _context?.Code?.GetCustomAttributes<AssemblyMetadataAttribute>()
+        var root = _context?.Version?.Code.GetCustomAttributes<AssemblyMetadataAttribute>()
                            .FirstOrDefault(data => data.Key == "Root")?.Value;
         return string.IsNullOrEmpty(root) ? file : Path.GetRelativePath(root, file).Replace('\\', '/');
     }
 
     public static string? StyleOf(Type type) =>
-        _context?.Code?.GetCustomAttributes<AssemblyMetadataAttribute>()
+        _context?.Version?.Code.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(data => data.Key == "Razor:" + type.FullName)?.Value is { } file ? file + ".rcss" : null;
+
+    public static bool Owns(Type type) => type.Assembly == _context?.Version?.Code;
 
     public static ScriptType? Find(ulong id) => _types.GetValueOrDefault(id);
 
@@ -37,7 +42,7 @@ internal static class GameCode
             json.WriteStartArray();
             foreach (var type in _types.Values.OrderBy(type => type.Name, StringComparer.Ordinal))
                 type.Describe(json);
-            foreach (var type in (_context?.Code?.GetTypes() ?? []).Where(DataType.IsData).OrderBy(type => type.FullName, StringComparer.Ordinal))
+            foreach (var type in (_context?.Version?.Code.GetTypes() ?? []).Where(DataType.IsData).OrderBy(type => type.FullName, StringComparer.Ordinal))
                 new DataType(type).Describe(json);
             json.WriteEndArray();
         }
@@ -61,12 +66,13 @@ internal static class GameCode
                           .OrderBy(type => type.GetCustomAttribute<OrderAttribute>()?.Number ?? 0)
                           .ThenBy(type => type.FullName, StringComparer.Ordinal)
                           .ToArray();
-        if (_context is { Code: { } old })
+        context.Version = new GameVersion(assembly, symbols);
+        if (_context is { Version: { } old })
         {
-            var (scripts, systems) = new StateTransfer(old, assembly, types).Move(ScriptWorld.Scripts, ScriptWorld.Systems, Systems);
-            ScriptWorld.Replace(scripts, systems);
+            var transfer = new StateTransfer(old, context.Version, types);
+            var (scripts, systems) = transfer.Move(ScriptWorld.Scripts, ScriptWorld.Systems, Systems);
+            ScriptWorld.Replace(scripts, systems, transfer);
         }
-        context.Code = assembly;
         return Use(context, types);
     }
 
@@ -85,7 +91,7 @@ internal static class GameCode
         _types = types;
         if (old == null)
             return null;
-        old.Code = null;
+        old.Version = null;
         old.Unload();
         return new WeakReference(old);
     }
@@ -98,13 +104,16 @@ internal static class GameCode
             GC.Collect();
             GC.WaitForPendingFinalizers();
         }
+        Kept.RemoveAll(context => !context.IsAlive);
         if (old is { IsAlive: true })
-            Log.Warning("The old code is still in memory. A thread, a timer, an unfinished await or an event outside the game holds it");
+            Kept.Add(old);
+        if (Kept.Count >= ManyVersions)
+            Log.Warning($"{Kept.Count} earlier versions of the code are still in memory. A thread, a timer or an event outside the game holds them");
     }
 
     private sealed class CodeContext() : AssemblyLoadContext("Game", isCollectible: true)
     {
-        public Assembly? Code { get; set; }
+        public GameVersion? Version { get; set; }
 
         protected override Assembly? Load(AssemblyName name)
         {

@@ -64,7 +64,9 @@ internal static unsafe class Ui
                 With(value, text => Native.Functions.UiSetAttribute(element, (byte*)key, (byte*)text));
         });
 
-    public static void Listen(ulong body, ulong element, string name) => With(name, text => Native.Functions.UiListen(body, element, (byte*)text));
+    public static void Hear(ulong body, string name) => With(name, text => Native.Functions.UiHear(body, (byte*)text));
+
+    public static void Focus(ulong element) => Native.Functions.UiFocus(element);
 
     public static void Receive(RawUiEvent* raw)
     {

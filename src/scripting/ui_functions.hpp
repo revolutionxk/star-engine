@@ -38,5 +38,6 @@ namespace star::scripting {
     void ui_insert(u64 parent, u64 element, u64 before);
     void ui_remove(u64 element);
     void ui_set_attribute(u64 element, const char* name, const char* value);
-    void ui_listen(u64 body, u64 element, const char* event);
+    void ui_hear(u64 body, const char* event);
+    void ui_focus(u64 element);
 } // namespace star::scripting

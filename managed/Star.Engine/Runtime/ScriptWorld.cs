@@ -31,18 +31,21 @@ internal static unsafe class ScriptWorld
         Clear();
     }
 
-    public static void Replace(IReadOnlyDictionary<Script, Script> replaced, IReadOnlyList<GameSystem> systems)
+    public static void Replace(IReadOnlyDictionary<Script, Script> replaced, IReadOnlyList<GameSystem> systems, StateTransfer transfer)
     {
         foreach (var screen in _scripts.OfType<Screen>())
             screen.Close(isReloading: true);
         ++QueryShape.Revision;
-        MainThread.Restart();
+        MainThread.HandOver(transfer);
         if (_isRunning)
             _systems = [.. systems];
         _scripts = _scripts.Where(replaced.ContainsKey).Select(script => replaced[script]).ToList();
         ByEntity.Clear();
         foreach (var script in _scripts)
+        {
             Of(script.Entity.Id).Add(script);
+            FillIn(script);
+        }
     }
 
     public static T? Find<T>(ulong entity) where T : class =>
@@ -146,7 +149,14 @@ internal static unsafe class ScriptWorld
         script.Entity = new Entity(entity);
         _scripts.Add(script);
         Of(entity).Add(script);
+        FillIn(script);
         return script;
+    }
+
+    private static void FillIn(Script script)
+    {
+        if (script is Screen screen)
+            Run(script, _ => GameServices.FillIn(screen), "@inject");
     }
 
     private static void Start()

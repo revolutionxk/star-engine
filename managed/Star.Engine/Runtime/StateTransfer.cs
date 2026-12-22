@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Star.Runtime;
 
-internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnlyDictionary<ulong, ScriptType> types)
+internal sealed partial class StateTransfer(GameVersion from, GameVersion to, IReadOnlyDictionary<ulong, ScriptType> types)
 {
     private const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
                                           BindingFlags.DeclaredOnly;
@@ -14,6 +14,7 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
     private const BindingFlags Shared = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic |
                                         BindingFlags.DeclaredOnly;
 
+    private GameVersion _to = to;
     private readonly Dictionary<object, object?> _moved = new(ReferenceEqualityComparer.Instance);
     private readonly List<(object Old, object Fresh)> _parts = [];
 
@@ -51,15 +52,15 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
             CopyChanges(old, fresh, Activator.CreateInstance(old.GetType())!, typeof(object));
         foreach (var (old, fresh) in kept)
             CopyChanges(old, fresh, ScriptWorld.Create(old.GetType()), typeof(GameSystem));
-        foreach (var type in from.GetTypes())
-            if (!IsGenerated(type) && !type.ContainsGenericParameters && to.GetType(type.FullName!) is { } same)
+        foreach (var type in from.Code.GetTypes())
+            if (!IsGenerated(type) && !type.ContainsGenericParameters && _to.Code.GetType(type.FullName!) is { } same)
                 CopyShared(type, same);
         return (replaced, freshSystems);
     }
 
     private object? Renew(object part)
     {
-        if (part.GetType().Assembly != from || NewVersionOf(part.GetType()) is not { IsAbstract: false } type)
+        if (part.GetType().Assembly != from.Code || NewVersionOf(part.GetType()) is not { IsAbstract: false } type)
             return null;
         var fresh = Activator.CreateInstance(type)!;
         _moved[part] = fresh;
@@ -69,7 +70,7 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
 
     private void CopyChanges(object old, object fresh, object initial, Type root)
     {
-        for (var type = old.GetType(); type != null && type != root && type.Assembly == from; type = type.BaseType)
+        for (var type = old.GetType(); type != null && type != root && type.Assembly == from.Code; type = type.BaseType)
             foreach (var field in type.GetFields(Declared).Where(field => !IsGivenByParent(field)))
             {
                 var value = field.GetValue(old);
@@ -121,10 +122,14 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
 
     private object? Move(object? value)
     {
-        if (value == null || !Holds(value.GetType()))
+        if (value is null or ElementReference)
+            return null;
+        if (!Holds(value.GetType()))
             return value;
         if (_moved.TryGetValue(value, out var known))
             return known;
+        if (value is Task task)
+            return MoveTask(task);
 
         var type = value.GetType();
         if (value is Delegate action)
@@ -194,7 +199,7 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
         var owner = old.DeclaringType!;
         while (IsGenerated(owner) && owner.DeclaringType is { } outer)
             owner = outer;
-        if (owner.Assembly != from)
+        if (owner.Assembly != from.Code)
             return old;
         if (NewVersionOf(owner) is not { } fresh)
             return null;
@@ -216,7 +221,7 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
     {
         if (type.IsPrimitive || type == typeof(string) || type.Assembly == typeof(Script).Assembly)
             return false;
-        if (type.Assembly == from || type.IsSubclassOf(typeof(Delegate)))
+        if (type.Assembly == from.Code || type.IsSubclassOf(typeof(Delegate)))
             return true;
         if (type.IsArray)
             return type.GetElementType() is { } element && (element == typeof(object) || Holds(element));
@@ -225,6 +230,8 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
 
     private Type? NewVersionOf(Type type)
     {
+        if (type.IsGenericParameter)
+            return null;
         if (type.IsArray)
             return NewVersionOf(type.GetElementType()!) is { } element
                        ? type.IsSZArray ? element.MakeArrayType() : element.MakeArrayType(type.GetArrayRank())
@@ -235,7 +242,7 @@ internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnl
             var definition = NewVersionOf(type.GetGenericTypeDefinition());
             return definition != null && arguments.All(argument => argument != null) ? definition.MakeGenericType(arguments!) : null;
         }
-        return type.Assembly == from ? to.GetType(type.FullName!) : type;
+        return type.Assembly == from.Code ? _to.Code.GetType(type.FullName!) : type;
     }
 
     private static FieldInfo? FieldLike(FieldInfo old, Type fresh)

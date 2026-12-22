@@ -5,20 +5,20 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.JSInterop;
 
 namespace Star.Runtime;
 
 using IComponent = Microsoft.AspNetCore.Components.IComponent;
 
-#pragma warning disable BL0006
+#pragma warning disable BL0006, BL0016
 
 internal sealed partial class UiRenderer : Renderer
 {
     private const string StopsEvent = "__internal_stopPropagation_on";
+    private const string PreventsEvent = "__internal_preventDefault_on";
 
-    private static readonly IServiceProvider Services = new ServiceCollection().BuildServiceProvider();
     private static readonly ProblemLog Problems = new();
     private static readonly Lazy<FieldInfo[]> Caches = new(FindCaches);
     private static bool _wasUsed;
@@ -29,16 +29,18 @@ internal sealed partial class UiRenderer : Renderer
     private readonly HashSet<int> _drawn = [];
     private readonly List<int> _toDraw = [];
     private readonly Dictionary<ulong, UiNode> _elements = [];
+    private readonly Dictionary<string, UiNode> _references = [];
     private readonly HashSet<Type> _styled = [];
     private readonly ulong _body;
     private bool _isVisible = true;
 
     public UiRenderer(Screen screen, IReadOnlyList<object> kept) : this(screen, new Maker(kept)) { }
 
-    private UiRenderer(Screen screen, Maker maker) : base(Services, NullLoggerFactory.Instance, maker)
+    private UiRenderer(Screen screen, Maker maker) : base(GameServices.Provider, NullLoggerFactory.Instance, maker)
     {
         _wasUsed = true;
         _body = Ui.Open(this);
+        ElementReferenceContext = new WebElementReferenceContext(new BrowserCalls(this));
         AddStyleOf(screen.GetType());
         var root = AssignRootComponentId(screen);
         _components[root] = new UiNode(_body) { Component = root };
@@ -196,6 +198,10 @@ internal sealed partial class UiRenderer : Renderer
                 _components[frame.ComponentId] = container;
                 AddStyleOf(frame.ComponentType);
                 return 1;
+            case RenderTreeFrameType.ElementReferenceCapture:
+                parent.Reference = frame.ElementReferenceCaptureId;
+                _references[parent.Reference] = parent;
+                return 0;
             case RenderTreeFrameType.Region:
                 return InsertRange(parent, index, frames, at + 1, at + frame.RegionSubtreeLength);
             default:
@@ -214,7 +220,8 @@ internal sealed partial class UiRenderer : Renderer
     private void InsertElement(UiNode parent, int index, RenderTreeFrame[] frames, int at)
     {
         ref var frame = ref frames[at];
-        var node = new UiNode(Ui.Element(_body, frame.ElementName)) { Tag = frame.ElementName };
+        var tag = frame.ElementName.ToLowerInvariant();
+        var node = new UiNode(Ui.Element(_body, tag)) { Tag = tag };
         _elements[node.Handle] = node;
         var inside = at + 1;
         var end = at + frame.ElementSubtreeLength;
@@ -259,7 +266,11 @@ internal sealed partial class UiRenderer : Renderer
         parent.Children.RemoveAt(index);
         NoteOption(node);
         foreach (var inside in node.Everything())
+        {
             _elements.Remove(inside.Handle);
+            if (inside.Reference != null)
+                _references.Remove(inside.Reference);
+        }
         foreach (var handle in node.OwnHandles())
             Ui.Remove(handle);
     }
@@ -268,28 +279,58 @@ internal sealed partial class UiRenderer : Renderer
     {
         if (frame.AttributeEventHandlerId != 0)
         {
-            var name = frame.AttributeName[2..].ToLowerInvariant();
-            node.Events ??= [];
-            if (node.Events.TryAdd(name, frame.AttributeEventHandlerId))
-                Ui.Listen(_body, node.Handle, name);
-            else
-                node.Events[name] = frame.AttributeEventHandlerId;
+            Listen(node, frame.AttributeName[2..].ToLowerInvariant(), frame.AttributeEventHandlerId);
+            return;
         }
-        else if (NameOf(frame.AttributeName) is { } name)
+        if (NameOf(frame.AttributeName) is not { } name)
+            return;
+        var value = frame.AttributeValue switch
         {
-            node.IsSwitch |= name == "type" && frame.AttributeValue is "checkbox";
-            var value = frame.AttributeValue switch
-            {
-                null or false => null,
-                true => "",
-                var given => Convert.ToString(given, System.Globalization.CultureInfo.InvariantCulture),
-            };
-            Ui.SetAttribute(node.Handle, name, value);
-            if (name == "value" && node.Tag == "select")
-                node.Choice = value;
-            NoteOption(node);
-        }
+            null or false => null,
+            true => "",
+            var given => Convert.ToString(given, System.Globalization.CultureInfo.InvariantCulture),
+        };
+        if (name.StartsWith("prevent-", StringComparison.Ordinal))
+            Ui.Hear(_body, name["prevent-".Length..]);
+        node.IsSwitch |= name == "type" && value == "checkbox";
+        Ui.SetAttribute(node.Handle, name, value);
+        if (name == "value" && node.Tag == "select")
+            node.Choice = value;
+        NoteOption(node);
     }
+
+    private void RemoveAttribute(UiNode node, string name)
+    {
+        if (name.StartsWith("on", StringComparison.Ordinal) && node.Events?.Remove(name[2..].ToLowerInvariant()) == true)
+        {
+            Ui.SetAttribute(node.Handle, "hears-" + name[2..].ToLowerInvariant(), null);
+            Ui.SetAttribute(node.Handle, "takes-mouse", node.Events.Keys.Any(IsOfMouse) ? "" : null);
+        }
+        else if (NameOf(name) is { } known)
+            Ui.SetAttribute(node.Handle, known, null);
+    }
+
+    private void Listen(UiNode node, string name, ulong handler)
+    {
+        node.Events ??= [];
+        if (!node.Events.TryAdd(name, handler))
+        {
+            node.Events[name] = handler;
+            return;
+        }
+        Ui.Hear(_body, name);
+        Ui.SetAttribute(node.Handle, "hears-" + name, "");
+        if (IsOfMouse(name))
+            Ui.SetAttribute(node.Handle, "takes-mouse", "");
+    }
+
+    private static bool IsOfMouse(string name) =>
+        name is "click" or "dblclick" || name.StartsWith("mouse", StringComparison.Ordinal) || name.StartsWith("drag", StringComparison.Ordinal);
+
+    private static string? NameOf(string attribute) =>
+        attribute.StartsWith(StopsEvent, StringComparison.Ordinal) ? "stop-" + attribute[StopsEvent.Length..] :
+        attribute.StartsWith(PreventsEvent, StringComparison.Ordinal) ? "prevent-" + attribute[PreventsEvent.Length..] :
+        attribute.StartsWith("__internal_", StringComparison.Ordinal) ? null : attribute;
 
     private void NoteOption(UiNode node)
     {
@@ -298,18 +339,6 @@ internal sealed partial class UiRenderer : Renderer
     }
 
     private static bool IsNothing(string text) => text.Length == 0 || string.IsNullOrWhiteSpace(text) && text.Contains('\n');
-
-    private static void RemoveAttribute(UiNode node, string name)
-    {
-        if (name.StartsWith("on", StringComparison.Ordinal) && node.Events?.Remove(name[2..].ToLowerInvariant()) == true)
-            return;
-        if (NameOf(name) is { } known)
-            Ui.SetAttribute(node.Handle, known, null);
-    }
-
-    private static string? NameOf(string attribute) =>
-        attribute.StartsWith(StopsEvent, StringComparison.Ordinal) ? "stop-" + attribute[StopsEvent.Length..] :
-        attribute.StartsWith("__internal_", StringComparison.Ordinal) ? null : attribute;
 
     private void AddStyleOf(Type type)
     {
@@ -347,7 +376,7 @@ internal sealed partial class UiRenderer : Renderer
 
     private static EventArgs ArgumentsOf(string name, UiNode node, UiEvent happened) => name switch
     {
-        "click" or "dblclick" or "mousedown" or "mouseup" or "mousemove" or "mouseover" or "mouseout" => new MouseEventArgs
+        "click" or "dblclick" or "mousedown" or "mouseup" or "mousemove" or "mouseover" or "mouseout" or "mouseenter" or "mouseleave" => new MouseEventArgs
         {
             Type = name, ClientX = happened.Mouse.X, ClientY = happened.Mouse.Y, Button = happened.Button,
             ShiftKey = happened.Shift, CtrlKey = happened.Control, AltKey = happened.Alt,
@@ -361,6 +390,21 @@ internal sealed partial class UiRenderer : Renderer
         "focus" or "blur" => new FocusEventArgs { Type = name },
         _ => EventArgs.Empty,
     };
+
+    private sealed class BrowserCalls(UiRenderer owner) : IJSRuntime
+    {
+        public ValueTask<T> InvokeAsync<T>(string name, object?[]? arguments)
+        {
+            if (name != "Blazor._internal.domWrapper.focus" || arguments is not [ElementReference element, ..])
+                throw new NotSupportedException($"'{name}' needs a browser, and screens have none");
+            if (owner._references.TryGetValue(element.Id, out var node))
+                Ui.Focus(node.Handle);
+            return default;
+        }
+
+        public ValueTask<T> InvokeAsync<T>(string name, CancellationToken cancellation, object?[]? arguments) =>
+            InvokeAsync<T>(name, arguments);
+    }
 
     private sealed class Part(Renderer renderer, int id, IComponent component, ComponentState? parent)
         : ComponentState(renderer, id, component, parent)

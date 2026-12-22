@@ -4,9 +4,12 @@ namespace Star.Runtime;
 
 internal sealed class MainThread : SynchronizationContext
 {
+    private static readonly ConcurrentQueue<(MainThread Owner, SendOrPostCallback Work, object? State)> Waiting = [];
+    private static readonly List<WeakReference<MainThread>> Earlier = [];
     private static MainThread _current = new();
     private static int _thread;
-    private readonly ConcurrentQueue<(SendOrPostCallback Work, object? State)> _waiting = [];
+
+    private StateTransfer? _transfer;
 
     public static bool IsHere => Environment.CurrentManagedThreadId == _thread;
 
@@ -14,17 +17,32 @@ internal sealed class MainThread : SynchronizationContext
 
     public static void Restart()
     {
-        _thread = Environment.CurrentManagedThreadId;
-        _current = new MainThread();
-        SetSynchronizationContext(_current);
+        foreach (var context in EarlierOnes())
+            context._transfer = null;
+        Earlier.Clear();
+        Waiting.Clear();
+        Begin();
+    }
+
+    public static void HandOver(StateTransfer transfer)
+    {
+        foreach (var context in EarlierOnes())
+            context._transfer?.Extend(transfer);
+        Earlier.RemoveAll(context => !context.TryGetTarget(out _));
+        _current._transfer = transfer;
+        Earlier.Add(new WeakReference<MainThread>(_current));
+        Begin();
     }
 
     public static void Continue()
     {
-        for (var left = _current._waiting.Count; left > 0 && _current._waiting.TryDequeue(out var next); --left)
+        for (var left = Waiting.Count; left > 0 && Waiting.TryDequeue(out var next); --left)
             try
             {
-                next.Work(next.State);
+                if (next.Owner == _current)
+                    next.Work(next.State);
+                else
+                    next.Owner._transfer?.Continue(next.Work, next.State);
             }
             catch (Exception exception)
             {
@@ -32,11 +50,17 @@ internal sealed class MainThread : SynchronizationContext
             }
     }
 
-    public override void Post(SendOrPostCallback work, object? state)
-    {
-        if (this == _current)
-            _waiting.Enqueue((work, state));
-    }
+    public override void Post(SendOrPostCallback work, object? state) => Waiting.Enqueue((this, work, state));
 
     public override SynchronizationContext CreateCopy() => this;
+
+    private static void Begin()
+    {
+        _thread = Environment.CurrentManagedThreadId;
+        _current = new MainThread();
+        SetSynchronizationContext(_current);
+    }
+
+    private static IEnumerable<MainThread> EarlierOnes() =>
+        Earlier.Select(context => context.TryGetTarget(out var target) ? target : null).OfType<MainThread>();
 }

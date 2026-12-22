@@ -1,6 +1,7 @@
 /Builds/
 /Cache/
 /Config/
+/*.csproj
 /Assets/Environments/*.hdr
 /Assets/Models/**
 !/Assets/Models/Sponza/

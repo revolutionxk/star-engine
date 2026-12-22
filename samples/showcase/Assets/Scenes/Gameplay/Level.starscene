@@ -18,10 +18,41 @@
     },
     {
       "components": {
+        "Collider": {
+          "half_extents": {
+            "x": 0.5,
+            "y": 0.5,
+            "z": 0.5
+          },
+          "half_height": 0.4,
+          "radius": 0.4,
+          "shape": "Capsule",
+          "trigger": false
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/White.starmat",
+            "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+          },
+          "mesh": {
+            "name": "__default_capsule"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Player": {},
+        "RigidBody": {
+          "friction": 0.0,
+          "lock_rotation": true,
+          "motion": "Dynamic",
+          "restitution": 0.0
+        },
         "Transform": {
           "position": {
             "x": 0.0,
-            "y": 0.0,
+            "y": 0.8,
             "z": 9.0
           },
           "rotation": {
@@ -31,13 +62,13 @@
             "z": 0.0
           },
           "scale": {
-            "x": 1.0,
-            "y": 1.0,
-            "z": 1.0
+            "x": 0.8,
+            "y": 0.8,
+            "z": 0.8
           }
         }
       },
-      "name": "Player spawn"
+      "name": "Player"
     },
     {
       "children": [
@@ -450,6 +481,18 @@
       "children": [
         {
           "components": {
+            "Coin": {},
+            "Collider": {
+              "half_extents": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "half_height": 0.5,
+              "radius": 0.35,
+              "shape": "Sphere",
+              "trigger": true
+            },
             "MeshRenderer": {
               "cast_shadow": true,
               "layer": 0,
@@ -462,6 +505,12 @@
               },
               "receive_shadow": true,
               "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "lock_rotation": false,
+              "motion": "Kinematic",
+              "restitution": 0.0
             },
             "Transform": {
               "position": {
@@ -476,9 +525,9 @@
                 "z": 0.0
               },
               "scale": {
-                "x": 0.2199999988079071,
-                "y": 0.2199999988079071,
-                "z": 0.2199999988079071
+                "x": 0.22,
+                "y": 0.22,
+                "z": 0.05
               }
             }
           },
@@ -486,6 +535,18 @@
         },
         {
           "components": {
+            "Coin": {},
+            "Collider": {
+              "half_extents": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "half_height": 0.5,
+              "radius": 0.35,
+              "shape": "Sphere",
+              "trigger": true
+            },
             "MeshRenderer": {
               "cast_shadow": true,
               "layer": 0,
@@ -498,6 +559,12 @@
               },
               "receive_shadow": true,
               "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "lock_rotation": false,
+              "motion": "Kinematic",
+              "restitution": 0.0
             },
             "Transform": {
               "position": {
@@ -512,9 +579,9 @@
                 "z": 0.0
               },
               "scale": {
-                "x": 0.2199999988079071,
-                "y": 0.2199999988079071,
-                "z": 0.2199999988079071
+                "x": 0.22,
+                "y": 0.22,
+                "z": 0.05
               }
             }
           },
@@ -522,6 +589,18 @@
         },
         {
           "components": {
+            "Coin": {},
+            "Collider": {
+              "half_extents": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "half_height": 0.5,
+              "radius": 0.35,
+              "shape": "Sphere",
+              "trigger": true
+            },
             "MeshRenderer": {
               "cast_shadow": true,
               "layer": 0,
@@ -534,6 +613,12 @@
               },
               "receive_shadow": true,
               "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "lock_rotation": false,
+              "motion": "Kinematic",
+              "restitution": 0.0
             },
             "Transform": {
               "position": {
@@ -548,9 +633,9 @@
                 "z": 0.0
               },
               "scale": {
-                "x": 0.2199999988079071,
-                "y": 0.2199999988079071,
-                "z": 0.2199999988079071
+                "x": 0.22,
+                "y": 0.22,
+                "z": 0.05
               }
             }
           },
@@ -558,6 +643,18 @@
         },
         {
           "components": {
+            "Coin": {},
+            "Collider": {
+              "half_extents": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "half_height": 0.5,
+              "radius": 0.35,
+              "shape": "Sphere",
+              "trigger": true
+            },
             "MeshRenderer": {
               "cast_shadow": true,
               "layer": 0,
@@ -570,6 +667,12 @@
               },
               "receive_shadow": true,
               "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "lock_rotation": false,
+              "motion": "Kinematic",
+              "restitution": 0.0
             },
             "Transform": {
               "position": {
@@ -584,9 +687,9 @@
                 "z": 0.0
               },
               "scale": {
-                "x": 0.2199999988079071,
-                "y": 0.2199999988079071,
-                "z": 0.2199999988079071
+                "x": 0.22,
+                "y": 0.22,
+                "z": 0.05
               }
             }
           },
@@ -594,6 +697,18 @@
         },
         {
           "components": {
+            "Coin": {},
+            "Collider": {
+              "half_extents": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "half_height": 0.5,
+              "radius": 0.35,
+              "shape": "Sphere",
+              "trigger": true
+            },
             "MeshRenderer": {
               "cast_shadow": true,
               "layer": 0,
@@ -606,6 +721,12 @@
               },
               "receive_shadow": true,
               "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "lock_rotation": false,
+              "motion": "Kinematic",
+              "restitution": 0.0
             },
             "Transform": {
               "position": {
@@ -620,9 +741,9 @@
                 "z": 0.0
               },
               "scale": {
-                "x": 0.2199999988079071,
-                "y": 0.2199999988079071,
-                "z": 0.2199999988079071
+                "x": 0.22,
+                "y": 0.22,
+                "z": 0.05
               }
             }
           },
@@ -630,6 +751,18 @@
         },
         {
           "components": {
+            "Coin": {},
+            "Collider": {
+              "half_extents": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "half_height": 0.5,
+              "radius": 0.35,
+              "shape": "Sphere",
+              "trigger": true
+            },
             "MeshRenderer": {
               "cast_shadow": true,
               "layer": 0,
@@ -642,6 +775,12 @@
               },
               "receive_shadow": true,
               "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "lock_rotation": false,
+              "motion": "Kinematic",
+              "restitution": 0.0
             },
             "Transform": {
               "position": {
@@ -656,9 +795,9 @@
                 "z": 0.0
               },
               "scale": {
-                "x": 0.2199999988079071,
-                "y": 0.2199999988079071,
-                "z": 0.2199999988079071
+                "x": 0.22,
+                "y": 0.22,
+                "z": 0.05
               }
             }
           },
@@ -666,6 +805,18 @@
         },
         {
           "components": {
+            "Coin": {},
+            "Collider": {
+              "half_extents": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "half_height": 0.5,
+              "radius": 0.35,
+              "shape": "Sphere",
+              "trigger": true
+            },
             "MeshRenderer": {
               "cast_shadow": true,
               "layer": 0,
@@ -678,6 +829,12 @@
               },
               "receive_shadow": true,
               "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "lock_rotation": false,
+              "motion": "Kinematic",
+              "restitution": 0.0
             },
             "Transform": {
               "position": {
@@ -692,9 +849,9 @@
                 "z": 0.0
               },
               "scale": {
-                "x": 0.2199999988079071,
-                "y": 0.2199999988079071,
-                "z": 0.2199999988079071
+                "x": 0.22,
+                "y": 0.22,
+                "z": 0.05
               }
             }
           },
@@ -725,78 +882,6 @@
     },
     {
       "children": [
-        {
-          "components": {
-            "MeshRenderer": {
-              "cast_shadow": true,
-              "layer": 0,
-              "material": {
-                "name": "Assets/Materials/Red.starmat",
-                "uuid": "753f2ccfdaa63b07e16bee5b1dd9f7d9"
-              },
-              "mesh": {
-                "name": "__default_cube"
-              },
-              "receive_shadow": true,
-              "visible": true
-            },
-            "Transform": {
-              "position": {
-                "x": 0.0,
-                "y": 1.100000023841858,
-                "z": 0.0
-              },
-              "rotation": {
-                "w": 1.0,
-                "x": 0.0,
-                "y": 0.0,
-                "z": 0.0
-              },
-              "scale": {
-                "x": 0.4000000059604645,
-                "y": 0.30000001192092896,
-                "z": 0.4000000059604645
-              }
-            }
-          },
-          "name": "Head"
-        },
-        {
-          "components": {
-            "MeshRenderer": {
-              "cast_shadow": true,
-              "layer": 0,
-              "material": {
-                "name": "Assets/Materials/Dark.starmat",
-                "uuid": "fd44514605be4b8c5c59df147d21de56"
-              },
-              "mesh": {
-                "name": "__default_cube"
-              },
-              "receive_shadow": true,
-              "visible": true
-            },
-            "Transform": {
-              "position": {
-                "x": 0.0,
-                "y": 1.100000023841858,
-                "z": 0.800000011920929
-              },
-              "rotation": {
-                "w": 1.0,
-                "x": 0.0,
-                "y": 0.0,
-                "z": 0.0
-              },
-              "scale": {
-                "x": 0.09000000357627869,
-                "y": 0.09000000357627869,
-                "z": 0.5
-              }
-            }
-          },
-          "name": "Barrel"
-        },
         {
           "components": {
             "Collider": {
@@ -849,42 +934,140 @@
           "name": "Base"
         },
         {
-          "components": {
-            "Light": {
-              "ambient": 0.029999999329447746,
-              "color": {
-                "w": 1.0,
-                "x": 1.0,
-                "y": 0.15000000596046448,
-                "z": 0.10000000149011612
+          "children": [
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Red.starmat",
+                    "uuid": "753f2ccfdaa63b07e16bee5b1dd9f7d9"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 1.100000023841858,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.4000000059604645,
+                    "y": 0.30000001192092896,
+                    "z": 0.4000000059604645
+                  }
+                }
               },
-              "inner_angle_deg": 8.40000057220459,
-              "intensity": 14.0,
-              "outer_angle_deg": 14.0,
-              "range": 9.0,
-              "shadows": false,
-              "type": "Spot"
+              "name": "Head"
             },
+            {
+              "components": {
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Materials/Dark.starmat",
+                    "uuid": "fd44514605be4b8c5c59df147d21de56"
+                  },
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 1.100000023841858,
+                    "z": 0.800000011920929
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 0.09000000357627869,
+                    "y": 0.09000000357627869,
+                    "z": 0.5
+                  }
+                }
+              },
+              "name": "Barrel"
+            },
+            {
+              "components": {
+                "Light": {
+                  "ambient": 0.029999999329447746,
+                  "color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 0.15000000596046448,
+                    "z": 0.10000000149011612
+                  },
+                  "inner_angle_deg": 8.40000057220459,
+                  "intensity": 14.0,
+                  "outer_angle_deg": 14.0,
+                  "range": 9.0,
+                  "shadows": false,
+                  "type": "Spot"
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 1.100000023841858,
+                    "z": 1.2999999523162842
+                  },
+                  "rotation": {
+                    "w": 7.51551780808768e-08,
+                    "x": -7.185526840203238e-09,
+                    "y": -0.9954605102539062,
+                    "z": -0.09517518430948257
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "Sight"
+            }
+          ],
+          "components": {
             "Transform": {
               "position": {
                 "x": 0.0,
-                "y": 1.100000023841858,
-                "z": 1.2999999523162842
+                "y": 0.0,
+                "z": 0.0
               },
               "rotation": {
-                "w": 7.51551780808768e-08,
-                "x": -7.185526840203238e-09,
-                "y": -0.9954605102539063,
-                "z": -0.09517518430948257
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
               },
               "scale": {
                 "x": 1.0,
                 "y": 1.0,
                 "z": 1.0
               }
-            }
+            },
+            "Turret": {}
           },
-          "name": "Sight"
+          "name": "Top"
         }
       ],
       "components": {
@@ -1244,6 +1427,21 @@
       "children": [
         {
           "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 2.0,
+                "y": 1.0,
+                "z": 3.0
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box",
+              "trigger": true
+            },
+            "Door": {
+              "LeftLeaf": "Door/Left leaf",
+              "RightLeaf": "Door/Right leaf"
+            },
             "MeshRenderer": {
               "cast_shadow": true,
               "layer": 0,
@@ -1257,11 +1455,17 @@
               "receive_shadow": true,
               "visible": false
             },
+            "RigidBody": {
+              "friction": 0.5,
+              "lock_rotation": false,
+              "motion": "Static",
+              "restitution": 0.0
+            },
             "Transform": {
               "position": {
                 "x": 0.0,
                 "y": 1.0,
-                "z": 6.0
+                "z": 4.0
               },
               "rotation": {
                 "w": 1.0,
@@ -1272,7 +1476,7 @@
               "scale": {
                 "x": 2.0,
                 "y": 1.0,
-                "z": 1.5
+                "z": 3.0
               }
             }
           },
@@ -1280,6 +1484,18 @@
         },
         {
           "components": {
+            "Collider": {
+              "half_extents": {
+                "x": 1.5,
+                "y": 1.0,
+                "z": 0.8
+              },
+              "half_height": 0.5,
+              "radius": 0.5,
+              "shape": "Box",
+              "trigger": true
+            },
+            "Goal": {},
             "MeshRenderer": {
               "cast_shadow": true,
               "layer": 0,
@@ -1293,41 +1509,11 @@
               "receive_shadow": true,
               "visible": false
             },
-            "Transform": {
-              "position": {
-                "x": -5.599999904632568,
-                "y": 1.2999999523162842,
-                "z": -5.599999904632568
-              },
-              "rotation": {
-                "w": 1.0,
-                "x": 0.0,
-                "y": 0.0,
-                "z": 0.0
-              },
-              "scale": {
-                "x": 1.0,
-                "y": 1.0,
-                "z": 1.0
-              }
-            }
-          },
-          "name": "Lift zone"
-        },
-        {
-          "components": {
-            "MeshRenderer": {
-              "cast_shadow": true,
-              "layer": 0,
-              "material": {
-                "name": "Assets/Materials/Green.starmat",
-                "uuid": "30d837d54195e1ab0d8c89efc80969ae"
-              },
-              "mesh": {
-                "name": "__default_cube"
-              },
-              "receive_shadow": true,
-              "visible": false
+            "RigidBody": {
+              "friction": 0.5,
+              "lock_rotation": false,
+              "motion": "Static",
+              "restitution": 0.0
             },
             "Transform": {
               "position": {
@@ -1474,6 +1660,7 @@
           "radius": 0.5,
           "shape": "Box"
         },
+        "Lift": {},
         "MeshRenderer": {
           "cast_shadow": true,
           "layer": 0,
@@ -1645,6 +1832,9 @@
           "far_plane": 1000.0,
           "fov_y": 50.0,
           "near_plane": 0.10000000149011612
+        },
+        "FollowCamera": {
+          "Target": "Player"
         },
         "PrimaryCamera": {},
         "Transform": {

@@ -2,6 +2,8 @@
 #ifdef STAR_PLATFORM_WINDOWS
     #include "star/core/platform_win32.hpp"
     #include <shellapi.h>
+
+EXTERN_C DECLSPEC_IMPORT void STDAPICALLTYPE SHAddToRecentDocs(UINT flags, LPCVOID item);
 #endif
 // clang-format on
 
@@ -59,7 +61,8 @@ namespace star::platform {
     }
 
     void remember_recent_file(const std::filesystem::path& file) {
-        SHAddToRecentDocs(SHARD_PATHW, file.wstring().c_str());
+        constexpr UINT WIDE_PATH = 3;
+        SHAddToRecentDocs(WIDE_PATH, file.wstring().c_str());
     }
 
     bool move_to_trash(const std::filesystem::path& file) {

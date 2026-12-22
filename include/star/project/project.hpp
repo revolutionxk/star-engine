@@ -69,6 +69,8 @@ namespace star::project {
         [[nodiscard]] std::filesystem::path resolve(const std::filesystem::path& relative) const;
         [[nodiscard]] std::filesystem::path to_relative(const std::filesystem::path& absolute) const;
 
+        [[nodiscard]] std::filesystem::path new_scene_path(const std::string& name) const;
+
         [[nodiscard]] const std::string& default_scene() const {
             return m_default_scene;
         }

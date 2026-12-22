@@ -242,9 +242,7 @@ namespace star::editor {
         if (!project)
             return false;
 
-        const auto path = m_scene_path.empty()
-                              ? project->scenes_dir() / (scene().name() + std::string{project::layout::SCENE_EXTENSION})
-                              : m_scene_path;
+        const auto path = m_scene_path.empty() ? project->new_scene_path(scene().name()) : m_scene_path;
         if (const auto saved = scene::save_scene(scene(), path, resources()); !saved) {
             m_notifications.error("The scene was not saved", describe(saved.error()));
             return false;

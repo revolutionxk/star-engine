@@ -112,4 +112,13 @@ namespace star::project {
             return absolute;
         return rel;
     }
+
+    std::filesystem::path Project::new_scene_path(const std::string& name) const {
+        const std::string extension{layout::SCENE_EXTENSION};
+        auto path = scenes_dir() / (name + extension);
+        std::error_code ec;
+        for (u32 number = 2; std::filesystem::exists(path, ec); ++number)
+            path = scenes_dir() / (name + " " + std::to_string(number) + extension);
+        return path;
+    }
 } // namespace star::project

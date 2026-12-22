@@ -80,6 +80,17 @@ TEST_CASE("Project::load says why a project does not open", "[project]") {
     CHECK(project::Project::load(folder.root()).error() == project::ProjectError::Malformed);
 }
 
+TEST_CASE("A new scene never takes the file of another one", "[project]") {
+    const test::ProjectFolder folder{"new_scene"};
+    const auto project = project::Project::create(folder.root(), "Game");
+    REQUIRE(project);
+    CHECK(project->new_scene_path("Level") == project->scenes_dir() / "Level.starscene");
+
+    folder.add_text("Game/Assets/Scenes/Level.starscene", "{}");
+    folder.add_text("Game/Assets/Scenes/Level 2.starscene", "{}");
+    CHECK(project->new_scene_path("Level") == project->scenes_dir() / "Level 3.starscene");
+}
+
 TEST_CASE("Project path helpers resolve relative and absolute paths", "[project]") {
     const auto parent = scratch_dir();
     std::filesystem::remove_all(parent);

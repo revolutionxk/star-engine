@@ -9,6 +9,7 @@
 #include "../core/visuals.hpp"
 #include "popups.hpp"
 #include "star/core/text.hpp"
+#include "star/project/project.hpp"
 
 namespace star::editor {
     using reflection::RuntimeField;
@@ -212,18 +213,18 @@ namespace star::editor {
     }
 
     void PropertyList::add_fields(const reflection::RuntimeTypeInfo& type, const Data& data, const Edit& edit,
-                                  const std::string_view skipped) {
+                                  const std::string_view skipped, const PropertyOwner& owner) {
         for (const auto& field : type.fields) {
             if (field.has_attr<attr::HideInEditor>() || field.key == skipped)
                 continue;
             if (const auto group = field.find_attr<attr::Group>())
                 add_group(std::string{group->name});
-            add_field(type, field, data, edit);
+            add_field(type, field, data, edit, owner);
         }
     }
 
     void PropertyList::add_field(const reflection::RuntimeTypeInfo& type, const RuntimeField& field, const Data& data,
-                                 const Edit& edit) {
+                                 const Edit& edit, const PropertyOwner& owner) {
         const std::string label{field.label};
         const auto kind = field.value_type;
         const auto whole_number = [&](Binding<f32> binding) {
@@ -251,12 +252,23 @@ namespace star::editor {
             const auto path = as_is<std::string>(field, data);
             maker = make<AssetField>(
                 std::string{"circle-dashed"}, path.get,
-                [path, edit](const std::string& dropped) {
+                [path, edit, path_to = owner.path_to](const std::string& entity) {
                     edit.begin();
-                    path.set(dropped);
+                    path.set(path_to(std::stoull(entity)));
                     edit.commit();
                 },
-                std::string{"path"});
+                std::string{"entity"});
+        } else if (kind == typeid(resources::PrefabRef)) {
+            const auto ref = as_is<resources::PrefabRef>(field, data);
+            maker = make<AssetField>(
+                std::string{"package"}, [ref] { return ref.get().prefab.name; },
+                [ref, edit, asset_named = owner.asset_named](const std::string& asset) {
+                    if (!asset.ends_with(project::layout::PREFAB_EXTENSION))
+                        return;
+                    edit.begin();
+                    ref.set({asset_named(asset)});
+                    edit.commit();
+                });
         } else if (kind == typeid(std::string))
             maker = make<TextField>(as_is<std::string>(field, data), edit);
         else if (kind == typeid(Vector3) && field.has_attr<attr::Color>())
@@ -286,17 +298,19 @@ namespace star::editor {
                              ((kind == typeid(Vector2) || kind == typeid(Vector3) || kind == typeid(PackedVector4)) &&
                               !field.has_attr<attr::Color>());
 
-        if (const auto owner = field.find_attr<attr::EnabledBy>())
-            if (const auto toggle = std::ranges::find(type.fields, owner->key, &RuntimeField::key);
+        if (const auto enabled_by = field.find_attr<attr::EnabledBy>())
+            if (const auto toggle = std::ranges::find(type.fields, enabled_by->key, &RuntimeField::key);
                 toggle != type.fields.end())
                 property.is_enabled = [&toggle = *toggle, data] { return value_of<bool>(toggle, data); };
         if (type.defaults) {
-            property.is_changed = [&field, data, defaults = type.defaults] {
-                return !field.is_same(data(), defaults.get());
+            const auto defaults = [own = owner.defaults, kept = type.defaults] {
+                const void* from_owner = own ? own() : nullptr;
+                return from_owner ? from_owner : kept.get();
             };
-            property.reset = [&field, data, edit, defaults = type.defaults] {
+            property.is_changed = [&field, data, defaults] { return !field.is_same(data(), defaults()); };
+            property.reset = [&field, data, edit, defaults] {
                 edit.begin();
-                field.copy(data(), defaults.get());
+                field.copy(data(), defaults());
                 edit.commit();
             };
         }
@@ -415,13 +429,13 @@ namespace star::editor {
     }
 
     void PropertySheet::add_type(Section& section, const reflection::RuntimeTypeInfo& type,
-                                 const PropertyList::Data& data, const Edit& edit) {
+                                 const PropertyList::Data& data, const Edit& edit, const PropertyOwner& owner) {
         const auto toggle = std::ranges::find_if(type.fields, [](const RuntimeField& field) {
             return field.value_type == typeid(bool) && (field.key == "enabled" || field.key == "visible");
         });
         if (toggle != type.fields.end())
             section.toggle = Toggle{as_is<bool>(*toggle, data), edit};
-        section.properties.add_fields(type, data, edit, toggle != type.fields.end() ? toggle->key : "");
+        section.properties.add_fields(type, data, edit, toggle != type.fields.end() ? toggle->key : "", owner);
     }
 
     void PropertySheet::add_groups(const reflection::RuntimeTypeInfo& type, const PropertyList::Data& data,

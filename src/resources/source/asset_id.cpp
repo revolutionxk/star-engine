@@ -24,4 +24,12 @@ namespace star::resources {
         id.uuid = UUID::parse(text_at(j, "uuid")).value_or(UUID{});
         id.name = text_at(j, "name");
     }
+
+    void to_json(nlohmann::json& j, const PrefabRef& ref) {
+        j = {{"prefab", ref.prefab}};
+    }
+
+    void from_json(const nlohmann::json& j, PrefabRef& ref) {
+        ref.prefab = j.value("prefab", AssetId{});
+    }
 } // namespace star::resources

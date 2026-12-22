@@ -7,6 +7,7 @@
 #include "../ui/create_menu.hpp"
 #include "../ui/popups.hpp"
 #include "star/core/text.hpp"
+#include "star/scene/prefab.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::editor {
@@ -54,8 +55,7 @@ namespace star::editor {
             m_expanded.insert(id);
     }
 
-    void HierarchyPanel::collect(const ecs::Entity& parent, const std::string& path, const u32 depth,
-                                 std::vector<Row>& rows) const {
+    void HierarchyPanel::collect(const ecs::Entity& parent, const u32 depth, std::vector<Row>& rows) const {
         const auto selected = m_editor.selection().entity();
         const bool is_searching = !m_search->empty();
         for (const auto& entity : parent.children()) {
@@ -66,7 +66,7 @@ namespace star::editor {
             if (!is_searching || contains_ignoring_case(name, *m_search))
                 rows.push_back({.id = entity.id(),
                                 .name = name.empty() ? "Unnamed" : name,
-                                .path = path + name,
+                                .is_prefab = scene::instance_of(entity).is_valid(),
                                 .icon = std::string{"/icons/"} + visual.icon + ".svg",
                                 .color = visual.star_class,
                                 .depth = is_searching ? 0 : depth,
@@ -74,7 +74,7 @@ namespace star::editor {
                                 .is_expanded = is_expanded,
                                 .is_selected = entity == selected});
             if (has_children && (is_expanded || is_searching))
-                collect(entity, path + name + "/", depth + 1, rows);
+                collect(entity, depth + 1, rows);
         }
     }
 
@@ -89,7 +89,7 @@ namespace star::editor {
             return;
 
         std::vector<Row> rows;
-        collect(m_editor.scene().root(), {}, 0, rows);
+        collect(m_editor.scene().root(), 0, rows);
         m_hint = !rows.empty()       ? ""
                  : m_search->empty() ? "This scene is empty. Use + to create the first entity."
                                      : "No entity has this name.";
@@ -122,15 +122,39 @@ namespace star::editor {
             m_popups.open_menu(at, create_menu(m_editor, m_editor.scene().root()));
             return;
         }
-        m_popups.open_menu(at, {{.label = "Create inside", .icon = "plus", .items = create_menu(m_editor, entity)},
-                                {},
-                                {.label = "Duplicate",
-                                 .action = [this] { m_editor.duplicate_selection(); },
-                                 .shortcut = {.key = platform::KeyCode::D, .command = true},
-                                 .icon = "copy"},
-                                {.label = "Delete",
-                                 .action = [this] { m_editor.delete_selection(); },
-                                 .shortcut = {.key = platform::KeyCode::Delete},
-                                 .icon = "trash-2"}});
+        std::vector<MenuItem> items{
+            {.label = "Create inside", .icon = "plus", .items = create_menu(m_editor, entity)},
+            {},
+            {.label = "Duplicate",
+             .action = [this] { m_editor.duplicate_selection(); },
+             .shortcut = {.key = platform::KeyCode::D, .command = true},
+             .icon = "copy"},
+            {.label = "Delete",
+             .action = [this] { m_editor.delete_selection(); },
+             .shortcut = {.key = platform::KeyCode::Delete},
+             .icon = "trash-2"},
+        };
+        if (auto prefab = prefab_items(entity); !prefab.empty()) {
+            items.emplace_back();
+            std::ranges::move(prefab, std::back_inserter(items));
+        }
+        m_popups.open_menu(at, items);
+    }
+
+    std::vector<MenuItem> HierarchyPanel::prefab_items(const ecs::Entity& entity) const {
+        if (m_editor.play_state() != PlayState::Editing)
+            return {};
+        const auto instance = scene::instance_of(entity);
+        if (!instance.is_valid())
+            return {{.label = "Create a prefab",
+                     .action = [this, entity] { m_editor.create_prefab(entity); },
+                     .icon = "package"}};
+        if (instance != entity)
+            return {};
+        return {{.label = "Open the prefab",
+                 .action = [this, entity] { m_editor.open_prefab_of(entity); },
+                 .icon = "package"},
+                {.label = "Create a variant", .action = [this, entity] { m_editor.create_prefab(entity); }},
+                {.label = "Unpack", .action = [this, entity] { m_editor.unpack_prefab(entity); }}};
     }
 } // namespace star::editor

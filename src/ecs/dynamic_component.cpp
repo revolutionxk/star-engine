@@ -79,10 +79,11 @@ namespace star::ecs {
                 slot.type->copy(at(to, slot), static_cast<const std::byte*>(from) + slot.offset);
         }
 
-        [[nodiscard]] nlohmann::json write(const void* object) const {
+        [[nodiscard]] nlohmann::json write(const void* object, const bool is_for_file = false) const {
             auto json = nlohmann::json::object();
             for (const auto& slot : m_slots)
-                json[slot.key] = write_slot(slot, object);
+                if (slot.is_saved || !is_for_file)
+                    json[slot.key] = write_slot(slot, object);
             return json;
         }
 
@@ -302,9 +303,11 @@ namespace star::ecs {
                 ecs_remove_id(world_of(entity), entity.id(), id);
         };
         info.data = [layout, data_of](const Entity& entity) { return layout->is_empty() ? nullptr : data_of(entity); };
-        info.serialize = [layout, data_of](const Entity& entity, const WriteContext&) {
+        info.serialize = [layout, data_of](const Entity& entity, const WriteContext& context) {
             const void* object = data_of(entity);
-            return object ? layout->write_changes(object, true) : nlohmann::json::object();
+            if (!object)
+                return nlohmann::json::object();
+            return context.writes_defaults ? layout->write(object, true) : layout->write_changes(object, true);
         };
         info.deserialize = [layout, data_of, add = info.add](const Entity& entity, const nlohmann::json& json,
                                                              ReadContext& context) {

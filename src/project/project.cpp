@@ -31,6 +31,16 @@ namespace star::project {
         return "unknown error";
     }
 
+    std::filesystem::path free_path(const std::filesystem::path& folder, const std::string& name,
+                                    const std::string_view extension) {
+        const std::string ending{extension};
+        auto path = folder / (name + ending);
+        std::error_code ec;
+        for (u32 number = 2; std::filesystem::exists(path, ec); ++number)
+            path = folder / (name + " " + std::to_string(number) + ending);
+        return path;
+    }
+
     Result<Project, ProjectError> Project::create(const std::filesystem::path& parent_dir,
                                                   const std::string_view name) {
         if (name.empty())
@@ -114,11 +124,6 @@ namespace star::project {
     }
 
     std::filesystem::path Project::new_scene_path(const std::string& name) const {
-        const std::string extension{layout::SCENE_EXTENSION};
-        auto path = scenes_dir() / (name + extension);
-        std::error_code ec;
-        for (u32 number = 2; std::filesystem::exists(path, ec); ++number)
-            path = scenes_dir() / (name + " " + std::to_string(number) + extension);
-        return path;
+        return free_path(scenes_dir(), name, layout::SCENE_EXTENSION);
     }
 } // namespace star::project

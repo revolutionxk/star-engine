@@ -6,7 +6,7 @@
 #include "star/ecs/components/camera.hpp"
 
 namespace star::ecs {
-    static void copy_components(const Entity& from, const Entity& to) {
+    void copy_components(const Entity& from, const Entity& to) {
         const auto& registry = reflection::TypeRegistry::instance();
         for (const auto& type : registry.all_types()) {
             const auto* storage = registry.extension<EcsComponentInfo>(type.id);
@@ -20,16 +20,16 @@ namespace star::ecs {
         }
     }
 
-    static Entity clone_under(World& world, const Entity& entity, const Entity& parent) {
+    Entity clone(World& world, const Entity& entity, const Entity& parent, const std::string& name) {
         const auto copy = world.create();
-        copy.child_of(parent, std::string{entity.name()});
+        copy.child_of(parent, name.empty() ? std::string{entity.name()} : name);
         copy_components(entity, copy);
         for (const auto& child : entity.children())
-            clone_under(world, child, copy);
+            clone(world, child, copy);
         return copy;
     }
 
     Entity clone(World& world, const Entity& entity) {
-        return clone_under(world, entity, entity.parent());
+        return clone(world, entity, entity.parent());
     }
 } // namespace star::ecs

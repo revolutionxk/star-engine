@@ -14,11 +14,13 @@ namespace star::project {
         inline constexpr std::string_view SCENE_EXTENSION = ".starscene";
         inline constexpr std::string_view MATERIAL_EXTENSION = ".starmat";
         inline constexpr std::string_view SHADER_EXTENSION = ".starshader";
+        inline constexpr std::string_view PREFAB_EXTENSION = ".starprefab";
         inline constexpr std::string_view CODE_EXTENSION = ".cs";
         inline constexpr std::string_view CODE = "Code";
         inline constexpr std::string_view ASSETS = "Assets";
         inline constexpr std::string_view SCENES = "Assets/Scenes";
         inline constexpr std::string_view MATERIALS = "Assets/Materials";
+        inline constexpr std::string_view PREFABS = "Assets/Prefabs";
         inline constexpr std::string_view MODELS = "Assets/Models";
         inline constexpr std::string_view TEXTURES = "Assets/Textures";
         inline constexpr std::string_view ENVIRONMENTS = "Assets/Environments";
@@ -37,6 +39,9 @@ namespace star::project {
     };
 
     [[nodiscard]] std::string_view describe(ProjectError error);
+
+    [[nodiscard]] std::filesystem::path free_path(const std::filesystem::path& folder, const std::string& name,
+                                                  std::string_view extension);
 
     class Project {
       public:

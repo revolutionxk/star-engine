@@ -11,6 +11,7 @@
 
 #include "fields.hpp"
 #include "star/core/reflection/type_registry.hpp"
+#include "star/resources/source/asset_id.hpp"
 #include "star/ui/model.hpp"
 
 namespace star::editor {
@@ -33,6 +34,12 @@ namespace star::editor {
         Edit edit;
     };
 
+    struct PropertyOwner {
+        std::function<const void*()> defaults;
+        std::function<std::string(u64 entity)> path_to;
+        std::function<resources::AssetId(const std::string& name)> asset_named;
+    };
+
     class PropertyList {
       public:
         using Data = std::function<void*()>;
@@ -42,7 +49,7 @@ namespace star::editor {
         Property& add(std::string label, MakeField make);
         void add_group(std::string name);
         void add_fields(const reflection::RuntimeTypeInfo& type, const Data& data, const Edit& edit,
-                        std::string_view skipped = {});
+                        std::string_view skipped = {}, const PropertyOwner& owner = {});
 
         Property& add_number(std::string label, Binding<f32> binding, NumberStyle style, Edit edit);
         Property& add_vector(std::string label, const Binding<Vector4>& binding, std::size_t numbers, NumberStyle style,
@@ -63,7 +70,7 @@ namespace star::editor {
         friend class PropertySheet;
 
         void add_field(const reflection::RuntimeTypeInfo& type, const reflection::RuntimeField& field, const Data& data,
-                       const Edit& edit);
+                       const Edit& edit, const PropertyOwner& owner = {});
 
         Popups& m_popups;
         ColorPicker& m_colors;
@@ -111,7 +118,7 @@ namespace star::editor {
         Section& add_section(std::string title, std::string icon, std::string color,
                              std::function<void(const Vector2&)> open_menu = {});
         void add_type(Section& section, const reflection::RuntimeTypeInfo& type, const PropertyList::Data& data,
-                      const Edit& edit);
+                      const Edit& edit, const PropertyOwner& owner = {});
         void add_groups(const reflection::RuntimeTypeInfo& type, const PropertyList::Data& data, const Edit& edit);
         void publish();
         void refresh();

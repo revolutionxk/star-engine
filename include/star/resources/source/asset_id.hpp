@@ -14,10 +14,22 @@ namespace star::resources {
         [[nodiscard]] bool is_empty() const noexcept {
             return !uuid.is_valid() && name.empty();
         }
+
+        [[nodiscard]] bool operator==(const AssetId& other) const noexcept {
+            return uuid.is_valid() && other.uuid.is_valid() ? uuid == other.uuid : name == other.name;
+        }
+    };
+
+    struct PrefabRef {
+        AssetId prefab;
+
+        [[nodiscard]] bool operator==(const PrefabRef&) const = default;
     };
 
     [[nodiscard]] bool is_builtin(const std::string& name);
 
     void to_json(nlohmann::json& j, const AssetId& id);
     void from_json(const nlohmann::json& j, AssetId& id);
+    void to_json(nlohmann::json& j, const PrefabRef& ref);
+    void from_json(const nlohmann::json& j, PrefabRef& ref);
 } // namespace star::resources

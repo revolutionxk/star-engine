@@ -12,6 +12,7 @@
 #include "star/platform/system.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/asset_meta.hpp"
+#include "star/scene/scene.hpp"
 #include "star/ui/dom.hpp"
 
 namespace star::editor {
@@ -41,6 +42,14 @@ namespace star::editor {
                 m_editor.selection().select_material(m_editor.projects().active()->to_relative(path).generic_string());
         });
         model.on("open", [this, file](const int index) { open(File{file(index)}); });
+        model.on("drop", [this](Rml::Event& event) {
+            const auto dropped = ui::dragged(event, "entity");
+            const auto entity = m_editor.scene().world().entity(dropped.empty() ? 0 : std::stoull(dropped));
+            if (!entity.is_valid())
+                return;
+            m_editor.create_prefab(entity, m_folder == m_root ? std::filesystem::path{} : m_folder);
+            m_is_stale = true;
+        });
     }
 
     void ContentPanel::update(const f32 delta_time) {
@@ -138,6 +147,7 @@ namespace star::editor {
     void ContentPanel::open_menu(const Vector2& at, const File& file) {
         const auto extension = lowercase(file.path.extension().string());
         const char* verb = file.is_folder                                   ? "Open"
+                           : extension == project::layout::PREFAB_EXTENSION ? "Open prefab"
                            : extension == project::layout::SCENE_EXTENSION  ? "Open scene"
                            : extension == ".glb" || extension == ".gltf"    ? "Add to the scene"
                            : extension == ".hdr"                            ? "Use as environment"

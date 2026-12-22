@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <string>
 
 #include "star/ecs/entity.hpp"
@@ -7,9 +8,12 @@
 #include "star/rendering/render_settings.hpp"
 
 namespace star::scene {
+    class PrefabLibrary;
+
     class Scene {
       public:
         explicit Scene(std::string name);
+        ~Scene();
 
         Scene(const Scene&) = delete;
         Scene& operator=(const Scene&) = delete;
@@ -52,8 +56,13 @@ namespace star::scene {
             return m_render_settings;
         }
 
+        [[nodiscard]] PrefabLibrary& prefabs() const noexcept {
+            return *m_prefabs;
+        }
+
       private:
         std::string m_name;
+        std::unique_ptr<PrefabLibrary> m_prefabs;
         ecs::World m_world;
         ecs::Entity m_root;
         rendering::RenderSettings m_render_settings;

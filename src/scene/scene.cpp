@@ -1,10 +1,11 @@
 #include "star/scene/scene.hpp"
 
 #include "star/core/common.hpp"
+#include "star/scene/prefab_library.hpp"
 #include "world_module.hpp"
 
 namespace star::scene {
-    Scene::Scene(std::string name) : m_name(std::move(name)) {
+    Scene::Scene(std::string name) : m_name(std::move(name)), m_prefabs(std::make_unique<PrefabLibrary>()) {
         STAR_LOG_INFO(LogCategory::Scene, "Creating scene '{}'", m_name);
 
         auto& world = m_world.native();
@@ -12,6 +13,8 @@ namespace star::scene {
 
         m_root = world.entity((m_name + "_Root").c_str());
     }
+
+    Scene::~Scene() = default;
 
     ecs::Entity Scene::create_entity(const std::string& name) {
         return create_entity(name, m_root);

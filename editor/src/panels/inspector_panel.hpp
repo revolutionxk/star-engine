@@ -40,6 +40,7 @@ namespace star::editor {
             u32 shader_revision{0};
             u32 code_revision{0};
             std::vector<std::string> missing;
+            std::string prefab;
 
             bool operator==(const Subject&) const = default;
         };
@@ -51,6 +52,8 @@ namespace star::editor {
 
         [[nodiscard]] Subject current_subject() const;
         void show_nothing(std::string hint);
+        void compare_with_prefab(f32 delta_time);
+        [[nodiscard]] PropertyOwner owner_of(const ecs::Entity& entity, reflection::TypeId type) const;
         void show_entity(const ecs::Entity& entity);
         void show_material(const std::string& name);
         void add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type);
@@ -72,6 +75,9 @@ namespace star::editor {
         ui::Value<std::string> m_kind;
         ui::Value<std::string> m_hint;
         ui::Value<std::string> m_name;
+        ui::Value<std::string> m_prefab;
+        ui::Value<bool> m_is_changed{false};
+        f32 m_since_compared{0.0f};
         ui::Value<std::string> m_icon;
         ui::Value<std::string> m_color;
         ui::Value<int> m_name_key{0};

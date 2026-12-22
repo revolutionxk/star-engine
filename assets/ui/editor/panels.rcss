@@ -7,6 +7,10 @@
 .search.short { flex: 0 1 220dp; }
 .bar .tool { width: 26dp; }
 .bar .tool svg { width: 15dp; height: 15dp; }
+.from-prefab { padding-top: 0; }
+.from-prefab svg { width: 14dp; height: 14dp; margin: 0 8dp 0 3dp; image-color: var(--class-b); }
+.from-prefab .grow { color: var(--class-b); overflow: hidden; text-overflow: ellipsis; }
+.from-prefab button { margin-left: 5dp; }
 
 .scroll { flex: 1 1 0; overflow: hidden auto; }
 .hint { padding: 28dp 24dp; text-align: center; color: var(--text-faint); }
@@ -37,6 +41,7 @@
 .item .twist.leaf { visibility: hidden; }
 .item .kind { flex: 0 0 auto; width: 15dp; height: 15dp; margin: 0 7dp 0 2dp; }
 .item .label { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; }
+.item.prefab .label { color: var(--class-b); }
 
 .o { image-color: var(--class-o); }
 .b { image-color: var(--class-b); }

@@ -124,6 +124,8 @@ namespace star::editor {
         };
         if (is_any({project::layout::SCENE_EXTENSION}))
             return {"clapperboard", "o"};
+        if (is_any({project::layout::PREFAB_EXTENSION}))
+            return {"package", "b"};
         if (is_any({project::layout::MATERIAL_EXTENSION}))
             return {"palette", "k"};
         if (is_any({project::layout::SHADER_EXTENSION}))

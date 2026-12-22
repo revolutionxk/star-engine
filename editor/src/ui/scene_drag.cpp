@@ -97,6 +97,11 @@ namespace star::editor {
         }
         if (extension == ".glb" || extension == ".gltf")
             return carry_model(path);
+        if (extension == project::layout::PREFAB_EXTENSION)
+            return std::make_unique<CarriedEntity>(m_editor.scene().world(), m_editor.resources(),
+                                                   [this, asset]() -> std::optional<ecs::Entity> {
+                                                       return m_editor.spawn_prefab(asset, m_editor.scene().root());
+                                                   });
         if (extension == ".hdr")
             return std::make_unique<CarriedFile>("Use as the environment", open);
         if (extension == project::layout::SCENE_EXTENSION)

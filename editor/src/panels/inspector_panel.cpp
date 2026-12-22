@@ -11,19 +11,26 @@
 #include "../ui/popups.hpp"
 #include "../ui/script_sheet.hpp"
 #include "../ui/shader_fields.hpp"
+#include "star/ecs/entity_path.hpp"
 #include "star/ecs/unknown_components.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/material_property.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/components/prefab_instance.hpp"
+#include "star/scene/prefab.hpp"
+#include "star/scene/prefab_library.hpp"
+#include "star/scene/scene.hpp"
 
 namespace star::editor {
+    constexpr f32 SECONDS_BETWEEN_COMPARISONS = 0.25f;
     static const NumberStyle UNIT_STYLE{.step = 0.005f, .min = 0.0f, .max = 1.0f, .decimals = 2};
 
     static std::vector<const reflection::RuntimeTypeInfo*> component_types() {
         std::vector<const reflection::RuntimeTypeInfo*> types;
         for (const auto& type : reflection::TypeRegistry::instance().all_types())
-            if (component_info(type.id) && type.id != reflection::id_of<components::UnknownComponents>())
+            if (const auto* info = component_info(type.id);
+                info && !ecs::has_flag(info->flags, ecs::RegistrationFlags::Internal))
                 types.push_back(&type);
         std::ranges::sort(types, [](const auto* a, const auto* b) {
             const auto rank = [](const auto* type) { return type->name == "Transform" ? 0 : 1; };
@@ -36,6 +43,19 @@ namespace star::editor {
         model.show("kind", m_kind);
         model.show("hint", m_hint);
         model.show("name", m_name);
+        model.show("prefab", m_prefab);
+        model.show("is_changed", m_is_changed);
+        const auto instance = [this] { return scene::instance_of(m_editor.selection().entity()); };
+        model.on("apply_prefab", [this, instance] {
+            if (*m_is_changed)
+                m_editor.apply_prefab(instance());
+            m_since_compared = SECONDS_BETWEEN_COMPARISONS;
+        });
+        model.on("revert_prefab", [this, instance] {
+            if (*m_is_changed)
+                m_editor.revert_prefab(instance());
+            m_since_compared = SECONDS_BETWEEN_COMPARISONS;
+        });
         model.show("icon", m_icon);
         model.show("color", m_color);
         model.show("name_key", m_name_key);
@@ -61,6 +81,9 @@ namespace star::editor {
         if (!entity.is_valid())
             return {};
         Subject subject{.entity = entity.id(), .code_revision = m_editor.code().revision()};
+        if (const auto instance = scene::instance_of(entity); instance.is_valid())
+            subject.prefab =
+                std::filesystem::path{instance.get<components::PrefabInstance>()->prefab.name}.stem().string();
         if (const auto* unknown = entity.get<components::UnknownComponents>())
             for (const auto& name : unknown->saved | std::views::keys)
                 subject.missing.push_back(name);
@@ -70,7 +93,35 @@ namespace star::editor {
         return subject;
     }
 
-    void InspectorPanel::update(const f32) {
+    void InspectorPanel::compare_with_prefab(const f32 delta_time) {
+        m_since_compared += delta_time;
+        if (m_since_compared < SECONDS_BETWEEN_COMPARISONS)
+            return;
+        m_since_compared = 0.0f;
+        const auto instance = scene::instance_of(m_editor.selection().entity());
+        m_is_changed = instance.is_valid() && m_editor.play_state() == PlayState::Editing &&
+                       scene::has_changes(m_editor.scene(), instance, m_editor.resources());
+    }
+
+    PropertyOwner InspectorPanel::owner_of(const ecs::Entity& entity, const reflection::TypeId type) const {
+        const auto* info = component_info(type);
+        return {.defaults = [this, entity, info]() -> const void* {
+                    const auto source = m_editor.scene().prefabs().source_of(entity);
+                    return source.is_valid() && info->has(source) ? info->data(source) : nullptr;
+                },
+                .path_to =
+                    [this, entity](const u64 other) {
+                        return ecs::path_between(entity, m_editor.scene().world().entity(other));
+                    },
+                .asset_named =
+                    [this](const std::string& name) {
+                        return m_editor.resources().resolve({.name = name}).value_or(resources::AssetId{.name = name});
+                    }};
+    }
+
+    void InspectorPanel::update(const f32 delta_time) {
+        if (is_visible() && !m_subject.prefab.empty())
+            compare_with_prefab(delta_time);
         auto subject = current_subject();
         if (m_is_shown && subject == m_subject) {
             if (is_visible() && m_subject.entity != 0)
@@ -116,6 +167,9 @@ namespace star::editor {
         const auto visual = visual_of(entity);
         m_kind = "entity";
         m_hint = std::string{};
+        m_prefab = m_subject.prefab;
+        m_is_changed = false;
+        m_since_compared = SECONDS_BETWEEN_COMPARISONS;
         m_icon = std::string{"/icons/"} + visual.icon + ".svg";
         m_color = visual.star_class;
         const Binding<std::string> name{.get = [entity] { return std::string{entity.name()}; },
@@ -184,7 +238,7 @@ namespace star::editor {
         const auto edit = edit_of(entity, type.id);
         if (type.id == reflection::id_of<components::MeshRenderer>())
             add_mesh_slots(section.properties, entity, edit);
-        m_sheet.add_type(section, type, [info, entity] { return info->data(entity); }, edit);
+        m_sheet.add_type(section, type, [info, entity] { return info->data(entity); }, edit, owner_of(entity, type.id));
         if (type.id == reflection::id_of<components::MaterialInstance>())
             add_overrides(section.properties, entity, edit);
     }

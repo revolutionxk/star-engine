@@ -80,6 +80,10 @@ namespace star::resources {
         return m_asset_source->read_file(name);
     }
 
+    std::optional<AssetId> ResourceManager::resolve(const AssetId& id) const {
+        return m_asset_source->resolve(id);
+    }
+
     Result<nlohmann::json, AssetError> ResourceManager::load_document(const AssetKind kind,
                                                                       const std::string& name) const {
         return m_asset_source->load_document(kind, name);

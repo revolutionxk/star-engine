@@ -11,6 +11,7 @@
 #include "star/core/logger.hpp"
 #include "star/ecs/component_registry.hpp"
 #include "star/ecs/dynamic_component.hpp"
+#include "star/resources/source/asset_id.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::scripting {
@@ -41,6 +42,10 @@ namespace star::scripting {
         f32 fixed_time{0.0f};
         bool is_running{false};
         bool is_reloading{false};
+
+        [[nodiscard]] bool is_playing(const ecs::Entity& entity) const {
+            return is_running && !is_reloading && services.scene->world().owns(entity);
+        }
 
         void register_types(const nlohmann::json& described);
         void start_waiting();
@@ -85,6 +90,7 @@ namespace star::scripting {
             {"double", &ValueType::of<f64>()},
             {"text", &ValueType::of<std::string>()},
             {"entity", &ValueType::of<std::string>()},
+            {"prefab", &ValueType::of<resources::PrefabRef>()},
             {"vector3", &ValueType::of<Vector3>()},
             {"color", &ValueType::of<PackedVector4>()},
             {"rotation", &ValueType::of<Quaternion>()},
@@ -137,13 +143,13 @@ namespace star::scripting {
             .on_add =
                 [host = weak_from_this()](const ecs::Entity& entity, const TypeId type) {
                     const auto self = host.lock();
-                    if (self && self->is_running && !self->is_reloading && self->requests.type_being_added != type)
+                    if (self && self->is_playing(entity) && self->requests.type_being_added != type)
                         self->waiting.push_back({entity.id(), type});
                 },
             .on_remove =
                 [host = weak_from_this()](const ecs::Entity& entity, const TypeId type) {
                     const auto self = host.lock();
-                    if (self && self->is_running && !self->is_reloading)
+                    if (self && self->is_playing(entity))
                         self->managed.destroy(entity.id(), type.value());
                 },
         };
@@ -243,7 +249,7 @@ namespace star::scripting {
         return game;
     }
 
-    Result<void, ScriptError> ScriptHost::load(const CompiledCode& game, const std::span<scene::Scene* const> scenes,
+    Result<void, ScriptError> ScriptHost::load(const CompiledCode& game, const std::span<ecs::World* const> worlds,
                                                resources::ResourceManager& resources) {
         std::string answer;
         const i32 result =
@@ -256,16 +262,16 @@ namespace star::scripting {
         m_impl->mirrored.clear();
         forget_queries();
         for (const auto type : m_impl->types) {
-            for (auto* scene : scenes)
-                ecs::keep_as_unknown(scene->world(), type);
+            for (auto* world : worlds)
+                ecs::keep_as_unknown(*world, type);
             ecs::unregister_dynamic_component(type);
         }
         m_impl->types.clear();
         m_impl->scripts.clear();
         m_impl->register_types(nlohmann::json::parse(answer));
         ecs::ReadContext reading{resources};
-        for (auto* scene : scenes)
-            ecs::bring_back_known(scene->world(), reading);
+        for (auto* world : worlds)
+            ecs::bring_back_known(*world, reading);
         for (const auto& problem : reading.problems)
             STAR_LOG_WARN(LogCategory::Scripting, "{}", problem);
         m_impl->is_reloading = false;
@@ -276,7 +282,7 @@ namespace star::scripting {
     void ScriptHost::begin(const ScriptServices& services) {
         end();
         m_impl->services = services;
-        m_impl->requests = {};
+        m_impl->requests = {.start_scripts = [impl = m_impl.get()] { impl->start_waiting(); }};
         m_impl->time = m_impl->fixed_time = 0.0f;
         set_native_context(services, m_impl->requests);
         m_impl->managed.begin();

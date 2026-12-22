@@ -17,6 +17,8 @@ namespace star::rendering {
     template<typename T, typename Load>
     static void read_asset(const nlohmann::json& j, const char* key, Handle<T>& handle, ecs::ReadContext& context,
                            const Load& load, T stand_in = {}) {
+        if (!j.contains(key))
+            return;
         const auto id = j.value(key, resources::AssetId{});
         if (id.is_empty()) {
             handle = {};
@@ -122,8 +124,11 @@ namespace star::components {
 
     void from_json(const nlohmann::json& j, MaterialInstance& value, ecs::ReadContext& context) {
         rendering::read_material(j, value.material, context);
+        const auto parameters = j.find("parameters");
+        if (parameters == j.end())
+            return;
         value.parameters.clear();
-        for (const auto& property : j.value("parameters", nlohmann::json::array()))
+        for (const auto& property : *parameters)
             rendering::read_property(property, value.parameters, context);
     }
 } // namespace star::components

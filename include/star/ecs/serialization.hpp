@@ -16,6 +16,7 @@ namespace star::resources {
 namespace star::ecs {
     struct WriteContext {
         const resources::ResourceManager& resources;
+        bool writes_defaults{false};
     };
 
     struct ReadContext {

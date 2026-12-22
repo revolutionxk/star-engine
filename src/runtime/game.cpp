@@ -4,6 +4,7 @@
 #include "star/resources/pack/asset_codec.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/source/pack_asset_source.hpp"
+#include "star/scene/prefab_library.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::runtime {
@@ -47,10 +48,10 @@ namespace star::runtime {
         auto scripts = scripting::ScriptHost::start(folders);
         if (!scripts)
             return std::unexpected(scripts.error());
-        scene::Scene* scenes[]{&scene};
+        ecs::World* worlds[]{&scene.world(), &scene.prefabs().world()};
         const scripting::CompiledCode game{.code = std::move(*code),
                                            .symbols = resources.read_file(SYMBOLS_FILE).value_or(std::vector<u8>{})};
-        if (const auto loaded = (*scripts)->load(game, scenes, resources); !loaded)
+        if (const auto loaded = (*scripts)->load(game, worlds, resources); !loaded)
             return loaded;
         m_scripts = std::move(*scripts);
         return {};

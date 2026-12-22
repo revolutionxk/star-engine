@@ -2,7 +2,7 @@
 
 #include "star/ecs/unknown_components.hpp"
 
-STAR_REGISTER_COMPONENT(star::components::UnknownComponents, star::ecs::RegistrationFlags::Hidden);
+STAR_REGISTER_COMPONENT(star::components::UnknownComponents, star::ecs::RegistrationFlags::Internal);
 
 namespace star::ecs {
     using components::UnknownComponents;
@@ -21,7 +21,7 @@ namespace star::ecs {
                 j[name] = saved;
         for (const auto& type : registry.all_types()) {
             const auto* ecs = registry.extension<EcsComponentInfo>(type.id);
-            if (ecs && ecs->has(entity) && type.id != reflection::id_of<UnknownComponents>())
+            if (ecs && !has_flag(ecs->flags, RegistrationFlags::Internal) && ecs->has(entity))
                 j[std::string{type.name}] = ecs->serialize(entity, context);
         }
         return j;

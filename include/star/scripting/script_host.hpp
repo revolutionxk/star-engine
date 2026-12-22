@@ -10,6 +10,7 @@
 
 #include "star/core/reflection/type_id.hpp"
 #include "star/ecs/entity.hpp"
+#include "star/ecs/world.hpp"
 #include "star/physics/physics_world.hpp"
 #include "star/scripting/script_error.hpp"
 
@@ -87,7 +88,7 @@ namespace star::scripting {
         ScriptHost& operator=(const ScriptHost&) = delete;
 
         [[nodiscard]] CompiledCode compile(const CodeSources& sources) const;
-        [[nodiscard]] Result<void, ScriptError> load(const CompiledCode& game, std::span<scene::Scene* const> scenes,
+        [[nodiscard]] Result<void, ScriptError> load(const CompiledCode& game, std::span<ecs::World* const> worlds,
                                                      resources::ResourceManager& resources);
 
         void begin(const ScriptServices& services);

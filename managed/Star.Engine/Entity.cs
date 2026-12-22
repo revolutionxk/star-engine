@@ -51,7 +51,15 @@ public sealed unsafe class Entity : IEquatable<Entity>
     public static Entity? Find(string name)
     {
         ulong id = 0;
-        Native.WithText(name, (text, size) => id = Native.Functions.EntityFind((byte*)text, size));
+        Native.WithText(name, (text, size) => id = Native.Functions.EntityFind(0, (byte*)text, size));
+        return From(id);
+    }
+
+    /// <summary>Finds an entity from this one, such as "./Body/Head" or "../Door".</summary>
+    public Entity? Near(string path)
+    {
+        ulong id = 0;
+        Native.WithText(path.StartsWith('.') ? path : "./" + path, (text, size) => id = Native.Functions.EntityFind(Id, (byte*)text, size));
         return From(id);
     }
 

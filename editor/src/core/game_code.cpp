@@ -12,6 +12,8 @@
 #include "star/core/reflection/type_registry.hpp"
 #include "star/platform/system.hpp"
 #include "star/publish/game_exporter.hpp"
+#include "star/scene/prefab_library.hpp"
+#include "star/scene/scene.hpp"
 
 namespace star::editor {
     constexpr f32 SECONDS_BETWEEN_LOOKS = 0.4f;
@@ -231,9 +233,9 @@ namespace star::editor {
     }
 
     void GameCode::load(const scripting::CompiledCode& game) {
-        scene::Scene* scenes[]{m_scene};
+        ecs::World* worlds[]{&m_scene->world(), &m_scene->prefabs().world()};
         ++m_revision;
-        if (const auto loaded = m_scripts->load(game, scenes, m_resources); !loaded)
+        if (const auto loaded = m_scripts->load(game, worlds, m_resources); !loaded)
             m_problem = m_notifications.error("The code was not loaded", star::describe(loaded.error()));
         else if (std::exchange(m_has_loaded, true) && game.is_usable())
             m_notifications.info("Reloaded the code");

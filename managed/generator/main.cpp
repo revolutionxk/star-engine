@@ -306,7 +306,8 @@ static std::string write_components() {
     std::map<std::string_view, const reflection::RuntimeTypeInfo*> sorted;
     for (const auto& type : registry.all_types())
         if (const auto* storage = registry.extension<ecs::EcsComponentInfo>(type.id);
-            storage && !ecs::has_flag(storage->flags, ecs::RegistrationFlags::Hidden))
+            storage &&
+            !ecs::has_flag(storage->flags, ecs::RegistrationFlags::Hidden | ecs::RegistrationFlags::Internal))
             sorted.emplace(type.name, &type);
     std::string code = "using System.Runtime.InteropServices;\nusing Star.Runtime;\n\nnamespace Star;\n";
     for (const auto& [name, type] : sorted) {

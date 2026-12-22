@@ -4,7 +4,7 @@
 </div>
 <div class="hint" data-if="hint != ''">{{hint}}</div>
 <rows class="list" row="24" data-attr-count="rows_count" data-attr-reveal="rows_target" data-event-range="rows_scrolled(ev.first, ev.visible)" data-event-mousedown="press_empty(ev.button)" data-event-dragdrop="drop(0)">
-	<div class="item" data-for="row, i : rows" data-style-top="(rows_first + i) * 24 + 'dp'" data-style-padding-left="6 + row.depth * 14 + 'dp'" data-class-selected="row.is_selected" data-class-over="over == row.id" data-attr-entity="row.id" data-attr-path="row.path" data-event-mousedown="press(row.id, ev.button)" data-event-dblclick="toggle(row.id)" data-event-dragover="hover(row.id)" data-event-dragout="hover(0)" data-event-dragdrop="drop(row.id)">
+	<div class="item" data-for="row, i : rows" data-style-top="(rows_first + i) * 24 + 'dp'" data-style-padding-left="6 + row.depth * 14 + 'dp'" data-class-selected="row.is_selected" data-class-over="over == row.id" data-class-prefab="row.is_prefab" data-attr-entity="row.id" data-event-mousedown="press(row.id, ev.button)" data-event-dblclick="toggle(row.id)" data-event-dragover="hover(row.id)" data-event-dragout="hover(0)" data-event-dragdrop="drop(row.id)">
 		<div class="twist" data-class-open="row.is_expanded" data-class-leaf="!row.has_children" data-event-mousedown="toggle(row.id)"><svg src="/icons/chevron-right.svg"/></div>
 		<svg data-attr-src="row.icon" data-attr-class="'kind ' + row.color"/>
 		<div class="label">{{row.name}}</div>

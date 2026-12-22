@@ -16,6 +16,7 @@ namespace star::ecs {
         None = 0,
         Required = 1 << 0,
         Hidden = 1 << 1,
+        Internal = 1 << 2,
     };
 
     constexpr RegistrationFlags operator|(RegistrationFlags a, RegistrationFlags b) {

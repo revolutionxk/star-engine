@@ -5,6 +5,7 @@
 
 #include "core/asset_importer.hpp"
 #include "core/carried.hpp"
+#include "core/commands/prefab_commands.hpp"
 #include "core/gltf_import.hpp"
 #include "core/icon_registry.hpp"
 #include "core/preferences.hpp"
@@ -12,13 +13,17 @@
 #include "core/visuals.hpp"
 #include "scenes/sample_scene.hpp"
 #include "star/application/application.hpp"
+#include "star/core/file.hpp"
 #include "star/core/text.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/dynamic_component.hpp"
 #include "star/platform/system.hpp"
+#include "star/publish/game_exporter.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/components/prefab_instance.hpp"
+#include "star/scene/prefab_library.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_manager.hpp"
 #include "ui/editor_ui.hpp"
@@ -97,6 +102,8 @@ namespace star::editor {
             m_shader_watcher->update(project->root(), delta_time);
         m_code->update(delta_time);
         add_new_script();
+        if (project && m_play_state == PlayState::Editing)
+            m_prefab_watcher.update(project->root(), scene(), resources(), delta_time);
     }
 
     void EditorWindow::on_fixed_update(const f32 fixed_dt) {
@@ -213,8 +220,15 @@ namespace star::editor {
         const auto extension = lowercase(path.extension().string());
         if (extension == ".glb" || extension == ".gltf")
             import_model(path, entity);
-        else if (extension != project::layout::MATERIAL_EXTENSION)
-            m_notifications.error("This can't go on an entity", "Drop a material or a model");
+        else if (extension == project::layout::PREFAB_EXTENSION) {
+            const auto owner = entity.is_valid() ? entity : scene().root();
+            if (const auto added = spawn_prefab(asset, owner); added.is_valid()) {
+                m_commands.push(
+                    std::make_unique<AddEntityCommand>(scene().world(), added, "Add " + std::string{added.name()}));
+                m_selection.select(added);
+            }
+        } else if (extension != project::layout::MATERIAL_EXTENSION)
+            m_notifications.error("This can't go on an entity", "Drop a prefab, a material or a model");
         else if (!entity.is_valid() || !entity.has<components::MeshRenderer>())
             m_notifications.error("The material was not applied", "Drop it on an entity that has a mesh");
         else if (const auto material = load_material(asset); material.is_valid())
@@ -249,6 +263,87 @@ namespace star::editor {
             add_script(owner, file);
     }
 
+    void EditorWindow::create_prefab(const ecs::Entity& entity, std::filesystem::path folder) {
+        const auto& project = *m_projects.active();
+        if (scene::instance_of(entity).is_valid() && scene::instance_of(entity) != entity) {
+            m_notifications.error("The prefab was not created", "This entity is already a part of another prefab");
+            return;
+        }
+        if (folder.empty())
+            folder = project.resolve(project::layout::PREFABS);
+
+        std::vector<SavedEntity> before;
+        save_subtree(entity, before);
+        scene::name_parts(entity);
+        const std::string name{entity.name()};
+        const auto file = project::free_path(folder, publish::file_name_for(name), project::layout::PREFAB_EXTENSION);
+        std::error_code ec;
+        std::filesystem::create_directories(folder, ec);
+        if (const auto error = write_file(file, scene::write_new_prefab(scene(), entity, resources()).dump(2))) {
+            m_notifications.error("The prefab was not created", error.message());
+            return;
+        }
+        const auto asset = resources().resolve({.name = project.to_relative(file).generic_string()});
+        entity.set(components::PrefabInstance{.prefab = asset.value_or(resources::AssetId{})});
+        m_commands.push(
+            std::make_unique<ReplaceSubtreeCommand>(scene().world(), std::move(before), "Create the prefab " + name));
+        m_notifications.info("Created " + file.filename().string());
+    }
+
+    ecs::Entity EditorWindow::spawn_prefab(const std::string& asset, const ecs::Entity& parent) {
+        if (is_editing_prefab() && m_projects.active()->to_relative(m_scene_path).generic_string() == asset) {
+            m_notifications.error("The prefab was not added", "A prefab can't contain itself");
+            return {};
+        }
+        const auto id = resources().resolve({.name = asset}).value_or(resources::AssetId{.name = asset});
+        const auto spawned = scene::spawn_prefab(scene(), id, parent);
+        if (!spawned)
+            m_notifications.error("The prefab was not added", describe(spawned.error()));
+        return spawned.value_or(ecs::Entity{});
+    }
+
+    void EditorWindow::open_prefab_of(const ecs::Entity& instance) {
+        const auto asset = resources().resolve(instance.get<components::PrefabInstance>()->prefab);
+        if (asset)
+            open_scene(m_projects.active()->resolve(asset->name));
+    }
+
+    void EditorWindow::apply_prefab(const ecs::Entity& instance) {
+        const auto asset = resources().resolve(instance.get<components::PrefabInstance>()->prefab);
+        const auto file = asset ? m_projects.active()->resolve(asset->name) : std::filesystem::path{};
+        const auto old = asset ? read_file(file) : std::nullopt;
+        if (!old) {
+            m_notifications.error("The changes were not applied", "The file of this prefab is missing");
+            return;
+        }
+        std::vector<SavedEntity> before;
+        save_subtree(instance, before);
+        scene::name_parts(instance);
+        auto text = scene::write_changed_prefab(scene(), instance, resources()).dump(2);
+        const auto label = "Apply to the prefab " + file.stem().string();
+        std::vector<std::unique_ptr<Command>> steps;
+        steps.push_back(std::make_unique<ReplaceSubtreeCommand>(scene().world(), std::move(before), label));
+        steps.push_back(std::make_unique<WritePrefabCommand>(
+            scene(), resources(), file, std::string{old->begin(), old->end()}, std::move(text), label));
+        m_commands.push(std::make_unique<GroupCommand>(std::move(steps), label));
+    }
+
+    void EditorWindow::revert_prefab(const ecs::Entity& instance) {
+        std::vector<SavedEntity> before;
+        save_subtree(instance, before);
+        scene::revert_instance(scene(), instance, resources());
+        m_commands.push(std::make_unique<ReplaceSubtreeCommand>(scene().world(), std::move(before),
+                                                                "Revert " + std::string{instance.name()}));
+    }
+
+    void EditorWindow::unpack_prefab(const ecs::Entity& instance) {
+        std::vector<SavedEntity> before;
+        save_subtree(instance, before);
+        scene::unpack_instance(instance);
+        m_commands.push(std::make_unique<ReplaceSubtreeCommand>(scene().world(), std::move(before),
+                                                                "Unpack " + std::string{instance.name()}));
+    }
+
     void EditorWindow::import_file(const std::filesystem::path& path) {
         const auto extension = lowercase(path.extension().string());
         const auto* project = m_projects.active();
@@ -270,7 +365,7 @@ namespace star::editor {
 
     void EditorWindow::open_asset(const std::filesystem::path& path) {
         const auto extension = lowercase(path.extension().string());
-        if (extension == project::layout::SCENE_EXTENSION)
+        if (extension == project::layout::SCENE_EXTENSION || extension == project::layout::PREFAB_EXTENSION)
             open_scene(path);
         else if (extension == project::layout::MATERIAL_EXTENSION)
             m_selection.select_material(m_projects.active()->to_relative(path).generic_string());
@@ -448,7 +543,54 @@ namespace star::editor {
         enter_scene({});
     }
 
+    bool EditorWindow::is_editing_prefab() const {
+        return m_scene_path.extension() == project::layout::PREFAB_EXTENSION;
+    }
+
+    bool EditorWindow::load_prefab(const std::filesystem::path& path) {
+        reset_scene();
+        scene().prefabs().use(resources());
+        build_empty_scene(scene());
+        enter_scene(path);
+        const auto name = m_projects.active()->to_relative(path).generic_string();
+        const auto id = resources().resolve({.name = name}).value_or(resources::AssetId{.name = name});
+        const auto opened = scene::spawn_prefab(scene(), id, scene().root());
+        if (!opened) {
+            m_notifications.error("The prefab was not opened", describe(opened.error()));
+            return false;
+        }
+        m_selection.select(*opened);
+        return true;
+    }
+
+    bool EditorWindow::save_prefab() {
+        const auto& project = *m_projects.active();
+        const auto name = project.to_relative(m_scene_path).generic_string();
+        const auto entities = scene().root().children();
+        const auto root = std::ranges::find_if(entities, [&](const auto& entity) {
+            const auto* instance = entity.template get<components::PrefabInstance>();
+            const auto asset = instance ? resources().resolve(instance->prefab) : std::nullopt;
+            return asset && asset->name == name;
+        });
+        if (root == entities.end()) {
+            m_notifications.error("The prefab was not saved", "Its entity is not in the scene");
+            return false;
+        }
+        scene::name_parts(*root);
+        const auto text = scene::write_changed_prefab(scene(), *root, resources()).dump(2);
+        if (const auto error = write_file(m_scene_path, text)) {
+            m_notifications.error("The prefab was not saved", error.message());
+            return false;
+        }
+        scene::refresh_instances(scene(), resources());
+        m_commands.mark_saved();
+        m_notifications.info("Prefab saved");
+        return true;
+    }
+
     bool EditorWindow::load_scene(const std::filesystem::path& path) {
+        if (path.extension() == project::layout::PREFAB_EXTENSION)
+            return load_prefab(path);
         leave_scene();
         const auto report = scene::load_scene(scene(), path, resources());
         if (!report) {
@@ -465,7 +607,8 @@ namespace star::editor {
     bool EditorWindow::open_scene(const std::filesystem::path& path) {
         if (!can_leave_scene() || !load_scene(path))
             return false;
-        remember_scene(path);
+        if (!is_editing_prefab())
+            remember_scene(path);
         return true;
     }
 
@@ -478,6 +621,8 @@ namespace star::editor {
         if (!project)
             return false;
 
+        if (is_editing_prefab())
+            return save_prefab();
         const auto path = m_scene_path.empty() ? project->new_scene_path(scene().name()) : m_scene_path;
         if (const auto saved = scene::save_scene(scene(), path, resources()); !saved) {
             m_notifications.error("The scene was not saved", describe(saved.error()));

@@ -30,7 +30,7 @@ namespace star::publish {
                          resources::encode_document(runtime::to_json(manifest)));
             add_scene(first_scene, *scene);
             if (m_code.is_usable()) {
-                add_other_scenes();
+                add_what_scripts_open();
                 write(resources::AssetKind::File, {.name = runtime::CODE_FILE}, m_code.code);
                 write(resources::AssetKind::File, {.name = runtime::SYMBOLS_FILE}, m_code.symbols);
             }
@@ -55,12 +55,21 @@ namespace star::publish {
             add_references(scene);
         }
 
-        void add_other_scenes() {
+        [[nodiscard]] std::vector<std::string> files_of_kind(const std::string_view extension) const {
+            std::vector<std::string> names;
             std::error_code ec;
-            for (std::filesystem::recursive_directory_iterator it{m_project.scenes_dir(), ec}, end; !ec && it != end;
-                 it.increment(ec)) {
-                const auto name = m_project.to_relative(it->path()).generic_string();
-                if (it->path().extension() != project::layout::SCENE_EXTENSION || name == m_project.default_scene())
+            for (std::filesystem::recursive_directory_iterator it{m_project.assets_dir(), ec}, end; !ec && it != end;
+                 it.increment(ec))
+                if (it->path().extension() == extension)
+                    names.push_back(m_project.to_relative(it->path()).generic_string());
+            return names;
+        }
+
+        void add_what_scripts_open() {
+            for (const auto& name : files_of_kind(project::layout::PREFAB_EXTENSION))
+                add_prefab({.name = name});
+            for (const auto& name : files_of_kind(project::layout::SCENE_EXTENSION)) {
+                if (name == m_project.default_scene())
                     continue;
                 if (const auto scene = read_scene(name))
                     add_scene(name, *scene);
@@ -74,6 +83,7 @@ namespace star::publish {
                 return;
 
             if (node.is_object()) {
+                add_prefab(node.value("prefab", resources::AssetId{}));
                 add_mesh(node.value("mesh", resources::AssetId{}));
                 add_material(node.value("material", resources::AssetId{}));
                 if (const auto shader = node.find("shader"); shader != node.end() && shader->is_object())
@@ -96,6 +106,17 @@ namespace star::publish {
                 else
                     m_missing.insert(name);
             }
+        }
+
+        void add_prefab(const resources::AssetId& reference) {
+            if (const auto asset = m_source.resolve(reference); asset && !m_prefabs.insert(asset->name).second)
+                return;
+            add(resources::AssetKind::Prefab, reference, [this](const std::string& name) {
+                const auto document = m_source.load_document(resources::AssetKind::Prefab, name);
+                if (document)
+                    add_references(document->value("prefab", nlohmann::json::object()));
+                return document.transform(resources::encode_document);
+            });
         }
 
         void add_mesh(const resources::AssetId& reference) {
@@ -168,6 +189,7 @@ namespace star::publish {
         const scripting::CompiledCode& m_code;
         const CookProgress& m_progress;
         std::set<std::string> m_missing;
+        std::set<std::string> m_prefabs;
         std::size_t m_asset_count{0};
     };
 

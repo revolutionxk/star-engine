@@ -1,5 +1,8 @@
 #pragma once
 
+#include <functional>
+#include <string>
+
 #include "star/core/types.hpp"
 #include "star/ecs/type_query.hpp"
 #include "star/math/math.hpp"
@@ -27,6 +30,7 @@ namespace star::scripting {
         bool wants_to_quit{false};
         bool locks_mouse{false};
         reflection::TypeId type_being_added;
+        std::function<void()> start_scripts;
     };
 
     [[nodiscard]] NativeFunctions native_functions();

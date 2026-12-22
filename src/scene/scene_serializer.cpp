@@ -1,46 +1,12 @@
 #include "star/scene/scene_serializer.hpp"
 
+#include "entity_tree.hpp"
 #include "star/core/json_file.hpp"
-#include "star/ecs/component_registry.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/prefab_library.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::scene {
-    static nlohmann::json serialize_children(const ecs::Entity& parent, const ecs::WriteContext& context) {
-        auto nodes = nlohmann::json::array();
-        for (const auto& entity : parent.children()) {
-            nlohmann::json node{{"name", entity.name()}, {"components", ecs::serialize_components(entity, context)}};
-            if (auto children = serialize_children(entity, context); !children.empty())
-                node["children"] = std::move(children);
-            nodes.push_back(std::move(node));
-        }
-        return nodes;
-    }
-
-    static void deserialize_children(Scene& scene, const nlohmann::json& nodes, const ecs::Entity& parent,
-                                     ecs::ReadContext& context) {
-        if (!nodes.is_array()) {
-            context.report("the list of entities is damaged and was left out");
-            return;
-        }
-
-        for (const auto& node : nodes) {
-            if (!node.is_object()) {
-                context.report("a damaged entity was left out");
-                continue;
-            }
-
-            const auto name = node.find("name");
-            const auto entity = scene.create_entity(
-                name != node.end() && name->is_string() ? name->get<std::string>() : std::string{}, parent);
-            context.place = std::string{entity.name()};
-            if (const auto components = node.find("components"); components != node.end())
-                ecs::deserialize_components(entity, *components, context);
-            if (const auto children = node.find("children"); children != node.end())
-                deserialize_children(scene, *children, entity, context);
-        }
-    }
-
     static void clear(const Scene& scene) {
         for (const auto& entity : scene.root().children())
             entity.destroy();
@@ -66,7 +32,7 @@ namespace star::scene {
             {"version", SCENE_VERSION},
             {"scene", scene.name()},
             {"render", to_json(scene.render_settings(), context)},
-            {"entities", serialize_children(scene.root(), context)},
+            {"entities", TreeWriter{scene.prefabs(), resources}.children(scene.root())},
         };
     }
 
@@ -78,6 +44,7 @@ namespace star::scene {
 
         clear(scene);
         scene.render_settings() = {};
+        scene.prefabs().use(resources);
 
         ecs::ReadContext context{resources};
         if (const auto render = upgraded->find("render"); render != upgraded->end()) {
@@ -90,7 +57,7 @@ namespace star::scene {
             context.place.clear();
         }
         if (const auto entities = upgraded->find("entities"); entities != upgraded->end())
-            deserialize_children(scene, *entities, scene.root(), context);
+            TreeReader{scene.prefabs(), scene.world(), context}.children(*entities, scene.root());
 
         resources.release_asset_cache();
         return SceneReport{std::move(context.problems)};

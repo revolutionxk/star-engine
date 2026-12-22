@@ -4,6 +4,11 @@
 	<property data-if="kind == 'entity'" data-attr-key="name_key"/>
 	<div class="grow" data-if="kind == 'material'">{{name}}</div>
 </div>
+<div class="bar from-prefab" data-if="kind == 'entity' && prefab != ''">
+	<svg src="/icons/package.svg"/><div class="grow">{{prefab}}</div>
+	<button data-class-disabled="!is_changed" tip="Save the changes of this entity in the prefab, for every copy" data-event-click="apply_prefab()">Apply</button>
+	<button data-class-disabled="!is_changed" tip="Go back to what the prefab has" data-event-click="revert_prefab()">Revert</button>
+</div>
 <div class="bar" data-if="kind != ''"><input type="text" class="search" placeholder="Search properties" data-value="search"/></div>
 <div class="scroll" data-if="kind != ''">
 	<template src="sections"/>

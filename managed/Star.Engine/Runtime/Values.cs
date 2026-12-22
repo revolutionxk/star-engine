@@ -16,6 +16,7 @@ internal static class Values
         [typeof(Color)] = "color",
         [typeof(Quaternion)] = "rotation",
         [typeof(Entity)] = "entity",
+        [typeof(Prefab)] = "prefab",
         [typeof(Vector2)] = "vector2",
         [typeof(Vector4)] = "vector4",
         [typeof(long)] = "long",
@@ -29,7 +30,7 @@ internal static class Values
 
     public static string? KindOf(Type type) => type.IsEnum ? type.GetEnumUnderlyingType() == typeof(int) ? "enum" : null : Kinds.GetValueOrDefault(type);
 
-    public static void Write(Utf8JsonWriter json, object? value)
+    public static unsafe void Write(Utf8JsonWriter json, object? value, Entity? owner = null)
     {
         switch (value)
         {
@@ -45,12 +46,13 @@ internal static class Values
             case Vector4 v: WriteParts(json, v.X, v.Y, v.Z, v.W); break;
             case Color c: WriteParts(json, c.R, c.G, c.B, c.A); break;
             case Quaternion q: WriteParts(json, q.X, q.Y, q.Z, q.W); break;
-            case Entity entity: json.WriteStringValue(PathOf(entity)); break;
+            case Entity entity: json.WriteStringValue(Native.TextAt(Native.Functions.EntityPath(owner?.Id ?? 0, entity.Id))); break;
+            case Prefab prefab: prefab.Write(json); break;
             default: json.WriteStringValue(value?.ToString() ?? ""); break;
         }
     }
 
-    public static object? Read(JsonElement json, Type type)
+    public static object? Read(JsonElement json, Type type, Entity? owner = null)
     {
         if (type.IsEnum)
             return Enum.TryParse(type, json.GetString(), out var option) ? option : null;
@@ -69,18 +71,10 @@ internal static class Values
             return new Color(Part(json, "x"), Part(json, "y"), Part(json, "z"), Part(json, "w"));
         if (type == typeof(Quaternion))
             return new Quaternion(Part(json, "x"), Part(json, "y"), Part(json, "z"), Part(json, "w"));
-        if (type == typeof(Entity)) return json.GetString() is { Length: > 0 } path ? Entity.Find(path) : null;
+        if (type == typeof(Prefab)) return Prefab.Read(json);
+        if (type == typeof(Entity))
+            return json.GetString() is { Length: > 0 } path ? path[0] == '.' ? owner?.Near(path) : Entity.Find(path) : null;
         return null;
-    }
-
-    private static string PathOf(Entity entity)
-    {
-        if (!entity.IsValid)
-            return "";
-        var path = entity.Name;
-        for (var parent = entity.Parent; parent is not null; parent = parent.Parent)
-            path = parent.Name + "/" + path;
-        return path;
     }
 
     private static float Part(JsonElement json, string name) =>

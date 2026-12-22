@@ -10,10 +10,12 @@
 #include "star/core/logger.hpp"
 #include "star/ecs/clone.hpp"
 #include "star/ecs/component_registry.hpp"
+#include "star/ecs/entity_path.hpp"
 #include "star/ecs/type_query.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input.hpp"
+#include "star/scene/prefab.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::scripting {
@@ -39,6 +41,9 @@ namespace star::scripting {
     static ecs::World& world() {
         return s_services.scene->world();
     }
+
+    static void set_world_position(u64 id, const Vector3* position);
+    static void set_world_rotation(u64 id, const Quaternion* rotation);
 
     static ecs::Entity find_entity(const u64 id) {
         return s_services.scene && world().is_alive(id) ? world().entity(id) : ecs::Entity{};
@@ -74,7 +79,28 @@ namespace star::scripting {
 
     static u64 entity_clone(const u64 id) {
         const auto entity = find_entity(id);
-        return entity.is_valid() ? ecs::clone(world(), entity).id() : 0;
+        if (!entity.is_valid())
+            return 0;
+        const auto copy = ecs::clone(world(), entity);
+        s_requests->start_scripts();
+        return copy.id();
+    }
+
+    static u64 prefab_spawn(const char* uuid, const char* name, const u64 parent, const Vector3* position,
+                            const Quaternion* rotation) {
+        const auto owner = find_entity(parent);
+        const auto spawned = scene::spawn_prefab(*s_services.scene, {UUID::parse(uuid).value_or(UUID{}), name},
+                                                 owner.is_valid() ? owner : s_services.scene->root());
+        if (!spawned) {
+            STAR_LOG_ERROR(LogCategory::Game, "The prefab was not opened. {}", describe(spawned.error()));
+            return 0;
+        }
+        if (position)
+            set_world_position(spawned->id(), position);
+        if (rotation)
+            set_world_rotation(spawned->id(), rotation);
+        s_requests->start_scripts();
+        return spawned->id();
     }
 
     static void entity_destroy(const u64 id) {
@@ -123,32 +149,17 @@ namespace star::scripting {
         return static_cast<i32>(found.size());
     }
 
-    static ecs::Entity find_child(const ecs::Entity& parent, const std::string& name) {
-        for (const auto& child : parent.children())
-            if (child.name() == name)
-                return child;
-        return {};
-    }
-
-    static ecs::Entity find_below(const ecs::Entity& parent, const std::string& name) {
-        if (const auto child = find_child(parent, name); child.is_valid())
-            return child;
-        for (const auto& child : parent.children())
-            if (const auto found = find_below(child, name); found.is_valid())
-                return found;
-        return {};
-    }
-
-    static u64 entity_find(const char* name, const i32 size) {
-        std::string_view path{name, static_cast<std::size_t>(size)};
-        auto found = s_services.scene && size > 0 ? s_services.scene->root() : ecs::Entity{};
-        for (bool is_first = true; found.is_valid() && !path.empty(); is_first = false) {
-            const auto end = std::min(path.find('/'), path.size());
-            const std::string step{path.substr(0, end)};
-            path.remove_prefix(std::min(end + 1, path.size()));
-            found = is_first ? find_below(found, step) : find_child(found, step);
-        }
+    static u64 entity_find(const u64 from, const char* path, const i32 size) {
+        const auto root = s_services.scene ? s_services.scene->root() : ecs::Entity{};
+        const auto found = ecs::find_by_path(root, find_entity(from), {path, static_cast<std::size_t>(size)});
         return found.is_valid() ? found.id() : 0;
+    }
+
+    static const char* entity_path(const u64 from, const u64 to) {
+        static std::string path;
+        const auto target = find_entity(to);
+        path = target.is_valid() ? ecs::path_between(find_entity(from), target) : std::string{};
+        return path.c_str();
     }
 
     static i32 entities_with(const u64 type, u64* entities, const i32 capacity) {

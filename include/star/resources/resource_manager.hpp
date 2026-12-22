@@ -51,6 +51,7 @@ namespace star::resources {
         [[nodiscard]] Result<Handle<Shader>, AssetError> load_shader(const AssetId& id);
 
         [[nodiscard]] Result<std::vector<u8>, AssetError> read_file(const std::string& name) const;
+        [[nodiscard]] std::optional<AssetId> resolve(const AssetId& id) const;
         [[nodiscard]] Result<nlohmann::json, AssetError> load_document(AssetKind kind, const std::string& name) const;
 
         [[nodiscard]] Result<void, AssetError> save_material(Handle<Material> handle, const std::string& name) const;

@@ -4,7 +4,7 @@
 	<input type="text" class="search short" placeholder="Search this folder" data-value="search"/>
 </div>
 <div class="hint" data-if="hint != ''">{{hint}}</div>
-<div class="shelf">
+<div class="shelf" data-event-dragdrop="drop()">
 	<div class="asset" data-for="item, i : items" data-class-selected="item.name == selected" data-attr-asset="item.asset" data-attr-tip="item.name" data-event-mousedown="press(i, ev.button)" data-event-click="select(i)" data-event-dblclick="open(i)">
 		<div class="thumb">
 			<svg data-if="item.look == '' && item.picture == ''" data-attr-src="item.icon" data-attr-class="item.color"/>

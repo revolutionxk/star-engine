@@ -35,6 +35,10 @@ namespace star::ecs {
             return id != 0 ? Entity{m_world.entity(id)} : Entity{};
         }
 
+        [[nodiscard]] bool owns(const Entity& entity) const {
+            return entity.native().world().c_ptr() == m_world.c_ptr();
+        }
+
         [[nodiscard]] bool is_alive(const u64 id) const {
             return id != 0 && ecs_is_alive(m_world, id);
         }

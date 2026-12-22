@@ -29,7 +29,7 @@ internal sealed class ScriptProperty
         json.WriteString("label", Member.GetCustomAttribute<PropertyAttribute>()?.Title ?? Words(Name));
         json.WriteString("kind", Kind);
         json.WritePropertyName("value");
-        Values.Write(json, Get(owner));
+        Write(json, owner, null);
         if (Member.GetCustomAttribute<TipAttribute>() is { } tip)
             json.WriteString("tip", tip.Text);
         if (Member.GetCustomAttribute<GroupAttribute>() is { } group)
@@ -50,6 +50,14 @@ internal sealed class ScriptProperty
                 json.WriteStringValue(option);
             json.WriteEndArray();
         }
+    }
+
+    public void Write(Utf8JsonWriter json, object script, Entity? owner)
+    {
+        if (Get(script) is { } value)
+            Values.Write(json, value, owner);
+        else
+            json.WriteRawValue(Kind == "prefab" ? "{}" : "\"\"");
     }
 
     public object? Get(object script) => _field != null ? _field.GetValue(script) : _property!.GetValue(script);
@@ -134,7 +142,7 @@ internal sealed class ScriptType
             foreach (var property in Properties)
             {
                 json.WritePropertyName(property.Name);
-                Values.Write(json, property.Get(script));
+                property.Write(json, script, script.Entity);
             }
             json.WriteEndObject();
         }
@@ -146,7 +154,7 @@ internal sealed class ScriptType
         foreach (var property in Properties)
             if (json.TryGetProperty(property.Name, out var saved))
             {
-                var value = Values.Read(saved, property.Type);
+                var value = Values.Read(saved, property.Type, script.Entity);
                 if (value != null || !property.Type.IsValueType)
                     property.Set(script, value);
             }

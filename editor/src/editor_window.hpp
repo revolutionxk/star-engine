@@ -15,6 +15,7 @@
 #include "core/file_dialog.hpp"
 #include "core/game_code.hpp"
 #include "core/notifications.hpp"
+#include "core/prefab_watcher.hpp"
 #include "core/project_manager.hpp"
 #include "core/scene_snapshot.hpp"
 #include "core/selection.hpp"
@@ -112,6 +113,13 @@ namespace star::editor {
         [[nodiscard]] Handle<resources::Material> load_material(const std::string& name);
         void drop_on(const ecs::Entity& entity, const std::string& asset);
         void create_script(const std::string& name, const ecs::Entity& owner);
+
+        void create_prefab(const ecs::Entity& entity, std::filesystem::path folder = {});
+        [[nodiscard]] ecs::Entity spawn_prefab(const std::string& asset, const ecs::Entity& parent);
+        void open_prefab_of(const ecs::Entity& instance);
+        void apply_prefab(const ecs::Entity& instance);
+        void revert_prefab(const ecs::Entity& instance);
+        void unpack_prefab(const ecs::Entity& instance);
         void change_sky(const SkyPreset& preset);
         void duplicate_selection();
         void delete_selection();
@@ -149,6 +157,9 @@ namespace star::editor {
         void reset_scene();
         void start_empty_scene();
         bool load_scene(const std::filesystem::path& path);
+        bool load_prefab(const std::filesystem::path& path);
+        bool save_prefab();
+        [[nodiscard]] bool is_editing_prefab() const;
         void remember_scene(const std::filesystem::path& path);
         void collect_file_requests();
         void collect_imported_models();
@@ -171,6 +182,7 @@ namespace star::editor {
 
         std::unique_ptr<GameCode> m_code;
         std::optional<NewScript> m_new_script;
+        PrefabWatcher m_prefab_watcher;
         runtime::Simulation m_simulation;
         PlayState m_play_state{PlayState::Editing};
         std::optional<SceneSnapshot> m_scene_snapshot;

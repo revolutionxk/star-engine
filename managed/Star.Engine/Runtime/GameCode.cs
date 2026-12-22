@@ -94,7 +94,7 @@ internal static class GameCode
             GC.WaitForPendingFinalizers();
         }
         if (old is { IsAlive: true })
-            Log.Warning("The old code is still in memory. A thread, a timer or an event outside the game holds it");
+            Log.Warning("The old code is still in memory. A thread, a timer, an unfinished await or an event outside the game holds it");
     }
 
     private sealed class CodeContext() : AssemblyLoadContext("Game", isCollectible: true)

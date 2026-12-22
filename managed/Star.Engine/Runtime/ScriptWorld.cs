@@ -34,6 +34,7 @@ internal static unsafe class ScriptWorld
     public static void Replace(IReadOnlyDictionary<Script, Script> replaced, IReadOnlyList<GameSystem> systems)
     {
         ++QueryShape.Revision;
+        MainThread.Restart();
         if (_isRunning)
             _systems = [.. systems];
         _scripts = _scripts.Where(replaced.ContainsKey).Select(script => replaced[script]).ToList();
@@ -99,6 +100,7 @@ internal static unsafe class ScriptWorld
 
     public static void Update()
     {
+        MainThread.Continue();
         Start();
         Each(system => system.OnUpdate(), nameof(GameSystem.OnUpdate));
         Each(type => type.HasUpdate, script => script.OnUpdate(), nameof(Script.OnUpdate));
@@ -228,6 +230,7 @@ internal static unsafe class ScriptWorld
 
     private static void Clear()
     {
+        MainThread.Restart();
         ++QueryShape.Revision;
         _systems = [];
         _scripts = [];

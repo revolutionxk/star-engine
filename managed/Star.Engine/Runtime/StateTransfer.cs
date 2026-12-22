@@ -1,10 +1,11 @@
 using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 
 namespace Star.Runtime;
 
-internal sealed class StateTransfer(Assembly from, Assembly to, IReadOnlyDictionary<ulong, ScriptType> types)
+internal sealed partial class StateTransfer(Assembly from, Assembly to, IReadOnlyDictionary<ulong, ScriptType> types)
 {
     private const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
                                           BindingFlags.DeclaredOnly;
@@ -62,16 +63,32 @@ internal sealed class StateTransfer(Assembly from, Assembly to, IReadOnlyDiction
     private void CopyShared(Type old, Type fresh)
     {
         foreach (var field in old.GetFields(Shared))
-            if (!field.IsLiteral && !field.IsInitOnly && !IsGenerated(field) &&
-                fresh.GetField(field.Name, Shared) is { IsLiteral: false, IsInitOnly: false } target)
+        {
+            if (field.IsLiteral || IsGenerated(field) || fresh.GetField(field.Name, Shared) is not { IsLiteral: false } target)
+                continue;
+            if (!field.IsInitOnly && !target.IsInitOnly)
                 Put(target, null, field.GetValue(null));
+            else if (field.GetValue(null) is { } value && IsCollection(value.GetType()) && Move(value) is { } moved &&
+                     target.GetValue(null) is { } place && place.GetType() == moved.GetType())
+                Refill(place, moved);
+        }
+    }
+
+    private static bool IsCollection(Type type) =>
+        type.Namespace is "System.Collections.Generic" or "System.Collections.Concurrent";
+
+    private static void Refill(object place, object source)
+    {
+        for (var type = source.GetType(); type != null && type != typeof(object); type = type.BaseType)
+            foreach (var field in type.GetFields(Declared))
+                field.SetValue(place, field.GetValue(source));
     }
 
     private void Put(FieldInfo? field, object? owner, object? value)
     {
         if (field == null)
             return;
-        var moved = Move(value);
+        var moved = value != null && IsGenerated(value.GetType()) ? MoveClosure(value, field.FieldType) : Move(value);
         if (moved == null ? !field.FieldType.IsValueType : field.FieldType.IsInstanceOfType(moved))
             field.SetValue(owner, moved);
         else if (moved is IConvertible && field.FieldType.IsPrimitive && moved.GetType().IsPrimitive &&
@@ -129,15 +146,48 @@ internal sealed class StateTransfer(Assembly from, Assembly to, IReadOnlyDiction
     {
         if (action.GetInvocationList() is { Length: > 1 } several)
             return Delegate.Combine(several.Select(Rebind).ToArray());
-        var owner = action.Method.DeclaringType is { } declaring && !IsGenerated(declaring) ? NewVersionOf(declaring) : null;
-        var target = Move(action.Target);
-        if (owner == null || NewVersionOf(action.GetType()) is not { } type || (action.Target != null && target == null))
+        if (NewVersionOf(action.GetType()) is not { } type || NewVersionOf(action.Method) is not { } method)
             return null;
-        var flags = Declared | BindingFlags.Static;
-        var parameters = action.Method.GetParameters().Select(parameter => NewVersionOf(parameter.ParameterType) ?? typeof(void)).ToArray();
-        var method = owner.GetMethod(action.Method.Name, flags, parameters);
-        return method != null ? Delegate.CreateDelegate(type, target, method, throwOnBindFailure: false) : null;
+        if (action.Target == null)
+            return Delegate.CreateDelegate(type, null, method, throwOnBindFailure: false);
+        var home = method.DeclaringType!;
+        var target = IsGenerated(home) ? MoveClosure(action.Target, home) : Move(action.Target);
+        return home.IsInstanceOfType(target) ? Delegate.CreateDelegate(type, target, method, throwOnBindFailure: false) : null;
     }
+
+    private object MoveClosure(object closure, Type newType)
+    {
+        if (_moved.TryGetValue(closure, out var known) && known != null)
+            return known;
+        var fresh = RuntimeHelpers.GetUninitializedObject(newType);
+        _moved[closure] = fresh;
+        foreach (var field in closure.GetType().GetFields(Declared))
+            Put(newType.GetField(field.Name, Declared), fresh, field.GetValue(closure));
+        return fresh;
+    }
+
+    private MethodInfo? NewVersionOf(MethodInfo old)
+    {
+        var owner = old.DeclaringType!;
+        while (IsGenerated(owner) && owner.DeclaringType is { } outer)
+            owner = outer;
+        if (owner.Assembly != from)
+            return old;
+        if (NewVersionOf(owner) is not { } fresh)
+            return null;
+
+        var name = NameInSource(old);
+        var parameters = old.GetParameters().Select(parameter => NewVersionOf(parameter.ParameterType)).ToArray();
+        var places = fresh.GetNestedTypes(BindingFlags.NonPublic).Where(IsGenerated).Prepend(fresh);
+        return places.SelectMany(place => place.GetMethods(Declared | BindingFlags.Static))
+                     .FirstOrDefault(method => NameInSource(method) == name && method.ReturnType == NewVersionOf(old.ReturnType) &&
+                                               method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(parameters));
+    }
+
+    private static string NameInSource(MethodInfo method) => LambdaNumber().Replace(method.Name, "$1$2");
+
+    [GeneratedRegex(@"^(<.*>(?:b__|g__\w+\|))\d+(_\d+)$")]
+    private static partial Regex LambdaNumber();
 
     private bool Holds(Type type)
     {

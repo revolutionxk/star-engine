@@ -92,84 +92,67 @@ svg
 .window-button.close:hover { background-color: #d8402f; }
 .window-button.close:hover svg { image-color: #ffffff; }
 
-#workspace { display: flex; flex: 1 1 0; }
-.edge { flex: 0 0 7dp; background-color: var(--void); }
-#middle { display: flex; flex-direction: column; flex: 1 1 0; }
-.region { position: relative; display: flex; flex-direction: column; box-sizing: border-box; }
-.region.empty { display: none; }
-#left { flex: 0 0 250dp; }
-#right { flex: 0 0 330dp; }
-#bottom { flex: 0 0 230dp; }
-#center { flex: 1 1 0; }
-.content { position: relative; flex: 1 1 0; overflow: hidden; background-color: var(--panel); pointer-events: auto; }
-.content.clear { background-color: transparent; pointer-events: none; }
-.region.empty .content { background-color: transparent; }
-.rim
-{
-	position: absolute;
-	left: -7dp;
-	right: -7dp;
-	top: -7dp;
-	bottom: -7dp;
-	border: 7dp var(--void);
-	border-radius: 17dp;
-	z-index: 4;
-}
+#workspace { position: relative; flex: 1 1 0; margin: 0 7dp; color: var(--void); }
+#no-panels { display: none; padding-top: 25%; text-align: center; color: var(--text-faint); }
+#no-panels.shown { display: block; }
 
-.tabs
-{
-	position: relative;
-	display: flex;
-	flex: 0 0 34dp;
-	align-items: center;
-	padding: 0 5dp;
-	background-color: var(--panel);
-	pointer-events: auto;
-	transition: background-color var(--smooth) cubic-out;
-}
-.tabs.target { background-color: var(--accent-soft); }
+#dock, #dock > div { position: absolute; left: 0; top: 0; }
+#dock { z-index: 2; }
+.pane { position: absolute; display: none; }
+.pane.shown { display: block; animation: var(--smooth) cubic-out 1 fade; }
+.pane.clear { pointer-events: none; animation: none; }
+.pane .fill { position: absolute; left: 0; top: 34dp; right: 0; bottom: 0; background-color: var(--panel); pointer-events: auto; }
+.pane.clear .fill { display: none; }
+.pane .handle { position: absolute; left: 0; top: 0; right: 0; height: 34dp; background-color: var(--panel); pointer-events: auto; drag: drag; }
+.pane .pill { position: absolute; border-radius: 7dp; background-color: var(--raised); pointer-events: none; opacity: 0; transition: opacity var(--quick) cubic-out; }
+.pane .pill.shown { opacity: 1; }
+.rim { position: absolute; display: none; box-sizing: border-box; border: 7dp var(--void); border-radius: 17dp; pointer-events: none; }
+.rim.shown { display: block; }
+
+.panel { position: absolute; display: none; flex-direction: column; overflow: hidden; pointer-events: auto; transition: opacity var(--smooth) cubic-out; }
+.panel.shown { display: flex; animation: var(--smooth) cubic-out 1 fade; }
+.panel.clear { pointer-events: none; animation: none; }
+.panel.lifted { opacity: 0.35; }
+
 .tab
 {
-	position: relative;
-	z-index: 1;
-	display: flex;
+	position: absolute;
+	display: none;
 	align-items: center;
-	height: 24dp;
 	padding: 0 11dp;
+	box-sizing: border-box;
+	border: 1dp transparent;
+	border-radius: 7dp;
 	color: var(--text-faint);
+	white-space: nowrap;
+	overflow: hidden;
 	cursor: pointer;
-	drag: clone;
-	transition: color var(--quick) cubic-out;
+	pointer-events: auto;
+	drag: drag;
+	transition: color var(--quick) cubic-out, background-color var(--quick) cubic-out, border-color var(--quick) cubic-out;
 }
-.tab svg { width: 14dp; height: 14dp; margin-right: 7dp; image-color: var(--text-faint); }
+.tab.shown { display: flex; }
+.tab svg { flex: 0 0 auto; width: 14dp; height: 14dp; margin-right: 7dp; image-color: var(--text-faint); }
+.tab .label { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; }
 .tab:hover, .tab.active { color: var(--text); }
 .tab:hover svg { image-color: var(--text-soft); }
 .tab.active svg { image-color: var(--accent); }
-.tab:drag { opacity: 0.35; }
-.tab .alerts { min-width: 16dp; height: 16dp; margin: 0 -4dp 0 7dp; padding: 0 5dp; box-sizing: border-box; border-radius: 8dp; font-size: 11dp; line-height: 16dp; text-align: center; color: var(--void); background-color: var(--class-m); animation: var(--smooth) quartic-out 1 pop; }
-tab-line
-{
-	position: absolute;
-	left: 0;
-	top: 5dp;
-	bottom: 5dp;
-	border-radius: 7dp;
-	background-color: var(--raised);
-	transition: left var(--smooth) quartic-out, width var(--smooth) quartic-out;
-}
+.tab.lifted { z-index: 1; color: var(--text); background-color: var(--raised-hover); border-color: var(--accent); }
+.tab.lifted svg { image-color: var(--accent); }
+.tab .alerts { display: none; flex: 0 0 auto; min-width: 16dp; height: 16dp; margin: 0 -4dp 0 7dp; padding: 0 5dp; box-sizing: border-box; border-radius: 8dp; font-size: 11dp; line-height: 16dp; text-align: center; color: var(--void); background-color: var(--class-m); }
+.tab .alerts.shown { display: block; animation: var(--smooth) quartic-out 1 pop; }
 
-.splitter { position: relative; z-index: 5; background-color: var(--void); pointer-events: auto; drag: drag; }
-.splitter.vertical { flex: 0 0 7dp; cursor: resize-x; }
-.splitter.horizontal { flex: 0 0 7dp; cursor: resize-y; }
-.splitter.empty { display: none; }
-.splitter .grip { position: absolute; border-radius: 1.5dp; background-color: var(--accent); opacity: 0; transition: opacity var(--smooth) cubic-out; }
-.splitter.vertical .grip { left: 2dp; width: 3dp; top: 45%; height: 10%; }
-.splitter.horizontal .grip { top: 2dp; height: 3dp; left: 45%; width: 10%; }
-.splitter:hover .grip, .splitter:active .grip { opacity: 1; }
+.divider { position: absolute; display: none; cursor: resize-y; drag: drag; pointer-events: auto; }
+.divider.shown { display: block; }
+.divider.vertical { cursor: resize-x; }
+.divider .grip { position: absolute; left: 45%; width: 10%; top: 2dp; height: 3dp; border-radius: 1.5dp; background-color: var(--accent); opacity: 0; transition: opacity var(--smooth) cubic-out; pointer-events: none; }
+.divider.vertical .grip { left: 2dp; width: 3dp; top: 45%; height: 10%; }
+.divider:hover .grip, .divider:active .grip { opacity: 1; }
 
-.panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; flex-direction: column; }
-.panel.shown { display: flex; animation: var(--smooth) cubic-out 1 fade; }
-.content.clear .panel.shown { animation: none; }
+#dock > #drop-mark { box-sizing: border-box; border: 2dp var(--accent); border-radius: 10dp; pointer-events: none; opacity: 0; transition: opacity var(--quick) cubic-out; }
+#dock > #drop-mark.shown { opacity: 1; }
+#drop-mark .wash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 8dp; background-color: var(--accent); opacity: 0; transition: opacity var(--quick) cubic-out; }
+#drop-mark.shown .wash { opacity: 0.16; }
 
 #statusbar
 {

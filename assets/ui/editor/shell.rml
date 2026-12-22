@@ -7,7 +7,6 @@
 	<link type="text/rcss" href="fields.rcss"/>
 	<link type="text/rcss" href="panels.rcss"/>
 	<link type="text/rcss" href="popups.rcss"/>
-	<link type="text/template" href="templates/region.rml"/>
 	<link type="text/template" href="templates/sections.rml"/>
 </head>
 <body>
@@ -33,20 +32,16 @@
 			<div class="window-button close" data-if="has_own_buttons" data-event-click="close()"><svg src="/icons/x.svg"/></div>
 		</div>
 	</div>
-	<div id="workspace" data-model="dock">
-		<div class="edge"/>
-		<div id="left" class="region" data-alias-region="left" data-class-empty="left.tabs.size == 0" data-style-flex-basis="left.size + 'dp'"><template src="region"/></div>
-		<div class="splitter vertical" data-class-empty="left.tabs.size == 0" data-event-dragstart="grab('left', ev.mouse_x)" data-event-drag="pull('left', ev.mouse_x)" data-event-dblclick="restore_size('left')"><div class="grip"/></div>
-		<div id="middle">
-			<div id="center" class="region" data-alias-region="center"><template src="region"/></div>
-			<div class="splitter horizontal" data-class-empty="bottom.tabs.size == 0" data-event-dragstart="grab('bottom', ev.mouse_y)" data-event-drag="pull('bottom', ev.mouse_y)" data-event-dblclick="restore_size('bottom')"><div class="grip"/></div>
-			<div id="bottom" class="region" data-alias-region="bottom" data-class-empty="bottom.tabs.size == 0" data-style-flex-basis="bottom.size + 'dp'"><template src="region"/></div>
-		</div>
-		<div class="splitter vertical" data-class-empty="right.tabs.size == 0" data-event-dragstart="grab('right', ev.mouse_x)" data-event-drag="pull('right', ev.mouse_x)" data-event-dblclick="restore_size('right')"><div class="grip"/></div>
-		<div id="right" class="region" data-alias-region="right" data-class-empty="right.tabs.size == 0" data-style-flex-basis="right.size + 'dp'"><template src="region"/></div>
-		<div class="edge"/>
-	</div>
+	<div id="workspace"><div id="no-panels">Every panel is closed. The View menu opens them again.</div></div>
 	<div id="statusbar" data-model="shell"><div id="status-path">{{path}}</div><div id="status-task">{{task}}</div></div>
+	<div id="dock">
+		<div id="frames"/>
+		<div id="bodies"/>
+		<div id="rims"/>
+		<div id="dividers"/>
+		<div id="drop-mark"><div class="wash"/></div>
+		<div id="tabs"/>
+	</div>
 	<div id="toasts" data-model="toasts">
 		<div class="toast" data-for="toast : toasts" data-if="toast.is_shown" data-class-warn="toast.kind == 'warning'" data-class-error="toast.kind == 'error'" data-class-leaving="toast.is_leaving">
 			<div>{{toast.title}}</div>

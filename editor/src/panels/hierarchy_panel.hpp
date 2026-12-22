@@ -16,7 +16,7 @@ namespace star::editor {
     class HierarchyPanel final : public Panel {
       public:
         HierarchyPanel(EditorWindow& editor, Popups& popups)
-            : Panel("Hierarchy", "list-tree", Region::Left), m_editor(editor), m_popups(popups) {}
+            : Panel("Hierarchy", "list-tree"), m_editor(editor), m_popups(popups) {}
 
         [[nodiscard]] std::string view() const override {
             return "hierarchy";

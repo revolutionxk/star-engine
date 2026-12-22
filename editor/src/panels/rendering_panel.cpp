@@ -7,7 +7,7 @@
 namespace star::editor {
     RenderingPanel::RenderingPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups,
                                    ColorPicker& colors)
-        : Panel("Rendering", "palette", Region::Right), m_editor(editor), m_sheet(instancer, popups, colors) {
+        : Panel("Rendering", "palette"), m_editor(editor), m_sheet(instancer, popups, colors) {
         auto& types = reflection::TypeRegistry::instance();
         types.register_type<rendering::PostProcessSettings>();
         types.register_type<rendering::ShadowSettings>();

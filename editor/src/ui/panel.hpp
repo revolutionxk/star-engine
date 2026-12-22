@@ -3,7 +3,7 @@
 #include <string>
 #include <utility>
 
-#include "star/core/types.hpp"
+#include "../core/rect.hpp"
 
 namespace Rml {
     class Element;
@@ -14,18 +14,9 @@ namespace star::ui {
 } // namespace star::ui
 
 namespace star::editor {
-    enum class Region : u8 {
-        Left,
-        Center,
-        Bottom,
-        Right,
-        Count
-    };
-
     class Panel {
       public:
-        Panel(std::string title, std::string icon, const Region home)
-            : m_title(std::move(title)), m_icon(std::move(icon)), m_home(home) {}
+        Panel(std::string title, std::string icon) : m_title(std::move(title)), m_icon(std::move(icon)) {}
 
         virtual ~Panel() = default;
 
@@ -36,6 +27,8 @@ namespace star::editor {
         virtual void show_in(ui::Model& model) = 0;
 
         virtual void attach(Rml::Element& /*root*/) {}
+
+        virtual void place(const Rect& /*pixels*/, const Vector2& /*settled_size*/) {}
 
         virtual void update(f32 /*delta_time*/) {}
 
@@ -55,10 +48,6 @@ namespace star::editor {
             return m_icon;
         }
 
-        [[nodiscard]] Region home() const noexcept {
-            return m_home;
-        }
-
         [[nodiscard]] bool is_visible() const noexcept {
             return m_is_visible;
         }
@@ -70,7 +59,6 @@ namespace star::editor {
       private:
         std::string m_title;
         std::string m_icon;
-        Region m_home;
         bool m_is_visible{false};
     };
 } // namespace star::editor

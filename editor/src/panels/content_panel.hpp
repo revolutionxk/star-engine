@@ -15,7 +15,7 @@ namespace star::editor {
     class ContentPanel final : public Panel {
       public:
         ContentPanel(EditorWindow& editor, Popups& popups)
-            : Panel("Content", "folder-open", Region::Bottom), m_editor(editor), m_popups(popups) {}
+            : Panel("Content", "folder-open"), m_editor(editor), m_popups(popups) {}
 
         [[nodiscard]] std::string view() const override {
             return "content";

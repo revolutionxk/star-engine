@@ -105,13 +105,17 @@ namespace test {
         }
 
         Rml::ElementDocument& show(const std::string& body, const std::string& links = {}) {
+            return show_on(ui.game(), body, links);
+        }
+
+        Rml::ElementDocument& show_on(star::ui::Canvas& canvas, const std::string& body, const std::string& links) {
             m_project.add_text(
                 "Assets/UI/Test.rml",
                 R"(<rml><head><link type="text/rcss" href="/engine/themes.rcss"/>)"
                 R"(<link type="text/rcss" href="/engine/controls.rcss"/><style>)"
                 R"(body { font-size: 20dp; } #box { position: absolute; left: 10px; top: 10px; }</style>)" +
                     links + "</head><body>" + body + "</body></rml>");
-            auto* document = ui.game().open("Assets/UI/Test.rml").value();
+            auto* document = canvas.open("Assets/UI/Test.rml").value();
             document->Show();
             ui.update();
             return *document;

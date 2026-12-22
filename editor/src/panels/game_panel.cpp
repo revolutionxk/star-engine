@@ -6,7 +6,6 @@ namespace star::editor {
     }
 
     void GamePanel::update(const f32 delta_time) {
-        ViewportPanel::update(delta_time);
         m_has_camera = viewport().has_camera();
     }
 

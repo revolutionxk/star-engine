@@ -14,8 +14,7 @@ namespace star::graphics {
 namespace star::editor {
     class MetricsPanel final : public Panel {
       public:
-        explicit MetricsPanel(graphics::Device& device)
-            : Panel("Metrics", "activity", Region::Right), m_device(device) {}
+        explicit MetricsPanel(graphics::Device& device) : Panel("Metrics", "activity"), m_device(device) {}
 
         [[nodiscard]] std::string view() const override {
             return "metrics";

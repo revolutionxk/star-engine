@@ -45,10 +45,9 @@ namespace star::editor {
     }
 
     ConsolePanel::ConsolePanel(Popups& popups)
-        : Panel("Console", "terminal", Region::Bottom), m_popups(popups),
-          m_filters({{"Messages", name_of(Severity::Info)},
-                     {"Warnings", name_of(Severity::Warning)},
-                     {"Errors", name_of(Severity::Error)}}) {
+        : Panel("Console", "terminal"), m_popups(popups), m_filters({{"Messages", name_of(Severity::Info)},
+                                                                     {"Warnings", name_of(Severity::Warning)},
+                                                                     {"Errors", name_of(Severity::Error)}}) {
         const auto sink = std::make_shared<EditorLogSink_mt>([this](const std::string& line, const Severity severity) {
             const auto time_end = line.find('\t');
             const auto from_end = line.find('\t', time_end + 1);

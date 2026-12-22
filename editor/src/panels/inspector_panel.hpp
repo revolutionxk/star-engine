@@ -15,7 +15,7 @@ namespace star::editor {
     class InspectorPanel final : public Panel {
       public:
         InspectorPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors)
-            : Panel("Inspector", "sliders-horizontal", Region::Right), m_editor(editor), m_popups(popups),
+            : Panel("Inspector", "sliders-horizontal"), m_editor(editor), m_popups(popups),
               m_sheet(instancer, popups, colors) {}
 
         [[nodiscard]] std::string view() const override {

@@ -170,11 +170,9 @@ graph { margin: 8dp 14dp; }
 .metric.heading { padding-top: 10dp; font-size: 12dp; }
 .metric.heading .name, .metric.heading .second { color: var(--text-faint); }
 
-.hud { position: absolute; top: 10dp; display: flex; }
-.hud.start { left: 10dp; }
-.hud.end { right: 10dp; }
-.hud .cluster { display: flex; align-items: center; height: 30dp; margin-right: 6dp; padding: 0 3dp; border-radius: 9dp; background-color: #131416d8; pointer-events: auto; }
-.hud.end .cluster { margin: 0 0 0 6dp; }
+.huds { position: absolute; left: 10dp; top: 10dp; right: 10dp; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6dp; }
+.hud { display: flex; flex: 0 0 auto; gap: 6dp; }
+.hud .cluster { display: flex; flex: 0 0 auto; align-items: center; height: 30dp; padding: 0 3dp; border-radius: 9dp; background-color: #131416d8; pointer-events: auto; }
 .hud .tool svg { image-color: #c9ccd3; }
 .hud .tool:hover svg { image-color: #ffffff; }
 .hud .tool.on svg { image-color: var(--accent-text); }

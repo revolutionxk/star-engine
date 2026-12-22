@@ -1,4 +1,5 @@
-<div class="hud start">
+<div class="huds">
+<div class="hud">
 	<div class="cluster">
 		<div class="tool" tip="Move  W" data-class-on="tool == 0" data-event-click="use(0)"><svg src="/icons/move.svg"/></div>
 		<div class="tool" tip="Rotate  E" data-class-on="tool == 1" data-event-click="use(1)"><svg src="/icons/rotate-3d.svg"/></div>
@@ -10,12 +11,13 @@
 		<div class="pick" tip="Size of each step" data-event-click="open_steps()"><span>{{step}}</span><svg class="down" src="/icons/chevron-down.svg"/></div>
 	</div>
 </div>
-<div class="hud end">
+<div class="hud">
 	<div class="cluster">
 		<div class="tool" tip="Go to the selected entity  F" data-class-off="!has_selection" data-event-click="focus()"><svg src="/icons/focus.svg"/></div>
 		<div class="pick" data-event-click="open_views()"><svg src="/icons/axis-3d.svg"/><span>View</span><svg class="down" src="/icons/chevron-down.svg"/></div>
 		<div class="pick" data-event-click="open_shown()"><svg src="/icons/eye.svg"/><span>Show</span><svg class="down" src="/icons/chevron-down.svg"/></div>
 	</div>
 	<div class="cluster"><svg class="gauge" src="/icons/gauge.svg"/><number tip="Flying speed" min="0.5" max="50" step="0.1" decimals="1" unit=" m/s" data-value="preferences.fly_speed"/></div>
+</div>
 </div>
 <div class="frame" data-class-playing="state == 'playing'" data-class-paused="state == 'paused'"/>

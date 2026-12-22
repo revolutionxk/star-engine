@@ -1,18 +1,20 @@
 #pragma once
 
-#include <array>
+#include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <nlohmann/json_fwd.hpp>
 
+#include "../core/dock_drop.hpp"
+#include "glide.hpp"
 #include "panel.hpp"
-#include "star/math/math.hpp"
-#include "star/ui/model.hpp"
 
 namespace Rml {
     class ElementDocument;
+    class Event;
 } // namespace Rml
 
 namespace star::ui {
@@ -20,9 +22,11 @@ namespace star::ui {
 } // namespace star::ui
 
 namespace star::editor {
+    class Popups;
+
     class Dock {
       public:
-        explicit Dock(ui::Canvas& canvas);
+        Dock(ui::Canvas& canvas, Popups& popups);
 
         template<typename T, typename... Args>
         T& add(Args&&... args) {
@@ -38,90 +42,123 @@ namespace star::editor {
 
         void show(const Panel& panel);
         void close(const Panel& panel);
-        void move(const Panel& panel, Region region);
-        void reset();
+        void toggle_maximized(const Panel& panel);
+        void use(const nlohmann::json& tree);
 
         [[nodiscard]] bool is_open(const Panel& panel) const;
         [[nodiscard]] std::vector<const Panel*> panels() const;
+        [[nodiscard]] const Panel* panel_at(const Vector2& pixel) const;
+
+        [[nodiscard]] bool is_dragging() const noexcept {
+            return m_drag && m_drag->is_lifted;
+        }
+
+        void cancel_drag();
 
         [[nodiscard]] nlohmann::json layout() const;
         void restore(const nlohmann::json& layout);
 
       private:
-        static constexpr std::size_t REGIONS = static_cast<std::size_t>(Region::Count);
+        using Node = DockTree::Node;
 
         struct Entry {
             std::unique_ptr<Panel> panel;
             Rml::Element* body{nullptr};
-            Region region{Region::Left};
-            bool is_open{true};
+            Rml::Element* tab{nullptr};
+            Rml::Element* badge{nullptr};
+            Rect area{};
+            Vector2 settled_size{};
+            Glide tab_place;
+            DockTree::Spot spot;
+            f32 tab_width{0.0f};
+            int shown_alerts{0};
         };
 
-        struct Tab {
-            std::string title;
-            std::string icon;
-            int alerts{0};
-            bool is_active{false};
-
-            bool operator==(const Tab&) const = default;
-
-            static void describe(auto&& member) {
-                member("title", &Tab::title);
-                member("icon", &Tab::icon);
-                member("alerts", &Tab::alerts);
-                member("is_active", &Tab::is_active);
-            }
+        struct Pane {
+            Rml::Element* frame{nullptr};
+            Rml::Element* pill{nullptr};
+            Rml::Element* rim{nullptr};
+            Glide place;
+            Glide pill_place;
+            bool is_used{true};
         };
 
-        struct ShownRegion {
-            std::string id;
-            f32 size{0.0f};
-            std::vector<Tab> tabs;
-
-            bool operator==(const ShownRegion&) const = default;
-
-            static void describe(auto&& member) {
-                member("id", &ShownRegion::id);
-                member("size", &ShownRegion::size);
-                member("tabs", &ShownRegion::tabs);
-            }
+        struct Drag {
+            std::vector<std::string> tabs;
+            Vector2 pressed;
+            Vector2 mouse;
+            Vector2 grip;
+            Vector2 size;
+            bool is_lifted{false};
+            bool is_in_bar{false};
+            std::optional<DockDrop> place;
         };
 
-        struct Place {
-            Entry* active{nullptr};
-            f32 size{0.0f};
-            Rml::Element* content{nullptr};
-            ui::Value<ShownRegion> shown;
+        struct Pull {
+            Node* split{nullptr};
+            std::size_t index{0};
+            std::vector<f32> sizes;
+            Vector2 pressed;
+        };
+
+        struct Landing {
+            std::string tab;
+            Rect rect;
         };
 
         void insert(std::unique_ptr<Panel> panel);
-        void place(Entry& entry, Region region);
-        void activate(Entry& entry);
-        void deactivate(Place& place);
-        void close(Entry& entry);
         void mount(Entry& entry);
-        void unmount(Entry& entry);
-        void resize(Region region, f32 size);
-        void publish();
+        void close(const std::string& title);
+        void toggle_maximized(u64 leaf);
+        void open_menu(Rml::Event& event, const std::string& title);
+        void press_tab(Rml::Event& event, const std::string& title);
 
-        [[nodiscard]] Place& at(const Region region) {
-            return m_places[static_cast<std::size_t>(region)];
-        }
+        void listen_to_drag(Rml::Element& handle, std::function<std::vector<std::string>()> tabs);
+        void grab(std::vector<std::string> tabs, const Vector2& mouse);
+        void find_place();
+        [[nodiscard]] const Node* bar_under(const Vector2& mouse) const;
+        void release();
 
-        [[nodiscard]] f32 fitted_size(Region region) const;
-        [[nodiscard]] Entry& entry_of(const Panel& panel);
-        [[nodiscard]] Entry* entry_named(const std::string& title);
+        void measure();
+        void lay_out_panes();
+        void lay_out_pane(const Node& leaf);
+        void lay_out_tabs(const Node& leaf);
+        void lay_out_dragged_tabs();
+        void lay_out_dividers();
+        void lay_out_mark();
+        void place_panels();
+        Pane& pane_of(const Node& leaf);
+        Rml::Element& divider(std::size_t index);
+        void put(Rml::Element& element, const Rect& rect) const;
+
+        [[nodiscard]] Vector2 point_of(const Rml::Event& event) const;
+        [[nodiscard]] bool is_carried(const std::string& title) const;
+        [[nodiscard]] bool is_hidden(const Node& leaf) const;
+        [[nodiscard]] Entry& entry(const std::string& title);
+        [[nodiscard]] const Entry* find_entry(const std::string& title) const;
+        [[nodiscard]] DockTree new_tree() const;
 
         ui::Canvas& m_canvas;
-        std::array<Place, REGIONS> m_places;
+        Popups& m_popups;
         std::vector<std::unique_ptr<Entry>> m_entries;
-        ui::Value<std::string> m_drop_region;
-        Entry* m_to_close{nullptr};
-        Entry* m_to_activate{nullptr};
-        Entry* m_to_move{nullptr};
-        Region m_move_target{Region::Left};
-        f32 m_grabbed_at{0.0f};
-        f32 m_size_when_grabbed{0.0f};
-        Vector2 m_window{};
+        DockTree m_tree;
+        u64 m_maximized{0};
+
+        Rml::ElementDocument* m_document{nullptr};
+        Rml::Element* m_mark{nullptr};
+        std::map<u64, Pane> m_panes;
+        std::vector<Rml::Element*> m_divider_elements;
+        std::vector<DockTree::Divider> m_dividers;
+        Glide m_mark_place;
+
+        std::optional<Drag> m_drag;
+        std::optional<Pull> m_pull;
+        std::optional<Landing> m_landing;
+
+        Rect m_area{};
+        f32 m_scale{1.0f};
+        f32 m_share{1.0f};
+        f32 m_carry_share{1.0f};
+        bool m_is_new{true};
     };
 } // namespace star::editor

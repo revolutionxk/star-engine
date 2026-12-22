@@ -133,7 +133,6 @@ namespace star::editor {
     }
 
     void ScenePanel::update(const f32 delta_time) {
-        ViewportPanel::update(delta_time);
         m_state = name_of(m_editor.play_state());
         m_tool = static_cast<int>(std::ranges::find(TOOLS, m_gizmo.operation()) - TOOLS.begin());
         m_uses_world = m_gizmo.space() == GizmoSystem::Space::World;

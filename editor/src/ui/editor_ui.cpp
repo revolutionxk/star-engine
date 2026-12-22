@@ -23,6 +23,7 @@
 #include "../panels/rendering_panel.hpp"
 #include "../panels/scene_panel.hpp"
 #include "create_menu.hpp"
+#include "layouts.hpp"
 #include "star/application/application.hpp"
 #include "star/platform/system.hpp"
 #include "star/rendering/debug_renderer.hpp"
@@ -30,7 +31,6 @@
 #include "star/rendering/renderer.hpp"
 #include "star/scene/scene.hpp"
 #include "star/ui/ui.hpp"
-#include "tab_line.hpp"
 #include "themes.hpp"
 
 namespace star::editor {
@@ -51,8 +51,6 @@ namespace star::editor {
         const auto assets = platform::base_path() / "assets";
         ui.mount("editor", assets / "ui/editor");
         ui.mount("icons", assets / "icons/lucide");
-        static Rml::ElementInstancerGeneric<TabLine> tab_lines;
-        Rml::Factory::RegisterElementInstancer("tab-line", &tab_lines);
         Rml::Factory::RegisterElementInstancer("property", &m_properties);
 
         m_canvas = &ui.create_canvas("editor");
@@ -85,7 +83,7 @@ namespace star::editor {
         m_build = std::make_unique<BuildSheet>(model("build"), m_editor, *m_popups);
         m_palette = std::make_unique<Palette>(model("palette"), m_editor, *m_popups, menus());
         m_top_bar->on_find([this] { m_palette->open(); });
-        m_dock = std::make_unique<Dock>(*m_canvas);
+        m_dock = std::make_unique<Dock>(*m_canvas, *m_popups);
     }
 
     void EditorUi::add_panels() {
@@ -215,7 +213,7 @@ namespace star::editor {
 
     void EditorUi::update_game_screens(const f32 delta_time) {
         auto& game = m_editor.ui().game();
-        game.place_at(m_game->position());
+        game.place_at(m_game->area().position);
         game.accept_input(m_editor.play_state() == PlayState::Playing && can_use_viewport(mouse_pixel()));
 
         m_since_screens_checked += delta_time;
@@ -253,10 +251,11 @@ namespace star::editor {
         ImGuizmo::BeginFrame();
         const f32 density = m_editor.window().pixel_density();
         const auto show = [&](const ViewportPanel& panel, const auto& draw) {
-            if (!panel.is_visible() || panel.size().x <= 0.0f)
+            const auto area = panel.area().scaled(1.0f / density);
+            if (!panel.is_visible() || area.size.x <= 0.0f || area.size.y <= 0.0f)
                 return;
-            ImGui::SetNextWindowPos({panel.position().x / density, panel.position().y / density});
-            ImGui::SetNextWindowSize({panel.size().x / density, panel.size().y / density});
+            ImGui::SetNextWindowPos({area.position.x, area.position.y});
+            ImGui::SetNextWindowSize({area.size.x, area.size.y});
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
             ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
             ImGui::Begin(panel.title().c_str(), nullptr,
@@ -274,6 +273,10 @@ namespace star::editor {
         using platform::KeyCode;
         if (event.action != platform::InputAction::Press)
             return false;
+        if (event.key == KeyCode::Escape && m_dock->is_dragging()) {
+            m_dock->cancel_drag();
+            return true;
+        }
         if (event.key == KeyCode::Escape && m_popups->is_open()) {
             if (m_popups->can_dismiss_top())
                 m_popups->close_top();
@@ -450,7 +453,18 @@ namespace star::editor {
                  .checked = is_open});
         }
         items.emplace_back();
-        items.push_back({.label = "Reset the layout", .action = [this] { m_dock->reset(); }});
+        std::vector<MenuItem> arrangements;
+        for (const auto& [name, icon, tree] : layouts())
+            arrangements.push_back({.label = name, .action = [this, &tree] { m_dock->use(tree); }, .icon = icon});
+        items.push_back({.label = "Layout", .icon = "panels-top-left", .items = std::move(arrangements)});
+        items.push_back({.label = "Maximize the panel under the mouse",
+                         .action =
+                             [this] {
+                                 if (const auto* panel = m_dock->panel_at(mouse_pixel()))
+                                     m_dock->toggle_maximized(*panel);
+                             },
+                         .shortcut = {.key = platform::KeyCode::Space, .shift = true},
+                         .icon = "maximize-2"});
         items.push_back({.label = "Reload the interface",
                          .action = [this] { reload(); },
                          .shortcut = {.key = platform::KeyCode::F5}});
@@ -462,7 +476,7 @@ namespace star::editor {
             {.label = "Hold the right button and use W A S D Q E to fly", .enabled = false},
             {.label = "Hold Alt and drag to orbit", .enabled = false},
             {.label = "Drag a number sideways to change it, or click it to type", .enabled = false},
-            {.label = "Drag a tab to another tab bar to move a panel", .enabled = false},
+            {.label = "Drag a tab anywhere to dock its panel. Escape gives up", .enabled = false},
         };
     }
 } // namespace star::editor

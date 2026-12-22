@@ -21,8 +21,6 @@ public sealed unsafe class Prefab : IEquatable<Prefab>
     /// <summary>The file, such as "Assets/Prefabs/Bullet.starprefab".</summary>
     public string Name { get; }
 
-    private string Uuid { get; }
-
     /// <summary>Finds a prefab by the name of its file, such as "Bullet".</summary>
     public static Prefab Find(string name)
     {
@@ -59,7 +57,11 @@ public sealed unsafe class Prefab : IEquatable<Prefab>
 
     public static bool operator !=(Prefab? a, Prefab? b) => !(a == b);
 
-    public override string ToString() => $"the prefab \"{Path.GetFileNameWithoutExtension(Name)}\"";
+    public override string ToString() => $"the prefab \"{(Name.Length > 0 ? Path.GetFileNameWithoutExtension(Name) : Uuid)}\"";
+
+    internal string Uuid { get; }
+
+    internal static Prefab Of(PrefabId id) => new("", id.ToString());
 
     internal static Prefab? Read(JsonElement json)
     {
@@ -80,4 +82,21 @@ public sealed unsafe class Prefab : IEquatable<Prefab>
         json.WriteEndObject();
         json.WriteEndObject();
     }
+}
+
+/// <summary>A prefab as plain numbers, so that components can hold it.</summary>
+public readonly record struct PrefabId(ulong High, ulong Low)
+{
+    public bool IsNone => High == 0 && Low == 0;
+
+    public Prefab? Prefab => IsNone ? null : Prefab.Of(this);
+
+    /// <summary>Creates a copy in the scene. Inside Each, put it in Later(() => ...).</summary>
+    public Entity Spawn(Vector3? position = null, Quaternion? rotation = null, Entity? parent = null) =>
+        (Prefab ?? throw new InvalidOperationException("There is no prefab here")).Spawn(position, rotation, parent);
+
+    public override string ToString() => $"{High:x16}{Low:x16}";
+
+    internal static PrefabId Parse(string uuid) =>
+        uuid.Length == 32 ? new(Convert.ToUInt64(uuid[..16], 16), Convert.ToUInt64(uuid[16..], 16)) : default;
 }

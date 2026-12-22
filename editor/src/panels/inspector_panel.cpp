@@ -105,18 +105,16 @@ namespace star::editor {
 
     PropertyOwner InspectorPanel::owner_of(const ecs::Entity& entity, const reflection::TypeId type) const {
         const auto* info = component_info(type);
-        return {.defaults = [this, entity, info]() -> const void* {
-                    const auto source = m_editor.scene().prefabs().source_of(entity);
-                    return source.is_valid() && info->has(source) ? info->data(source) : nullptr;
+        return {
+            .defaults = [this, entity, info]() -> const void* {
+                const auto source = m_editor.scene().prefabs().source_of(entity);
+                return source.is_valid() && info->has(source) ? info->data(source) : nullptr;
+            },
+            .path_to =
+                [this, entity](const u64 other) {
+                    return ecs::path_between(entity, m_editor.scene().world().entity(other));
                 },
-                .path_to =
-                    [this, entity](const u64 other) {
-                        return ecs::path_between(entity, m_editor.scene().world().entity(other));
-                    },
-                .asset_named =
-                    [this](const std::string& name) {
-                        return m_editor.resources().resolve({.name = name}).value_or(resources::AssetId{.name = name});
-                    }};
+            .resolve = [this](const resources::AssetId& id) { return m_editor.resources().resolve(id).value_or(id); }};
     }
 
     void InspectorPanel::update(const f32 delta_time) {

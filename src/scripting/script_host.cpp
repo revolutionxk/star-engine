@@ -90,6 +90,7 @@ namespace star::scripting {
             {"double", &ValueType::of<f64>()},
             {"text", &ValueType::of<std::string>()},
             {"entity", &ValueType::of<std::string>()},
+            {"prefab_id", &ValueType::of<resources::PrefabKey>()},
             {"prefab", &ValueType::of<resources::PrefabRef>()},
             {"vector3", &ValueType::of<Vector3>()},
             {"color", &ValueType::of<PackedVector4>()},

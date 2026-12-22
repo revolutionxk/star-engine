@@ -66,6 +66,7 @@ namespace star::resources {
             return std::nullopt;
 
         const UUID uuid = ensure_asset_uuid(file);
+        m_names.try_emplace(uuid, file_of(id.name));
         return AssetId{is_part(id.name) ? asset_part_uuid(uuid, id.name) : uuid, id.name};
     }
 

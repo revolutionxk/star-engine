@@ -37,7 +37,7 @@ namespace star::editor {
     struct PropertyOwner {
         std::function<const void*()> defaults;
         std::function<std::string(u64 entity)> path_to;
-        std::function<resources::AssetId(const std::string& name)> asset_named;
+        std::function<resources::AssetId(const resources::AssetId& id)> resolve;
     };
 
     class PropertyList {

@@ -262,11 +262,22 @@ namespace star::editor {
             const auto ref = as_is<resources::PrefabRef>(field, data);
             maker = make<AssetField>(
                 std::string{"package"}, [ref] { return ref.get().prefab.name; },
-                [ref, edit, asset_named = owner.asset_named](const std::string& asset) {
+                [ref, edit, resolve = owner.resolve](const std::string& asset) {
                     if (!asset.ends_with(project::layout::PREFAB_EXTENSION))
                         return;
                     edit.begin();
-                    ref.set({asset_named(asset)});
+                    ref.set({resolve({.name = asset})});
+                    edit.commit();
+                });
+        } else if (kind == typeid(resources::PrefabKey)) {
+            const auto key = as_is<resources::PrefabKey>(field, data);
+            maker = make<AssetField>(
+                std::string{"package"}, [key, resolve = owner.resolve] { return resolve({key.get().uuid, {}}).name; },
+                [key, edit, resolve = owner.resolve](const std::string& asset) {
+                    if (!asset.ends_with(project::layout::PREFAB_EXTENSION))
+                        return;
+                    edit.begin();
+                    key.set({resolve({.name = asset}).uuid});
                     edit.commit();
                 });
         } else if (kind == typeid(std::string))

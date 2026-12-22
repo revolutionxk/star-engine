@@ -26,10 +26,18 @@ namespace star::resources {
         [[nodiscard]] bool operator==(const PrefabRef&) const = default;
     };
 
+    struct PrefabKey {
+        UUID uuid;
+
+        [[nodiscard]] bool operator==(const PrefabKey&) const = default;
+    };
+
     [[nodiscard]] bool is_builtin(const std::string& name);
 
     void to_json(nlohmann::json& j, const AssetId& id);
     void from_json(const nlohmann::json& j, AssetId& id);
     void to_json(nlohmann::json& j, const PrefabRef& ref);
     void from_json(const nlohmann::json& j, PrefabRef& ref);
+    void to_json(nlohmann::json& j, const PrefabKey& key);
+    void from_json(const nlohmann::json& j, PrefabKey& key);
 } // namespace star::resources

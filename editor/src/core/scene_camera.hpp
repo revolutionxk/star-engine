@@ -16,6 +16,11 @@ namespace star::editor {
       public:
         void attach(EditorInputManager& input, platform::Window& window);
         void detach();
+
+        void move_to(platform::Window& window) {
+            m_system.move_to(window);
+        }
+
         void update(f32 delta_time, const Preferences& preferences);
 
         void look_at(const ecs::Entity& entity, const resources::ResourceManager& resources);

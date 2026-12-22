@@ -3,10 +3,13 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "star/math/math.hpp"
 #include "star/rendering/render_target.hpp"
 #include "star/ui/model.hpp"
+#include "star/ui/output_window.hpp"
+#include "star/ui/screen.hpp"
 #include "star/ui/ui_error.hpp"
 
 namespace Rml {
@@ -27,6 +30,8 @@ namespace star::rendering {
 } // namespace star::rendering
 
 namespace star::ui {
+    class SideWindow;
+
     class Canvas {
       public:
         Canvas(std::string name, graphics::Device& device, platform::Window& window);
@@ -49,8 +54,8 @@ namespace star::ui {
             m_viewport = viewport;
         }
 
-        void show_on(const Handle<graphics::Framebuffer> framebuffer) noexcept {
-            m_framebuffer = framebuffer;
+        void show_on(const OutputWindow& output) noexcept {
+            m_output = &output;
         }
 
         void set_zoom(const f32 zoom) noexcept {
@@ -74,8 +79,14 @@ namespace star::ui {
         }
 
         [[nodiscard]] Handle<graphics::Framebuffer> framebuffer() const noexcept {
-            return m_framebuffer;
+            return m_output ? m_output->framebuffer() : Handle<graphics::Framebuffer>{};
         }
+
+        [[nodiscard]] const std::vector<SideWindow*>& sides() const noexcept {
+            return m_sides;
+        }
+
+        [[nodiscard]] Screen screen_at(const Vector2& pixel) const;
 
         [[nodiscard]] f32 zoom() const noexcept {
             return m_zoom;
@@ -108,6 +119,13 @@ namespace star::ui {
         [[nodiscard]] const rendering::RenderTarget& target();
 
       private:
+        friend class SideWindow;
+
+        static void fit(rendering::RenderTarget& target, graphics::Device& device, u32 width, u32 height);
+
+        [[nodiscard]] Vector2 add_side(SideWindow& side);
+        void remove_side(const SideWindow& side);
+
         std::string m_name;
         graphics::Device& m_device;
         platform::Window& m_window;
@@ -117,7 +135,8 @@ namespace star::ui {
         KnownTypes m_known_types;
 
         rendering::Viewport* m_viewport{nullptr};
-        Handle<graphics::Framebuffer> m_framebuffer;
+        const OutputWindow* m_output{nullptr};
+        std::vector<SideWindow*> m_sides;
         f32 m_zoom{1.0f};
         rendering::RenderTarget m_target;
         Vector2 m_position{};

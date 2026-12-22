@@ -6,6 +6,7 @@
 #include <imgui.h>
 #include <ImGuizmo.h>
 // clang-format on
+#include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/ElementInstancer.h>
@@ -25,6 +26,7 @@
 #include "create_menu.hpp"
 #include "layouts.hpp"
 #include "star/application/application.hpp"
+#include "star/imgui/imgui_render_pass.hpp"
 #include "star/platform/system.hpp"
 #include "star/rendering/debug_renderer.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
@@ -55,7 +57,7 @@ namespace star::editor {
 
         m_canvas = &ui.create_canvas("editor");
         apply_preferences();
-        m_popups = std::make_unique<Popups>(m_editor.window());
+        m_popups = std::make_unique<Popups>(*m_canvas);
         create_models();
         add_panels();
         m_dock->restore(m_preferences.layout);
@@ -68,7 +70,7 @@ namespace star::editor {
         auto& document = **shell;
         document.Show();
         m_popups->attach(*document.GetElementById("popups"));
-        m_tooltips = std::make_unique<Tooltips>(document, *document.GetElementById("tooltip"));
+        m_tooltips = std::make_unique<Tooltips>(*m_canvas, document, *document.GetElementById("tooltip"));
         m_dock->attach(document);
         listen();
         return true;
@@ -83,7 +85,7 @@ namespace star::editor {
         m_build = std::make_unique<BuildSheet>(model("build"), m_editor, *m_popups);
         m_palette = std::make_unique<Palette>(model("palette"), m_editor, *m_popups, menus());
         m_top_bar->on_find([this] { m_palette->open(); });
-        m_dock = std::make_unique<Dock>(*m_canvas, *m_popups);
+        m_dock = std::make_unique<Dock>(m_editor.ui(), *m_canvas, *m_popups);
     }
 
     void EditorUi::add_panels() {
@@ -143,6 +145,7 @@ namespace star::editor {
         if (m_dock) {
             m_preferences.layout = m_dock->layout();
             m_preferences.save(Preferences::file());
+            m_dock->close_windows();
         }
         m_camera.detach();
         input().remove_key_listener(m_shortcut_listener);
@@ -174,6 +177,7 @@ namespace star::editor {
         m_input.set_viewport_focused(m_scene->is_visible() && (m_is_scene_focused || m_input.is_mouse_captured()) &&
                                      !m_scene->is_editing_with_mouse() && !m_editor.ui().is_using_keyboard());
         m_canvas->accept_input(!m_input.is_mouse_captured());
+        m_camera.move_to(*m_canvas->screen_at(m_scene->area().position).window);
     }
 
     void EditorUi::update(const f32 delta_time) {
@@ -198,6 +202,9 @@ namespace star::editor {
                                 : m_build->status());
         m_top_bar->update(delta_time);
         m_toasts->update(delta_time);
+        using platform::KeyCode;
+        m_dock->float_dragged(input().is_key_pressed(KeyCode::LeftShift) ||
+                              input().is_key_pressed(KeyCode::RightShift));
         m_dock->update(delta_time);
         update_game_screens(delta_time);
 
@@ -234,6 +241,17 @@ namespace star::editor {
     }
 
     void EditorUi::pre_render(const f32) {
+        std::vector<platform::ImGuiScreen> sides;
+        for (const auto* side : m_canvas->sides()) {
+            const auto screen = side->screen();
+            const f32 density = m_editor.window().pixel_density();
+            sides.push_back({.origin = screen.origin / density,
+                             .size = screen.size / density,
+                             .scale = screen.scale * density,
+                             .framebuffer = side->framebuffer()});
+        }
+        m_editor.renderer().pass<rendering::ImGuiRenderPass>()->show_on(std::move(sides));
+
         auto& debug = m_editor.renderer().debug();
         if (m_preferences.show_grid)
             debug.draw_grid({});
@@ -249,6 +267,9 @@ namespace star::editor {
 
     void EditorUi::on_imgui_render() {
         ImGuizmo::BeginFrame();
+        const auto empty = m_canvas->context().GetDocument(0)->GetElementById("workspace")->GetComputedValues().color();
+        ImGui::GetBackgroundDrawList()->AddRectFilled({}, ImGui::GetIO().DisplaySize,
+                                                      IM_COL32(empty.red, empty.green, empty.blue, 255));
         const f32 density = m_editor.window().pixel_density();
         const auto show = [&](const ViewportPanel& panel, const auto& draw) {
             const auto area = panel.area().scaled(1.0f / density);
@@ -476,7 +497,7 @@ namespace star::editor {
             {.label = "Hold the right button and use W A S D Q E to fly", .enabled = false},
             {.label = "Hold Alt and drag to orbit", .enabled = false},
             {.label = "Drag a number sideways to change it, or click it to type", .enabled = false},
-            {.label = "Drag a tab anywhere to dock its panel. Escape gives up", .enabled = false},
+            {.label = "Drag a tab anywhere to dock its panel, or out of the window to float it", .enabled = false},
         };
     }
 } // namespace star::editor

@@ -58,11 +58,12 @@ namespace test {
             std::string layers;
             for (const std::string id : {"frames", "bodies", "rims", "dividers", "drop-mark", "tabs"})
                 layers += "<div id=\"" + id + "\"/>";
-            m_document = &show_on(m_canvas, "<div id=\"workspace\"/><div id=\"no-panels\"/>" + layers,
-                                  "<style>div { position: absolute; left: 0; top: 0; }"
-                                  "#workspace { width: 800px; height: 600px; }"
-                                  ".tab, .handle, .divider { drag: drag; pointer-events: auto; } .handle { width: 100%; height: 34px; }"
-                                  ".grip { display: none; } .label { pointer-events: none; }</style>");
+            m_document = &show_on(
+                m_canvas, "<div id=\"workspace\"/><div id=\"no-panels\"/>" + layers,
+                "<style>div { position: absolute; left: 0; top: 0; }"
+                "#workspace { width: 800px; height: 600px; }"
+                ".tab, .handle, .divider { drag: drag; pointer-events: auto; } .handle { width: 100%; height: 34px; }"
+                ".grip { display: none; } .label { pointer-events: none; }</style>");
             m_dock.attach(*m_document);
             step(3);
             return *m_document;
@@ -108,9 +109,9 @@ namespace test {
             return labels;
         }
 
-        editor::Popups m_popups{m_window};
         ui::Canvas& m_canvas{ui.create_canvas("editor")};
-        editor::Dock m_dock{m_canvas, m_popups};
+        editor::Popups m_popups{m_canvas};
+        editor::Dock m_dock{ui, m_canvas, m_popups};
         NotePanel& tree{m_dock.add<NotePanel>("Tree")};
         NotePanel& scene{m_dock.add<NotePanel>("Scene", true)};
         NotePanel& files{m_dock.add<NotePanel>("Files")};

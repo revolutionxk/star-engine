@@ -56,11 +56,13 @@ namespace star::ui {
         [[nodiscard]] bool is_using_keyboard() const;
 
       private:
+        friend class SideWindow;
         friend class ToolWindow;
 
         void fit_to_targets() const;
 
         platform::Window& m_window;
+        platform::Input& m_input;
         rendering::Renderer& m_target_renderer;
 
         std::unique_ptr<UiSystem> m_system;

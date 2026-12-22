@@ -16,7 +16,7 @@ namespace star::graphics {
 
         bool initialize() override;
         void shutdown() override;
-        void render(u32 view_id) override;
+        void render(u32 view_id, const platform::ImGuiScreen& screen) override;
         void reset(u32 width, u32 height) override;
 
         [[nodiscard]] bool is_initialized() const override {

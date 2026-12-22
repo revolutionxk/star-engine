@@ -70,6 +70,16 @@ namespace star::platform {
         virtual void set_title(const std::string& title) const = 0;
         virtual void set_size(int width, int height) = 0;
 
+        [[nodiscard]] virtual Vector2 position() const {
+            return {};
+        }
+
+        virtual void set_position(const Vector2& position) {}
+
+        virtual void set_opacity(f32 opacity) {}
+
+        virtual void set_on_top(bool on_top) {}
+
         virtual void minimize() {}
 
         virtual void toggle_maximized() {}
@@ -126,6 +136,14 @@ namespace star::platform {
             m_blocked_callback = std::move(draw);
         }
 
+        void draw_like(const Window& other) {
+            m_blocked_callback = other.m_blocked_callback;
+        }
+
+        void set_origin(const Vector2& origin) noexcept {
+            m_origin = origin;
+        }
+
         using ResizeCallback = std::function<void(u32, u32)>;
 
         virtual void set_resize_callback(ResizeCallback callback) {
@@ -142,5 +160,6 @@ namespace star::platform {
         std::function<bool()> m_close_callback;
         std::function<void(const std::filesystem::path&)> m_drop_callback;
         std::function<void()> m_blocked_callback;
+        Vector2 m_origin{};
     };
 } // namespace star::platform

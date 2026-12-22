@@ -121,6 +121,8 @@ namespace star::ui {
         m_system.use(m_window);
         const auto mouse = event.position * m_window.pixel_density();
         for (auto* canvas : listening()) {
+            if (!canvas->sides().empty())
+                m_system.use(canvas->screen_at(mouse));
             const auto local = mouse - canvas->position();
             canvas->context().ProcessMouseMove(static_cast<int>(local.x), static_cast<int>(local.y), modifiers());
         }

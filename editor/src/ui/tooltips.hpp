@@ -4,10 +4,14 @@
 
 #include "star/ui/dom.hpp"
 
+namespace star::ui {
+    class Canvas;
+} // namespace star::ui
+
 namespace star::editor {
     class Tooltips {
       public:
-        Tooltips(Rml::Element& document, Rml::Element& bubble);
+        Tooltips(const ui::Canvas& canvas, Rml::Element& document, Rml::Element& bubble);
 
         void update(f32 delta_time);
 
@@ -17,6 +21,7 @@ namespace star::editor {
 
         void point_at(Rml::Element* element);
 
+        const ui::Canvas& m_canvas;
         Rml::Element& m_bubble;
         Rml::Element* m_target{nullptr};
         std::string m_text;

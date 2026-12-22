@@ -31,7 +31,7 @@ namespace test {
             return lines;
         }
 
-        editor::Popups m_popups{m_window};
+        editor::Popups m_popups{ui.game()};
         editor::ConsolePanel m_console{m_popups};
         Rml::Element* m_list{nullptr};
     };

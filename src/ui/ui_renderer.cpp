@@ -51,10 +51,13 @@ namespace star::ui {
         m_device.destroy_texture(m_white);
     }
 
-    void UiRenderer::begin(graphics::DeviceContext& gpu, const u32 view_id, const u32 width, const u32 height) {
+    void UiRenderer::begin(graphics::DeviceContext& gpu, const u32 view_id, const Screen& screen) {
         m_gpu = &gpu;
         m_view_id = view_id;
-        m_screen = Rml::Rectanglei::FromSize({static_cast<int>(width), static_cast<int>(height)});
+        m_screen = Rml::Rectanglei::FromPositionSize(
+            {static_cast<int>(screen.origin.x), static_cast<int>(screen.origin.y)},
+            {static_cast<int>(std::ceil(screen.size.x)), static_cast<int>(std::ceil(screen.size.y))});
+        m_scale = screen.scale;
         m_scissor.reset();
         m_transform.reset();
         m_clips = false;
@@ -70,10 +73,10 @@ namespace star::ui {
         }
 
         Matrix4 projection = Matrix4::identity();
-        projection(0, 0) = 2.0f / static_cast<f32>(width);
-        projection(1, 1) = -2.0f / static_cast<f32>(height);
-        projection(3, 0) = -1.0f;
-        projection(3, 1) = 1.0f;
+        projection(0, 0) = 2.0f / screen.size.x;
+        projection(1, 1) = -2.0f / screen.size.y;
+        projection(3, 0) = -1.0f - screen.origin.x * projection(0, 0);
+        projection(3, 1) = 1.0f - screen.origin.y * projection(1, 1);
         gpu.set_view_transform(view_id, Matrix4::identity(), projection);
     }
 
@@ -84,8 +87,12 @@ namespace star::ui {
 
     Rml::CompiledGeometryHandle UiRenderer::CompileGeometry(const Rml::Span<const Rml::Vertex> vertices,
                                                             const Rml::Span<const int> indices) {
-        return reinterpret_cast<Rml::CompiledGeometryHandle>(
-            new Geometry{{vertices.begin(), vertices.end()}, {indices.begin(), indices.end()}});
+        auto* geometry = new Geometry{{vertices.begin(), vertices.end()}, {indices.begin(), indices.end()}, {}};
+        if (!vertices.empty())
+            geometry->bounds = Rml::Rectanglef::FromPosition(vertices[0].position);
+        for (const auto& vertex : vertices)
+            geometry->bounds = geometry->bounds.Join(vertex.position);
+        return reinterpret_cast<Rml::CompiledGeometryHandle>(geometry);
     }
 
     void UiRenderer::ReleaseGeometry(const Rml::CompiledGeometryHandle geometry) {
@@ -94,7 +101,7 @@ namespace star::ui {
 
     void UiRenderer::RenderGeometry(const Rml::CompiledGeometryHandle geometry, const Rml::Vector2f translation,
                                     const Rml::TextureHandle texture) {
-        if (is_clipped_away())
+        if (is_out_of_sight(*object<Geometry>(geometry), translation))
             return;
         use(texture ? texture_of(texture) : m_white);
         append(*object<Geometry>(geometry), translation);
@@ -131,8 +138,9 @@ namespace star::ui {
     void UiRenderer::submit(const Handle<graphics::Shader> shader, const graphics::PipelineState& state) {
         const auto area = m_scissor.value_or(m_screen).Intersect(m_screen);
         if (area.Valid()) {
-            m_gpu->set_scissor(static_cast<u16>(area.Left()), static_cast<u16>(area.Top()),
-                               static_cast<u16>(area.Width()), static_cast<u16>(area.Height()));
+            const auto pixel = [this](const int value) { return static_cast<u16>(static_cast<f32>(value) * m_scale); };
+            m_gpu->set_scissor(pixel(area.Left() - m_screen.Left()), pixel(area.Top() - m_screen.Top()),
+                               pixel(area.Width()), pixel(area.Height()));
             m_gpu->set_pipeline_state(state);
             m_gpu->set_transient_vertex_buffer(0, m_vertices.data(), static_cast<u32>(m_vertices.size()),
                                                graphics::VertexLayoutType::Ui);
@@ -153,8 +161,11 @@ namespace star::ui {
         };
     }
 
-    bool UiRenderer::is_clipped_away() const {
-        return m_scissor && !m_scissor->Intersect(m_screen).Valid();
+    bool UiRenderer::is_out_of_sight(const Geometry& geometry, const Rml::Vector2f translation) const {
+        if (m_scissor && !m_scissor->Intersect(m_screen).Valid())
+            return true;
+        const auto place = geometry.bounds.Translate(translation);
+        return !m_transform && !place.Intersects(Rml::Rectanglef{m_screen});
     }
 
     Rml::TextureHandle UiRenderer::LoadTexture(Rml::Vector2i& dimensions, const Rml::String& source) {
@@ -233,7 +244,8 @@ namespace star::ui {
         const Geometry everything{{corner(m_screen.Left(), m_screen.Top()), corner(m_screen.Right(), m_screen.Top()),
                                    corner(m_screen.Right(), m_screen.Bottom()),
                                    corner(m_screen.Left(), m_screen.Bottom())},
-                                  {0, 1, 2, 0, 2, 3}};
+                                  {0, 1, 2, 0, 2, 3},
+                                  {}};
         const auto transform = std::exchange(m_transform, std::nullopt);
         draw_clip_mask(everything, {}, {graphics::StencilUse::Replace, static_cast<u8>(inverse ? 1 : 0)});
         m_transform = transform;
@@ -297,7 +309,7 @@ namespace star::ui {
 
     void UiRenderer::RenderShader(const Rml::CompiledShaderHandle shader, const Rml::CompiledGeometryHandle geometry,
                                   const Rml::Vector2f translation, const Rml::TextureHandle) {
-        if (is_clipped_away())
+        if (is_out_of_sight(*object<Geometry>(geometry), translation))
             return;
         flush();
         const auto& gradient = *object<Gradient>(shader);

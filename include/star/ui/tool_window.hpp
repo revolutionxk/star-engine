@@ -3,13 +3,7 @@
 #include <memory>
 #include <string>
 
-#include "star/core/handle.hpp"
-#include "star/platform/window.hpp"
-
-namespace star::graphics {
-    class Device;
-    struct Framebuffer;
-} // namespace star::graphics
+#include "star/ui/output_window.hpp"
 
 namespace star::ui {
     class Canvas;
@@ -29,21 +23,17 @@ namespace star::ui {
         }
 
         [[nodiscard]] platform::Window& window() const noexcept {
-            return *m_window;
+            return m_output.window();
         }
 
         [[nodiscard]] bool is_open() const noexcept {
-            return m_window->is_open();
+            return window().is_open();
         }
 
       private:
-        void fit(u32 width, u32 height);
-
         Ui& m_ui;
-        graphics::Device& m_device;
         std::unique_ptr<platform::Input> m_input;
-        std::unique_ptr<platform::Window> m_window;
-        Handle<graphics::Framebuffer> m_framebuffer;
+        OutputWindow m_output;
         Canvas* m_canvas{nullptr};
         std::unique_ptr<InputRouter> m_router;
     };

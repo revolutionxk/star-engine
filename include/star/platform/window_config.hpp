@@ -33,5 +33,7 @@ namespace star::platform {
         std::string title = "Star Engine Application";
         VideoMode video_mode{};
         TitleBar title_bar{TitleBar::System};
+        std::optional<Vector2> position{};
+        bool takes_focus{true};
     };
 } // namespace star::platform

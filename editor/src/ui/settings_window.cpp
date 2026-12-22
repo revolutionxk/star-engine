@@ -21,7 +21,7 @@ namespace star::editor {
           m_window(
               editor.ui(), "settings",
               {.title = "Settings", .video_mode = {.size = {780.0f, 540.0f}}, .title_bar = platform::TitleBar::Custom}),
-          m_popups(m_window.window()), m_colors(m_window.canvas(), m_popups), m_sheet(instancer, m_popups, m_colors),
+          m_popups(m_window.canvas()), m_colors(m_window.canvas(), m_popups), m_sheet(instancer, m_popups, m_colors),
           m_pages({{"appearance", "Appearance", "/icons/palette.svg"},
                    {"scene", "Scene view", "/icons/axis-3d.svg"},
                    {"shortcuts", "Shortcuts", "/icons/keyboard.svg"},

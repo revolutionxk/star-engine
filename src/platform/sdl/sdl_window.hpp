@@ -45,6 +45,10 @@ namespace star::platform::sdl {
         bool is_focused() const override;
         void set_title(const std::string& title) const override;
         void set_size(int width, int height) override;
+        Vector2 position() const override;
+        void set_position(const Vector2& position) override;
+        void set_opacity(f32 opacity) override;
+        void set_on_top(bool on_top) override;
         void minimize() override;
         void toggle_maximized() override;
         bool is_maximized() const override;
@@ -75,7 +79,8 @@ namespace star::platform::sdl {
         static SDL_HitTestResult hit_test(SDL_Window* window, const SDL_Point* point, void* user_data);
 
         void customize_title_bar();
-        void process_event(const SDL_Event& event);
+        void process_event(SDL_Event event);
+        void send_to_imgui(SDL_Event event) const;
         void announce_size();
         void draw_while_blocked();
         void run_pending_menu();

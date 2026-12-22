@@ -35,6 +35,13 @@ namespace star::editor {
         m_focus_lost_handle = input.add_focus_lost_listener([this] { on_focus_lost(); });
     }
 
+    void ViewportCameraSystem::move_to(platform::Window& window) {
+        if (m_window == &window)
+            return;
+        on_focus_lost();
+        m_window = &window;
+    }
+
     void ViewportCameraSystem::detach() {
         if (!m_input)
             return;

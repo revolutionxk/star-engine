@@ -1,5 +1,8 @@
 #include "star/ui/canvas.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Core.h>
 #include <RmlUi/Core/ElementDocument.h>
@@ -7,6 +10,7 @@
 #include <RmlUi/Core/FileInterface.h>
 
 #include "star/core/logger.hpp"
+#include "star/ui/side_window.hpp"
 
 namespace star::ui {
     std::string_view describe(const UiError error) {
@@ -90,13 +94,37 @@ namespace star::ui {
         m_height = height;
         m_context->SetDimensions({static_cast<int>(width), static_cast<int>(height)});
         m_context->SetDensityIndependentPixelRatio(scale);
+        for (const auto* side : m_sides)
+            side->follow_density();
+    }
+
+    void Canvas::fit(rendering::RenderTarget& target, graphics::Device& device, const u32 width, const u32 height) {
+        if (width > 0 && height > 0 && (!target.is_valid() || target.width() != width || target.height() != height))
+            target.create(device, width, height, {graphics::TextureFormat::RGBA8},
+                          {.depth = true, .multisampled = true});
     }
 
     const rendering::RenderTarget& Canvas::target() {
-        if (m_width > 0 && m_height > 0 &&
-            (!m_target.is_valid() || m_target.width() != m_width || m_target.height() != m_height))
-            m_target.create(m_device, m_width, m_height, {graphics::TextureFormat::RGBA8},
-                            {.depth = true, .multisampled = true});
+        fit(m_target, m_device, m_width, m_height);
         return m_target;
+    }
+
+    Vector2 Canvas::add_side(SideWindow& side) {
+        f32 place = SideWindow::STRIDE;
+        while (std::ranges::any_of(m_sides, [place](const auto* other) { return other->m_origin.x == place; }))
+            place += SideWindow::STRIDE;
+        m_sides.push_back(&side);
+        return {place, 0.0f};
+    }
+
+    void Canvas::remove_side(const SideWindow& side) {
+        std::erase(m_sides, &side);
+    }
+
+    Screen Canvas::screen_at(const Vector2& pixel) const {
+        for (const auto* side : m_sides)
+            if (std::abs(pixel.x - side->m_origin.x) < SideWindow::STRIDE * 0.5f)
+                return side->screen();
+        return {.window = &m_window, .size = {static_cast<f32>(m_width), static_cast<f32>(m_height)}};
     }
 } // namespace star::ui

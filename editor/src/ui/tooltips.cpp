@@ -5,6 +5,8 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
 
+#include "star/ui/canvas.hpp"
+
 namespace star::editor {
     static std::string tip_of(Rml::Element& element) {
         const bool is_needed =
@@ -12,7 +14,8 @@ namespace star::editor {
         return is_needed ? element.GetAttribute<Rml::String>("tip", {}) : Rml::String{};
     }
 
-    Tooltips::Tooltips(Rml::Element& document, Rml::Element& bubble) : m_bubble(bubble) {
+    Tooltips::Tooltips(const ui::Canvas& canvas, Rml::Element& document, Rml::Element& bubble)
+        : m_canvas(canvas), m_bubble(bubble) {
         ui::on(document, "mouseover", [this](Rml::Event& event) {
             auto* element = event.GetTargetElement();
             while (element && !element->HasAttribute("tip"))
@@ -43,10 +46,11 @@ namespace star::editor {
         ui::set_text(m_bubble, m_text);
         m_bubble.GetOwnerDocument()->UpdateDocument();
         const auto bubble = ui::size_of(m_bubble);
-        const auto window = m_bubble.GetContext()->GetDimensions();
-        const f32 left = std::min(origin.x, static_cast<f32>(window.x) - bubble.x - gap);
+        const auto screen = m_canvas.screen_at(origin);
+        const f32 left =
+            std::max(std::min(origin.x, screen.origin.x + screen.size.x - bubble.x - gap), screen.origin.x);
         const f32 below = origin.y + size.y + gap;
-        const bool fits = below + bubble.y < static_cast<f32>(window.y);
+        const bool fits = below + bubble.y < screen.size.y;
         m_bubble.SetProperty("left", std::to_string(static_cast<int>(left)) + "px");
         m_bubble.SetProperty("top", std::to_string(static_cast<int>(fits ? below : origin.y - bubble.y - gap)) + "px");
     }

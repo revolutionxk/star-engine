@@ -37,7 +37,7 @@ namespace test {
             return document;
         }
 
-        editor::Popups m_popups{m_window};
+        editor::Popups m_popups{ui.game()};
         editor::ColorPicker m_colors{ui.game(), m_popups};
         editor::PropertyInstancer m_instancer;
         editor::PropertySheet m_sheet{m_instancer, m_popups, m_colors};

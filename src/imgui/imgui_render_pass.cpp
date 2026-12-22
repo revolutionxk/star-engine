@@ -1,10 +1,13 @@
 #include "star/imgui/imgui_render_pass.hpp"
 
+#include <algorithm>
+
 #include <imgui.h>
 
 #include "star/core/logger.hpp"
 #include "star/graphics/device_context.hpp"
 #include "star/platform/window.hpp"
+#include "star/rendering/view_allocator.hpp"
 
 namespace star::rendering {
     ImGuiRenderPass::ImGuiRenderPass(std::unique_ptr<platform::IImGuiPlatformBackend> platform_backend,
@@ -86,6 +89,12 @@ namespace star::rendering {
         if (m_platform_backend) {
             m_platform_backend->new_frame();
         }
+
+        auto& io = ImGui::GetIO();
+        m_main = {.size = {io.DisplaySize.x, io.DisplaySize.y}, .scale = io.DisplayFramebufferScale.x};
+        for (const auto& side : m_sides)
+            io.DisplaySize = {std::max(io.DisplaySize.x, side.origin.x + side.size.x),
+                              std::max(io.DisplaySize.y, side.origin.y + side.size.y)};
         ImGui::NewFrame();
 
         for (const auto& callback : m_imgui_callbacks) {
@@ -105,8 +114,17 @@ namespace star::rendering {
 
         ctx.gpu.set_view_framebuffer(ctx.view_id, {});
 
-        if (m_renderer) {
-            m_renderer->render(ctx.view_id);
+        if (!m_renderer) {
+            return;
+        }
+
+        m_renderer->render(ctx.view_id, m_main);
+        for (const auto& side : m_sides) {
+            const u32 view = ctx.frame.views.acquire("ImGuiSide");
+            ctx.gpu.set_view_framebuffer(view, side.framebuffer);
+            ctx.gpu.set_view_clear(view, graphics::ClearFlags::Color, 0x000000ff, 1.0f, 0);
+            ctx.gpu.touch(view);
+            m_renderer->render(view, side);
         }
     }
 

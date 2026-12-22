@@ -19,8 +19,8 @@
 .toast .close svg { width: 13dp; height: 13dp; }
 
 #popups { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 10; }
-.shade { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: auto; }
-.shade.dark { background-color: #00000080; animation: var(--smooth) cubic-out 1 fade; }
+.shade { position: fixed; left: 0; top: 0; width: 1000000px; height: 100000px; pointer-events: auto; }
+.shade.dark { width: 100vw; height: 100vh; background-color: #00000080; animation: var(--smooth) cubic-out 1 fade; }
 .popup
 {
 	position: fixed;

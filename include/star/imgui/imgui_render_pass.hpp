@@ -56,11 +56,17 @@ namespace star::rendering {
 
         void set_window(const platform::Window* window);
 
+        void show_on(std::vector<platform::ImGuiScreen> sides) {
+            m_sides = std::move(sides);
+        }
+
       private:
         ImGuiContext* m_context = nullptr;
         std::unique_ptr<platform::IImGuiPlatformBackend> m_platform_backend;
         std::unique_ptr<platform::IImGuiRenderer> m_renderer;
         bool m_initialized = false;
         std::vector<ImGuiCallback> m_imgui_callbacks;
+        std::vector<platform::ImGuiScreen> m_sides;
+        platform::ImGuiScreen m_main;
     };
 } // namespace star::rendering

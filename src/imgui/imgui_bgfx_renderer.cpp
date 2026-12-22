@@ -1,5 +1,7 @@
 #include "imgui_bgfx_renderer.hpp"
 
+#include <algorithm>
+
 #include <bgfx/bgfx.h>
 #include <bx/math.h>
 #include <imgui.h>
@@ -97,41 +99,21 @@ namespace star::graphics {
         m_initialized = false;
     }
 
-    void ImGuiBGFXRenderer::render(const u32 view_id) {
-        if (!m_initialized) {
+    void ImGuiBGFXRenderer::render(const u32 view_id, const platform::ImGuiScreen& screen) {
+        const auto* draw_data = ImGui::GetDrawData();
+        if (!m_initialized || !draw_data || draw_data->TotalVtxCount == 0 || screen.size.x <= 0.0f ||
+            screen.size.y <= 0.0f)
             return;
-        }
-
-        ImDrawData* draw_data = ImGui::GetDrawData();
-        if (!draw_data || draw_data->TotalVtxCount == 0) {
-            return;
-        }
-
-        if (draw_data->DisplaySize.x <= 0.0f || draw_data->DisplaySize.y <= 0.0f) {
-            return;
-        }
-
-        const float width = draw_data->DisplaySize.x * draw_data->FramebufferScale.x;
-        const float height = draw_data->DisplaySize.y * draw_data->FramebufferScale.y;
 
         bgfx::setViewName(view_id, "ImGui");
         bgfx::setViewMode(view_id, bgfx::ViewMode::Sequential);
 
-        {
-            const bgfx::Caps* caps = bgfx::getCaps();
-            float ortho[16];
-            const float x = draw_data->DisplayPos.x;
-            const float y = draw_data->DisplayPos.y;
-            const float width_val = draw_data->DisplaySize.x;
-            const float height_val = draw_data->DisplaySize.y;
-
-            bx::mtxOrtho(ortho, x, x + width_val, y + height_val, y, 0.0f, 1000.0f, 0.0f, caps->homogeneousDepth);
-            bgfx::setViewTransform(view_id, nullptr, ortho);
-            bgfx::setViewRect(view_id, 0, 0, static_cast<uint16_t>(width), static_cast<uint16_t>(height));
-        }
-
-        const auto clip_pos = draw_data->DisplayPos;
-        const auto clip_scale = draw_data->FramebufferScale;
+        const auto& [origin, size, scale, framebuffer] = screen;
+        float ortho[16];
+        bx::mtxOrtho(ortho, origin.x, origin.x + size.x, origin.y + size.y, origin.y, 0.0f, 1000.0f, 0.0f,
+                     bgfx::getCaps()->homogeneousDepth);
+        bgfx::setViewTransform(view_id, nullptr, ortho);
+        bgfx::setViewRect(view_id, 0, 0, static_cast<uint16_t>(size.x * scale), static_cast<uint16_t>(size.y * scale));
 
         for (int32_t ii = 0, num = draw_data->CmdListsCount; ii < num; ++ii) {
             const auto* cmd_list = draw_data->CmdLists[ii];
@@ -172,16 +154,15 @@ namespace star::graphics {
                         texture = m_data.font_texture;
                     }
 
-                    const uint16_t xx =
-                        static_cast<uint16_t>(bx::max(cmd.ClipRect.x - clip_pos.x, 0.0f) * clip_scale.x);
-                    const uint16_t yy =
-                        static_cast<uint16_t>(bx::max(cmd.ClipRect.y - clip_pos.y, 0.0f) * clip_scale.y);
-                    const uint16_t ww =
-                        static_cast<uint16_t>(bx::min(cmd.ClipRect.z - clip_pos.x, 65535.0f) * clip_scale.x) - xx;
-                    const uint16_t hh =
-                        static_cast<uint16_t>(bx::min(cmd.ClipRect.w - clip_pos.y, 65535.0f) * clip_scale.y) - yy;
+                    const float left = std::max(cmd.ClipRect.x - origin.x, 0.0f);
+                    const float top = std::max(cmd.ClipRect.y - origin.y, 0.0f);
+                    const float right = std::min(cmd.ClipRect.z - origin.x, size.x);
+                    const float bottom = std::min(cmd.ClipRect.w - origin.y, size.y);
+                    if (right <= left || bottom <= top)
+                        continue;
 
-                    encoder->setScissor(xx, yy, ww, hh);
+                    const auto pixel = [scale](const float value) { return static_cast<uint16_t>(value * scale); };
+                    encoder->setScissor(pixel(left), pixel(top), pixel(right - left), pixel(bottom - top));
                     encoder->setState(state);
                     encoder->setTexture(0, m_data.s_tex, texture);
                     encoder->setVertexBuffer(0, &vertex_buffer, cmd.VtxOffset, num_vertices);

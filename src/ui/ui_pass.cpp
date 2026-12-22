@@ -7,6 +7,7 @@
 #include "star/rendering/viewport.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/ui/canvas.hpp"
+#include "star/ui/side_window.hpp"
 #include "ui_renderer.hpp"
 
 namespace star::ui {
@@ -19,7 +20,14 @@ namespace star::ui {
     }
 
     void UiPass::draw(const rendering::RenderContext& ctx, Canvas& canvas) {
-        const auto& target = canvas.target();
+        draw(ctx, canvas, canvas.screen_at({}), canvas.target(),
+             m_stage == Stage::Viewports ? canvas.viewport()->display_framebuffer() : canvas.framebuffer());
+        for (auto* side : canvas.sides())
+            draw(ctx, canvas, side->screen(), side->target(), side->framebuffer());
+    }
+
+    void UiPass::draw(const rendering::RenderContext& ctx, const Canvas& canvas, const Screen& screen,
+                      const rendering::RenderTarget& target, const Handle<graphics::Framebuffer> destination) {
         if (!target.is_valid())
             return;
 
@@ -34,14 +42,12 @@ namespace star::ui {
         gpu.set_view_clear(paint, graphics::ClearFlags::Color | graphics::ClearFlags::Stencil, 0, 1.0f, 0);
         gpu.keep_draw_order(paint, true);
         gpu.touch(paint);
-        m_renderer.begin(gpu, paint, canvas.width(), canvas.height());
+        m_renderer.begin(gpu, paint, screen);
         canvas.context().Render();
         m_renderer.end();
 
         const u32 compose = ctx.frame.views.acquire("UiCompose");
-        const auto destination =
-            m_stage == Stage::Viewports ? canvas.viewport()->display_framebuffer() : canvas.framebuffer();
-        rendering::bind_target(gpu, compose, destination, canvas.width(), canvas.height());
+        rendering::bind_target(gpu, compose, destination, target.width(), target.height());
         const Vector4 post{rendering::flip_v(ctx.frame.device), 0.0f, 0.0f, 0.0f};
         gpu.set_uniform(m_post_params, &post);
         gpu.set_texture(m_s_src, 0, target.color_texture());

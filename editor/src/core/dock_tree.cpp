@@ -112,9 +112,9 @@ namespace star::editor {
     }
 
     Node* DockTree::find(const u64 id) const {
-        const auto all = leaves();
-        const auto it = std::ranges::find(all, id, &Node::id);
-        return it != all.end() ? *it : nullptr;
+        Node* found = nullptr;
+        visit(*m_root, [&found, id](Node& node) { found = node.id == id ? &node : found; });
+        return found;
     }
 
     Vector2 DockTree::smallest_size(const Node& node) {

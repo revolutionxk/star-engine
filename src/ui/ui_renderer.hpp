@@ -10,6 +10,7 @@
 #include "star/core/types.hpp"
 #include "star/graphics/device_context.hpp"
 #include "star/math/math.hpp"
+#include "star/ui/screen.hpp"
 
 namespace star::graphics {
     class Device;
@@ -25,7 +26,7 @@ namespace star::ui {
         UiRenderer(graphics::Device& device, resources::ResourceManager& resources);
         ~UiRenderer() override;
 
-        void begin(graphics::DeviceContext& gpu, u32 view_id, u32 width, u32 height);
+        void begin(graphics::DeviceContext& gpu, u32 view_id, const Screen& screen);
         void end();
 
         [[nodiscard]] graphics::Device& device() const noexcept {
@@ -62,6 +63,7 @@ namespace star::ui {
         struct Geometry {
             std::vector<Rml::Vertex> vertices;
             std::vector<int> indices;
+            Rml::Rectanglef bounds;
         };
 
         struct Gradient {
@@ -77,13 +79,14 @@ namespace star::ui {
         void submit(Handle<graphics::Shader> shader, const graphics::PipelineState& state);
         void draw_clip_mask(const Geometry& geometry, Rml::Vector2f translation, graphics::StencilState stencil);
         [[nodiscard]] graphics::PipelineState pipeline() const;
-        [[nodiscard]] bool is_clipped_away() const;
+        [[nodiscard]] bool is_out_of_sight(const Geometry& geometry, Rml::Vector2f translation) const;
 
         graphics::Device& m_device;
         resources::ResourceManager& m_resources;
         graphics::DeviceContext* m_gpu{nullptr};
         u32 m_view_id{0};
         Rml::Rectanglei m_screen{};
+        f32 m_scale{1.0f};
 
         std::vector<Rml::Vertex> m_vertices;
         std::vector<int> m_indices;

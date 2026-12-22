@@ -4,17 +4,19 @@
 
 #include <RmlUi/Core/SystemInterface.h>
 
-namespace star::platform {
-    class Window;
-} // namespace star::platform
+#include "star/ui/screen.hpp"
 
 namespace star::ui {
     class UiSystem final : public Rml::SystemInterface {
       public:
-        explicit UiSystem(platform::Window& window) : m_window(&window) {}
+        explicit UiSystem(platform::Window& window) : m_screen{.window = &window} {}
 
         void use(platform::Window& window) noexcept {
-            m_window = &window;
+            m_screen = {.window = &window};
+        }
+
+        void use(const Screen& screen) noexcept {
+            m_screen = screen;
         }
 
         double GetElapsedTime() override;
@@ -26,7 +28,7 @@ namespace star::ui {
         void DeactivateKeyboard() override;
 
       private:
-        platform::Window* m_window;
+        Screen m_screen;
         std::chrono::steady_clock::time_point m_start{std::chrono::steady_clock::now()};
     };
 } // namespace star::ui

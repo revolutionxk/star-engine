@@ -9,6 +9,7 @@
 
 #include "star/platform/system.hpp"
 #include "star/platform/window.hpp"
+#include "star/ui/canvas.hpp"
 
 namespace star::editor {
     static std::string pixels(const f32 value) {
@@ -69,8 +70,9 @@ namespace star::editor {
     }
 
     void Popups::open_menu(const Vector2& at, const std::vector<MenuItem>& items, Closed closed) {
-        if (m_window.has_system_menus()) {
-            m_window.show_menu(with_icon_files(items), at, std::move(closed));
+        const auto screen = m_canvas.screen_at(at);
+        if (screen.window->has_system_menus()) {
+            screen.window->show_menu(with_icon_files(items), screen.to_window(at), std::move(closed));
             return;
         }
         auto* shade = add_shade("shade");
@@ -129,12 +131,11 @@ namespace star::editor {
     void Popups::place(Rml::Element& popup, const Vector2& at) const {
         popup.GetContext()->Update();
         const auto size = ui::size_of(popup);
-        const auto window = popup.GetContext()->GetDimensions();
+        const auto screen = m_canvas.screen_at(at);
         const f32 margin = 6.0f * ui::scale_of(popup);
-        const f32 right = static_cast<f32>(window.x) - size.x - margin;
-        const f32 bottom = static_cast<f32>(window.y) - size.y - margin;
-        popup.SetProperty("left", pixels(std::max(std::min(at.x, right), margin)));
-        popup.SetProperty("top", pixels(std::max(std::min(at.y, bottom), margin)));
+        const auto last = screen.origin + screen.size - size - Vector2{margin, margin};
+        popup.SetProperty("left", pixels(std::max(std::min(at.x, last.x), screen.origin.x + margin)));
+        popup.SetProperty("top", pixels(std::max(std::min(at.y, last.y), screen.origin.y + margin)));
     }
 
     void Popups::close_above(const std::size_t depth) {

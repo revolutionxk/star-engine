@@ -142,6 +142,10 @@ svg
 .tab .alerts { display: none; flex: 0 0 auto; min-width: 16dp; height: 16dp; margin: 0 -4dp 0 7dp; padding: 0 5dp; box-sizing: border-box; border-radius: 8dp; font-size: 11dp; line-height: 16dp; text-align: center; color: var(--void); background-color: var(--class-m); }
 .tab .alerts.shown { display: block; animation: var(--smooth) quartic-out 1 pop; }
 
+.closer { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: var(--radius); pointer-events: auto; cursor: pointer; }
+.closer svg { width: 13dp; height: 13dp; }
+.closer:hover { background-color: var(--raised-hover); }
+
 .divider { position: absolute; display: none; cursor: resize-y; drag: drag; pointer-events: auto; }
 .divider.shown { display: block; }
 .divider.vertical { cursor: resize-x; }

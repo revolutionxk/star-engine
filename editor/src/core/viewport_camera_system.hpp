@@ -22,6 +22,7 @@ namespace star::editor {
         void initialize(const components::Transform& transform);
         void attach(EditorInputManager& input, platform::Window* window = nullptr);
         void detach();
+        void move_to(platform::Window& window);
         void update(f32 dt, components::Transform& transform);
         void fly_to(const Vector3& position, const Quaternion& rotation);
 

@@ -66,6 +66,8 @@ namespace star::platform::sdl {
                 break;
         }
 
+        if (config.position)
+            flags |= SDL_WINDOW_HIDDEN;
         m_window = SDL_CreateWindow(config.title.c_str(), config.video_mode.size.x, config.video_mode.size.y, flags);
 
         if (!m_window) {
@@ -93,6 +95,12 @@ namespace star::platform::sdl {
 #endif
         if (config.title_bar == TitleBar::Custom)
             customize_title_bar();
+        if (config.position) {
+            set_position(*config.position);
+            SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, config.takes_focus ? "1" : "0");
+            SDL_ShowWindow(m_window);
+            SDL_ResetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN);
+        }
         return true;
     }
 
@@ -201,11 +209,51 @@ namespace star::platform::sdl {
         return window || s_windows.empty() ? nullptr : s_windows.front();
     }
 
-    void SDLWindow::process_event(const SDL_Event& event) {
+    void SDLWindow::send_to_imgui(SDL_Event event) const {
+        const auto main = SDL_GetWindowID(s_windows.front()->m_window);
+        if (m_origin != Vector2::zero()) {
+            switch (event.type) {
+                case SDL_EVENT_MOUSE_MOTION:
+                    event.motion.windowID = main;
+                    break;
+                case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                case SDL_EVENT_MOUSE_BUTTON_UP:
+                    event.button.windowID = main;
+                    break;
+                case SDL_EVENT_MOUSE_WHEEL:
+                    event.wheel.windowID = main;
+                    break;
+                case SDL_EVENT_KEY_DOWN:
+                case SDL_EVENT_KEY_UP:
+                    event.key.windowID = main;
+                    break;
+                case SDL_EVENT_WINDOW_MOUSE_ENTER:
+                    event.window.windowID = main;
+                    break;
+                default:
+                    break;
+            }
+        }
+        ImGui_ImplSDL3_ProcessEvent(&event);
+    }
+
+    static void move_to_origin(SDL_Event& event, const Vector2& origin) {
+        const auto move = [&origin](f32& x, f32& y) {
+            x += origin.x;
+            y += origin.y;
+        };
+        if (event.type == SDL_EVENT_MOUSE_MOTION)
+            move(event.motion.x, event.motion.y);
+        else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)
+            move(event.button.x, event.button.y);
+    }
+
+    void SDLWindow::process_event(SDL_Event event) {
+        move_to_origin(event, m_origin);
         const bool in_relative_mode = SDL_GetWindowRelativeMouseMode(m_window);
         const bool is_release = event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_KEY_UP;
         if (ImGui::GetCurrentContext() && (!in_relative_mode || is_release))
-            ImGui_ImplSDL3_ProcessEvent(&event);
+            send_to_imgui(event);
         if (m_input)
             m_input->process_event(event);
 
@@ -365,6 +413,25 @@ namespace star::platform::sdl {
         }
 
         SDL_SetWindowSize(m_window, width, height);
+    }
+
+    Vector2 SDLWindow::position() const {
+        int x = 0;
+        int y = 0;
+        SDL_GetWindowPosition(m_window, &x, &y);
+        return {static_cast<f32>(x), static_cast<f32>(y)};
+    }
+
+    void SDLWindow::set_position(const Vector2& position) {
+        SDL_SetWindowPosition(m_window, static_cast<int>(position.x), static_cast<int>(position.y));
+    }
+
+    void SDLWindow::set_opacity(const f32 opacity) {
+        SDL_SetWindowOpacity(m_window, opacity);
+    }
+
+    void SDLWindow::set_on_top(const bool on_top) {
+        SDL_SetWindowAlwaysOnTop(m_window, on_top);
     }
 
     void SDLWindow::minimize() {

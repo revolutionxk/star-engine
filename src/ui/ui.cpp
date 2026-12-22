@@ -22,7 +22,7 @@ namespace star::ui {
 
     Ui::Ui(graphics::Device& device, resources::ResourceManager& resources, rendering::Renderer& renderer,
            platform::Input& input, platform::Window& window)
-        : m_window(window), m_target_renderer(renderer), m_system(std::make_unique<UiSystem>(window)),
+        : m_window(window), m_input(input), m_target_renderer(renderer), m_system(std::make_unique<UiSystem>(window)),
           m_files(std::make_unique<UiFiles>(resources)), m_renderer(std::make_unique<UiRenderer>(device, resources)) {
         STAR_ASSERT(!Rml::GetSystemInterface(), "There can be only one Ui");
         Rml::SetSystemInterface(m_system.get());

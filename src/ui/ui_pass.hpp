@@ -5,6 +5,8 @@
 
 #include "star/graphics/device_context.hpp"
 #include "star/rendering/render_pass.hpp"
+#include "star/rendering/render_target.hpp"
+#include "star/ui/screen.hpp"
 
 namespace star::resources {
     class ResourceManager;
@@ -40,6 +42,8 @@ namespace star::ui {
 
       private:
         void draw(const rendering::RenderContext& ctx, Canvas& canvas);
+        void draw(const rendering::RenderContext& ctx, const Canvas& canvas, const Screen& screen,
+                  const rendering::RenderTarget& target, Handle<graphics::Framebuffer> destination);
 
         Stage m_stage;
         UiRenderer& m_renderer;

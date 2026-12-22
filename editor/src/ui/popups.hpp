@@ -7,9 +7,9 @@
 #include "star/platform/menu.hpp"
 #include "star/ui/dom.hpp"
 
-namespace star::platform {
-    class Window;
-} // namespace star::platform
+namespace star::ui {
+    class Canvas;
+} // namespace star::ui
 
 namespace star::editor {
     using platform::MenuItem;
@@ -18,7 +18,7 @@ namespace star::editor {
       public:
         using Closed = std::function<void()>;
 
-        explicit Popups(platform::Window& window) : m_window(window) {}
+        explicit Popups(ui::Canvas& canvas) : m_canvas(canvas) {}
 
         void attach(Rml::Element& root) noexcept {
             m_root = &root;
@@ -60,7 +60,7 @@ namespace star::editor {
         void place(Rml::Element& popup, const Vector2& at) const;
         void close_on_escape(Rml::Element& body);
 
-        platform::Window& m_window;
+        ui::Canvas& m_canvas;
         Rml::Element* m_root{nullptr};
         std::vector<Popup> m_open;
         std::vector<Rml::Element*> m_leaving;

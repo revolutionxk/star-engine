@@ -37,7 +37,7 @@ button:active { transform: scale(0.97); }
 button:focus-visible { border: 1dp var(--accent); padding: 5dp 13dp; }
 button.primary { color: var(--accent-text); background-color: var(--accent); }
 button.primary:hover { background-color: var(--accent-hover); }
-button:disabled, button.disabled { opacity: 0.4; cursor: arrow; }
+button[disabled], button.disabled { opacity: 0.4; cursor: arrow; }
 
 input.text, input.password, textarea, select
 {

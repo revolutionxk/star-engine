@@ -38,9 +38,19 @@ public abstract class Screen : Script, Microsoft.AspNetCore.Components.IComponen
 
     async Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem work, object? argument)
     {
+        var task = work.InvokeAsync(argument);
+        Redraw();
+        if (task.IsCompletedSuccessfully)
+            return;
+        await task;
+        Redraw();
+    }
+
+    private void Redraw()
+    {
         _isStale = true;
-        await work.InvokeAsync(argument);
-        _isStale = true;
+        if (_renderer != null)
+            _handle.Render(_content);
     }
 
     internal void Continue(Screen old, IEnumerable<object> parts)

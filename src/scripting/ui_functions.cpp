@@ -210,8 +210,14 @@ namespace star::scripting {
             tell(event, input, "blur");
         }
 
+        static bool is_off(const Rml::Element& element) {
+            return element.GetTagName() == "button" && element.HasAttribute("disabled");
+        }
+
         void tell_along(const Rml::Event& event, const std::string& name, const std::string& value = {}) const {
             for (const auto* element = event.GetTargetElement(); element; element = element->GetParentNode()) {
+                if (event == Rml::EventId::Click && is_off(*element))
+                    return;
                 tell(event, *element, name, value);
                 if (event == Rml::EventId::Focus || element->HasAttribute("stop-" + name))
                     return;

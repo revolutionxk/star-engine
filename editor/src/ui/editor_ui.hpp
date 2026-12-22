@@ -13,6 +13,7 @@
 #include "popups.hpp"
 #include "project_sheet.hpp"
 #include "properties.hpp"
+#include "scene_drag.hpp"
 #include "settings_window.hpp"
 #include "star/application/layer.hpp"
 #include "star/rendering/render_view.hpp"
@@ -79,6 +80,7 @@ namespace star::editor {
         std::unique_ptr<TopBar> m_top_bar;
         std::unique_ptr<Toasts> m_toasts;
         std::unique_ptr<Dock> m_dock;
+        std::unique_ptr<SceneDrag> m_scene_drag;
         std::unique_ptr<ProjectSheet> m_projects;
         std::unique_ptr<BuildSheet> m_build;
         std::unique_ptr<Palette> m_palette;

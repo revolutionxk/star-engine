@@ -46,6 +46,7 @@ namespace star::editor {
         [[nodiscard]] bool is_open(const Panel& panel) const;
         [[nodiscard]] std::vector<const Panel*> panels() const;
         [[nodiscard]] const Panel* panel_at(const Vector2& pixel) const;
+        [[nodiscard]] Vector2 follow(const Vector2& pressed, const Vector2& mouse) const;
 
         [[nodiscard]] bool is_dragging() const noexcept {
             return m_drag && m_drag->is_lifted;
@@ -191,6 +192,7 @@ namespace star::editor {
         [[nodiscard]] const Entry* find_entry(const std::string& title) const;
         [[nodiscard]] Surface* surface_of(const std::string& title) const;
         [[nodiscard]] Surface* surface_of(u64 node) const;
+        [[nodiscard]] Surface* surface_under(const Vector2& desktop, const Surface* ignored = nullptr) const;
         [[nodiscard]] Node* leaf_of(const std::string& title) const;
         [[nodiscard]] DockTree new_tree() const;
 

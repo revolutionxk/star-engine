@@ -3,10 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "placement.hpp"
 #include "preferences.hpp"
-#include "star/ecs/world_transform.hpp"
-#include "star/rendering/components/mesh_renderer.hpp"
-#include "star/resources/resource_manager.hpp"
 
 namespace star::editor {
     constexpr f32 LOOK_SENSITIVITY = 0.003f;
@@ -30,17 +28,6 @@ namespace star::editor {
 
     Vector3 SceneCamera::point_ahead() const {
         return m_transform.position + m_transform.forward() * m_distance;
-    }
-
-    static AABB bounds_of(const ecs::Entity& entity, const resources::ResourceManager& resources) {
-        AABB bounds = AABB::from_point(ecs::world_position(entity));
-        const auto* renderer = entity.get<components::MeshRenderer>();
-        const auto* mesh = renderer ? resources.get(renderer->mesh) : nullptr;
-        if (mesh && mesh->bounds.is_valid())
-            bounds.expand(mesh->bounds.transformed(ecs::world_matrix(entity)));
-        for (const auto& child : entity.children())
-            bounds.expand(bounds_of(child, resources));
-        return bounds;
     }
 
     void SceneCamera::look_at(const ecs::Entity& entity, const resources::ResourceManager& resources) {

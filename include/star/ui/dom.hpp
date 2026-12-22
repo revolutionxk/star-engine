@@ -14,7 +14,12 @@ namespace star::ui {
     inline constexpr int RIGHT_BUTTON = 1;
     inline constexpr int MIDDLE_BUTTON = 2;
 
-    void on(Rml::Element& element, const std::string& event, EventHandler handler);
+    enum class Phase : u8 {
+        Bubble,
+        Capture
+    };
+
+    void on(Rml::Element& element, const std::string& event, EventHandler handler, Phase phase = Phase::Bubble);
 
     Rml::Element& append(Rml::Element& parent, const std::string& tag, const std::string& classes = {},
                          const std::string& text = {});

@@ -1,5 +1,7 @@
 #include "gltf_import.hpp"
 
+#include <filesystem>
+
 #include "star/ecs/components/transform.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/import/gltf_importer.hpp"
@@ -30,8 +32,10 @@ namespace star::editor {
             spawn_node(scene, model, child, entity);
     }
 
-    ecs::Entity instantiate_model(scene::Scene& scene, const resources::ImportedModel& model) {
-        const auto container = scene.create_entity(model.name);
+    ecs::Entity instantiate_model(scene::Scene& scene, const resources::ImportedModel& model,
+                                  const ecs::Entity& parent) {
+        const auto container = scene.create_entity(std::filesystem::path{model.name}.stem().string(), parent);
+        container.set<components::Transform>({});
         for (const u32 root : model.roots)
             spawn_node(scene, model, root, container);
         return container;

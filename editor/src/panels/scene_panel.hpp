@@ -28,6 +28,7 @@ namespace star::editor {
         void update(f32 delta_time) override;
         void draw(bool can_interact);
         void focus_selection() const;
+        [[nodiscard]] f32 move_step() const;
 
         [[nodiscard]] bool is_editing_with_mouse() const noexcept {
             return m_sun.is_dragging() || GizmoSystem::is_using();
@@ -38,7 +39,7 @@ namespace star::editor {
         }
 
       private:
-        [[nodiscard]] f32 step() const;
+        [[nodiscard]] bool is_snapping() const;
         [[nodiscard]] f32& step_setting() const;
         void open_steps(const Vector2& at);
         void open_views(const Vector2& at);

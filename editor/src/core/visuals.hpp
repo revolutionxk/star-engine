@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <string_view>
 
@@ -19,4 +20,5 @@ namespace star::editor {
     [[nodiscard]] std::string_view category_of_component(std::string_view name);
     [[nodiscard]] Visual visual_of_group(std::string_view name);
     [[nodiscard]] Visual visual_of_file(std::string_view name, bool is_folder);
+    [[nodiscard]] std::string look_of_material(const std::filesystem::path& file);
 } // namespace star::editor

@@ -284,10 +284,6 @@ namespace star::editor {
             drag.home->maximized = 0;
         }
 
-        const auto is_under = [this, &drag](const auto& surface) {
-            const auto point = from_desktop(*surface, drag.desktop) * m_scale;
-            return surface.get() != drag.carried_window && screen_of(*surface).contains(point);
-        };
         const bool carries_home =
             drag.home->window && !drag.carried_window && drag.home->tree.root().tabs.size() == drag.tabs.size();
         if (carries_home) {
@@ -295,8 +291,7 @@ namespace star::editor {
             drag.window_home = drag.home->window->window().position();
         }
 
-        const auto under = std::ranges::find_if(m_surfaces | std::views::reverse, is_under);
-        drag.over = !m_floats_dragged && under != m_surfaces.rend() ? under->get() : nullptr;
+        drag.over = m_floats_dragged ? nullptr : surface_under(drag.desktop, drag.carried_window);
         drag.is_in_bar &= drag.over != nullptr;
         if (drag.over) {
             drag.point = from_desktop(*drag.over, drag.desktop);
@@ -308,6 +303,23 @@ namespace star::editor {
         }
         if (drag.carried_window)
             drag.carried_window->window->window().set_opacity(drag.over ? 0.0f : CARRIED_OPACITY);
+    }
+
+    Dock::Surface* Dock::surface_under(const Vector2& desktop, const Surface* ignored) const {
+        for (const auto& surface : m_surfaces | std::views::reverse)
+            if (surface.get() != ignored && screen_of(*surface).contains(from_desktop(*surface, desktop) * m_scale))
+                return surface.get();
+        return nullptr;
+    }
+
+    Vector2 Dock::follow(const Vector2& pressed, const Vector2& mouse) const {
+        const auto home = std::ranges::find_if(
+            m_surfaces, [&](const auto& surface) { return screen_of(*surface).contains(pressed); });
+        if (home == m_surfaces.end())
+            return mouse;
+        const auto desktop = to_desktop(**home, mouse / m_scale);
+        const auto* under = surface_under(desktop);
+        return under ? from_desktop(*under, desktop) * m_scale : mouse;
     }
 
     void Dock::find_place_on(Surface& surface) {

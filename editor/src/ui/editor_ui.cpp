@@ -75,6 +75,8 @@ namespace star::editor {
         m_tooltips = std::make_unique<Tooltips>(*m_canvas, *m_canvas->context().GetRootElement(),
                                                 *(*overlay)->GetElementById("tooltip"));
         m_dock->attach(**shell, **overlay);
+        m_scene_drag = std::make_unique<SceneDrag>(m_editor, *m_canvas, *m_popups, *m_scene, *m_dock);
+        m_scene_drag->attach(*m_canvas->context().GetRootElement(), *(*overlay)->GetElementById("carried"));
         listen();
         return true;
     }
@@ -116,9 +118,10 @@ namespace star::editor {
     void EditorUi::listen() {
         auto& events = m_editor.events();
         auto& commands = m_editor.commands();
-        events.subscribe<SceneLoaded>([&commands](const SceneLoaded&) {
+        events.subscribe<SceneLoaded>([this, &commands](const SceneLoaded&) {
             commands.clear();
             commands.mark_saved();
+            m_scene_drag->cancel();
         });
         events.subscribe<PlayStarted>([&commands](const PlayStarted&) { commands.suspend(); });
         events.subscribe<PlayStopped>([&commands](const PlayStopped&) { commands.resume(); });
@@ -145,6 +148,7 @@ namespace star::editor {
     void EditorUi::shutdown() {
         m_editor.window().set_drag_test({});
         m_settings.reset();
+        m_scene_drag.reset();
         if (m_dock) {
             m_preferences.layout = m_dock->layout();
             m_preferences.save(Preferences::file());
@@ -209,6 +213,7 @@ namespace star::editor {
         m_dock->float_dragged(input().is_key_pressed(KeyCode::LeftShift) ||
                               input().is_key_pressed(KeyCode::RightShift));
         m_dock->update(delta_time);
+        m_scene_drag->update(input().is_mouse_button_pressed(platform::MouseButton::Left));
         update_game_screens(delta_time);
 
         m_camera.update(delta_time, m_preferences);
@@ -299,6 +304,11 @@ namespace star::editor {
             return false;
         if (event.key == KeyCode::Escape && m_dock->is_dragging()) {
             m_dock->cancel_drag();
+            return true;
+        }
+        if (m_scene_drag->is_active()) {
+            if (event.key == KeyCode::Escape)
+                m_scene_drag->cancel();
             return true;
         }
         if (event.key == KeyCode::Escape && m_popups->is_open()) {
@@ -409,7 +419,7 @@ namespace star::editor {
              .action = [this] { m_editor.save_scene(); },
              .shortcut = {.key = KeyCode::S, .command = true},
              .icon = "save",
-             .enabled = is_editing},
+             .enabled = is_editing && !m_scene_drag->is_active()},
             {},
             {.label = "Projects...", .action = [this] { m_projects->open(); }, .icon = "folder-open"},
             {.label = "Open recent", .enabled = !recent.empty(), .items = std::move(recent)},

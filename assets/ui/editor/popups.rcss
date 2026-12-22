@@ -81,6 +81,28 @@
 }
 #tooltip.shown { opacity: 1; transform: translateY(0); }
 
+#carried
+{
+	position: fixed;
+	display: flex;
+	align-items: center;
+	height: 28dp;
+	padding: 0 11dp 0 8dp;
+	box-sizing: border-box;
+	border-radius: 7dp;
+	border: 1dp var(--line);
+	font-size: 13dp;
+	white-space: nowrap;
+	background-color: var(--section);
+	opacity: 0;
+	z-index: 30;
+	transition: opacity var(--quick) cubic-out;
+}
+#carried.shown { opacity: 1; }
+#carried svg { width: 15dp; height: 15dp; margin-right: 7dp; }
+#carried .ball { width: 16dp; height: 16dp; margin-right: 7dp; border-radius: 8dp; }
+#carried .about { margin-left: 8dp; color: var(--accent); }
+
 .color { width: 232dp; padding: 10dp; }
 .color .field { position: relative; height: 132dp; border-radius: var(--radius); overflow: hidden; cursor: cross; drag: drag; }
 .color .layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }

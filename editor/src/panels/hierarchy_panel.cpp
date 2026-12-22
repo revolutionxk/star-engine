@@ -44,6 +44,8 @@ namespace star::editor {
             m_over = 0;
             if (const auto entity = ui::dragged(event, "entity"); !entity.empty())
                 reparent(std::stoull(entity), target);
+            else if (const auto asset = ui::dragged(event, "asset"); !asset.empty())
+                m_editor.drop_on(entity_of(target), asset);
         });
     }
 

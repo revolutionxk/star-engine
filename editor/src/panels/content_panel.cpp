@@ -2,41 +2,22 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <utility>
 
 #include "../core/visuals.hpp"
 #include "../editor_window.hpp"
 #include "../ui/popups.hpp"
-#include "star/core/json_file.hpp"
 #include "star/core/logger.hpp"
 #include "star/core/text.hpp"
-#include "star/math/json.hpp"
 #include "star/platform/system.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/asset_meta.hpp"
-#include "star/resources/material_asset.hpp"
 #include "star/ui/dom.hpp"
 
 namespace star::editor {
     constexpr f32 SECONDS_BETWEEN_READS = 0.5f;
     constexpr std::uintmax_t LARGEST_PREVIEW = 4u * 1024 * 1024;
     constexpr std::array<std::string_view, 4> PICTURES{".png", ".jpg", ".jpeg", ".tga"};
-
-    static std::string material_look(const std::filesystem::path& file) {
-        const auto document = read_json(file);
-        if (!document || !document->is_object())
-            return {};
-        const auto& material = resources::material_body(*document);
-        const auto tint = material.value("albedo_color", Vector4{1.0f, 1.0f, 1.0f, 1.0f});
-        const f32 metal = material.value("metallic", 0.0f);
-        const auto shade = [&tint](const f32 light, const f32 white) {
-            const auto channel = [&](const f32 value) { return std::sqrt(value) * light + white; };
-            return ui::css_color({channel(tint.x), channel(tint.y), channel(tint.z), 1.0f});
-        };
-        return "radial-gradient(circle farthest-corner at 34% 28%, " + shade(1.0f, 0.25f + 0.35f * metal) + ", " +
-               shade(0.95f - 0.35f * metal, 0.0f) + " 40%, " + shade(0.35f, 0.0f) + ")";
-    }
 
     void ContentPanel::show_in(ui::Model& model) {
         model.show("search", m_search);
@@ -143,7 +124,7 @@ namespace star::editor {
         if (is_picture && std::filesystem::file_size(file.path, ec) < LARGEST_PREVIEW && !ec)
             item.picture = "/" + asset;
         else if (name.ends_with(project::layout::MATERIAL_EXTENSION))
-            item.look = material_look(file.path);
+            item.look = look_of_material(file.path);
         return item;
     }
 

@@ -164,24 +164,8 @@ namespace star::editor {
             restore_component(entity, type, value);
     }
 
-    class DestroyEntityCommand final : public Command {
+    class SubtreeCommand : public Command {
       public:
-        DestroyEntityCommand(ecs::World& world, const ecs::Entity& entity, std::string label)
-            : Command(std::move(label)), m_world(world) {
-            save_subtree(entity, m_saved);
-        }
-
-        void execute() override {
-            if (const auto entity = m_world.entity(m_saved.front().id); entity.is_valid())
-                entity.destroy();
-        }
-
-        void undo() override {
-            for (const auto& saved : m_saved)
-                if (m_world.can_revive(saved.id))
-                    apply_saved(m_world.revive(saved.id), m_world.entity(saved.parent), saved);
-        }
-
         [[nodiscard]] bool is_valid() const override {
             for (const auto& saved : m_saved)
                 if (!m_world.can_revive(saved.id))
@@ -191,9 +175,56 @@ namespace star::editor {
             return parent == 0 || m_world.entity(parent).is_valid();
         }
 
+      protected:
+        SubtreeCommand(ecs::World& world, const ecs::Entity& entity, std::string label)
+            : Command(std::move(label)), m_world(world) {
+            save_subtree(entity, m_saved);
+        }
+
+        void bring_back() {
+            if (m_world.entity(m_saved.front().id).is_valid())
+                return;
+            for (const auto& saved : m_saved)
+                if (m_world.can_revive(saved.id))
+                    apply_saved(m_world.revive(saved.id), m_world.entity(saved.parent), saved);
+        }
+
+        void take_away() {
+            if (const auto entity = m_world.entity(m_saved.front().id); entity.is_valid())
+                entity.destroy();
+        }
+
       private:
         ecs::World& m_world;
         std::vector<SavedEntity> m_saved;
+    };
+
+    class DestroyEntityCommand final : public SubtreeCommand {
+      public:
+        DestroyEntityCommand(ecs::World& world, const ecs::Entity& entity, std::string label)
+            : SubtreeCommand(world, entity, std::move(label)) {}
+
+        void execute() override {
+            take_away();
+        }
+
+        void undo() override {
+            bring_back();
+        }
+    };
+
+    class AddEntityCommand final : public SubtreeCommand {
+      public:
+        AddEntityCommand(ecs::World& world, const ecs::Entity& entity, std::string label)
+            : SubtreeCommand(world, entity, std::move(label)) {}
+
+        void execute() override {
+            bring_back();
+        }
+
+        void undo() override {
+            take_away();
+        }
     };
 
     class DuplicateEntityCommand final : public Command {

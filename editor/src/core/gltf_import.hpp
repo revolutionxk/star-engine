@@ -11,5 +11,6 @@ namespace star::resources {
 } // namespace star::resources
 
 namespace star::editor {
-    ecs::Entity instantiate_model(scene::Scene& scene, const resources::ImportedModel& model);
+    ecs::Entity instantiate_model(scene::Scene& scene, const resources::ImportedModel& model,
+                                  const ecs::Entity& parent);
 } // namespace star::editor

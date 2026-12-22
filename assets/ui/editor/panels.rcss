@@ -26,7 +26,7 @@
 	overflow: hidden;
 	cursor: pointer;
 }
-.item[entity] { drag: clone; }
+.item[entity] { drag: drag-drop; }
 .item:hover { background-color: var(--section); transition: background-color var(--quick) cubic-out; }
 .item.selected { background-color: var(--accent-soft); }
 .item.over { background-color: var(--raised-hover); }
@@ -92,7 +92,7 @@
 	text-align: center;
 	border-radius: var(--radius);
 	cursor: pointer;
-	drag: clone;
+	drag: drag-drop;
 	transition: background-color var(--quick) cubic-out, transform var(--quick) quartic-out;
 	animation: var(--smooth) quartic-out 1 rise;
 }

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -70,7 +72,10 @@ namespace star::editor {
         }
 
         void open_file_dialog(FileRequest request);
-        void import_model(const std::filesystem::path& path);
+        using ModelReady = std::function<void(const resources::ImportedModel*)>;
+
+        void load_model(const std::filesystem::path& path, ModelReady ready);
+        void import_model(const std::filesystem::path& path, const ecs::Entity& parent = {});
         void load_environment(const std::filesystem::path& path);
         [[nodiscard]] std::vector<std::string> imports_in_flight() const;
 
@@ -84,6 +89,8 @@ namespace star::editor {
         void open_asset(const std::filesystem::path& path);
 
         void create(const Preset& preset, const ecs::Entity& parent);
+        [[nodiscard]] Handle<resources::Material> load_material(const std::string& name);
+        void drop_on(const ecs::Entity& entity, const std::string& asset);
         void change_sky(const SkyPreset& preset);
         void duplicate_selection();
         void delete_selection();
@@ -127,6 +134,7 @@ namespace star::editor {
 
         EditorFileDialogs m_file_dialogs;
         std::unique_ptr<resources::AsyncModelLoader> m_model_loader;
+        std::map<u64, ModelReady> m_models_on_the_way;
         std::unique_ptr<IconRegistry> m_icons;
 
         physics::PhysicsSystem m_physics;

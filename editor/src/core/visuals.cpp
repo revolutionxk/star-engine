@@ -2,18 +2,22 @@
 
 #include <algorithm>
 #include <cctype>
-#include <filesystem>
+#include <cmath>
 #include <initializer_list>
 #include <string>
 
+#include "star/core/json_file.hpp"
 #include "star/core/text.hpp"
 #include "star/ecs/components/camera.hpp"
+#include "star/math/json.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/resources/material_asset.hpp"
 #include "star/ui/components/ui_screen.hpp"
+#include "star/ui/dom.hpp"
 
 namespace star::editor {
     std::string readable_name(const std::string_view type_name) {
@@ -115,5 +119,20 @@ namespace star::editor {
         if (is_any({".rml", ".rcss"}))
             return {"monitor", "b"};
         return {"file", "a"};
+    }
+
+    std::string look_of_material(const std::filesystem::path& file) {
+        const auto document = read_json(file);
+        if (!document || !document->is_object())
+            return {};
+        const auto& material = resources::material_body(*document);
+        const auto tint = material.value("albedo_color", Vector4{1.0f, 1.0f, 1.0f, 1.0f});
+        const f32 metal = material.value("metallic", 0.0f);
+        const auto shade = [&tint](const f32 light, const f32 white) {
+            const auto channel = [&](const f32 value) { return std::sqrt(value) * light + white; };
+            return ui::css_color({channel(tint.x), channel(tint.y), channel(tint.z), 1.0f});
+        };
+        return "radial-gradient(circle farthest-corner at 34% 28%, " + shade(1.0f, 0.25f + 0.35f * metal) + ", " +
+               shade(0.95f - 0.35f * metal, 0.0f) + " 40%, " + shade(0.35f, 0.0f) + ")";
     }
 } // namespace star::editor

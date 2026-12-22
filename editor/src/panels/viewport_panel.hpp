@@ -30,6 +30,10 @@ namespace star::editor {
             return is_visible() && m_area.contains(pixel);
         }
 
+        [[nodiscard]] Ray ray_through(const Vector2& pixel) const {
+            return m_viewport->ray_through((pixel - m_area.position) / m_area.size);
+        }
+
       protected:
         void draw_image() const;
 

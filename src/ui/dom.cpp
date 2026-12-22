@@ -32,8 +32,8 @@ namespace star::ui {
         EventHandler m_handler;
     };
 
-    void on(Rml::Element& element, const std::string& event, EventHandler handler) {
-        element.AddEventListener(event, new FunctionListener{std::move(handler)});
+    void on(Rml::Element& element, const std::string& event, EventHandler handler, const Phase phase) {
+        element.AddEventListener(event, new FunctionListener{std::move(handler)}, phase == Phase::Capture);
     }
 
     Rml::Element& append(Rml::Element& parent, const std::string& tag, const std::string& classes,

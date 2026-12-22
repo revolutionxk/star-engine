@@ -156,16 +156,7 @@ namespace star::editor {
         auto& material = list.add_asset(
             "Material", "palette",
             [&resources, entity] { return resources.id_of(entity.get<components::MeshRenderer>()->material).name; },
-            [this, entity, edit](const std::string& asset) {
-                const auto loaded = m_editor.resources().load_material({.name = asset});
-                if (!loaded) {
-                    m_editor.notifications().error("The material was not applied", describe(loaded.error()));
-                    return;
-                }
-                edit.begin();
-                entity.get_mut<components::MeshRenderer>()->material = *loaded;
-                edit.commit();
-            });
+            [this, entity](const std::string& asset) { m_editor.drop_on(entity, asset); });
         material.tip = "Drop a material from the content panel here";
     }
 

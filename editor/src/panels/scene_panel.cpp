@@ -71,9 +71,13 @@ namespace star::editor {
         }
     }
 
-    f32 ScenePanel::step() const {
+    bool ScenePanel::is_snapping() const {
         const auto& io = ImGui::GetIO();
-        return m_preferences.snaps != (io.KeyCtrl || io.KeySuper) ? step_setting() : 0.0f;
+        return m_preferences.snaps != (io.KeyCtrl || io.KeySuper);
+    }
+
+    f32 ScenePanel::move_step() const {
+        return is_snapping() ? m_preferences.snap_move : 0.0f;
     }
 
     static std::string step_text(const GizmoSystem::Operation operation, const f32 step) {
@@ -147,7 +151,7 @@ namespace star::editor {
         m_sun.update(m_editor.scene().world(), viewport(), position, size,
                      can_interact && !GizmoSystem::is_over() && !GizmoSystem::is_using(), m_editor.commands());
         ImGui::BeginDisabled((!can_interact && !GizmoSystem::is_using()) || m_sun.is_dragging());
-        m_gizmo.set_step(step());
+        m_gizmo.set_step(is_snapping() ? step_setting() : 0.0f);
         m_gizmo.manipulate(m_editor.selection().entity(), position, size, viewport(), m_editor.commands());
         ImGui::EndDisabled();
 

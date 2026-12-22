@@ -4,6 +4,7 @@
 #include <array>
 
 #include "core/asset_importer.hpp"
+#include "core/carried.hpp"
 #include "core/gltf_import.hpp"
 #include "core/icon_registry.hpp"
 #include "core/preferences.hpp"
@@ -13,6 +14,7 @@
 #include "star/core/text.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/platform/system.hpp"
+#include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/scene.hpp"
@@ -108,11 +110,10 @@ namespace star::editor {
 
     void EditorWindow::collect_imported_models() {
         for (const auto& [id, path, model] : m_model_loader->poll()) {
-            if (model) {
-                instantiate_model(scene(), *model);
-                mark_changed();
-            } else
+            if (!model)
                 m_notifications.error("The model was not imported", describe(model.error()));
+            if (const auto waiting = m_models_on_the_way.extract(id))
+                waiting.mapped()(model ? &*model : nullptr);
         }
     }
 
@@ -140,23 +141,53 @@ namespace star::editor {
         mark_changed();
     }
 
-    void EditorWindow::import_model(const std::filesystem::path& path) {
+    void EditorWindow::load_model(const std::filesystem::path& path, ModelReady ready) {
         const auto* project = m_projects.active();
         if (!project)
             return;
+        const auto refuse = [&](const std::string& reason) {
+            m_notifications.error("The model was not imported", reason);
+            ready(nullptr);
+        };
 
         const auto dependencies = resources::gltf_dependencies(path);
-        if (!dependencies) {
-            m_notifications.error("The model was not imported", describe(dependencies.error()));
-            return;
-        }
-
+        if (!dependencies)
+            return refuse(describe(dependencies.error()));
         const auto name = import_asset(*project, path, project::layout::MODELS, *dependencies);
-        if (!name) {
-            m_notifications.error("The model was not imported", describe(name.error()));
-            return;
-        }
-        m_model_loader->enqueue(project->resolve(*name), *name);
+        if (!name)
+            return refuse(describe(name.error()));
+        m_models_on_the_way.emplace(m_model_loader->enqueue(project->resolve(*name), *name), std::move(ready));
+    }
+
+    void EditorWindow::import_model(const std::filesystem::path& path, const ecs::Entity& parent) {
+        load_model(path, [this, parent](const resources::ImportedModel* model) {
+            if (!model)
+                return;
+            const auto added = instantiate_model(scene(), *model, parent.is_valid() ? parent : scene().root());
+            m_commands.push(
+                std::make_unique<AddEntityCommand>(scene().world(), added, "Add " + std::string{added.name()}));
+            m_selection.select(added);
+        });
+    }
+
+    Handle<resources::Material> EditorWindow::load_material(const std::string& name) {
+        const auto loaded = resources().load_material({.name = name});
+        if (!loaded)
+            m_notifications.error("The material was not loaded", describe(loaded.error()));
+        return loaded.value_or({});
+    }
+
+    void EditorWindow::drop_on(const ecs::Entity& entity, const std::string& asset) {
+        const auto path = m_projects.active()->resolve(asset);
+        const auto extension = lowercase(path.extension().string());
+        if (extension == ".glb" || extension == ".gltf")
+            import_model(path, entity);
+        else if (extension != project::layout::MATERIAL_EXTENSION)
+            m_notifications.error("This can't go on an entity", "Drop a material or a model");
+        else if (!entity.is_valid() || !entity.has<components::MeshRenderer>())
+            m_notifications.error("The material was not applied", "Drop it on an entity that has a mesh");
+        else if (const auto material = load_material(asset); material.is_valid())
+            m_commands.push(wear_material(entity, material));
     }
 
     void EditorWindow::import_file(const std::filesystem::path& path) {
@@ -315,12 +346,13 @@ namespace star::editor {
     }
 
     void EditorWindow::enter_project(const project::Project& project) {
-        m_model_loader->discard();
         resources().set_asset_root(project.root());
     }
 
     void EditorWindow::leave_scene() {
         stop();
+        m_model_loader->discard();
+        m_models_on_the_way.clear();
         m_selection.clear();
     }
 

@@ -23,5 +23,6 @@
 	</div>
 	<div id="popups"/>
 	<div id="tooltip"/>
+	<div id="carried"/>
 </body>
 </rml>

@@ -43,15 +43,15 @@ namespace star::rendering {
             m_settings.resolve_needs_fxaa() ? res.target("ldr", w, h, graphics::TextureFormat::RGBA8) : nullptr;
 
         if (ldr) {
-            begin_view(gpu, ctx.view_id, *ldr);
+            bind_target(gpu, ctx.view_id, *ldr);
         } else {
-            begin_view(gpu, ctx.view_id, viewport->display_framebuffer(), static_cast<u16>(w), static_cast<u16>(h));
+            bind_target(gpu, ctx.view_id, viewport->display_framebuffer(), w, h);
         }
 
         const f32 bloom_intensity = bloom.is_valid() ? m_settings.bloom_intensity : 0.0f;
         const f32 ao_strength = ao.is_valid() ? m_settings.ssao_strength : 0.0f;
         const f32 manual_exposure = m_settings.enabled ? m_settings.exposure : 1.0f;
-        const Vector4 params{flip_v(), manual_exposure, bloom_intensity, ao_strength};
+        const Vector4 params{flip_v(m_device), manual_exposure, bloom_intensity, ao_strength};
         gpu.set_uniform(m_post_params, &params);
 
         const auto exposure = res.texture(resource_names::EXPOSURE);
@@ -65,7 +65,7 @@ namespace star::rendering {
         gpu.set_texture(m_s_bloom, 1, bloom.is_valid() ? bloom : lit);
         gpu.set_texture(m_s_ao, 2, ao.is_valid() ? ao : lit);
         gpu.set_texture(m_s_exposure, 3, auto_exposure ? exposure : lit);
-        draw_fullscreen(gpu, ctx.view_id);
+        draw_fullscreen(gpu, ctx.view_id, m_shader);
 
         if (ldr) {
             res.publish(resource_names::LDR, ldr->color_texture(0));
@@ -98,13 +98,13 @@ namespace star::rendering {
         const u32 w = viewport->width();
         const u32 h = viewport->height();
 
-        begin_view(gpu, ctx.view_id, viewport->display_framebuffer(), static_cast<u16>(w), static_cast<u16>(h));
+        bind_target(gpu, ctx.view_id, viewport->display_framebuffer(), w, h);
 
-        const Vector4 flip_params{flip_v(), 0.0f, 0.0f, 0.0f};
+        const Vector4 flip_params{flip_v(m_device), 0.0f, 0.0f, 0.0f};
         gpu.set_uniform(m_post_params, &flip_params);
         const Vector4 fxaa_params{1.0f / static_cast<f32>(w), 1.0f / static_cast<f32>(h), 0.0f, 0.0f};
         gpu.set_uniform(m_fxaa_params, &fxaa_params);
         gpu.set_texture(m_s_src, 0, ldr);
-        draw_fullscreen(gpu, ctx.view_id);
+        draw_fullscreen(gpu, ctx.view_id, m_shader);
     }
 } // namespace star::rendering

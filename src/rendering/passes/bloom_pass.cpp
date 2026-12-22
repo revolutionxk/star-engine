@@ -67,11 +67,11 @@ namespace star::rendering {
         if (mips == 0)
             return;
 
-        const Vector4 flip_only{flip_v(), 0.0f, 0.0f, 0.0f};
+        const Vector4 flip_only{flip_v(m_device), 0.0f, 0.0f, 0.0f};
 
         for (u32 i = 0; i < mips; ++i) {
             const u32 view = ctx.frame.views.acquire("BloomDown");
-            begin_view(gpu, view, *chain[i]);
+            bind_target(gpu, view, *chain[i]);
             gpu.set_uniform(m_post_params, &flip_only);
 
             const bool first = i == 0;
@@ -85,12 +85,12 @@ namespace star::rendering {
             gpu.set_uniform(m_bloom_texel, &texel);
 
             gpu.set_texture(m_s_src, 0, first ? lit : chain[i - 1]->color_texture(0));
-            draw_fullscreen(gpu, view);
+            draw_fullscreen(gpu, view, m_shader);
         }
 
         for (u32 i = mips - 1; i > 0; --i) {
             const u32 view = ctx.frame.views.acquire("BloomUp");
-            begin_view(gpu, view, *chain[i - 1]);
+            bind_target(gpu, view, *chain[i - 1]);
             gpu.set_uniform(m_post_params, &flip_only);
 
             const Vector4 texel{1.0f / static_cast<f32>(widths[i]), 1.0f / static_cast<f32>(heights[i]),

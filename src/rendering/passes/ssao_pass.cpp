@@ -54,10 +54,10 @@ namespace star::rendering {
         const Matrix4 proj = viewport->projection_matrix();
         const Matrix4 inv_proj = Matrix4::inverse(proj);
         const Vector4 no_flip{0.0f, 0.0f, 0.0f, 0.0f};
-        const Vector4 texel{1.0f / static_cast<f32>(w), 1.0f / static_cast<f32>(h), flip_v(), 0.0f};
+        const Vector4 texel{1.0f / static_cast<f32>(w), 1.0f / static_cast<f32>(h), flip_v(m_device), 0.0f};
 
         const u32 occlusion_view = ctx.view_id;
-        begin_view(gpu, occlusion_view, *raw);
+        bind_target(gpu, occlusion_view, *raw);
         gpu.set_uniform(m_post_params, &no_flip);
         gpu.set_uniform(m_inv_proj, &inv_proj);
         gpu.set_uniform(m_proj, &proj);
@@ -66,10 +66,10 @@ namespace star::rendering {
         gpu.set_uniform(m_texel, &texel);
         gpu.set_texture(m_s_depth, 0, depth);
         gpu.set_texture(m_s_gbuffer, 1, normal);
-        draw_fullscreen(gpu, occlusion_view);
+        draw_fullscreen(gpu, occlusion_view, m_shader);
 
         const u32 blur_view = ctx.frame.views.acquire("SsaoBlur");
-        begin_view(gpu, blur_view, *blurred);
+        bind_target(gpu, blur_view, *blurred);
         gpu.set_uniform(m_post_params, &no_flip);
         const Vector4 blur{1.0f / static_cast<f32>(w), 1.0f / static_cast<f32>(h), 5000.0f, 0.0f};
         gpu.set_uniform(m_blur_params, &blur);

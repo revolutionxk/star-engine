@@ -50,12 +50,12 @@ namespace star::rendering {
         RenderTarget* out = even ? a : b;
         const RenderTarget* history = even ? b : a;
 
-        const f32 flip = flip_v();
+        const f32 flip = flip_v(m_device);
         const Vector4 flip_only{flip, 0.0f, 0.0f, 0.0f};
         const Matrix4 cur_inv_vp = Matrix4::inverse(viewport->cur_view_proj());
         const Matrix4& prev_vp = viewport->prev_view_proj();
 
-        begin_view(gpu, ctx.view_id, *out);
+        bind_target(gpu, ctx.view_id, *out);
         gpu.set_uniform(m_post_params, &flip_only);
         gpu.set_uniform(m_cur_inv_vp, &cur_inv_vp);
         gpu.set_uniform(m_prev_vp, &prev_vp);
@@ -67,7 +67,7 @@ namespace star::rendering {
         gpu.set_texture(m_s_history, 1, history->color_texture(0));
         gpu.set_texture(m_s_depth, 2, depth);
         gpu.set_texture(m_s_velocity, 3, velocity);
-        draw_fullscreen(gpu, ctx.view_id);
+        draw_fullscreen(gpu, ctx.view_id, m_shader);
 
         res.publish(resource_names::LIT, out->color_texture(0));
         ++frames;

@@ -5,7 +5,7 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/graphics/device_context.hpp"
-#include "star/graphics/pipeline_state.hpp"
+#include "star/rendering/fullscreen.hpp"
 #include "star/rendering/post_process_settings.hpp"
 #include "star/rendering/render_pass.hpp"
 #include "star/resources/shader/builtin_shaders.hpp"
@@ -43,16 +43,6 @@ namespace star::rendering {
         bool ensure_ready(graphics::DeviceContext& gpu);
 
         virtual void resolve_uniforms(graphics::DeviceContext& gpu) = 0;
-
-        void begin_view(graphics::DeviceContext& gpu, u32 view_id, const RenderTarget& target) const;
-        void begin_view(graphics::DeviceContext& gpu, u32 view_id, Handle<graphics::Framebuffer> framebuffer, u16 width,
-                        u16 height) const;
-
-        void draw_fullscreen(graphics::DeviceContext& gpu, u32 view_id) const;
-        static void draw_fullscreen(graphics::DeviceContext& gpu, u32 view_id, Handle<graphics::Shader> shader,
-                                    graphics::BlendMode blend = graphics::BlendMode::Opaque);
-
-        [[nodiscard]] f32 flip_v() const;
 
         graphics::Device& m_device;
         resources::ResourceManager& m_resources;

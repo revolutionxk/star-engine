@@ -5,7 +5,7 @@
 
 #include "star/core/common.hpp"
 #include "star/graphics/device.hpp"
-#include "star/graphics/pipeline_state.hpp"
+#include "star/rendering/fullscreen.hpp"
 #include "star/rendering/render_system.hpp"
 #include "star/rendering/view_allocator.hpp"
 #include "star/resources/resource_manager.hpp"
@@ -25,33 +25,18 @@ namespace star::rendering {
         m_s_src = gpu.uniform("s_src", graphics::UniformType::Sampler);
     }
 
-    void IblPass::draw(graphics::DeviceContext& gpu, const u32 view_id, const resources::BuiltinShader shader) const {
-        static constexpr f32 k_tri[6] = {-1.0f, -1.0f, 3.0f, -1.0f, -1.0f, 3.0f};
-        constexpr graphics::PipelineState state{
-            .blend_mode = graphics::BlendMode::Opaque,
-            .cull = graphics::CullMode::None,
-            .depth_test = graphics::DepthTest::None,
-            .depth_write = false,
-        };
-        gpu.set_pipeline_state(state);
-        gpu.set_transient_vertex_buffer(0, k_tri, 3, graphics::VertexLayoutType::ScreenPos);
-        gpu.submit(view_id, m_resources.program(shader));
-    }
-
     void IblPass::bake_brdf(const RenderContext& ctx) {
         if (!m_brdf.is_valid() &&
             !m_brdf.create(m_device, BRDF_SIZE, BRDF_SIZE, {graphics::TextureFormat::RGBA16F}, false))
             return;
 
         auto& gpu = ctx.gpu;
-        const Vector4 post{m_device.caps().origin_bottom_left ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f};
+        const Vector4 post{flip_v(m_device), 0.0f, 0.0f, 0.0f};
 
         const u32 view = ctx.frame.views.acquire("IblBrdf");
-        gpu.set_view_framebuffer(view, m_brdf.framebuffer());
-        gpu.set_view_rect(view, 0, 0, static_cast<u16>(BRDF_SIZE), static_cast<u16>(BRDF_SIZE));
-        gpu.set_view_clear(view, graphics::ClearFlags::None, 0, 1.0f, 0);
+        bind_target(gpu, view, m_brdf);
         gpu.set_uniform(m_post_params, &post);
-        draw(gpu, view, resources::BuiltinShader::IblBrdf);
+        draw_fullscreen(gpu, view, m_resources.program(resources::BuiltinShader::IblBrdf));
 
         m_brdf_ready = true;
     }
@@ -67,7 +52,7 @@ namespace star::rendering {
             return false;
 
         auto& gpu = ctx.gpu;
-        const Vector4 post{m_device.caps().origin_bottom_left ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f};
+        const Vector4 post{flip_v(m_device), 0.0f, 0.0f, 0.0f};
 
         const f32 width = static_cast<f32>(std::max(source_width, 1u));
         const f32 height = static_cast<f32>(std::max(source_height, 1u));
@@ -77,30 +62,26 @@ namespace star::rendering {
 
         {
             const u32 view = ctx.frame.views.acquire("IblIrradiance");
-            gpu.set_view_framebuffer(view, m_irradiance.framebuffer());
-            gpu.set_view_rect(view, 0, 0, static_cast<u16>(IRRADIANCE_WIDTH), static_cast<u16>(IRRADIANCE_HEIGHT));
-            gpu.set_view_clear(view, graphics::ClearFlags::None, 0, 1.0f, 0);
+            bind_target(gpu, view, m_irradiance);
 
             const Vector4 bake{irradiance_lod, 0.0f, 0.0f, 0.0f};
             gpu.set_uniform(m_post_params, &post);
             gpu.set_uniform(m_bake_params, &bake);
             gpu.set_texture(m_s_src, 0, source);
-            draw(gpu, view, resources::BuiltinShader::IblIrradiance);
+            draw_fullscreen(gpu, view, m_resources.program(resources::BuiltinShader::IblIrradiance));
         }
 
         for (u32 level = 0; level < SPECULAR_LEVELS; ++level) {
             const u32 view = ctx.frame.views.acquire("IblPrefilter");
-            gpu.set_view_framebuffer(view, m_specular.framebuffer());
-            gpu.set_view_rect(view, 0, static_cast<u16>(level * SPECULAR_STRIP_HEIGHT),
-                              static_cast<u16>(SPECULAR_WIDTH), static_cast<u16>(SPECULAR_STRIP_HEIGHT));
-            gpu.set_view_clear(view, graphics::ClearFlags::None, 0, 1.0f, 0);
+            bind_target(gpu, view, m_specular.framebuffer(), SPECULAR_WIDTH, SPECULAR_STRIP_HEIGHT,
+                        level * SPECULAR_STRIP_HEIGHT);
 
             const f32 roughness = static_cast<f32>(level) / static_cast<f32>(SPECULAR_LEVELS - 1);
             const Vector4 bake{roughness, sa_texel, max_lod, 0.0f};
             gpu.set_uniform(m_post_params, &post);
             gpu.set_uniform(m_bake_params, &bake);
             gpu.set_texture(m_s_src, 0, source);
-            draw(gpu, view, resources::BuiltinShader::IblPrefilter);
+            draw_fullscreen(gpu, view, m_resources.program(resources::BuiltinShader::IblPrefilter));
         }
 
         return true;

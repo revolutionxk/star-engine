@@ -46,7 +46,7 @@ namespace star::rendering {
         if (!march || !resolve)
             return;
 
-        const f32 flip = flip_v();
+        const f32 flip = flip_v(m_device);
         const Vector4 flip_only{flip, 0.0f, 0.0f, 0.0f};
         const Matrix4 proj = viewport->projection_matrix();
         const Matrix4 inv_proj = Matrix4::inverse(proj);
@@ -57,17 +57,17 @@ namespace star::rendering {
         gpu.set_uniform(m_params, &params);
 
         const u32 march_view = ctx.view_id;
-        begin_view(gpu, march_view, *march);
+        bind_target(gpu, march_view, *march);
         gpu.set_uniform(m_post_params, &flip_only);
         const Vector4 march_texel{1.0f / static_cast<f32>(w), 1.0f / static_cast<f32>(h), flip, 0.0f};
         gpu.set_uniform(m_texel, &march_texel);
         gpu.set_texture(m_s_hdr, 0, lit);
         gpu.set_texture(m_s_depth, 1, depth);
         gpu.set_texture(m_s_gbuffer, 3, normal);
-        draw_fullscreen(gpu, march_view);
+        draw_fullscreen(gpu, march_view, m_shader);
 
         const u32 resolve_view = ctx.frame.views.acquire("SsrResolve");
-        begin_view(gpu, resolve_view, *resolve);
+        bind_target(gpu, resolve_view, *resolve);
         gpu.set_uniform(m_post_params, &flip_only);
         const Vector4 resolve_texel{1.0f / static_cast<f32>(w), 1.0f / static_cast<f32>(h), flip, 1.0f};
         gpu.set_uniform(m_texel, &resolve_texel);
@@ -75,7 +75,7 @@ namespace star::rendering {
         gpu.set_texture(m_s_depth, 1, depth);
         gpu.set_texture(m_s_scene, 2, lit);
         gpu.set_texture(m_s_gbuffer, 3, normal);
-        draw_fullscreen(gpu, resolve_view);
+        draw_fullscreen(gpu, resolve_view, m_shader);
 
         res.publish(resource_names::LIT, resolve->color_texture(0));
     }

@@ -52,8 +52,6 @@ namespace star::rendering {
                               u32 source_height);
         void release_environment();
 
-        void draw(graphics::DeviceContext& gpu, u32 view_id, resources::BuiltinShader shader) const;
-
         graphics::Device& m_device;
         resources::ResourceManager& m_resources;
         RenderSystem& m_render_system;

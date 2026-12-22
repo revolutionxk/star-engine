@@ -43,7 +43,7 @@ namespace star::rendering {
         if (!lit.is_valid())
             return;
 
-        const Vector4 flip_only{flip_v(), 0.0f, 0.0f, 0.0f};
+        const Vector4 flip_only{flip_v(m_device), 0.0f, 0.0f, 0.0f};
 
         Handle<graphics::Texture> src = lit;
         u32 size = LUM_SIZE;
@@ -56,14 +56,14 @@ namespace star::rendering {
                 return;
 
             const u32 view = ctx.frame.views.acquire("LumReduce");
-            begin_view(gpu, view, *target);
+            bind_target(gpu, view, *target);
             gpu.set_uniform(m_post_params, &flip_only);
 
             const f32 spacing = 1.0f / static_cast<f32>(size * REDUCE_FACTOR);
             const Vector4 params{step == 0 ? 1.0f : 0.0f, spacing, spacing, 0.0f};
             gpu.set_uniform(m_lum_params, &params);
             gpu.set_texture(m_s_src, 0, src);
-            draw_fullscreen(gpu, view);
+            draw_fullscreen(gpu, view, m_shader);
 
             src = target->color_texture(0);
             size /= REDUCE_FACTOR;
@@ -83,7 +83,7 @@ namespace star::rendering {
         const f32 blend = 1.0f - std::exp(-ctx.frame.delta_time * speed);
 
         const u32 view = ctx.frame.views.acquire("Exposure");
-        begin_view(gpu, view, *out);
+        bind_target(gpu, view, *out);
         gpu.set_uniform(m_post_params, &flip_only);
 
         const Vector4 params{m_settings.exposure_min_ev, m_settings.exposure_max_ev, blend, frames == 0 ? 1.0f : 0.0f};

@@ -31,19 +31,12 @@ namespace star::resources {
     class ResourceManager;
 }
 
-namespace star::application {
-    class WindowManager;
-} // namespace star::application
-
 namespace star::platform {
     class Window;
-    class ImGuiSystem;
 } // namespace star::platform
 
 namespace star::rendering {
-    class WindowRenderContext;
-
-    class STAR_EXPORT IRenderPass {
+    class IRenderPass {
       public:
         virtual ~IRenderPass() = default;
 

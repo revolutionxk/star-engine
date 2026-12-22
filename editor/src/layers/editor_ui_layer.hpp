@@ -37,7 +37,6 @@ namespace star::editor {
         void shutdown() override;
         void update(f32 dt) override;
         void pre_render(f32 dt) override;
-        void render() override;
         void on_imgui_render() override;
         void on_imgui_init() override;
 

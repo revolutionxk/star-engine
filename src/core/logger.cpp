@@ -1,108 +1,109 @@
 #include "star/core/logger.hpp"
 
+#include <array>
 #include <filesystem>
+#include <memory>
 
-#include <spdlog/async.h>
-#include <spdlog/pattern_formatter.h>
+#include <spdlog/sinks/dist_sink.h>
+#include <spdlog/sinks/rotating_file_sink.h>
+#include <spdlog/sinks/stdout_color_sinks.h>
 
 namespace star {
-    std::shared_ptr<spdlog::logger> Logger::s_core_logger;
-    std::shared_ptr<spdlog::logger> Logger::s_client_logger;
-    std::unordered_map<LogCategory, std::shared_ptr<spdlog::logger>> Logger::s_category_loggers;
+    namespace detail {
+        constexpr std::size_t MAX_LOG_FILE_SIZE = 5 * 1024 * 1024;
+        constexpr std::size_t KEPT_LOG_FILES = 3;
 
-    void Logger::initialize(LogLevel console_level, LogLevel file_level, std::string_view log_file_path) {
-        if (const std::filesystem::path log_path(log_file_path); log_path.has_parent_path()) {
-            std::filesystem::create_directories(log_path.parent_path());
+        struct Logging {
+            std::shared_ptr<spdlog::sinks::dist_sink_mt> sinks{std::make_shared<spdlog::sinks::dist_sink_mt>()};
+            std::array<std::shared_ptr<spdlog::logger>, static_cast<std::size_t>(LogCategory::Count)> loggers;
+
+            Logging() {
+                for (std::size_t i = 0; i < loggers.size(); ++i) {
+                    loggers[i] = std::make_shared<spdlog::logger>(
+                        std::string{to_string(static_cast<LogCategory>(i))}, sinks);
+                    loggers[i]->set_level(spdlog::level::trace);
+                    loggers[i]->flush_on(spdlog::level::err);
+                }
+            }
+        };
+
+        Logging& logging() {
+            static Logging instance;
+            return instance;
         }
 
-        std::vector<spdlog::sink_ptr> sinks;
-
-        const auto console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
-        console_sink->set_level(static_cast<spdlog::level::level_enum>(console_level));
-        console_sink->set_pattern("%^[%T] [%n] [%l]%$ %v");
-        sinks.push_back(console_sink);
-
-        const auto file_sink =
-            std::make_shared<spdlog::sinks::rotating_file_sink_mt>(std::string(log_file_path), 1024 * 1024 * 5, 3);
-        file_sink->set_level(static_cast<spdlog::level::level_enum>(file_level));
-        file_sink->set_pattern("[%Y-%m-%d %T.%e] [%n] [%l] [thread %t] %v");
-        sinks.push_back(file_sink);
-
-        s_core_logger = std::make_shared<spdlog::logger>("STAR", sinks.begin(), sinks.end());
-        s_core_logger->set_level(spdlog::level::trace);
-        s_core_logger->flush_on(spdlog::level::err);
-        spdlog::register_logger(s_core_logger);
-
-        s_client_logger = std::make_shared<spdlog::logger>("APP", sinks.begin(), sinks.end());
-        s_client_logger->set_level(spdlog::level::trace);
-        s_client_logger->flush_on(spdlog::level::err);
-        spdlog::register_logger(s_client_logger);
-
-        for (int i = 0; i <= static_cast<int>(LogCategory::Graphics); ++i) {
-            auto category = static_cast<LogCategory>(i);
-            auto category_logger =
-                std::make_shared<spdlog::logger>(log_category_to_string(category), sinks.begin(), sinks.end());
-            category_logger->set_level(spdlog::level::trace);
-            category_logger->flush_on(spdlog::level::err);
-            spdlog::register_logger(category_logger);
-            s_category_loggers[category] = category_logger;
+        spdlog::level::level_enum to_spdlog(const LogLevel level) {
+            return static_cast<spdlog::level::level_enum>(level);
         }
+    } // namespace detail
 
-        STAR_CORE_INFO("Logger initialized");
-        STAR_CORE_INFO("Console level: {}",
-                       spdlog::level::to_string_view(static_cast<spdlog::level::level_enum>(console_level)));
-        STAR_CORE_INFO("File level: {}",
-                       spdlog::level::to_string_view(static_cast<spdlog::level::level_enum>(file_level)));
-        STAR_CORE_INFO("Log file: {}", log_file_path);
+    void Logger::initialize(const LogLevel console_level, const LogLevel file_level, const std::string& log_file) {
+        const auto console = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
+        console->set_level(detail::to_spdlog(console_level));
+        console->set_pattern("%^[%T] [%n] [%l]%$ %v");
+
+        const auto file = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(log_file, detail::MAX_LOG_FILE_SIZE,
+                                                                                 detail::KEPT_LOG_FILES);
+        file->set_level(detail::to_spdlog(file_level));
+        file->set_pattern("[%Y-%m-%d %T.%e] [%n] [%l] [thread %t] %v");
+
+        detail::logging().sinks->set_sinks({console, file});
+        STAR_LOG_INFO(LogCategory::Core, "Logging to {}", log_file);
     }
 
     void Logger::shutdown() {
-        STAR_CORE_INFO("Logger shutting down");
-        spdlog::shutdown();
+        auto& sinks = *detail::logging().sinks;
+        sinks.flush();
+        sinks.set_sinks({});
     }
 
-    std::shared_ptr<spdlog::logger>& Logger::get_core_logger() {
-        return s_core_logger;
+    spdlog::logger& Logger::of(const LogCategory category) {
+        return *detail::logging().loggers[static_cast<std::size_t>(category)];
     }
 
-    std::shared_ptr<spdlog::logger>& Logger::get_client_logger() {
-        return s_client_logger;
+    void Logger::set_level(const LogCategory category, const LogLevel level) {
+        of(category).set_level(detail::to_spdlog(level));
     }
 
-    std::shared_ptr<spdlog::logger>& Logger::get_category_logger(LogCategory category) {
-        auto it = s_category_loggers.find(category);
-        if (it == s_category_loggers.end()) {
-            STAR_CORE_ERROR("Logger for category '{}' not found, using core logger", log_category_to_string(category));
-            return s_core_logger;
+    void Logger::add_sink(const spdlog::sink_ptr& sink) {
+        detail::logging().sinks->add_sink(sink);
+    }
+
+    void Logger::remove_sink(const spdlog::sink_ptr& sink) {
+        detail::logging().sinks->remove_sink(sink);
+    }
+
+    std::string_view to_string(const LogCategory category) {
+        switch (category) {
+            case LogCategory::Core:
+                return "CORE";
+            case LogCategory::Application:
+                return "APPLICATION";
+            case LogCategory::Platform:
+                return "PLATFORM";
+            case LogCategory::Rendering:
+                return "RENDER";
+            case LogCategory::Physics:
+                return "PHYSICS";
+            case LogCategory::Audio:
+                return "AUDIO";
+            case LogCategory::Resources:
+                return "RESOURCE";
+            case LogCategory::Scripting:
+                return "SCRIPT";
+            case LogCategory::Network:
+                return "NETWORK";
+            case LogCategory::Editor:
+                return "EDITOR";
+            case LogCategory::Game:
+                return "GAME";
+            case LogCategory::Scene:
+                return "SCENE";
+            case LogCategory::Graphics:
+                return "GRAPHICS";
+            case LogCategory::Count:
+                break;
         }
-        return it->second;
-    }
-
-    void Logger::set_core_level(LogLevel level) {
-        s_core_logger->set_level(static_cast<spdlog::level::level_enum>(level));
-    }
-
-    void Logger::set_client_level(LogLevel level) {
-        s_client_logger->set_level(static_cast<spdlog::level::level_enum>(level));
-    }
-
-    void Logger::set_category_level(LogCategory category, LogLevel level) {
-        if (auto it = s_category_loggers.find(category); it != s_category_loggers.end()) {
-            it->second->set_level(static_cast<spdlog::level::level_enum>(level));
-        }
-    }
-
-    std::string Logger::get_indent() {
-        return std::string(LogScope::s_depth * 2, ' ');
-    }
-
-    LogScope::LogScope(const std::string_view name) : m_name(name) {
-        Logger::get_core_logger()->info("{}╔═ {} START", Logger::get_indent(), m_name);
-        s_depth++;
-    }
-
-    LogScope::~LogScope() {
-        s_depth--;
-        Logger::get_core_logger()->info("{}╚═ {} END", Logger::get_indent(), m_name);
+        return "UNKNOWN";
     }
 } // namespace star

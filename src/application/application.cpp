@@ -14,7 +14,7 @@ namespace star::application {
     Application::Application(const CommandLineArgs& args, ApplicationConfig config) : m_config(std::move(config)) {
         Logger::initialize(LogLevel::Debug, m_config.log_file_level, m_config.log_file);
 
-        STAR_CORE_ASSERT(!s_instance, "Application already exists!");
+        STAR_ASSERT(!s_instance, "Application already exists!");
         s_instance = this;
 
         STAR_LOG_INFO(LogCategory::Application, "Application starting...");
@@ -46,15 +46,12 @@ namespace star::application {
 
     bool Application::initialize_subsystems() {
         m_window_manager = std::make_unique<WindowManager>();
-        m_context.register_service(m_window_manager.get());
 
         m_input_manager = platform::Input::create();
-        m_context.register_service(m_input_manager.get());
 
         m_window_manager->set_input_manager(m_input_manager.get());
 
         m_jobs = std::make_unique<JobSystem>();
-        m_context.register_service(m_jobs.get());
 
         const GameLoopConfig loop_config{.fixed_timestep = m_config.fixed_timestep, .target_fps = m_config.max_fps};
         m_game_loop = std::make_unique<GameLoop>(loop_config);
@@ -93,8 +90,6 @@ namespace star::application {
             m_jobs->wait_idle();
             m_jobs.reset();
         }
-
-        m_context.clear();
 
         m_running = false;
     }
@@ -141,7 +136,6 @@ namespace star::application {
         }
 
         on_update(delta_time);
-        on_post_update(delta_time);
     }
 
     void Application::fixed_update_frame(const f32 fixed_dt) {
@@ -166,10 +160,6 @@ namespace star::application {
 
     void Application::shutdown() {
         m_running = false;
-    }
-
-    platform::Window& Application::main_window() const {
-        return *m_window_manager->get_main_window();
     }
 
     WindowManager& Application::window_manager() const {

@@ -20,6 +20,4 @@ namespace star::editor {
     void EditorApp::on_shutdown() {
         STAR_LOG_INFO(LogCategory::Application, "Editor shutting down");
     }
-
-    void EditorApp::on_update(f32 delta_time) {}
 } // namespace star::editor

@@ -4,7 +4,7 @@
 #include <vector>
 
 namespace star::application {
-    class STAR_EXPORT CommandLineArgs {
+    class CommandLineArgs {
       public:
         CommandLineArgs() = default;
         CommandLineArgs(int argc, const char* argv[]);

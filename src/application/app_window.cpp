@@ -22,7 +22,7 @@ namespace star::application {
 
     AppWindow::~AppWindow() {
         if (m_initialized) {
-            AppWindow::shutdown();
+            shutdown();
         }
     }
 
@@ -302,10 +302,6 @@ namespace star::application {
 
     bool AppWindow::is_focused() const {
         return m_window && m_window->is_opened();
-    }
-
-    bool AppWindow::should_close() const {
-        return !is_open();
     }
 
     Vector2 AppWindow::size() const {

@@ -1,6 +1,7 @@
 #include <filesystem>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/interfaces/catch_interfaces_capture.hpp>
 
 #include "star/project/project.hpp"
 
@@ -8,7 +9,7 @@ using namespace star;
 
 namespace {
     std::filesystem::path scratch_dir() {
-        return std::filesystem::temp_directory_path() / "star_engine_project_tests";
+        return std::filesystem::temp_directory_path() / "star_engine_project_tests" / Catch::getResultCapture().getCurrentTestName();
     }
 } // namespace
 

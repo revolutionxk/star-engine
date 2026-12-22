@@ -5,7 +5,7 @@
 #include "layer.hpp"
 
 namespace star::application {
-    class STAR_EXPORT LayerStack {
+    class LayerStack {
       public:
         LayerStack() = default;
         ~LayerStack();

@@ -76,8 +76,6 @@ namespace star::graphics {
             return m_device;
         }
 
-        virtual void begin_frame() = 0;
-        virtual void present() = 0;
         virtual void end_frame() = 0;
 
         virtual void resize(u32 width, u32 height) = 0;
@@ -103,7 +101,6 @@ namespace star::graphics {
         virtual void set_transform(const Matrix4& model) = 0;
 
         virtual void set_pipeline_state(const PipelineState& state) = 0;
-        virtual void set_state(u64 state) = 0;
 
         [[nodiscard]] virtual bool has_room_for(ResourceHandle<Shader> program) = 0;
         virtual u32 submit(u32 view_id, ResourceHandle<Shader> program) = 0;

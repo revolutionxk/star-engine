@@ -7,7 +7,7 @@ namespace star::platform {
         Borderless
     };
 
-    struct STAR_EXPORT VideoMode {
+    struct VideoMode {
         Vector2 size{1280, 720};
         int display_index{0};
         WindowMode mode{WindowMode::Windowed};

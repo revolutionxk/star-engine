@@ -1,6 +1,5 @@
 #pragma once
 #include "star/ecs/component_registry.hpp"
-#include "star/ecs/components/tag.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"

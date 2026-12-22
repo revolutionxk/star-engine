@@ -1,7 +1,6 @@
 #pragma once
 
 #include <any>
-#include <expected>
 #include <functional>
 #include <optional>
 #include <ranges>
@@ -11,7 +10,6 @@
 #include <unordered_map>
 #include <vector>
 
-#include "star/core/export.hpp"
 #include "visitors/visitor.hpp"
 
 namespace star::reflection {
@@ -61,22 +59,14 @@ namespace star::reflection {
         }
     };
 
-    enum class RegistryError {
-        TypeNotFound,
-        FieldNotFound,
-        TypeMismatch
-    };
-
     struct RuntimeField {
         std::string_view name;
-        std::string_view script_name;
         std::type_index value_type{typeid(void)};
         std::vector<AnyAttr> attributes;
-        std::vector<std::string_view> enum_labels; // populated for enum fields with EnumOptions
+        std::vector<std::string_view> enum_labels;
 
         std::function<AnyRef(void*)> get_mut;
         std::function<AnyRef(const void*)> get;
-        std::function<bool(void*, const AnyRef&)> set;
 
         template<typename A>
         [[nodiscard]] bool has_attr() const noexcept {
@@ -92,27 +82,15 @@ namespace star::reflection {
 
     struct RuntimeTypeInfo {
         std::string_view name;
-        std::string_view script_name;
-        std::string_view category;
         std::type_index type{typeid(void)};
         std::vector<RuntimeField> fields;
         std::unordered_map<std::type_index, std::any> extensions;
 
         std::function<std::any(const void*)> clone;
         std::function<bool(void*, const std::any&)> restore;
-
-        [[nodiscard]] const RuntimeField* find_field(const std::string_view field_name) const noexcept {
-            const auto it = std::ranges::find_if(fields, [&](const RuntimeField& f) { return f.name == field_name; });
-            return it != fields.end() ? &*it : nullptr;
-        }
-
-        [[nodiscard]] const RuntimeField* find_field_by_script_name(const std::string_view sname) const noexcept {
-            const auto it = std::ranges::find_if(fields, [&](const RuntimeField& f) { return f.script_name == sname; });
-            return it != fields.end() ? &*it : nullptr;
-        }
     };
 
-    class STAR_EXPORT TypeRegistry {
+    class TypeRegistry {
       public:
         static TypeRegistry& instance() {
             static TypeRegistry s;
@@ -128,8 +106,7 @@ namespace star::reflection {
             if (m_by_id.contains(id))
                 return;
 
-            RuntimeTypeInfo info{
-                .name = type_name<T>(), .script_name = script_name<T>(), .category = type_category<T>(), .type = id};
+            RuntimeTypeInfo info{.name = type_name<T>(), .type = id};
 
             for_each_field_desc<T>([&info]<typename T0>(const T0& field_desc) {
                 using FD = std::decay_t<T0>;
@@ -137,11 +114,6 @@ namespace star::reflection {
 
                 RuntimeField rf;
                 rf.name = field_desc.name;
-
-                if (auto sn = field_desc.template get_attr<attr::ScriptName>())
-                    rf.script_name = sn->name;
-                else
-                    rf.script_name = field_desc.name;
 
                 rf.value_type = typeid(ValueT);
 
@@ -152,12 +124,6 @@ namespace star::reflection {
                 rf.get = [ptr = field_desc.ptr](const void* obj) -> AnyRef {
                     const auto& val = static_cast<const T*>(obj)->*ptr;
                     return {const_cast<ValueT*>(&val), typeid(ValueT), true};
-                };
-                rf.set = [ptr = field_desc.ptr](void* obj, const AnyRef& ref) -> bool {
-                    if (ref.type != typeid(ValueT))
-                        return false;
-                    static_cast<T*>(obj)->*ptr = *static_cast<const ValueT*>(ref.data);
-                    return true;
                 };
                 std::apply([&rf](const auto&... a) { (rf.attributes.emplace_back(AnyAttr::from(a)), ...); },
                            field_desc.attributes);
@@ -187,50 +153,23 @@ namespace star::reflection {
             m_by_name[name_key] = &stored;
         }
 
-        using Result = std::expected<const RuntimeTypeInfo*, RegistryError>;
-
-        [[nodiscard]] Result find(const std::string_view name) const noexcept {
+        [[nodiscard]] const RuntimeTypeInfo* find(const std::string_view name) const noexcept {
             const auto it = m_by_name.find(std::string{name});
-            if (it == m_by_name.end())
-                return std::unexpected(RegistryError::TypeNotFound);
-            return it->second;
+            return it != m_by_name.end() ? it->second : nullptr;
         }
 
-        [[nodiscard]] Result find(std::type_index id) const noexcept {
+        [[nodiscard]] const RuntimeTypeInfo* find(const std::type_index id) const noexcept {
             const auto it = m_by_id.find(id);
-            if (it == m_by_id.end())
-                return std::unexpected(RegistryError::TypeNotFound);
-            return &it->second;
+            return it != m_by_id.end() ? &it->second : nullptr;
         }
 
         template<Reflected T>
-        [[nodiscard]] Result find() const noexcept {
+        [[nodiscard]] const RuntimeTypeInfo* find() const noexcept {
             return find(typeid(T));
-        }
-
-        template<typename T>
-        std::expected<void, RegistryError> set_field(T& instance, const std::string_view field_name,
-                                                     const AnyRef value) const {
-            auto type_result = find(typeid(T));
-            if (!type_result)
-                return std::unexpected(type_result.error());
-
-            const RuntimeField* rf = (*type_result)->find_field(field_name);
-            if (!rf)
-                return std::unexpected(RegistryError::FieldNotFound);
-
-            if (!rf->set(&instance, value))
-                return std::unexpected(RegistryError::TypeMismatch);
-
-            return {};
         }
 
         [[nodiscard]] auto all_types() const noexcept {
             return m_by_id | std::views::values;
-        }
-
-        [[nodiscard]] std::size_t registered_count() const noexcept {
-            return m_by_id.size();
         }
 
         template<typename Ext>
@@ -267,10 +206,3 @@ namespace star::reflection {
 
 #define STAR_META_CONCAT_IMPL(a, b) a##b
 #define STAR_META_CONCAT(a, b) STAR_META_CONCAT_IMPL(a, b)
-#define STAR_REGISTER_TYPE(T)                                                                                          \
-    namespace star::reflection::detail {                                                                               \
-        [[maybe_unused]] static const bool STAR_META_CONCAT(_reg_, __COUNTER__) = [] {                                 \
-            ::star::reflection::TypeRegistry::instance().register_type<T>();                                           \
-            return true;                                                                                               \
-        }();                                                                                                           \
-    }

@@ -21,9 +21,4 @@ namespace star::utils {
 
         return buffer;
     }
-
-    inline bool file_exists(const std::string& path) {
-        const std::ifstream file(path);
-        return file.good();
-    }
 } // namespace star::utils

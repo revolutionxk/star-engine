@@ -20,14 +20,10 @@ namespace star::editor {
     struct TagPresence {};
 
     inline const reflection::RuntimeTypeInfo* runtime_type(const std::type_index type) {
-        const auto result = reflection::TypeRegistry::instance().find(type);
-        return result.has_value() ? *result : nullptr;
+        return reflection::TypeRegistry::instance().find(type);
     }
 
     inline const ecs::EcsComponentInfo* component_info(const std::type_index type) {
-        const auto* info = runtime_type(type);
-        if (!info)
-            return nullptr;
         return reflection::TypeRegistry::instance().get_extension<ecs::EcsComponentInfo>(type);
     }
 

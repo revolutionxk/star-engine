@@ -44,15 +44,6 @@ namespace star::rendering {
         m_dirty = false;
     }
 
-    IRenderPass* RenderGraph::find_pass(std::string_view name) const {
-        for (const auto& pass : m_passes) {
-            if (pass->get_name() == name) {
-                return pass.get();
-            }
-        }
-        return nullptr;
-    }
-
     void RenderGraph::compile() {
         if (!m_dirty) {
             return;

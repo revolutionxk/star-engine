@@ -162,10 +162,6 @@ namespace star::editor {
             m_entity_gizmos.draw(*scene, dr, m_gizmo_system.entity());
     }
 
-    void EditorUILayer::render() {
-        Layer::render();
-    }
-
     void EditorUILayer::on_imgui_render() {
         ImGuizmo::BeginFrame();
         render_main_menu_bar();

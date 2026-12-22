@@ -12,6 +12,5 @@ namespace star::editor {
       protected:
         bool on_initialize() override;
         void on_shutdown() override;
-        void on_update(f32 delta_time) override;
     };
 } // namespace star::editor

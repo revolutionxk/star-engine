@@ -19,8 +19,6 @@ namespace star::graphics {
         BGFXDeviceContext(Device* device, void* native_window_handle, u32 reset_flags);
         ~BGFXDeviceContext() override;
 
-        void begin_frame() override;
-        void present() override;
         void end_frame() override;
 
         void resize(u32 width, u32 height) override;
@@ -44,7 +42,6 @@ namespace star::graphics {
 
         void set_transform(const Matrix4& model) override;
         void set_pipeline_state(const PipelineState& state) override;
-        void set_state(u64 state) override;
 
         [[nodiscard]] bool has_room_for(ResourceHandle<Shader> program) override;
         u32 submit(u32 view_id, ResourceHandle<Shader> program) override;

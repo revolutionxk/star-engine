@@ -13,7 +13,7 @@ namespace star::application {
         u32 target_fps{0};
     };
     
-    class STAR_EXPORT GameLoop {
+    class GameLoop {
       public:
         using FixedUpdateCallback = std::function<void(f32 fixed_dt)>;
         using UpdateCallback = std::function<void(f32 dt)>;

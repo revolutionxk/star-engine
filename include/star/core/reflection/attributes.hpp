@@ -19,23 +19,13 @@ namespace star::reflection::attr {
 
     struct Normalized {};
 
-    struct Multiline {};
-
     struct Tooltip {
         std::string_view text;
-    };
-
-    struct Category {
-        std::string_view name;
     };
 
     struct ReadOnly {};
 
     struct HideInEditor {};
-
-    struct Indent {
-        u32 level{1};
-    };
 
     template<size_t N>
     struct EnumOptions {
@@ -56,14 +46,6 @@ namespace star::reflection::attr {
     struct SerialName {
         std::string_view name;
     };
-
-    struct ScriptName {
-        std::string_view name;
-    };
-
-    struct NoScript {};
-
-    struct ScriptReadOnly {};
 
     template<typename A>
     concept Attribute = std::is_trivially_copyable_v<A>;

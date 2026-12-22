@@ -5,7 +5,6 @@
 #include "shader/builtin_shader_registry.hpp"
 #include "star/core/common.hpp"
 #include "star/graphics/buffer.hpp"
-#include "star/graphics/mesh.hpp"
 #include "star/graphics/texture.hpp"
 #include "star/resources/asset_meta.hpp"
 #include "star/resources/material_asset.hpp"

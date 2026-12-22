@@ -3,7 +3,6 @@
 // clang-format off
 
 #include "platform.hpp"
-#include "export.hpp"
 
 #include <cinttypes>
 #include <cstddef>
@@ -49,7 +48,6 @@
 #include "version.hpp"
 #include "logger.hpp"
 #include "assert.hpp"
-#include "memory/optional_ref.hpp"
 
 #include "star/math/math.hpp"
 

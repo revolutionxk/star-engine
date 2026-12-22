@@ -5,8 +5,6 @@
 #include "star/graphics/device_context.hpp"
 
 namespace star::rendering::uniforms {
-    inline constexpr std::string_view LIGHT_DIR = "u_lightDir";
-    inline constexpr std::string_view LIGHT_COLOR = "u_lightColor";
     inline constexpr std::string_view AMBIENT_COLOR = "u_ambientColor";
     inline constexpr std::string_view GROUND_COLOR = "u_groundColor";
     inline constexpr std::string_view ENV_SKY_COLOR = "u_envSkyColor";
@@ -23,7 +21,6 @@ namespace star::rendering::uniforms {
     inline constexpr std::string_view BASE_COLOR = "u_baseColor";
     inline constexpr std::string_view MATERIAL_PARAMS = "u_materialParams";
     inline constexpr std::string_view EMISSIVE_COLOR = "u_emissive";
-    inline constexpr std::string_view ALBEDO_TEXTURE = "u_albedoTexture";
     inline constexpr std::string_view TEX_FLAGS = "u_texFlags";
     inline constexpr std::string_view IBL_PARAMS = "u_iblParams";
     inline constexpr std::string_view IBL_PARAMS2 = "u_iblParams2";

@@ -12,8 +12,6 @@
 #include <essl/f_atmosphere.sc.bin.h>
 #include <essl/f_bloom_down.sc.bin.h>
 #include <essl/f_bloom_up.sc.bin.h>
-#include <essl/f_blur.sc.bin.h>
-#include <essl/f_brightpass.sc.bin.h>
 #include <essl/f_debug.sc.bin.h>
 #include <essl/f_fxaa.sc.bin.h>
 #include <essl/f_ibl_brdf.sc.bin.h>
@@ -25,7 +23,6 @@
 #include <essl/f_material.sc.bin.h>
 #include <essl/f_pick.sc.bin.h>
 #include <essl/f_shadow.sc.bin.h>
-#include <essl/f_simple.sc.bin.h>
 #include <essl/f_ssao.sc.bin.h>
 #include <essl/f_ssaoblur.sc.bin.h>
 #include <essl/f_ssr.sc.bin.h>
@@ -38,12 +35,9 @@
 #include <essl/v_material.sc.bin.h>
 #include <essl/v_pick.sc.bin.h>
 #include <essl/v_shadow.sc.bin.h>
-#include <essl/v_simple.sc.bin.h>
 #include <glsl/f_atmosphere.sc.bin.h>
 #include <glsl/f_bloom_down.sc.bin.h>
 #include <glsl/f_bloom_up.sc.bin.h>
-#include <glsl/f_blur.sc.bin.h>
-#include <glsl/f_brightpass.sc.bin.h>
 #include <glsl/f_debug.sc.bin.h>
 #include <glsl/f_fxaa.sc.bin.h>
 #include <glsl/f_ibl_brdf.sc.bin.h>
@@ -55,7 +49,6 @@
 #include <glsl/f_material.sc.bin.h>
 #include <glsl/f_pick.sc.bin.h>
 #include <glsl/f_shadow.sc.bin.h>
-#include <glsl/f_simple.sc.bin.h>
 #include <glsl/f_ssao.sc.bin.h>
 #include <glsl/f_ssaoblur.sc.bin.h>
 #include <glsl/f_ssr.sc.bin.h>
@@ -68,12 +61,9 @@
 #include <glsl/v_material.sc.bin.h>
 #include <glsl/v_pick.sc.bin.h>
 #include <glsl/v_shadow.sc.bin.h>
-#include <glsl/v_simple.sc.bin.h>
 #include <spirv/f_atmosphere.sc.bin.h>
 #include <spirv/f_bloom_down.sc.bin.h>
 #include <spirv/f_bloom_up.sc.bin.h>
-#include <spirv/f_blur.sc.bin.h>
-#include <spirv/f_brightpass.sc.bin.h>
 #include <spirv/f_debug.sc.bin.h>
 #include <spirv/f_fxaa.sc.bin.h>
 #include <spirv/f_ibl_brdf.sc.bin.h>
@@ -85,7 +75,6 @@
 #include <spirv/f_material.sc.bin.h>
 #include <spirv/f_pick.sc.bin.h>
 #include <spirv/f_shadow.sc.bin.h>
-#include <spirv/f_simple.sc.bin.h>
 #include <spirv/f_ssao.sc.bin.h>
 #include <spirv/f_ssaoblur.sc.bin.h>
 #include <spirv/f_ssr.sc.bin.h>
@@ -98,15 +87,12 @@
 #include <spirv/v_material.sc.bin.h>
 #include <spirv/v_pick.sc.bin.h>
 #include <spirv/v_shadow.sc.bin.h>
-#include <spirv/v_simple.sc.bin.h>
 
 #ifdef STAR_PLATFORM_WINDOWS
     #include <dx10/f_atmosphere.sc.bin.h>
     #include <dx10/f_bloom_down.sc.bin.h>
     #include <dx10/f_bloom_up.sc.bin.h>
-    #include <dx10/f_blur.sc.bin.h>
-    #include <dx10/f_brightpass.sc.bin.h>
-    #include <dx10/f_debug.sc.bin.h>
+            #include <dx10/f_debug.sc.bin.h>
     #include <dx10/f_fxaa.sc.bin.h>
     #include <dx10/f_ibl_brdf.sc.bin.h>
     #include <dx10/f_ibl_irradiance.sc.bin.h>
@@ -117,8 +103,7 @@
     #include <dx10/f_material.sc.bin.h>
     #include <dx10/f_pick.sc.bin.h>
     #include <dx10/f_shadow.sc.bin.h>
-    #include <dx10/f_simple.sc.bin.h>
-    #include <dx10/f_ssao.sc.bin.h>
+        #include <dx10/f_ssao.sc.bin.h>
     #include <dx10/f_ssaoblur.sc.bin.h>
     #include <dx10/f_ssr.sc.bin.h>
     #include <dx10/f_taa.sc.bin.h>
@@ -130,13 +115,10 @@
     #include <dx10/v_material.sc.bin.h>
     #include <dx10/v_pick.sc.bin.h>
     #include <dx10/v_shadow.sc.bin.h>
-    #include <dx10/v_simple.sc.bin.h>
-    #include <dx11/f_atmosphere.sc.bin.h>
+        #include <dx11/f_atmosphere.sc.bin.h>
     #include <dx11/f_bloom_down.sc.bin.h>
     #include <dx11/f_bloom_up.sc.bin.h>
-    #include <dx11/f_blur.sc.bin.h>
-    #include <dx11/f_brightpass.sc.bin.h>
-    #include <dx11/f_debug.sc.bin.h>
+            #include <dx11/f_debug.sc.bin.h>
     #include <dx11/f_fxaa.sc.bin.h>
     #include <dx11/f_ibl_brdf.sc.bin.h>
     #include <dx11/f_ibl_irradiance.sc.bin.h>
@@ -147,8 +129,7 @@
     #include <dx11/f_material.sc.bin.h>
     #include <dx11/f_pick.sc.bin.h>
     #include <dx11/f_shadow.sc.bin.h>
-    #include <dx11/f_simple.sc.bin.h>
-    #include <dx11/f_ssao.sc.bin.h>
+        #include <dx11/f_ssao.sc.bin.h>
     #include <dx11/f_ssaoblur.sc.bin.h>
     #include <dx11/f_ssr.sc.bin.h>
     #include <dx11/f_taa.sc.bin.h>
@@ -160,15 +141,12 @@
     #include <dx11/v_material.sc.bin.h>
     #include <dx11/v_pick.sc.bin.h>
     #include <dx11/v_shadow.sc.bin.h>
-    #include <dx11/v_simple.sc.bin.h>
-#endif
+    #endif
 #ifdef STAR_PLATFORM_MACOS
     #include <metal/f_atmosphere.sc.bin.h>
     #include <metal/f_bloom_down.sc.bin.h>
     #include <metal/f_bloom_up.sc.bin.h>
-    #include <metal/f_blur.sc.bin.h>
-    #include <metal/f_brightpass.sc.bin.h>
-    #include <metal/f_debug.sc.bin.h>
+            #include <metal/f_debug.sc.bin.h>
     #include <metal/f_fxaa.sc.bin.h>
     #include <metal/f_ibl_brdf.sc.bin.h>
     #include <metal/f_ibl_irradiance.sc.bin.h>
@@ -179,8 +157,7 @@
     #include <metal/f_material.sc.bin.h>
     #include <metal/f_pick.sc.bin.h>
     #include <metal/f_shadow.sc.bin.h>
-    #include <metal/f_simple.sc.bin.h>
-    #include <metal/f_ssao.sc.bin.h>
+        #include <metal/f_ssao.sc.bin.h>
     #include <metal/f_ssaoblur.sc.bin.h>
     #include <metal/f_ssr.sc.bin.h>
     #include <metal/f_taa.sc.bin.h>
@@ -192,15 +169,12 @@
     #include <metal/v_material.sc.bin.h>
     #include <metal/v_pick.sc.bin.h>
     #include <metal/v_shadow.sc.bin.h>
-    #include <metal/v_simple.sc.bin.h>
-#endif
+    #endif
 
 #include "star/graphics/device.hpp"
 
 namespace star::resources::detail {
 
-    const bgfx::EmbeddedShader k_simple_vs = BGFX_EMBEDDED_SHADER(v_simple);
-    const bgfx::EmbeddedShader k_simple_fs = BGFX_EMBEDDED_SHADER(f_simple);
     const bgfx::EmbeddedShader k_material_vs = BGFX_EMBEDDED_SHADER(v_material);
     const bgfx::EmbeddedShader k_material_fs = BGFX_EMBEDDED_SHADER(f_material);
     const bgfx::EmbeddedShader k_imgui_vs = BGFX_EMBEDDED_SHADER(v_imgui);
@@ -215,8 +189,6 @@ namespace star::resources::detail {
     const bgfx::EmbeddedShader k_shadow_fs = BGFX_EMBEDDED_SHADER(f_shadow);
     const bgfx::EmbeddedShader k_fullscreen_vs = BGFX_EMBEDDED_SHADER(v_fullscreen);
     const bgfx::EmbeddedShader k_tonemap_fs = BGFX_EMBEDDED_SHADER(f_tonemap);
-    const bgfx::EmbeddedShader k_brightpass_fs = BGFX_EMBEDDED_SHADER(f_brightpass);
-    const bgfx::EmbeddedShader k_blur_fs = BGFX_EMBEDDED_SHADER(f_blur);
     const bgfx::EmbeddedShader k_bloom_down_fs = BGFX_EMBEDDED_SHADER(f_bloom_down);
     const bgfx::EmbeddedShader k_bloom_up_fs = BGFX_EMBEDDED_SHADER(f_bloom_up);
     const bgfx::EmbeddedShader k_fxaa_fs = BGFX_EMBEDDED_SHADER(f_fxaa);
@@ -232,8 +204,6 @@ namespace star::resources::detail {
 
     EmbeddedShaderPair embedded_pair_for(const BuiltinShader id) noexcept {
         switch (id) {
-            case BuiltinShader::Simple:
-                return {&k_simple_vs, &k_simple_fs};
             case BuiltinShader::Material:
                 return {&k_material_vs, &k_material_fs};
             case BuiltinShader::ImGui:
@@ -248,10 +218,6 @@ namespace star::resources::detail {
                 return {&k_shadow_vs, &k_shadow_fs};
             case BuiltinShader::Tonemap:
                 return {&k_fullscreen_vs, &k_tonemap_fs};
-            case BuiltinShader::BloomBright:
-                return {&k_fullscreen_vs, &k_brightpass_fs};
-            case BuiltinShader::BloomBlur:
-                return {&k_fullscreen_vs, &k_blur_fs};
             case BuiltinShader::BloomDown:
                 return {&k_fullscreen_vs, &k_bloom_down_fs};
             case BuiltinShader::BloomUp:

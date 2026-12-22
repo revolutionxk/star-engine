@@ -9,10 +9,6 @@
 #include "star/imgui/imgui_renderer.hpp"
 #include "star/rendering/renderer.hpp"
 
-namespace star::platform {
-    class ImGuiSystem;
-}
-
 namespace star::graphics {
     class Device;
     class DeviceContext;

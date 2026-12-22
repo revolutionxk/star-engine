@@ -2,24 +2,11 @@
 
 #include "app_window.hpp"
 #include "application_config.hpp"
-#include "application_context.hpp"
 #include "game_loop.hpp"
 #include "star/core/job_system.hpp"
 
 namespace star::platform {
     class Input;
-}
-
-namespace star::resources {
-    class ResourceManager;
-}
-
-namespace star::scene {
-    class SceneManager;
-}
-
-namespace star::graphics {
-    class Device;
 }
 
 namespace star::platform {
@@ -30,7 +17,7 @@ namespace star::application {
     class CommandLineArgs;
     class WindowManager;
 
-    class STAR_EXPORT Application {
+    class Application {
       public:
         explicit Application(const CommandLineArgs& args, ApplicationConfig config = {});
         virtual ~Application();
@@ -54,7 +41,6 @@ namespace star::application {
             return ptr;
         }
 
-        [[nodiscard]] platform::Window& main_window() const;
         [[nodiscard]] WindowManager& window_manager() const;
         [[nodiscard]] platform::Input& input_manager() const;
 
@@ -68,14 +54,6 @@ namespace star::application {
 
         [[nodiscard]] const CommandLineArgs& command_line_args() const {
             return m_config.command_line_args;
-        }
-
-        [[nodiscard]] ApplicationContext& context() {
-            return m_context;
-        }
-
-        [[nodiscard]] const ApplicationContext& context() const {
-            return m_context;
         }
 
         [[nodiscard]] GameLoop& game_loop() {
@@ -109,8 +87,6 @@ namespace star::application {
 
         virtual void on_update(f32 delta_time) {}
 
-        virtual void on_post_update(f32 delta_time) {}
-
       private:
         bool initialize_subsystems();
         void shutdown_subsystems();
@@ -122,16 +98,11 @@ namespace star::application {
         ApplicationConfig m_config;
 
       private:
-        ApplicationContext m_context;
-
         std::unique_ptr<WindowManager> m_window_manager;
         std::unique_ptr<platform::Input> m_input_manager;
         std::vector<std::unique_ptr<AppWindow>> m_app_windows;
         std::unique_ptr<GameLoop> m_game_loop;
         std::unique_ptr<JobSystem> m_jobs;
-
-        std::shared_ptr<graphics::Device> m_device;
-        std::shared_ptr<resources::ResourceManager> m_resource_manager;
 
         bool m_running = false;
         bool m_subsystems_shut_down = false;

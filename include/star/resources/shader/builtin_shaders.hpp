@@ -4,7 +4,6 @@
 
 namespace star::resources {
     enum class BuiltinShader : u8 {
-        Simple,
         Material,
         ImGui,
         Atmosphere,
@@ -12,8 +11,6 @@ namespace star::resources {
         Picking,
         Shadow,
         Tonemap,
-        BloomBright,
-        BloomBlur,
         BloomDown,
         BloomUp,
         Fxaa,

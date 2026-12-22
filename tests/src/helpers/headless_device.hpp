@@ -90,10 +90,6 @@ namespace test {
                 m_vectors[name].push_back(*static_cast<const Vector4*>(data));
         }
 
-        void begin_frame() override {}
-
-        void present() override {}
-
         void end_frame() override {}
 
         void resize(u32, u32) override {}
@@ -126,8 +122,6 @@ namespace test {
         void set_transform(const Matrix4&) override {}
 
         void set_pipeline_state(const graphics::PipelineState&) override {}
-
-        void set_state(u64) override {}
 
         void blit(u32, graphics::ResourceHandle<graphics::Texture>, u16, u16,
                   graphics::ResourceHandle<graphics::Texture>, u16, u16, u16, u16) override {}

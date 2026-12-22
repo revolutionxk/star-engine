@@ -45,7 +45,7 @@ namespace star::platform {
         }
     };
 
-    class STAR_EXPORT ImGuiFontManager {
+    class ImGuiFontManager {
       public:
         ImGuiFontManager() = default;
         ~ImGuiFontManager() = default;

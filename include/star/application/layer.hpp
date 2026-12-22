@@ -2,29 +2,27 @@
 #include <string>
 #include <string_view>
 
-#include "star/core/lifecycle.hpp"
 #include "star/core/types.hpp"
 
 namespace star::application {
-    class STAR_EXPORT Layer : public IInitializable, public IUpdatable, public IPreRenderable, public IRenderable,
-                              public IImGuiRenderable {
+    class Layer {
       public:
         explicit Layer(std::string_view name = "Layer");
-        ~Layer() override = default;
+        virtual ~Layer() = default;
 
-        bool initialize() override {
+        virtual bool initialize() {
             return true;
         }
 
-        void shutdown() override {}
+        virtual void shutdown() {}
 
-        void update(f32 delta_time) override {}
+        virtual void update(f32 delta_time) {}
 
-        void pre_render(f32 delta_time) override {}
+        virtual void pre_render(f32 delta_time) {}
 
-        void render() override {}
+        virtual void render() {}
 
-        void on_imgui_render() override {}
+        virtual void on_imgui_render() {}
 
         virtual void on_attach() {}
 

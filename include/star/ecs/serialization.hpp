@@ -1,8 +1,5 @@
 #pragma once
 
-#include <expected>
-#include <filesystem>
-#include <fstream>
 #include <string>
 
 #include <nlohmann/json.hpp>
@@ -149,50 +146,6 @@ namespace star::ecs {
     template<reflection::Reflected T>
     void from_json(const nlohmann::json& j, T& component) {
         reflection::for_each_field(component, JsonReadVisitor{j});
-    }
-
-    enum class SerializeError {
-        IoError,
-        ParseError
-    };
-
-    template<reflection::Reflected T>
-    [[nodiscard]] std::expected<nlohmann::json, SerializeError> to_json_safe(const T& component) noexcept {
-        try {
-            return to_json(component);
-        } catch (...) {
-            return std::unexpected(SerializeError::IoError);
-        }
-    }
-
-    template<reflection::Reflected T>
-    [[nodiscard]] std::expected<void, SerializeError> save_to_file(const T& component,
-                                                                   const std::filesystem::path& path) noexcept {
-        try {
-            std::ofstream f(path);
-            if (!f)
-                return std::unexpected(SerializeError::IoError);
-            f << to_json(component).dump(4);
-            return {};
-        } catch (...) {
-            return std::unexpected(SerializeError::IoError);
-        }
-    }
-
-    template<reflection::Reflected T>
-    [[nodiscard]] std::expected<void, SerializeError> load_from_file(T& component,
-                                                                     const std::filesystem::path& path) noexcept {
-        try {
-            std::ifstream f(path);
-            if (!f)
-                return std::unexpected(SerializeError::IoError);
-            nlohmann::json j;
-            f >> j;
-            from_json(j, component);
-            return {};
-        } catch (...) {
-            return std::unexpected(SerializeError::ParseError);
-        }
     }
 
 } // namespace star::ecs

@@ -35,15 +35,6 @@ namespace star::application {
         return window_id;
     }
 
-    WindowId WindowManager::create_window(const platform::VideoMode& video_mode, const bool is_main) {
-        const platform::WindowConfiguration config{
-            .video_mode = video_mode,
-            .is_main = is_main,
-        };
-
-        return create_window(config);
-    }
-
     bool WindowManager::destroy_window(WindowId window_id) {
         const auto it = m_windows.find(window_id);
         if (it == m_windows.end()) {
@@ -75,54 +66,6 @@ namespace star::application {
         return it != m_windows.end() ? it->second.window.get() : nullptr;
     }
 
-    platform::Window* WindowManager::get_main_window() const {
-        if (m_main_window_id == INVALID_WINDOW_ID) {
-            return nullptr;
-        }
-        return get_window(m_main_window_id);
-    }
-
-    bool WindowManager::set_main_window(WindowId window_id) {
-        const auto it = m_windows.find(window_id);
-        if (it == m_windows.end()) {
-            STAR_LOG_WARN(LogCategory::Application, "Attempted to set non-existent window as main: {}", window_id);
-            return false;
-        }
-
-        if (m_main_window_id != INVALID_WINDOW_ID) {
-            if (const auto old_main = m_windows.find(m_main_window_id); old_main != m_windows.end()) {
-                old_main->second.is_main = false;
-            }
-        }
-        m_main_window_id = window_id;
-        it->second.is_main = true;
-
-        STAR_LOG_INFO(LogCategory::Application, "Main window set to ID: {}", window_id);
-        return true;
-    }
-
-    std::vector<WindowId> WindowManager::get_all_window_ids() const {
-        std::vector<WindowId> ids;
-        ids.reserve(m_windows.size());
-
-        for (const auto& id : m_windows | std::views::keys) {
-            ids.push_back(id);
-        }
-
-        return ids;
-    }
-
-    std::vector<platform::Window*> WindowManager::get_all_windows() const {
-        std::vector<platform::Window*> windows;
-        windows.reserve(m_windows.size());
-
-        for (const auto& [window, is_main] : m_windows | std::views::values) {
-            windows.push_back(window.get());
-        }
-
-        return windows;
-    }
-
     bool WindowManager::has_open_windows() const {
         for (const auto& [window, is_main] : m_windows | std::views::values) {
             if (window && window->is_opened()) {
@@ -133,8 +76,8 @@ namespace star::application {
     }
 
     void WindowManager::poll_events() const {
-        for (const auto window_ids = get_all_window_ids(); const WindowId id : window_ids) {
-            if (auto* window = get_window(id); window && window->is_opened()) {
+        for (const auto& [window, is_main] : m_windows | std::views::values) {
+            if (window && window->is_opened()) {
                 window->poll_events();
             }
         }

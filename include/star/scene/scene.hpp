@@ -10,19 +10,15 @@
 #include "star/scene/entity.hpp"
 
 namespace star::scene {
-    class STAR_EXPORT Scene {
+    class Scene {
       public:
         explicit Scene(const std::string& name);
-        ~Scene();
 
         [[nodiscard]] Entity create_entity(const std::string& name = "") const;
         [[nodiscard]] Entity create_entity(const std::string& name, const Entity& parent) const;
         [[nodiscard]] Entity find_entity(const std::string& name) const;
-        [[nodiscard]] Entity find_by_path(const std::string& path) const;
 
-        void ready();
         void update(float dt);
-        void shutdown();
 
         [[nodiscard]] const std::string& name() const {
             return m_name;
@@ -34,10 +30,6 @@ namespace star::scene {
 
         void set_active(const bool active) {
             m_active = active;
-        }
-
-        [[nodiscard]] bool is_ready() const {
-            return m_is_ready;
         }
 
         ecs::World& world() {
@@ -63,6 +55,5 @@ namespace star::scene {
         rendering::RenderSettings m_render_settings;
 
         bool m_active{true};
-        bool m_is_ready{false};
     };
 } // namespace star::scene

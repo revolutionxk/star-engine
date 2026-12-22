@@ -29,8 +29,6 @@ namespace star::graphics {
         m_uniform_cache.clear();
     }
 
-    void BGFXDeviceContext::begin_frame() {}
-
     void BGFXDeviceContext::touch(const u32 view_id) {
         bgfx::touch(static_cast<bgfx::ViewId>(view_id));
     }
@@ -96,8 +94,6 @@ namespace star::graphics {
             out.push_back(entry);
         }
     }
-
-    void BGFXDeviceContext::present() {}
 
     void BGFXDeviceContext::end_frame() {
         m_frame_number = bgfx::frame();
@@ -181,7 +177,6 @@ namespace star::graphics {
         if (const bgfx::VertexBufferHandle vb{static_cast<u16>(handle.id)}; bgfx::isValid(vb)) {
             bgfx::setVertexBuffer(stream, vb);
         } else {
-            // Try dynamic vertex buffer
             if (const bgfx::DynamicVertexBufferHandle dvb{static_cast<u16>(handle.id)}; bgfx::isValid(dvb)) {
                 bgfx::setVertexBuffer(stream, dvb);
             }
@@ -256,10 +251,6 @@ namespace star::graphics {
 
     void BGFXDeviceContext::set_transform(const Matrix4& model) {
         bgfx::setTransform(model.data());
-    }
-
-    void BGFXDeviceContext::set_state(const u64 state) {
-        m_next_state = state;
     }
 
     void BGFXDeviceContext::set_pipeline_state(const PipelineState& state) {
@@ -366,7 +357,6 @@ namespace star::graphics {
     u32 BGFXDeviceContext::submit(const u32 view_id, const ResourceHandle<Shader> program) {
         return submit_internal(view_id, program, BGFX_DISCARD_ALL);
     }
-
 
     void BGFXDeviceContext::set_transient_vertex_buffer(const u8 stream, const void* data, const u32 num_vertices,
                                                         const VertexLayoutType layout_type) {

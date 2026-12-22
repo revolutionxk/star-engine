@@ -31,10 +31,6 @@ namespace star::scene {
         return nullptr;
     }
 
-    bool SceneManager::has_scene(const std::string& name) const {
-        return m_scenes.contains(name);
-    }
-
     void SceneManager::set_active_scene(const std::string& name) {
         const auto it = m_scenes.find(name);
         if (it == m_scenes.end()) {
@@ -71,13 +67,6 @@ namespace star::scene {
         }
 
         m_scenes.erase(it);
-    }
-
-    void SceneManager::destroy_all_scenes() {
-        STAR_LOG_INFO(LogCategory::Scene, "Destroying all scenes");
-
-        m_active_scene = nullptr;
-        m_scenes.clear();
     }
 
     void SceneManager::update(const float delta_time) const {

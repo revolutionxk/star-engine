@@ -33,8 +33,6 @@ namespace star::rendering {
         void remove_pass(std::string_view name);
         void clear();
 
-        [[nodiscard]] IRenderPass* find_pass(std::string_view name) const;
-
         template<typename T>
         [[nodiscard]] T* find_pass_of_type() const {
             for (const auto& pass : m_passes) {
@@ -56,14 +54,6 @@ namespace star::rendering {
 
         [[nodiscard]] const std::vector<IRenderPass*>& ordered_view() const noexcept {
             return m_ordered;
-        }
-
-        [[nodiscard]] std::size_t size() const noexcept {
-            return m_passes.size();
-        }
-
-        void invalidate() noexcept {
-            m_dirty = true;
         }
 
       private:

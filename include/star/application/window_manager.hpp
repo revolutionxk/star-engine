@@ -14,7 +14,7 @@ namespace star::application {
     using WindowId = u32;
     constexpr WindowId INVALID_WINDOW_ID = 0;
 
-    class STAR_EXPORT WindowManager {
+    class WindowManager {
       public:
         WindowManager() = default;
         ~WindowManager() = default;
@@ -23,27 +23,10 @@ namespace star::application {
         WindowManager& operator=(const WindowManager&) = delete;
 
         WindowId create_window(const platform::WindowConfiguration& config);
-        WindowId create_window(const platform::VideoMode& video_mode, bool is_main = false);
 
         bool destroy_window(WindowId window_id);
 
         platform::Window* get_window(WindowId window_id) const;
-
-        platform::Window* get_main_window() const;
-
-        WindowId get_main_window_id() const {
-            return m_main_window_id;
-        }
-
-        bool set_main_window(WindowId window_id);
-
-        std::vector<WindowId> get_all_window_ids() const;
-        std::vector<platform::Window*> get_all_windows() const;
-
-        size_t get_window_count() const {
-            return m_windows.size();
-        }
-
         bool has_open_windows() const;
         void poll_events() const;
         void destroy_all();

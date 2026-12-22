@@ -23,15 +23,9 @@ namespace star::scene {
             return m_active_scene;
         }
 
-        bool has_scene(const std::string& name) const;
         void set_active_scene(const std::string& name);
         void destroy_scene(const std::string& name);
-        void destroy_all_scenes();
         void update(float delta_time) const;
-
-        size_t scene_count() const {
-            return m_scenes.size();
-        }
 
         void set_scene_changed_callback(std::function<void(Scene*)> callback) {
             m_scene_changed_callback = std::move(callback);

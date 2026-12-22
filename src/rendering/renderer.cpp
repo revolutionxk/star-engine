@@ -92,7 +92,6 @@ namespace star::rendering {
 
     void Renderer::submit_passes(const FrameContext& frame) {
         const auto context = m_device->context();
-        context->begin_frame();
 
         Viewport* primary = nullptr;
 

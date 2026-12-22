@@ -3,7 +3,6 @@
 #include <bgfx/bgfx.h>
 
 #include "bgfx_device_context.hpp"
-#include "bgfx_framebuffer.hpp"
 #include "bgfx_vertex_layout.hpp"
 #include "star/core/common.hpp"
 #include "star/graphics/buffer.hpp"

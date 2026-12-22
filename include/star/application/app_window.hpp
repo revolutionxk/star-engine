@@ -4,7 +4,6 @@
 #include <string>
 
 #include "layer_stack.hpp"
-#include "star/core/lifecycle.hpp"
 #include "star/core/types.hpp"
 #include "star/platform/window.hpp"
 #include "star/platform/window_config.hpp"
@@ -31,15 +30,15 @@ namespace star::scene {
 } // namespace star::scene
 
 namespace star::application {
-    class STAR_EXPORT AppWindow : public IInitializable {
+    class AppWindow {
       public:
         explicit AppWindow(std::string_view title);
         explicit AppWindow(std::string_view title, const platform::VideoMode& video_mode);
         explicit AppWindow(platform::WindowConfiguration config);
-        ~AppWindow() override;
+        virtual ~AppWindow();
 
-        bool initialize() override;
-        void shutdown() override;
+        bool initialize();
+        void shutdown();
         void update(f32 delta_time);
         void fixed_update(f32 fixed_dt);
         void render(f32 delta_time, f32 alpha);
@@ -62,7 +61,6 @@ namespace star::application {
 
         [[nodiscard]] bool is_open() const;
         [[nodiscard]] bool is_focused() const;
-        [[nodiscard]] bool should_close() const;
 
         [[nodiscard]] platform::Window& window() const {
             return *m_window;

@@ -9,6 +9,7 @@
 
 #include "star/core/result.hpp"
 #include "star/project/project.hpp"
+#include "star/scripting/script_host.hpp"
 
 namespace star::publish {
     enum class CookError : u8 {
@@ -27,5 +28,6 @@ namespace star::publish {
 
     [[nodiscard]] Result<CookReport, CookError> cook_project(const project::Project& project,
                                                              const std::filesystem::path& pack_file,
+                                                             const scripting::CompiledCode& code = {},
                                                              const CookProgress& progress = {});
 } // namespace star::publish

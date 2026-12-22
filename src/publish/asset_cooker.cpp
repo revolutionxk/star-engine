@@ -1,5 +1,6 @@
 #include "star/publish/asset_cooker.hpp"
 
+#include <expected>
 #include <set>
 
 #include "star/resources/asset_meta.hpp"
@@ -13,24 +14,26 @@
 namespace star::publish {
     class Cooker {
       public:
-        Cooker(const project::Project& project, const std::filesystem::path& pack_file, const CookProgress& progress)
-            : m_project(project), m_source(project.root()), m_writer(pack_file), m_progress(progress) {}
+        Cooker(const project::Project& project, const std::filesystem::path& pack_file,
+               const scripting::CompiledCode& code, const CookProgress& progress)
+            : m_project(project), m_source(project.root()), m_writer(pack_file), m_code(code), m_progress(progress) {}
 
         Result<CookReport, CookError> cook() {
             const auto& first_scene = m_project.default_scene();
-            auto document = m_source.load_document(resources::AssetKind::Scene, first_scene);
-            if (!document)
-                return fail(CookError::SceneMissing, first_scene, std::string{describe(document.error().code)});
-            const auto scene = scene::upgrade_scene(std::move(*document));
+            const auto scene = read_scene(first_scene);
             if (!scene)
-                return fail(CookError::SceneMissing, first_scene, std::string{describe(scene.error().code)});
+                return fail(CookError::SceneMissing, first_scene, scene.error());
 
             const runtime::GameManifest manifest{
                 .title = m_project.name(), .default_scene = first_scene, .physics_rate = m_project.physics_rate()};
             m_writer.add(resources::AssetKind::Project, {}, runtime::MANIFEST_NAME,
                          resources::encode_document(runtime::to_json(manifest)));
-            write(resources::AssetKind::Scene, {.name = first_scene}, resources::encode_document(*scene));
-            add_references(*scene);
+            add_scene(first_scene, *scene);
+            if (m_code.is_usable()) {
+                add_other_scenes();
+                write(resources::AssetKind::File, {.name = runtime::CODE_FILE}, m_code.code);
+                write(resources::AssetKind::File, {.name = runtime::SYMBOLS_FILE}, m_code.symbols);
+            }
             add_ui_files();
             if (const auto written = m_writer.finish(); !written)
                 return fail(CookError::WriteFailed, written.error().subject, written.error().detail);
@@ -38,6 +41,34 @@ namespace star::publish {
         }
 
       private:
+        [[nodiscard]] std::expected<nlohmann::json, std::string> read_scene(const std::string& name) {
+            auto document = m_source.load_document(resources::AssetKind::Scene, name);
+            if (!document)
+                return std::unexpected(std::string{describe(document.error().code)});
+            return scene::upgrade_scene(std::move(*document)).transform_error([](const auto& error) {
+                return std::string{describe(error.code)};
+            });
+        }
+
+        void add_scene(const std::string& name, const nlohmann::json& scene) {
+            write(resources::AssetKind::Scene, {.name = name}, resources::encode_document(scene));
+            add_references(scene);
+        }
+
+        void add_other_scenes() {
+            std::error_code ec;
+            for (std::filesystem::recursive_directory_iterator it{m_project.scenes_dir(), ec}, end; !ec && it != end;
+                 it.increment(ec)) {
+                const auto name = m_project.to_relative(it->path()).generic_string();
+                if (it->path().extension() != project::layout::SCENE_EXTENSION || name == m_project.default_scene())
+                    continue;
+                if (const auto scene = read_scene(name))
+                    add_scene(name, *scene);
+                else
+                    m_missing.insert(name);
+            }
+        }
+
         void add_references(const nlohmann::json& node) {
             if (!node.is_structured())
                 return;
@@ -134,6 +165,7 @@ namespace star::publish {
         const project::Project& m_project;
         resources::ProjectAssetSource m_source;
         resources::AssetPackWriter m_writer;
+        const scripting::CompiledCode& m_code;
         const CookProgress& m_progress;
         std::set<std::string> m_missing;
         std::size_t m_asset_count{0};
@@ -150,7 +182,7 @@ namespace star::publish {
     }
 
     Result<CookReport, CookError> cook_project(const project::Project& project, const std::filesystem::path& pack_file,
-                                               const CookProgress& progress) {
-        return Cooker{project, pack_file, progress}.cook();
+                                               const scripting::CompiledCode& code, const CookProgress& progress) {
+        return Cooker{project, pack_file, code, progress}.cook();
     }
 } // namespace star::publish

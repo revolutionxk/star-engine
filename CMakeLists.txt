@@ -264,7 +264,7 @@ star_add_module(star_runtime
 
 star_add_module(star_publish
         SOURCES ${STAR_PUBLISH_SRC}
-        DEPS star_core star_platform star_project star_resources star_runtime
+        DEPS star_core star_platform star_project star_resources star_runtime star_scripting
 )
 
 add_library(${PROJECT_NAME} STATIC

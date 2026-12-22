@@ -42,6 +42,15 @@ namespace star::scripting {
         GameInput input;
     };
 
+    struct ScriptFolders {
+        std::filesystem::path managed;
+        std::filesystem::path dotnet;
+
+        [[nodiscard]] static ScriptFolders in(const std::filesystem::path& folder) {
+            return {.managed = folder / "managed", .dotnet = folder / "dotnet"};
+        }
+    };
+
     struct CodeSources {
         std::string name;
         std::filesystem::path root;
@@ -70,8 +79,7 @@ namespace star::scripting {
 
     class ScriptHost {
       public:
-        [[nodiscard]] static Result<std::unique_ptr<ScriptHost>, ScriptError>
-        start(const std::filesystem::path& managed_folder);
+        [[nodiscard]] static Result<std::unique_ptr<ScriptHost>, ScriptError> start(const ScriptFolders& folders);
         ~ScriptHost();
 
         ScriptHost(const ScriptHost&) = delete;

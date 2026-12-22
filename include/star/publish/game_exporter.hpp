@@ -17,12 +17,16 @@ namespace star::publish {
     inline constexpr std::array SYSTEMS{System::MacOS, System::Windows, System::Linux};
 
     [[nodiscard]] std::string_view label(System system);
+    [[nodiscard]] System host_system();
+    [[nodiscard]] std::filesystem::path player_folder(const std::filesystem::path& players, System system);
     [[nodiscard]] std::filesystem::path player_file(const std::filesystem::path& players, System system);
     [[nodiscard]] std::string file_name_for(const std::string& title);
 
     enum class ExportError : u8 {
         PlayerMissing,
         SceneMissing,
+        ScriptsUnsupported,
+        CodeRejected,
         WriteFailed
     };
 
@@ -36,5 +40,6 @@ namespace star::publish {
 
     [[nodiscard]] Result<ExportedGame, ExportError> export_game(const project::Project& project, System system,
                                                                 const std::filesystem::path& players,
+                                                                const scripting::CompiledCode& code = {},
                                                                 const CookProgress& progress = {});
 } // namespace star::publish

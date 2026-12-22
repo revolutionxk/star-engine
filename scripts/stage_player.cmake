@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.29)
+
+get_filename_component(EXTENSION "${PLAYER}" LAST_EXT)
+file(MAKE_DIRECTORY "${DESTINATION}")
+file(COPY_FILE "${PLAYER}" "${DESTINATION}/player${EXTENSION}" ONLY_IF_DIFFERENT)
+if (MANAGED)
+    foreach (NAME IN ITEMS Star.Engine.dll Star.Engine.pdb Star.Engine.deps.json Star.Engine.runtimeconfig.json)
+        file(COPY "${MANAGED}/${NAME}" DESTINATION "${DESTINATION}/managed")
+    endforeach ()
+endif ()
+if (RUNTIME AND NOT EXISTS "${DESTINATION}/dotnet")
+    file(COPY "${RUNTIME}/" DESTINATION "${DESTINATION}/dotnet")
+endif ()

@@ -21,7 +21,7 @@ namespace star::player {
         m_graphics = std::make_unique<application::GraphicsMenu>(ui().game(), m_settings);
         application::Application::instance().game_loop().set_fixed_rate(m_game.physics_rate());
 
-        const auto report = m_game.start(*m_scene, resources(), platform::base_path() / runtime::MANAGED_FOLDER);
+        const auto report = m_game.start(*m_scene, resources(), scripting::ScriptFolders::in(platform::base_path()));
         if (!report) {
             STAR_LOG_ERROR(LogCategory::Game, "The game cannot start. {}", describe(report.error()));
             return false;

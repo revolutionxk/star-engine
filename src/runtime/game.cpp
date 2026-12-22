@@ -40,11 +40,11 @@ namespace star::runtime {
         : m_manifest(std::move(manifest)), m_source(std::move(source)), m_simulation(std::make_unique<Simulation>()) {}
 
     Result<void, scripting::ScriptError> Game::load_scripts(scene::Scene& scene, resources::ResourceManager& resources,
-                                                            const std::filesystem::path& managed_folder) {
+                                                            const scripting::ScriptFolders& folders) {
         auto code = resources.read_file(CODE_FILE);
         if (!code)
             return {};
-        auto scripts = scripting::ScriptHost::start(managed_folder);
+        auto scripts = scripting::ScriptHost::start(folders);
         if (!scripts)
             return std::unexpected(scripts.error());
         scene::Scene* scenes[]{&scene};
@@ -57,9 +57,9 @@ namespace star::runtime {
     }
 
     Result<scene::SceneReport, GameError> Game::start(scene::Scene& scene, resources::ResourceManager& resources,
-                                                      const std::filesystem::path& managed_folder) {
+                                                      const scripting::ScriptFolders& folders) {
         resources.set_asset_source(std::move(m_source));
-        if (const auto loaded = load_scripts(scene, resources, managed_folder); !loaded)
+        if (const auto loaded = load_scripts(scene, resources, folders); !loaded)
             return fail(GameError::ScriptsFailed, {}, describe(loaded.error()));
 
         auto document = resources.load_document(resources::AssetKind::Scene, m_manifest.default_scene);

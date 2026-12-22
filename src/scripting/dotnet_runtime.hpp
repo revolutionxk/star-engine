@@ -3,12 +3,12 @@
 #include <filesystem>
 #include <string>
 
-#include "star/scripting/script_error.hpp"
+#include "star/scripting/script_host.hpp"
 
 namespace star::scripting {
     class DotnetRuntime {
       public:
-        [[nodiscard]] static Result<DotnetRuntime, ScriptError> start(const std::filesystem::path& managed_folder);
+        [[nodiscard]] static Result<DotnetRuntime, ScriptError> start(const ScriptFolders& folders);
 
         [[nodiscard]] void* find(const std::string& assembly, const std::string& type, const std::string& method) const;
 
@@ -21,5 +21,4 @@ namespace star::scripting {
         void* m_load{nullptr};
     };
 
-    [[nodiscard]] std::filesystem::path find_dotnet(const std::filesystem::path& managed_folder);
 } // namespace star::scripting

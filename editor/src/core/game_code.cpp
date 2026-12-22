@@ -11,7 +11,7 @@
 #include "star/core/reflection/type_registry.hpp"
 #include "star/platform/system.hpp"
 #include "star/project/project.hpp"
-#include "star/runtime/game_manifest.hpp"
+#include "star/publish/game_exporter.hpp"
 
 namespace star::editor {
     constexpr f32 SECONDS_BETWEEN_LOOKS = 0.4f;
@@ -66,12 +66,13 @@ namespace star::editor {
         return name;
     }
 
-    static std::filesystem::path managed_folder() {
-        return platform::base_path() / runtime::MANAGED_FOLDER;
+    static scripting::ScriptFolders script_folders() {
+        const auto player = publish::player_folder(platform::base_path() / "players", publish::host_system());
+        return {.managed = platform::base_path() / "managed", .dotnet = player / "dotnet"};
     }
 
     static void write_code_project(const std::filesystem::path& root, const std::string& name) {
-        const auto text = fmt::format(CODE_PROJECT, (managed_folder() / "Star.Engine.dll").generic_string());
+        const auto text = fmt::format(CODE_PROJECT, (script_folders().managed / "Star.Engine.dll").generic_string());
         const auto file = root / (name + ".csproj");
         if (const auto old = read_file(file); old && std::ranges::equal(*old, text))
             return;
@@ -130,7 +131,7 @@ namespace star::editor {
     bool GameCode::start_scripts() {
         if (m_scripts || !m_can_start)
             return m_scripts != nullptr;
-        auto scripts = scripting::ScriptHost::start(managed_folder());
+        auto scripts = scripting::ScriptHost::start(script_folders());
         if (!scripts) {
             m_can_start = false;
             m_notifications.error("The scripts can't run", star::describe(scripts.error()));
@@ -142,10 +143,7 @@ namespace star::editor {
 
     void GameCode::build() {
         write_code_project(m_root, m_name);
-        scripting::CodeSources sources{.name = m_name, .root = m_root};
-        for (const auto& file : m_files | std::views::keys)
-            sources.files.push_back(file);
-        m_build = std::async(std::launch::async, [scripts = m_scripts.get(), sources = std::move(sources)] {
+        m_build = std::async(std::launch::async, [scripts = m_scripts.get(), sources = sources()] {
             return sources.files.empty() ? scripting::CompiledCode{} : scripts->compile(sources);
         });
     }
@@ -173,6 +171,27 @@ namespace star::editor {
                     return type;
             }
         return std::nullopt;
+    }
+
+    scripting::CodeSources GameCode::sources() const {
+        scripting::CodeSources sources{.name = m_name, .root = m_root};
+        for (const auto& file : m_files | std::views::keys)
+            sources.files.push_back(file);
+        return sources;
+    }
+
+    GameCode::ReleaseBuild GameCode::release_build() const {
+        auto wanted = sources();
+        wanted.is_release = true;
+        return [scripts = m_scripts.get(),
+                sources = std::move(wanted)]() -> std::expected<scripting::CompiledCode, std::string> {
+            if (!scripts || sources.files.empty())
+                return scripting::CompiledCode{};
+            auto game = scripts->compile(sources);
+            if (!game.is_usable())
+                return std::unexpected(game.problems.empty() ? "" : describe(game.problems.front()));
+            return game;
+        };
     }
 
     void GameCode::finish() {

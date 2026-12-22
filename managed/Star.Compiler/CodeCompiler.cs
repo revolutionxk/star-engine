@@ -29,6 +29,12 @@ internal static class CodeCompiler
 
     public static CompileAnswer Compile(CompileRequest request)
     {
+        lock (Trees)
+            return CompileOne(request);
+    }
+
+    private static CompileAnswer CompileOne(CompileRequest request)
+    {
         var root = request.IsRelease ? "" : request.Root;
         var shared = $"{Usings}\n[assembly: System.Reflection.AssemblyMetadata(\"Root\", {SymbolDisplay.FormatLiteral(root, quote: true)})]";
         var trees = request.Files.Select(file => TreeOf(file, request))

@@ -7,21 +7,11 @@
 #include "star/platform/system.hpp"
 
 namespace star::editor {
-    static publish::System host_system() {
-#if defined(STAR_PLATFORM_WINDOWS)
-        return publish::System::Windows;
-#elif defined(STAR_PLATFORM_MACOS)
-        return publish::System::MacOS;
-#else
-        return publish::System::Linux;
-#endif
-    }
-
     BuildSheet::BuildSheet(ui::Model& model, EditorWindow& editor, Popups& popups)
         : m_editor(editor), m_popups(popups), m_players(platform::base_path() / "players") {
         std::vector<std::string> systems;
         for (const auto system : publish::SYSTEMS) {
-            if (system == host_system())
+            if (system == publish::host_system())
                 m_chosen = static_cast<int>(systems.size());
             systems.emplace_back(publish::label(system));
         }
@@ -105,12 +95,17 @@ namespace star::editor {
 
         m_result.reset();
         m_packed = 0;
-        m_task = std::async(std::launch::async, [this, game = *project, system = system()] {
-            return publish::export_game(game, system, m_players, [this](const std::string&) {
-                const std::lock_guard lock{m_mutex};
-                ++m_packed;
-            });
-        });
+        m_task = std::async(std::launch::async,
+                            [this, game = *project, system = system(), compile = m_editor.code().release_build()]
+                            -> Result<publish::ExportedGame, publish::ExportError> {
+                                const auto code = compile();
+                                if (!code)
+                                    return fail(publish::ExportError::CodeRejected, {}, code.error());
+                                return publish::export_game(game, system, m_players, *code, [this](const std::string&) {
+                                    const std::lock_guard lock{m_mutex};
+                                    ++m_packed;
+                                });
+                            });
     }
 
     void BuildSheet::collect_result() {

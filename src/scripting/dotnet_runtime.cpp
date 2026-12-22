@@ -84,8 +84,8 @@ namespace star::scripting {
         return places;
     }
 
-    std::filesystem::path find_dotnet(const std::filesystem::path& managed_folder) {
-        if (const auto own = managed_folder.parent_path() / "dotnet"; !newest_host_in(own).empty())
+    static std::filesystem::path find_dotnet(const std::filesystem::path& own) {
+        if (!newest_host_in(own).empty())
             return own;
         for (const auto& place : usual_places())
             if (!place.empty() && !newest_host_in(place).empty())
@@ -93,12 +93,12 @@ namespace star::scripting {
         return {};
     }
 
-    Result<DotnetRuntime, ScriptError> DotnetRuntime::start(const std::filesystem::path& managed_folder) {
-        const auto config = managed_folder / CONFIG;
+    Result<DotnetRuntime, ScriptError> DotnetRuntime::start(const ScriptFolders& folders) {
+        const auto config = folders.managed / CONFIG;
         std::error_code ec;
         if (!std::filesystem::exists(config, ec))
             return fail(ScriptError::EngineMissing, config.string());
-        const auto dotnet = find_dotnet(managed_folder);
+        const auto dotnet = find_dotnet(folders.dotnet);
         if (dotnet.empty())
             return fail(ScriptError::RuntimeMissing);
 
@@ -116,7 +116,7 @@ namespace star::scripting {
         Handle context = nullptr;
         const i32 started = initialize(config.c_str(), &parameters, &context);
         DotnetRuntime runtime;
-        runtime.m_folder = managed_folder;
+        runtime.m_folder = folders.managed;
         const i32 found =
             started >= 0 && context ? get_delegate(context, LOAD_ASSEMBLY_AND_GET_FUNCTION, &runtime.m_load) : started;
         if (context)

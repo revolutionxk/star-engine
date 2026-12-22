@@ -22,6 +22,11 @@ jobs:
       - name: Set up Ninja
         uses: seanmiddleditch/gha-setup-ninja@v5
 
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
       - name: Cache fetched dependencies
         uses: actions/cache@v4
         with:
@@ -53,6 +58,11 @@ jobs:
           sudo apt-get install -y ninja-build clang \
             libx11-dev libxext-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev \
             libgl1-mesa-dev libwayland-dev libxkbcommon-dev
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
 
       - name: Cache fetched dependencies
         uses: actions/cache@v4
@@ -103,6 +113,11 @@ jobs:
       - name: Set up Ninja
         uses: seanmiddleditch/gha-setup-ninja@v5
 
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
       - name: Cache fetched dependencies
         uses: actions/cache@v4
         with:
@@ -118,10 +133,13 @@ jobs:
       - name: Stage
         shell: bash
         run: |
-          player="players/${{ matrix.system }}/player${{ matrix.extension }}"
-          mkdir -p "$(dirname "$player")"
-          cp "build/release/player/star_engine_player${{ matrix.extension }}" "$player"
-          if [ "${{ matrix.system }}" != windows ]; then strip -x "$player"; fi
+          folder="players/${{ matrix.system }}"
+          cmake "-DDESTINATION=$PWD/$folder" \
+            "-DPLAYER=$PWD/build/release/player/star_engine_player${{ matrix.extension }}" \
+            "-DMANAGED=$PWD/build/release/managed/output" \
+            "-DRUNTIME=$PWD/build/release/managed/dotnet" \
+            -P scripts/stage_player.cmake
+          if [ "${{ matrix.system }}" != windows ]; then strip -x "$folder/player"; fi
 
       - name: Upload
         uses: actions/upload-artifact@v4

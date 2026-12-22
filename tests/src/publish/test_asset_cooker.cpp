@@ -60,7 +60,7 @@ TEST_CASE("A cooked project holds what its first scene uses and nothing else", "
     const auto pack_file = folder.root() / runtime::PACK_FILE;
     std::vector<std::string> cooked;
     const auto report =
-        publish::cook_project(project, pack_file, [&cooked](const std::string& name) { cooked.push_back(name); });
+        publish::cook_project(project, pack_file, {}, [&cooked](const std::string& name) { cooked.push_back(name); });
     REQUIRE(report.has_value());
     CHECK(report->missing.empty());
     CHECK(cooked.size() == report->asset_count);

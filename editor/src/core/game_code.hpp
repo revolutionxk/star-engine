@@ -3,6 +3,7 @@
 #include <chrono>
 #include <expected>
 #include <filesystem>
+#include <functional>
 #include <future>
 #include <map>
 #include <memory>
@@ -28,6 +29,9 @@ namespace star::editor {
         void update(f32 delta_time);
         void finish();
 
+        using ReleaseBuild = std::function<std::expected<scripting::CompiledCode, std::string>()>;
+        [[nodiscard]] ReleaseBuild release_build() const;
+
         [[nodiscard]] std::expected<std::filesystem::path, std::string> create_script(const std::string& name) const;
         [[nodiscard]] std::optional<reflection::TypeId> find_script(std::string_view name) const;
 
@@ -47,6 +51,7 @@ namespace star::editor {
         using Files = std::map<std::filesystem::path, std::filesystem::file_time_type>;
 
         [[nodiscard]] Files find_files() const;
+        [[nodiscard]] scripting::CodeSources sources() const;
         [[nodiscard]] bool start_scripts();
         void look();
         void build();

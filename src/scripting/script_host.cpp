@@ -169,8 +169,8 @@ namespace star::scripting {
             ecs::unregister_dynamic_component(type);
     }
 
-    Result<std::unique_ptr<ScriptHost>, ScriptError> ScriptHost::start(const std::filesystem::path& managed_folder) {
-        auto runtime = DotnetRuntime::start(managed_folder);
+    Result<std::unique_ptr<ScriptHost>, ScriptError> ScriptHost::start(const ScriptFolders& folders) {
+        auto runtime = DotnetRuntime::start(folders);
         if (!runtime)
             return std::unexpected(runtime.error());
 
@@ -180,7 +180,7 @@ namespace star::scripting {
         const auto connect =
             reinterpret_cast<Connect*>(impl->runtime.find("Star.Engine", "Star.Runtime.Bridge", "Connect"));
         if (!connect || connect(&impl->native, sizeof(impl->native), &impl->managed, sizeof(impl->managed)) != 0)
-            return fail(ScriptError::EngineMissing, managed_folder.string(), "it does not match this engine");
+            return fail(ScriptError::EngineMissing, folders.managed.string(), "it does not match this engine");
         return std::unique_ptr<ScriptHost>{new ScriptHost{std::move(impl)}};
     }
 

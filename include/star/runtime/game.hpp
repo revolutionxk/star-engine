@@ -35,7 +35,7 @@ namespace star::runtime {
         }
 
         [[nodiscard]] Result<scene::SceneReport, GameError>
-        start(scene::Scene& scene, resources::ResourceManager& resources, const std::filesystem::path& managed_folder);
+        start(scene::Scene& scene, resources::ResourceManager& resources, const scripting::ScriptFolders& folders);
         void stop();
 
         [[nodiscard]] Simulation& simulation() const noexcept {
@@ -47,7 +47,7 @@ namespace star::runtime {
 
         [[nodiscard]] Result<void, scripting::ScriptError> load_scripts(scene::Scene& scene,
                                                                         resources::ResourceManager& resources,
-                                                                        const std::filesystem::path& managed_folder);
+                                                                        const scripting::ScriptFolders& folders);
 
         GameManifest m_manifest;
         std::unique_ptr<resources::AssetSource> m_source;

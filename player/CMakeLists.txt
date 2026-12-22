@@ -35,4 +35,14 @@ if (UNIX AND NOT APPLE)
     target_link_options(${PLAYER_NAME} PRIVATE -static-libstdc++ -static-libgcc)
 endif ()
 
+if (TARGET star_managed)
+    get_target_property(PLAYER_MANAGED_DIR star_managed MANAGED_DIR)
+    get_target_property(PLAYER_RUNTIME_DIR star_managed RUNTIME_DIR)
+    set_target_properties(${PLAYER_NAME} PROPERTIES
+            MANAGED_DIR "${PLAYER_MANAGED_DIR}"
+            RUNTIME_DIR "${PLAYER_RUNTIME_DIR}"
+    )
+    add_dependencies(${PLAYER_NAME} star_managed)
+endif ()
+
 message(STATUS "Configured player executable: ${PLAYER_NAME}")

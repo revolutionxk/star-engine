@@ -77,9 +77,10 @@ endif ()
 set(HOST_PLAYER_DIR "${EDITOR_DATA_DIR}/players/${HOST_SYSTEM}")
 
 add_custom_target(host_player ALL
-        COMMAND ${CMAKE_COMMAND} -E make_directory "${HOST_PLAYER_DIR}"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "$<TARGET_FILE:${PROJECT_NAME}_player>" "${HOST_PLAYER_DIR}/player${CMAKE_EXECUTABLE_SUFFIX}"
+        COMMAND ${CMAKE_COMMAND} "-DDESTINATION=${HOST_PLAYER_DIR}" "-DPLAYER=$<TARGET_FILE:${PROJECT_NAME}_player>"
+                "-DMANAGED=$<TARGET_PROPERTY:${PROJECT_NAME}_player,MANAGED_DIR>"
+                "-DRUNTIME=$<TARGET_PROPERTY:${PROJECT_NAME}_player,RUNTIME_DIR>"
+                -P "${PROJECT_SOURCE_DIR}/scripts/stage_player.cmake"
         VERBATIM
 )
 add_dependencies(host_player ${PROJECT_NAME}_player)

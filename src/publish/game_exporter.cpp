@@ -152,8 +152,22 @@ namespace star::publish {
         }
     }
 
+    System host_system() {
+#if defined(STAR_PLATFORM_WINDOWS)
+        return System::Windows;
+#elif defined(STAR_PLATFORM_MACOS)
+        return System::MacOS;
+#else
+        return System::Linux;
+#endif
+    }
+
+    std::filesystem::path player_folder(const std::filesystem::path& players, const System system) {
+        return players / folder_name(system);
+    }
+
     std::filesystem::path player_file(const std::filesystem::path& players, const System system) {
-        return players / folder_name(system) / ("player" + std::string{executable_extension(system)});
+        return player_folder(players, system) / ("player" + std::string{executable_extension(system)});
     }
 
     std::string file_name_for(const std::string& title) {
@@ -171,18 +185,37 @@ namespace star::publish {
                 return "the player for this system is not installed";
             case ExportError::SceneMissing:
                 return "the first scene is missing or damaged";
+            case ExportError::ScriptsUnsupported:
+                return "the player for this system can't run C# scripts";
+            case ExportError::CodeRejected:
+                return "the code has errors";
             case ExportError::WriteFailed:
                 return "the game files could not be written";
         }
         return "unknown error";
     }
 
+    static std::error_code install_scripts(const scripting::ScriptFolders& from, const scripting::ScriptFolders& to) {
+        using std::filesystem::copy_options;
+        std::error_code ec;
+        std::filesystem::copy(from.managed, to.managed, copy_options::recursive | copy_options::overwrite_existing, ec);
+        if (!ec && !std::filesystem::exists(to.dotnet / "LICENSE.TXT", ec))
+            std::filesystem::copy(from.dotnet, to.dotnet, copy_options::recursive | copy_options::overwrite_existing,
+                                  ec);
+        return ec;
+    }
+
     Result<ExportedGame, ExportError> export_game(const project::Project& project, const System system,
-                                                  const std::filesystem::path& players, const CookProgress& progress) {
+                                                  const std::filesystem::path& players,
+                                                  const scripting::CompiledCode& code, const CookProgress& progress) {
         const auto player = player_file(players, system);
+        const auto support = scripting::ScriptFolders::in(player_folder(players, system));
         std::error_code ec;
         if (!std::filesystem::is_regular_file(player, ec))
             return fail(ExportError::PlayerMissing, player.string());
+        for (const auto& folder : {support.managed, support.dotnet})
+            if (code.is_usable() && !std::filesystem::is_directory(folder, ec))
+                return fail(ExportError::ScriptsUnsupported, folder.string());
 
         const auto [location, executable, pack] = layout_for(project, system);
         for (const auto& file : {executable, pack}) {
@@ -191,10 +224,14 @@ namespace star::publish {
                 return fail(ExportError::WriteFailed, file.parent_path().string(), ec.message());
         }
 
-        auto cook = cook_project(project, pack, progress);
+        auto cook = cook_project(project, pack, code, progress);
         if (!cook)
             return fail(cook.error() == CookError::SceneMissing ? ExportError::SceneMissing : ExportError::WriteFailed,
                         cook.error().subject, cook.error().detail);
+
+        if (code.is_usable())
+            if (const auto error = install_scripts(support, scripting::ScriptFolders::in(pack.parent_path())))
+                return fail(ExportError::WriteFailed, pack.parent_path().string(), error.message());
 
         const bool is_bundle = system == System::MacOS;
         if (!install_player(player, executable) || (is_bundle && !write_bundle_info(location, project.name())))

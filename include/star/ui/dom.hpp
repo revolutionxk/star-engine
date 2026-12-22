@@ -11,6 +11,9 @@
 namespace star::ui {
     using EventHandler = std::function<void(Rml::Event&)>;
 
+    inline constexpr int RIGHT_BUTTON = 1;
+    inline constexpr int MIDDLE_BUTTON = 2;
+
     void on(Rml::Element& element, const std::string& event, EventHandler handler);
 
     Rml::Element& append(Rml::Element& parent, const std::string& tag, const std::string& classes = {},

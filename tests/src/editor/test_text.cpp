@@ -7,6 +7,7 @@ using namespace star;
 TEST_CASE("Text is found whatever its case", "[editor][text]") {
     CHECK(lowercase("Main Camera") == "main camera");
     CHECK(contains_ignoring_case("Main Camera", "CAM"));
+    CHECK(contains_ignoring_case("Main Camera", ""));
     CHECK_FALSE(contains_ignoring_case("Main Camera", "light"));
 }
 

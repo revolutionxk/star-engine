@@ -13,13 +13,16 @@ namespace star::ui {
 
       private:
         void reveal(int row);
+        void follow();
         [[nodiscard]] f32 row_height() const;
 
         Rml::Element& m_space;
         int m_first{-1};
         int m_visible{-1};
         int m_to_reveal{-1};
-        bool m_was_at_end{true};
-        bool m_has_grown{false};
+        f32 m_top{0.0f};
+        f32 m_end{-1.0f};
+        f64 m_time{0.0};
+        bool m_follows{true};
     };
 } // namespace star::ui

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -27,7 +28,12 @@ namespace star::ui {
             if (rows == m_rows)
                 return;
             m_rows = std::move(rows);
-            m_count = static_cast<int>(m_rows.size());
+            set(m_rows.size(), [this](const std::size_t index) { return m_rows[index]; });
+        }
+
+        void set(const std::size_t count, std::function<Row(std::size_t)> row_at) {
+            m_count = static_cast<int>(count);
+            m_row_at = std::move(row_at);
             cut();
         }
 
@@ -42,14 +48,17 @@ namespace star::ui {
 
       private:
         void cut() {
-            const auto count = m_rows.size();
+            const auto count = static_cast<std::size_t>(*m_count);
             const auto first = std::min(static_cast<std::size_t>(std::max(*m_first, 0)), count);
             const auto last = std::min(first + static_cast<std::size_t>(std::max(m_window, 0)), count);
-            m_visible = std::vector<Row>(m_rows.begin() + static_cast<std::ptrdiff_t>(first),
-                                         m_rows.begin() + static_cast<std::ptrdiff_t>(last));
+            std::vector<Row> visible;
+            for (auto index = first; index < last; ++index)
+                visible.push_back(m_row_at(index));
+            m_visible = std::move(visible);
         }
 
         std::vector<Row> m_rows;
+        std::function<Row(std::size_t)> m_row_at;
         Value<std::vector<Row>> m_visible;
         Value<int> m_count{0};
         Value<int> m_first{0};

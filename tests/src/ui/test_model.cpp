@@ -182,3 +182,35 @@ TEST_CASE_METHOD(test::UiFixture, "A long list only builds the rows on screen", 
     settle();
     REQUIRE(list->QuerySelector(".wanted")->GetInnerRML() == "Row 3000");
 }
+
+TEST_CASE_METHOD(test::UiFixture, "A list that sticks to its end follows new rows until someone scrolls up",
+                 "[ui][elements]") {
+    ui::Rows<test::Weapon> rows;
+    auto& model = ui.game().create_model("log");
+    rows.show_in(model, "rows");
+    ui.game().context().ActivateTheme("still", true);
+    auto& list =
+        *show(R"rml(<div data-model="log"><rows id="box" row="20" stick="end" style="width: 200px; height: 100px;")rml"
+              R"rml( data-attr-count="rows_count" data-attr-reveal="rows_target"></rows></div>)rml")
+             .GetElementById("box");
+    const auto grow = [&](const std::size_t count) {
+        rows.set(std::vector<test::Weapon>(count));
+        settle();
+    };
+    const auto end = [&list] { return list.GetScrollHeight() - list.GetClientHeight(); };
+
+    grow(50);
+    CHECK(list.GetScrollTop() == Catch::Approx(end()).margin(1.0f));
+    CHECK_FALSE(list.IsPseudoClassSet("behind"));
+
+    list.SetScrollTop(100.0f);
+    settle();
+    grow(80);
+    CHECK(list.GetScrollTop() == 100.0f);
+    CHECK(list.IsPseudoClassSet("behind"));
+
+    rows.scroll_to(79);
+    settle();
+    CHECK(list.GetScrollTop() == Catch::Approx(end()).margin(1.0f));
+    CHECK_FALSE(list.IsPseudoClassSet("behind"));
+}

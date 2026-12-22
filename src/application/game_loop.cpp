@@ -60,6 +60,10 @@ namespace star::application {
         m_frame_timer.set_target_fps(fps);
     }
 
+    void GameLoop::set_fixed_rate(const u32 steps_per_second) {
+        m_config.fixed_timestep = 1.0f / static_cast<f32>(steps_per_second);
+    }
+
     void GameLoop::set_config(const GameLoopConfig& config) {
         m_config = config;
         if (m_config.target_fps > 0) {

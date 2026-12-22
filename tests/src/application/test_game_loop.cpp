@@ -14,7 +14,7 @@ TEST_CASE("GameLoopConfig - default values are sensible", "[application][game_lo
     GameLoopConfig cfg;
     REQUIRE(cfg.fixed_timestep == Catch::Approx(1.0f / 60.0f).margin(1e-5f));
     REQUIRE(cfg.max_frame_time == Catch::Approx(0.25f));
-    REQUIRE(cfg.max_fixed_steps == 5u);
+    REQUIRE(cfg.max_fixed_steps == 60u);
     REQUIRE(cfg.target_fps == 0u);
 }
 

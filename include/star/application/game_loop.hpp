@@ -9,7 +9,7 @@ namespace star::application {
     struct GameLoopConfig {
         f32 fixed_timestep{1.0f / 60.0f};
         f32 max_frame_time{0.25f};
-        u32 max_fixed_steps{5};
+        u32 max_fixed_steps{60};
         u32 target_fps{0};
     };
 
@@ -42,6 +42,7 @@ namespace star::application {
 
         [[nodiscard]] f32 fps() const;
         void set_target_fps(u32 fps);
+        void set_fixed_rate(u32 steps_per_second);
 
         [[nodiscard]] const GameLoopConfig& config() const {
             return m_config;

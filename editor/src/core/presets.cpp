@@ -6,6 +6,8 @@
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/fog.hpp"
+#include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/resource_manager.hpp"
@@ -48,7 +50,8 @@ namespace star::editor {
                           .intensity = intensity,
                           .range = range,
                           .inner_cone_angle_deg = cone * 0.65f,
-                          .outer_cone_angle_deg = cone};
+                          .outer_cone_angle_deg = cone,
+                          .cast_shadows = true};
         const auto rotation = type == Light::Type::Spot ? Quaternion::looking_along(Vector3::down()) : Quaternion{};
         return {std::move(name), "lightbulb",
                 [light, rotation](const PresetSource&) { return saved(Transform{.rotation = rotation}, light); }};
@@ -84,7 +87,10 @@ namespace star::editor {
               lamp("Candle", Light::Type::Point, 1900.0f, 1.5f, 4.0f),
               lamp("Light bulb", Light::Type::Point, 2700.0f, 5.0f, 9.0f),
               lamp("Flashlight", Light::Type::Spot, 5600.0f, 14.0f, 25.0f, 18.0f),
-              lamp("Stage light", Light::Type::Spot, 3200.0f, 20.0f, 18.0f, 28.0f)}},
+              lamp("Stage light", Light::Type::Spot, 3200.0f, 20.0f, 18.0f, 28.0f),
+              {"Indirect light", "grid-3x3",
+               [](const PresetSource&) { return saved(Transform{}, components::IndirectLightVolume{}); }},
+              {"Fog", "cloud-fog", [](const PresetSource&) { return saved(components::Fog{}); }, false}}},
             {"Physics",
              "weight",
              {body("Crate", CUBE, {.friction = 0.6f}, {}, {0.5f, 0.5f, 0.5f}),

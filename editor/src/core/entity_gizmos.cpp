@@ -7,12 +7,14 @@
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/math/math.hpp"
+#include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/debug_renderer.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::editor {
     constexpr f32 DEG2RAD = 0.01745329252f;
+    constexpr Color4 VOLUME_COLOR{1.0f, 0.8f, 0.35f, 1.0f};
 
     static void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
         const Vector3 seed = std::abs(n.y) < 0.99f ? Vector3::up() : Vector3::right();
@@ -117,5 +119,8 @@ namespace star::editor {
             [&](const ecs::Entity& entity, const components::Light& light, const components::Transform&) {
                 draw_light(entity, light, debug, entity == selected);
             });
+        if (const auto* volume = selected.is_valid() ? selected.get<components::IndirectLightVolume>() : nullptr)
+            debug.draw_box(ecs::world_position(selected) + Vector3{0.0f, volume->size.y * 0.5f, 0.0f},
+                           volume->size * 0.5f, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, VOLUME_COLOR);
     }
 } // namespace star::editor

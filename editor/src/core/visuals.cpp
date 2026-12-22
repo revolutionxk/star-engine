@@ -13,6 +13,8 @@
 #include "star/physics/components/rigid_body.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/fog.hpp"
+#include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/material_asset.hpp"
@@ -40,6 +42,10 @@ namespace star::editor {
             return {light->type == components::Light::Type::Directional ? "sun" : "lightbulb", "g"};
         if (entity.has<components::Atmosphere>())
             return {"globe", "b"};
+        if (entity.has<components::Fog>())
+            return {"cloud-fog", "a"};
+        if (entity.has<components::IndirectLightVolume>())
+            return {"grid-3x3", "g"};
         if (entity.has<components::UiScreen>())
             return {"monitor", "b"};
         if (entity.has<components::MeshRenderer>())
@@ -58,6 +64,10 @@ namespace star::editor {
             return {"lightbulb", "g"};
         if (name == "Atmosphere")
             return {"globe", "b"};
+        if (name == "Fog")
+            return {"cloud-fog", "a"};
+        if (name == "IndirectLightVolume")
+            return {"grid-3x3", "g"};
         if (name == "UiScreen")
             return {"monitor", "b"};
         if (name == "MeshRenderer")
@@ -77,7 +87,7 @@ namespace star::editor {
         if (name == "UiScreen")
             return "Interface";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
-            name == "Camera")
+            name == "Fog" || name == "IndirectLightVolume" || name == "Camera")
             return "Rendering";
         return "Game";
     }

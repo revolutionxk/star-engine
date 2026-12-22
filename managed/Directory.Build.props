@@ -1,4 +1,5 @@
 <Project>
+  <Import Project="Local.props" Condition="Exists('$(MSBuildThisFileDirectory)Local.props')" />
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -11,10 +12,9 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
     <Product>Star Engine</Product>
-    <StarBuild>$(MSBuildThisFileDirectory)../build/</StarBuild>
+    <StarBuild Condition="'$(StarBuild)' == ''">$(MSBuildThisFileDirectory)../build/</StarBuild>
     <BaseIntermediateOutputPath Condition="'$(BaseIntermediateOutputPath)' == ''">$(StarBuild)ide/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
     <BaseOutputPath>$(StarBuild)ide/bin/$(MSBuildProjectName)/</BaseOutputPath>
-    <StarGenerated Condition="'$(StarGenerated)' == '' and Exists('$(StarBuild)debug/managed/generated')">$(StarBuild)debug/managed/generated</StarGenerated>
-    <StarGenerated Condition="'$(StarGenerated)' == ''">$(StarBuild)release/managed/generated</StarGenerated>
+    <StarGenerated Condition="'$(StarGenerated)' == ''">$(StarBuild)managed/generated</StarGenerated>
   </PropertyGroup>
 </Project>

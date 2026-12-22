@@ -20,6 +20,7 @@ cmake_install.cmake
 Makefile
 
 # IDE-specific files
+managed/Local.props
 .idea/
 .vscode/
 *.iml

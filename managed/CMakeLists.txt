@@ -23,6 +23,13 @@ file(GLOB_RECURSE MANAGED_SOURCES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/Star.Compiler/*.cs"
 )
 
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/Local.props" CONTENT [[<Project>
+  <PropertyGroup>
+    <StarBuild>@CMAKE_BINARY_DIR@/</StarBuild>
+  </PropertyGroup>
+</Project>
+]] @ONLY)
+
 add_custom_command(
         OUTPUT ${GENERATED}
         COMMAND star_bindings "${GENERATED_DIR}"

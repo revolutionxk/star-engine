@@ -7,4 +7,7 @@
   <ItemGroup>
     <Compile Include="$(StarGenerated)/*.g.cs" LinkBase="Generated" />
   </ItemGroup>
+  <Target Name="CheckGenerated" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(StarGenerated)/Functions.g.cs')" Text="Build the engine with CMake once. It writes the bindings that this project needs." />
+  </Target>
 </Project>

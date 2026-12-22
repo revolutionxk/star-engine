@@ -2,6 +2,7 @@
 
 #include "helpers/headless_device.hpp"
 #include "helpers/project_folder.hpp"
+#include "star/core/json_file.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/asset_meta.hpp"
 #include "star/resources/import/gltf_importer.hpp"
@@ -132,6 +133,22 @@ TEST_CASE("Opening another project does not reuse assets of the previous one", "
     CHECK(resources.get(fresh)->metallic == 0.75f);
     CHECK(resources.get(resources.cube_mesh()));
     CHECK(resources.get(resources.white_texture()));
+}
+
+TEST_CASE("Saving a material keeps the textures that were missing", "[resources][source]") {
+    REQUIRE(test::HeadlessBgfx::ready());
+    test::HeadlessDevice device;
+    const test::ProjectFolder project{"material_missing_texture"};
+    project.add_material("Assets/Rock.starmat", {{"albedo_texture", "Assets/rock.png"}});
+    ResourceManager resources{device};
+    resources.set_asset_root(project.root());
+
+    const auto rock = resources.load_material({.name = "Assets/Rock.starmat"}).value();
+    REQUIRE(resources.save_material(rock, "Assets/Rock.starmat"));
+
+    const auto saved = read_json(project.root() / "Assets/Rock.starmat");
+    REQUIRE(saved);
+    CHECK((*saved)["star_material"]["albedo_texture"] == "Assets/rock.png");
 }
 
 TEST_CASE("A saved material keeps its identity", "[resources][source]") {

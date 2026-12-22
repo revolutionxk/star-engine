@@ -283,3 +283,36 @@ TEST_CASE_METHOD(test::ResourcesFixture, "An older sky follows the directional l
     CHECK_FALSE(scene.find_entity("Sun").is_valid());
     CHECK(scene.find_entity("Rig").children().front().get<components::Light>()->direction.y == -1.0f);
 }
+
+TEST_CASE_METHOD(test::ResourcesFixture, "Saving a scene keeps the assets that were missing", "[scene][serialize]") {
+    const test::ProjectFolder folder{"scene_missing"};
+    resources.set_asset_root(folder.root());
+    const auto document = nlohmann::json::parse(R"({"version": 2,
+        "render": {"environment": {"name": "Assets/sky.hdr", "uuid": "11111111111111111111111111111111"}},
+        "entities": [{"name": "Hero", "components": {"MeshRenderer": {
+            "mesh": {"name": "Assets/hero.glb#m0_p0", "uuid": "22222222222222222222222222222222"},
+            "material": {"name": "Assets/gold.starmat", "uuid": "33333333333333333333333333333333"}}}}]})");
+    scene::Scene scene("Missing");
+    const auto report = scene::deserialize_scene(scene, document, resources);
+    REQUIRE(report);
+    CHECK(report->problems.size() == 3);
+
+    const auto saved = scene::serialize_scene(scene, resources);
+    CHECK(saved["render"]["environment"] == document["render"]["environment"]);
+    const auto& renderer = saved["entities"][0]["components"]["MeshRenderer"];
+    CHECK(renderer["mesh"]["name"] == "Assets/hero.glb#m0_p0");
+    CHECK(renderer["mesh"]["uuid"] == "22222222222222222222222222222222");
+    CHECK(renderer["material"]["name"] == "Assets/gold.starmat");
+
+    const auto hero = scene.find_entity("Hero");
+    CHECK(resources.get(hero.get<components::MeshRenderer>()->material)->albedo_color ==
+          Vector4{1.0f, 0.0f, 1.0f, 1.0f});
+
+    folder.add_material("Assets/gold.starmat", {{"metallic", 1.0}});
+    const auto reopened = scene::deserialize_scene(scene, saved, resources);
+    REQUIRE(reopened);
+    CHECK(reopened->problems.size() == 2);
+    const auto gold = scene.find_entity("Hero").get<components::MeshRenderer>()->material;
+    REQUIRE(resources.get(gold));
+    CHECK(resources.get(gold)->metallic == 1.0f);
+}

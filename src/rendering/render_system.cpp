@@ -102,11 +102,10 @@ namespace star::rendering::detail {
 
         const auto bind_stage = [&](const graphics::UniformId sampler, const u8 stage,
                                     const Handle<resources::Texture>& handle) {
-            if (handle.is_valid())
-                if (const auto* tex = rm.get(handle)) {
-                    ctx.set_texture(sampler, stage, tex->handle);
-                    return true;
-                }
+            if (const auto* tex = rm.get(handle); tex && tex->handle.is_valid()) {
+                ctx.set_texture(sampler, stage, tex->handle);
+                return true;
+            }
             if (const auto* white = rm.get(rm.white_texture()))
                 ctx.set_texture(sampler, stage, white->handle);
             return false;
@@ -410,7 +409,6 @@ namespace star::rendering {
             }
 
             if (!mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid()) {
-                STAR_LOG_WARN(LogCategory::Rendering, "Mesh has invalid buffers");
                 continue;
             }
 

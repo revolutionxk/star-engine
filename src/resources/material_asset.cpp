@@ -97,11 +97,13 @@ namespace star::resources {
             const AssetId id{.name = body.value(slot.key, std::string{})};
             if (id.is_empty())
                 continue;
-            if (const auto texture = resources.load_texture(id, slot.use))
+            if (const auto texture = resources.load_texture(id, slot.use)) {
                 material.*slot.texture = *texture;
-            else
-                STAR_LOG_WARN(LogCategory::Resources, "A material lost its {}. {}", slot.key,
+            } else {
+                material.*slot.texture = resources.missing<Texture>(id);
+                STAR_LOG_WARN(LogCategory::Resources, "A material is without its {}. {}", slot.key,
                               describe(texture.error()));
+            }
         }
         return material;
     }

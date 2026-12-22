@@ -149,8 +149,10 @@ namespace star::scene {
             out.lights.push_back(snap);
         });
 
+        const auto* environment = m_resources ? m_resources->get(out.settings.environment) : nullptr;
+        const bool has_environment = environment && environment->handle.is_valid();
         m_cache->atmospheres.each([&](flecs::entity, const components::Atmosphere& sky) {
-            if (out.atmosphere.has_value() || !sky.enabled || out.settings.environment.is_valid())
+            if (out.atmosphere.has_value() || !sky.enabled || has_environment)
                 return;
             out.atmosphere = rendering::AtmosphereSnapshot{
                 .turbidity = sky.turbidity,

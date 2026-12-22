@@ -76,6 +76,11 @@ namespace star::resources {
         [[nodiscard]] Handle<Texture> find_texture(const std::string& name, TextureUse use) const;
 
         template<Asset T>
+        [[nodiscard]] Handle<T> missing(const AssetId& id, T stand_in = {}) {
+            return id.name.empty() ? Handle<T>{} : assets<T>().add(id, std::move(stand_in), "missing");
+        }
+
+        template<Asset T>
         void remove(const Handle<T> handle) {
             if (const auto asset = assets<T>().remove(handle))
                 release(*asset);

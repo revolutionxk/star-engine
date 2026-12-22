@@ -11,23 +11,28 @@
 #include "star/resources/resource_manager.hpp"
 
 namespace star::rendering::detail {
+    constexpr Vector4 MISSING_COLOR{1.0f, 0.0f, 1.0f, 1.0f};
+
     template<typename T, typename Load>
     void read_asset(const nlohmann::json& j, const char* key, Handle<T>& handle, ecs::ReadContext& context,
-                    const Load& load) {
+                    const Load& load, T stand_in = {}) {
         const auto id = j.value(key, resources::AssetId{});
         if (id.is_empty()) {
             handle = {};
             return;
         }
-        if (const auto loaded = load(id))
+        if (const auto loaded = load(id)) {
             handle = *loaded;
-        else
-            context.report("'" + std::string{key} + "' is empty, " + describe(loaded.error()));
+        } else {
+            handle = context.resources.missing<T>(id, std::move(stand_in));
+            context.report("'" + std::string{key} + "' is missing, " + describe(loaded.error()));
+        }
     }
 
     void read_material(const nlohmann::json& j, Handle<resources::Material>& handle, ecs::ReadContext& context) {
         read_asset(j, "material", handle, context,
-                   [&](const resources::AssetId& id) { return context.resources.load_material(id); });
+                   [&](const resources::AssetId& id) { return context.resources.load_material(id); },
+                   {.albedo_color = MISSING_COLOR});
     }
 
     std::optional<nlohmann::json> write_property(const MaterialProperty& property) {

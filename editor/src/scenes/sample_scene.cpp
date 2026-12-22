@@ -121,6 +121,6 @@ namespace star::editor {
             .set<components::MeshRenderer>({.mesh = cube_mesh, .material = physics_mat})
             .set<components::RigidBody>({.motion = physics::MotionType::Dynamic})
             .set<components::Collider>(
-                {.shape = physics::ColliderShape::Box, .half_extents = Vector3{0.4f, 0.4f, 0.4f}});
+                {.shape = physics::ColliderShape::Box, .half_extents = Vector3{0.8f, 0.8f, 0.8f}});
     }
 } // namespace star::editor

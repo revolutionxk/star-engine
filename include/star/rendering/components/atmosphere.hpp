@@ -5,10 +5,10 @@
 
 namespace star::components {
     struct Atmosphere {
-        f32 turbidity = 2.5f;
-        f32 sun_elevation = 0.4f;
-        f32 sun_azimuth = 0.0f;
-        f32 sun_intensity = 1.0f;
+        f32 turbidity = 2.0f;
+        Color3 ground_color{0.15f, 0.15f, 0.15f};
+        f32 sun_size = 0.53f;
+        f32 stars = 1.0f;
         bool enabled = true;
     };
 } // namespace star::components
@@ -18,16 +18,14 @@ namespace star {
     struct reflection::TypeInfo<components::Atmosphere> {
         static constexpr std::string_view name = "Atmosphere";
         static constexpr bool is_component = true;
-        static constexpr auto fields =
-            std::make_tuple(field("turbidity", "Turbidity", &components::Atmosphere::turbidity) | attr::Speed{0.05f} |
-                                attr::Range{1.f, 10.f},
-                            field("sun_elevation", "Sun Elevation", &components::Atmosphere::sun_elevation) |
-                                attr::Speed{0.01f} | attr::Range{-1.5708f, 1.5708f},
-                            field("sun_azimuth", "Sun Azimuth", &components::Atmosphere::sun_azimuth) |
-                                attr::Speed{0.01f} | attr::Range{-3.14159f, 3.14159f},
-                            field("sun_intensity", "Sun Intensity", &components::Atmosphere::sun_intensity) |
-                                attr::Speed{0.05f} | attr::Range{0.f, 10.f},
-                            field("enabled", "Enabled", &components::Atmosphere::enabled));
+        static constexpr auto fields = std::make_tuple(
+            field("turbidity", "Turbidity", &components::Atmosphere::turbidity) | attr::Speed{0.02f} |
+                attr::Range{1.f, 10.f} | attr::Tooltip{"How much haze is in the air. 1 is none, 2 is a clear day"},
+            field("ground_color", "Ground Color", &components::Atmosphere::ground_color) | attr::Color{},
+            field("sun_size", "Sun Size", &components::Atmosphere::sun_size) | attr::Speed{0.01f} |
+                attr::Range{0.1f, 10.f} | attr::Tooltip{"Degrees across. The real sun has 0.53"},
+            field("stars", "Stars", &components::Atmosphere::stars) | attr::Speed{0.02f} | attr::Range{0.f, 10.f},
+            field("enabled", "Enabled", &components::Atmosphere::enabled));
     };
 } // namespace star
 

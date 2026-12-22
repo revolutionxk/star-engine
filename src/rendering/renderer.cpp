@@ -6,6 +6,7 @@
 #include "star/ecs/components/transform.hpp"
 #include "star/graphics/device.hpp"
 #include "star/rendering/debug_renderer.hpp"
+#include "star/rendering/passes/atmosphere_pass.hpp"
 #include "star/rendering/passes/auto_exposure_pass.hpp"
 #include "star/rendering/passes/bloom_pass.hpp"
 #include "star/rendering/passes/debug_render_pass.hpp"
@@ -28,6 +29,7 @@ namespace star::rendering {
           m_view_allocator(std::make_unique<ViewAllocator>(*device.context())),
           m_render_system(std::make_unique<RenderSystem>(device, resources, &jobs)),
           m_debug_renderer(std::make_unique<DebugRenderer>(resources)) {
+        add_pass(std::make_unique<AtmospherePass>(device, resources, *m_render_system));
         add_pass(std::make_unique<IblPass>(device, resources, *m_render_system));
         add_pass(std::make_unique<ShadowPass>(device, resources, *m_render_system));
         add_pass(std::make_unique<SceneRenderPass>(*m_render_system));

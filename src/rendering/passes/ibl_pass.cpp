@@ -41,24 +41,28 @@ namespace star::rendering {
         m_brdf_ready = true;
     }
 
-    bool IblPass::bake_environment(const RenderContext& ctx, const Handle<graphics::Texture> source,
-                                   const u32 source_width, const u32 source_height) {
-        if (!m_irradiance.is_valid() && !m_irradiance.create(m_device, IRRADIANCE_WIDTH, IRRADIANCE_HEIGHT,
-                                                             {graphics::TextureFormat::RGBA16F}, false))
-            return false;
-        if (!m_specular.is_valid() &&
-            !m_specular.create(m_device, SPECULAR_WIDTH, SPECULAR_STRIP_HEIGHT * SPECULAR_LEVELS,
-                               {graphics::TextureFormat::RGBA16F}, false))
+    bool IblPass::bake_environment(const RenderContext& ctx, const RenderSystem::EnvironmentState& source) {
+        const u32 specular_width = std::min(source.width, SPECULAR_WIDTH);
+        const u32 strip_height = specular_width / 2;
+        const u32 irradiance_width = std::min(source.width / 4, IRRADIANCE_WIDTH);
+        const auto fit = [this](RenderTarget& target, const u32 width, const u32 height) {
+            if (target.is_valid() && target.width() == width && target.height() == height)
+                return true;
+            return target.create(m_device, width, height, {graphics::TextureFormat::RGBA16F}, false,
+                                 graphics::TextureWrap::Panorama);
+        };
+        if (!fit(m_irradiance, irradiance_width, irradiance_width / 2) ||
+            !fit(m_specular, specular_width, strip_height * SPECULAR_LEVELS))
             return false;
 
         auto& gpu = ctx.gpu;
         const Vector4 post{flip_v(m_device), 0.0f, 0.0f, 0.0f};
 
-        const f32 width = static_cast<f32>(std::max(source_width, 1u));
-        const f32 height = static_cast<f32>(std::max(source_height, 1u));
-        const f32 max_lod = std::log2(std::max(width, height));
+        const f32 width = static_cast<f32>(std::max(source.width, 1u));
+        const f32 height = static_cast<f32>(std::max(source.height, 1u));
+        const f32 max_lod = source.max_mip;
         const f32 sa_texel = 4.0f * 3.14159265359f / (width * height);
-        const f32 irradiance_lod = std::max(std::log2(width / 16.0f), 0.0f);
+        const f32 irradiance_lod = std::clamp(std::log2(width / 16.0f), 0.0f, max_lod);
 
         {
             const u32 view = ctx.frame.views.acquire("IblIrradiance");
@@ -67,20 +71,19 @@ namespace star::rendering {
             const Vector4 bake{irradiance_lod, 0.0f, 0.0f, 0.0f};
             gpu.set_uniform(m_post_params, &post);
             gpu.set_uniform(m_bake_params, &bake);
-            gpu.set_texture(m_s_src, 0, source);
+            gpu.set_texture(m_s_src, 0, source.map);
             draw_fullscreen(gpu, view, m_resources.program(resources::BuiltinShader::IblIrradiance));
         }
 
         for (u32 level = 0; level < SPECULAR_LEVELS; ++level) {
             const u32 view = ctx.frame.views.acquire("IblPrefilter");
-            bind_target(gpu, view, m_specular.framebuffer(), SPECULAR_WIDTH, SPECULAR_STRIP_HEIGHT,
-                        level * SPECULAR_STRIP_HEIGHT);
+            bind_target(gpu, view, m_specular.framebuffer(), specular_width, strip_height, level * strip_height);
 
             const f32 roughness = static_cast<f32>(level) / static_cast<f32>(SPECULAR_LEVELS - 1);
             const Vector4 bake{roughness, sa_texel, max_lod, 0.0f};
             gpu.set_uniform(m_post_params, &post);
             gpu.set_uniform(m_bake_params, &bake);
-            gpu.set_texture(m_s_src, 0, source);
+            gpu.set_texture(m_s_src, 0, source.map);
             draw_fullscreen(gpu, view, m_resources.program(resources::BuiltinShader::IblPrefilter));
         }
 
@@ -96,7 +99,7 @@ namespace star::rendering {
 
     void IblPass::render(const RenderContext& ctx) {
         const auto& env = m_render_system.environment();
-        if (env.map == m_baked_source)
+        if (env.map == m_baked_source && env.revision == m_baked_revision)
             return;
 
         if (!env.map.is_valid()) {
@@ -109,7 +112,7 @@ namespace star::rendering {
         if (!m_brdf_ready)
             bake_brdf(ctx);
 
-        if (!bake_environment(ctx, env.map, env.width, env.height))
+        if (!bake_environment(ctx, env))
             return;
 
         RenderSystem::IblState state;
@@ -117,12 +120,10 @@ namespace star::rendering {
         state.specular = m_specular.color_texture(0);
         state.brdf_lut = m_brdf.color_texture(0);
         state.specular_levels = static_cast<f32>(SPECULAR_LEVELS);
-        state.specular_strip_pad = 0.5f / static_cast<f32>(SPECULAR_STRIP_HEIGHT);
+        state.specular_strip_pad = 0.5f * static_cast<f32>(SPECULAR_LEVELS) / static_cast<f32>(m_specular.height());
         m_render_system.set_ibl(state);
 
         m_baked_source = env.map;
-
-        STAR_LOG_INFO(LogCategory::Rendering, "IBL baked: {}x{} source, {} specular levels", env.width, env.height,
-                      SPECULAR_LEVELS);
+        m_baked_revision = env.revision;
     }
 } // namespace star::rendering

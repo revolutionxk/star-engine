@@ -5,6 +5,7 @@
 #include "star/graphics/device_context.hpp"
 #include "star/math/math.hpp"
 #include "star/rendering/render_pass.hpp"
+#include "star/rendering/render_system.hpp"
 #include "star/rendering/render_target.hpp"
 #include "star/resources/shader/builtin_shaders.hpp"
 
@@ -16,10 +17,6 @@ namespace star::graphics {
 namespace star::resources {
     class ResourceManager;
 } // namespace star::resources
-
-namespace star::rendering {
-    class RenderSystem;
-} // namespace star::rendering
 
 namespace star::rendering {
     class IblPass final : public IRenderPass {
@@ -40,16 +37,13 @@ namespace star::rendering {
       private:
         static constexpr u32 BRDF_SIZE = 256;
         static constexpr u32 IRRADIANCE_WIDTH = 128;
-        static constexpr u32 IRRADIANCE_HEIGHT = 64;
         static constexpr u32 SPECULAR_WIDTH = 512;
-        static constexpr u32 SPECULAR_STRIP_HEIGHT = 256;
         static constexpr u32 SPECULAR_LEVELS = 6;
 
         void resolve_uniforms(graphics::DeviceContext& gpu);
 
         void bake_brdf(const RenderContext& ctx);
-        bool bake_environment(const RenderContext& ctx, Handle<graphics::Texture> source, u32 source_width,
-                              u32 source_height);
+        bool bake_environment(const RenderContext& ctx, const RenderSystem::EnvironmentState& source);
         void release_environment();
 
         graphics::Device& m_device;
@@ -65,6 +59,7 @@ namespace star::rendering {
         graphics::UniformId m_s_src;
 
         Handle<graphics::Texture> m_baked_source;
+        u32 m_baked_revision{0};
         bool m_brdf_ready = false;
     };
 } // namespace star::rendering

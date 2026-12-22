@@ -1,4 +1,5 @@
 #include <cctype>
+#include <cmath>
 #include <string>
 
 #include "star/scene/scene_serializer.hpp"
@@ -84,6 +85,62 @@ namespace star::scene {
                 for (auto& entity : *entities)
                     upgrade_entity(entity);
         }
+
+        template<typename Visitor>
+        void visit_components(nlohmann::json& entities, const Visitor& visit) {
+            for (auto& entity : entities) {
+                if (!entity.is_object())
+                    continue;
+                if (const auto components = entity.find("components");
+                    components != entity.end() && components->is_object())
+                    visit(*components);
+                if (const auto children = entity.find("children"); children != entity.end())
+                    visit_components(*children, visit);
+            }
+        }
+
+        nlohmann::json sun_entity(const nlohmann::json& atmosphere) {
+            const auto number = [&atmosphere](const char* key, const f32 fallback) {
+                const auto value = atmosphere.find(key);
+                return value != atmosphere.end() && value->is_number() ? value->get<f32>() : fallback;
+            };
+            const f32 elevation = number("sun_elevation", 0.4f);
+            const f32 azimuth = number("sun_azimuth", 0.0f);
+            return {{"name", "Sun"},
+                    {"components",
+                     {{"Light",
+                       {{"type", "Directional"},
+                        {"direction",
+                         {{"x", -std::cos(elevation) * std::sin(azimuth)},
+                          {"y", -std::sin(elevation)},
+                          {"z", -std::cos(elevation) * std::cos(azimuth)}}},
+                        {"intensity", number("sun_intensity", 1.0f)},
+                        {"shadows", true}}}}}};
+        }
+
+        void move_sun_to_light(nlohmann::json& document) {
+            const auto entities = document.find("entities");
+            if (entities == document.end())
+                return;
+
+            bool has_directional = false;
+            nlohmann::json sky;
+            visit_components(*entities, [&](nlohmann::json& components) {
+                if (const auto light = components.find("Light"); light != components.end() && light->is_object()) {
+                    const auto type = light->find("type");
+                    has_directional |= type == light->end() || *type == "Directional" || *type == 0;
+                }
+                if (const auto atmosphere = components.find("Atmosphere");
+                    atmosphere != components.end() && atmosphere->is_object()) {
+                    if (sky.is_null())
+                        sky = *atmosphere;
+                    for (const char* key : {"sun_elevation", "sun_azimuth", "sun_intensity"})
+                        atmosphere->erase(key);
+                }
+            });
+            if (!has_directional && !sky.is_null())
+                entities->push_back(sun_entity(sky));
+        }
     } // namespace detail
 
     Result<nlohmann::json, SceneError> upgrade_scene(nlohmann::json document) {
@@ -100,6 +157,8 @@ namespace star::scene {
             return fail(SceneError::NewerVersion, {}, "version " + std::to_string(version));
         if (version < 1)
             detail::upgrade_labels_to_keys(document);
+        if (version < 2)
+            detail::move_sun_to_light(document);
 
         document["version"] = SCENE_VERSION;
         return document;

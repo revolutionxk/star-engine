@@ -1,52 +1,58 @@
 #include "star/rendering/passes/sky_render_pass.hpp"
 
-#include "star/core/common.hpp"
+#include "star/rendering/fullscreen.hpp"
+#include "star/rendering/passes/post_pass.hpp"
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/render_system.hpp"
-#include "star/rendering/sky/atmosphere_solver.hpp"
 #include "star/rendering/viewport.hpp"
+#include "star/resources/resource_manager.hpp"
+#include "star/resources/shader/builtin_shaders.hpp"
 
 namespace star::rendering {
-    SkyRenderPass::SkyRenderPass(RenderSystem& render_system, resources::ResourceManager& resource_manager)
-        : m_render_system(render_system) {
-        m_sky.initialize(resource_manager);
-        STAR_LOG_INFO(LogCategory::Rendering, "SkyRenderPass initialized");
-    }
+    SkyRenderPass::SkyRenderPass(RenderSystem& render_system, resources::ResourceManager& resources)
+        : m_render_system(render_system), m_resources(resources) {}
 
-    SkyRenderPass::~SkyRenderPass() = default;
-
-    void SkyRenderPass::pre_render(const FrameContext& frame) {
-        m_elapsed_time += frame.delta_time;
-        m_has_sky_this_frame = false;
-
-        const RenderScene* scene = frame.scene;
-        if (!scene || !scene->active) {
-            m_render_system.clear_atmospheric_lighting();
+    void SkyRenderPass::resolve_uniforms(graphics::DeviceContext& gpu) {
+        if (m_skybox_params.is_valid())
             return;
-        }
-
-        if (!scene->atmosphere.has_value() || !scene->atmosphere->enabled) {
-            m_render_system.clear_atmospheric_lighting();
-            return;
-        }
-
-        const auto [sky_params, lighting] = solve_atmosphere(*scene->atmosphere, m_elapsed_time);
-        m_sky.set_params(sky_params);
-        m_render_system.apply_atmospheric_lighting(lighting);
-        m_has_sky_this_frame = true;
+        m_uniforms.resolve(gpu);
+        m_skybox_params = gpu.uniform("u_skyboxParams", graphics::UniformType::Vec4);
+        m_s_env_map = gpu.uniform("s_envMap", graphics::UniformType::Sampler);
+        m_s_transmittance = gpu.uniform("s_transmittance", graphics::UniformType::Sampler);
+        m_s_sky_view = gpu.uniform("s_skyView", graphics::UniformType::Sampler);
     }
 
     void SkyRenderPass::render(const RenderContext& ctx) {
-        const auto& env = m_render_system.environment();
-        const bool use_env = env.map.is_valid();
-        if (!m_has_sky_this_frame && !use_env) {
+        if (!ctx.frame.viewport || !ctx.frame.scene)
             return;
-        }
 
-        if (const auto* viewport = ctx.frame.viewport) {
-            viewport->bind_overlay(ctx.gpu, ctx.view_id);
-        }
+        resolve_uniforms(ctx.gpu);
+        if (ctx.frame.scene->atmosphere)
+            draw_atmosphere(ctx, *ctx.frame.viewport);
+        else if (m_render_system.environment().map.is_valid())
+            draw_environment(ctx, *ctx.frame.viewport);
+    }
 
-        m_sky.draw(ctx.gpu, ctx.view_id, use_env ? env.map : Handle<graphics::Texture>{}, env.intensity);
+    void SkyRenderPass::draw_atmosphere(const RenderContext& ctx, Viewport& viewport) const {
+        const auto sky_view = viewport.resources().texture(resource_names::SKY_VIEW);
+        if (!sky_view.is_valid())
+            return;
+
+        viewport.bind_overlay(ctx.gpu, ctx.view_id);
+        m_uniforms.upload(ctx.gpu, *ctx.frame.scene->atmosphere, sky_view_height(viewport));
+        ctx.gpu.set_texture(m_s_transmittance, 0, viewport.resources().texture(resource_names::SKY_TRANSMITTANCE));
+        ctx.gpu.set_texture(m_s_sky_view, 1, sky_view);
+        draw_fullscreen(ctx.gpu, ctx.view_id, m_resources.program(resources::BuiltinShader::Sky),
+                        graphics::BlendMode::Opaque, graphics::DepthTest::LessEqual);
+    }
+
+    void SkyRenderPass::draw_environment(const RenderContext& ctx, const Viewport& viewport) const {
+        const auto& env = m_render_system.environment();
+        viewport.bind_overlay(ctx.gpu, ctx.view_id);
+        const Vector4 params{env.intensity, 0.0f, 0.0f, 0.0f};
+        ctx.gpu.set_uniform(m_skybox_params, &params);
+        ctx.gpu.set_texture(m_s_env_map, 0, env.map);
+        draw_fullscreen(ctx.gpu, ctx.view_id, m_resources.program(resources::BuiltinShader::Skybox),
+                        graphics::BlendMode::Opaque, graphics::DepthTest::LessEqual);
     }
 } // namespace star::rendering

@@ -10,6 +10,7 @@
 #include "star/ecs/components/transform.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
+#include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -244,4 +245,41 @@ TEST_CASE_METHOD(test::ResourcesFixture, "A failed save keeps the scene file tha
     CHECK(saved.error() == scene::SceneError::WriteFailed);
     CHECK(read_file(file) == before);
     CHECK(std::ranges::distance(std::filesystem::directory_iterator{file.parent_path()}) == 1);
+}
+
+static nlohmann::json scene_with_sky(const nlohmann::json& other_entities) {
+    auto document = nlohmann::json::parse(R"({"version": 1, "entities": [
+        {"name": "Sky", "components": {"Atmosphere": {
+            "turbidity": 3.0, "sun_elevation": 0.5, "sun_azimuth": 0.0, "sun_intensity": 1.6, "enabled": true}}}]})");
+    for (const auto& entity : other_entities)
+        document["entities"].push_back(entity);
+    return document;
+}
+
+TEST_CASE_METHOD(test::ResourcesFixture, "The sun of an older sky becomes a directional light", "[scene][serialize]") {
+    scene::Scene scene("Sky");
+    const auto report = scene::deserialize_scene(scene, scene_with_sky(nlohmann::json::array()), resources);
+    REQUIRE(report);
+    CHECK(report->problems.empty());
+
+    CHECK(scene.find_entity("Sky").get<components::Atmosphere>()->turbidity == 3.0f);
+    const auto sun = scene.find_entity("Sun");
+    REQUIRE(sun.is_valid());
+    const auto* light = sun.get<components::Light>();
+    REQUIRE(light);
+    CHECK(light->type == components::Light::Type::Directional);
+    CHECK(light->direction.y == Catch::Approx(-std::sin(0.5f)));
+    CHECK(light->direction.z == Catch::Approx(-std::cos(0.5f)));
+    CHECK(light->intensity == 1.6f);
+}
+
+TEST_CASE_METHOD(test::ResourcesFixture, "An older sky follows the directional light the scene already has",
+                 "[scene][serialize]") {
+    const auto lit = nlohmann::json::parse(R"([{"name": "Rig", "children": [{"name": "Key", "components": {
+        "Light": {"type": "Directional", "direction": {"x": 0.0, "y": -1.0, "z": 0.0}}}}]}])");
+    scene::Scene scene("Sky");
+    REQUIRE(scene::deserialize_scene(scene, scene_with_sky(lit), resources));
+
+    CHECK_FALSE(scene.find_entity("Sun").is_valid());
+    CHECK(scene.find_entity("Rig").children().front().get<components::Light>()->direction.y == -1.0f);
 }

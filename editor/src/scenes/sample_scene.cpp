@@ -23,21 +23,13 @@ namespace star::editor {
             .set<components::Camera>({})
             .add<components::PrimaryCamera>();
 
-        scene.create_entity("Sky").set<components::Atmosphere>({
-            .turbidity = 2.5f,
-            .sun_elevation = 0.6f,
-            .sun_azimuth = 0.4f,
-            .sun_intensity = 1.6f,
-        });
+        scene.create_entity("Sky").set<components::Atmosphere>({});
 
         scene.create_entity("Sun")
             .set<components::Transform>({.position = Vector3{0.0f, 8.0f, 0.0f}})
             .set<components::Light>({
                 .type = components::Light::Type::Directional,
                 .direction = Vector3{-0.4f, -0.8f, -0.45f}.normalized(),
-                .color = Color4{1.0f, 0.97f, 0.92f, 1.0f},
-                .intensity = 0.9f,
-                .ambient_intensity = 0.0f,
                 .cast_shadows = true,
             });
     }

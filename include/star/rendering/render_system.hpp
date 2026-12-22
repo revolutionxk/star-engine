@@ -9,7 +9,6 @@
 #include "star/rendering/render_queue.hpp"
 #include "star/rendering/shader_uniforms.hpp"
 #include "star/rendering/shadow_settings.hpp"
-#include "star/rendering/sky/atmosphere_solver.hpp"
 
 namespace star::graphics {
     class Device;
@@ -35,14 +34,6 @@ namespace star::rendering {
 
         void render(const RenderScene& scene, graphics::DeviceContext& context, u32 view_id,
                     Viewport* viewport = nullptr);
-
-        void apply_atmospheric_lighting(const AtmosphericLighting& lighting) {
-            m_atmospheric = lighting;
-        }
-
-        void clear_atmospheric_lighting() {
-            m_atmospheric.valid = false;
-        }
 
         struct CascadeState {
             Matrix4 view_proj{Matrix4::identity()};
@@ -75,6 +66,7 @@ namespace star::rendering {
             u32 height{0};
             f32 max_mip{0.0f};
             f32 intensity{1.0f};
+            u32 revision{0};
         };
 
         struct IblState {
@@ -90,6 +82,10 @@ namespace star::rendering {
         };
 
         void set_environment(Handle<resources::Texture> texture, f32 intensity);
+
+        void set_environment(const EnvironmentState& environment) {
+            m_environment = environment;
+        }
 
         [[nodiscard]] const EnvironmentState& environment() const {
             return m_environment;
@@ -119,7 +115,6 @@ namespace star::rendering {
         resources::ResourceManager& m_resource_manager;
         RenderQueue m_render_queue;
         LightEnvironment m_light_env;
-        AtmosphericLighting m_atmospheric;
         ShadowState m_shadow;
         EnvironmentState m_environment;
         IblState m_ibl;

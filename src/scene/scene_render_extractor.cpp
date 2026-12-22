@@ -11,6 +11,7 @@
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/render_scene.hpp"
+#include "star/rendering/sky/sun.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/scene.hpp"
 
@@ -148,18 +149,17 @@ namespace star::scene {
             out.lights.push_back(snap);
         });
 
-        m_cache->atmospheres.each([&](flecs::entity, const components::Atmosphere& atm) {
-            if (out.atmosphere.has_value()) {
+        m_cache->atmospheres.each([&](flecs::entity, const components::Atmosphere& sky) {
+            if (out.atmosphere.has_value() || !sky.enabled || out.settings.environment.is_valid())
                 return;
-            }
-            rendering::AtmosphereSnapshot snap;
-            snap.enabled = atm.enabled;
-            snap.turbidity = atm.turbidity;
-            snap.sun_elevation = atm.sun_elevation;
-            snap.sun_azimuth = atm.sun_azimuth;
-            snap.sun_intensity = atm.sun_intensity;
-            out.atmosphere = snap;
+            out.atmosphere = rendering::AtmosphereSnapshot{
+                .turbidity = sky.turbidity,
+                .ground_color = sky.ground_color,
+                .sun_size = sky.sun_size,
+                .stars = sky.stars,
+            };
         });
+        rendering::light_from_sky(out);
 
         out.renderables.reserve(64);
         m_cache->renderables.each(

@@ -33,6 +33,8 @@ namespace star::rendering {
         inline constexpr std::string_view BLOOM = "bloom";
         inline constexpr std::string_view LDR = "ldr";
         inline constexpr std::string_view EXPOSURE = "exposure";
+        inline constexpr std::string_view SKY_VIEW = "sky_view";
+        inline constexpr std::string_view SKY_TRANSMITTANCE = "sky_transmittance";
     } // namespace resource_names
 
     class PostPass : public IRenderPass {

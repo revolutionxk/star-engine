@@ -158,18 +158,6 @@ namespace star::rendering {
         m_light_env = {};
         auto& [pos_type, dir_range, color_int, cone, count] = m_light_env.lights;
 
-        bool scene_has_directional = false;
-        for (const auto& light : scene.lights) {
-            if (light.type == LightSnapshot::Type::Directional) {
-                scene_has_directional = true;
-                break;
-            }
-        }
-
-        const f32 sky_ambient_intensity = scene_has_directional ? 0.02f : 0.08f;
-        const Vector3 ground_bounce =
-            scene_has_directional ? Vector3{0.015f, 0.012f, 0.010f} : Vector3{0.035f, 0.030f, 0.025f};
-
         const auto push_light = [&](const Vector3& pos, const Vector3& dir, const Color4& color, const f32 intensity,
                                     const f32 type, const f32 range, const f32 inner_cos, const f32 outer_cos) {
             if (count >= uniforms::MAX_LIGHTS)
@@ -182,32 +170,13 @@ namespace star::rendering {
         };
 
         bool directional_consumed = false;
-        if (m_atmospheric.valid) {
-            m_light_env.ambient_color = m_atmospheric.sky_color_rgb;
-            m_light_env.ambient_intensity = sky_ambient_intensity;
-            m_light_env.ground_color = ground_bounce;
-            m_light_env.exposure = 0.85f;
-            m_light_env.has_sky = true;
-            m_light_env.has_sun = true;
-            m_light_env.sun_direction = m_atmospheric.sun_direction;
-            m_light_env.sun_luminance_rgb = m_atmospheric.sun_color_rgb * m_atmospheric.sun_intensity;
-            m_light_env.sky_luminance_rgb = m_atmospheric.sky_color_rgb;
-
-            if (!scene_has_directional) {
-                push_light({0, 0, 0}, m_atmospheric.directional_dir,
-                           Color4{m_atmospheric.sun_color_rgb.x, m_atmospheric.sun_color_rgb.y,
-                                  m_atmospheric.sun_color_rgb.z, 1.0f},
-                           m_atmospheric.sun_intensity, 0.0f, 0.0f, 0.0f, 0.0f);
-                directional_consumed = true;
-            }
-        } else {
-            m_light_env.ambient_color = {0.45f, 0.55f, 0.7f};
-            m_light_env.ambient_intensity = 0.08f;
-            m_light_env.ground_color = {0.035f, 0.03f, 0.025f};
-            m_light_env.exposure = 0.85f;
-            m_light_env.sky_luminance_rgb = m_light_env.ambient_color;
-            m_light_env.sun_luminance_rgb = {0.0f, 0.0f, 0.0f};
-        }
+        m_light_env.has_sky = scene.atmosphere.has_value();
+        m_light_env.exposure = m_light_env.has_sky ? 1.0f : 0.85f;
+        m_light_env.ambient_color = {0.45f, 0.55f, 0.7f};
+        m_light_env.ambient_intensity = 0.08f;
+        m_light_env.ground_color = {0.035f, 0.03f, 0.025f};
+        m_light_env.sky_luminance_rgb = m_light_env.ambient_color;
+        m_light_env.sun_luminance_rgb = {0.0f, 0.0f, 0.0f};
 
         for (const auto& light : scene.lights) {
             const Color4 light_color = light.color;

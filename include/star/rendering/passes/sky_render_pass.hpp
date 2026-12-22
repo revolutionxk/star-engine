@@ -1,8 +1,8 @@
 #pragma once
 
-#include "star/core/types.hpp"
-#include "star/rendering/procedural_sky.hpp"
+#include "star/graphics/device_context.hpp"
 #include "star/rendering/render_pass.hpp"
+#include "star/rendering/sky/sky_uniforms.hpp"
 
 namespace star::resources {
     class ResourceManager;
@@ -10,14 +10,11 @@ namespace star::resources {
 
 namespace star::rendering {
     class RenderSystem;
-} // namespace star::rendering
-
-namespace star::rendering {
+    class Viewport;
 
     class SkyRenderPass final : public IRenderPass {
       public:
-        SkyRenderPass(RenderSystem& render_system, resources::ResourceManager& resource_manager);
-        ~SkyRenderPass() override;
+        SkyRenderPass(RenderSystem& render_system, resources::ResourceManager& resources);
 
         [[nodiscard]] std::string_view name() const override {
             return "SkyRenderPass";
@@ -31,13 +28,20 @@ namespace star::rendering {
             return {"SceneRenderPass"};
         }
 
-        void pre_render(const FrameContext& frame) override;
         void render(const RenderContext& ctx) override;
 
       private:
+        void resolve_uniforms(graphics::DeviceContext& gpu);
+        void draw_atmosphere(const RenderContext& ctx, Viewport& viewport) const;
+        void draw_environment(const RenderContext& ctx, const Viewport& viewport) const;
+
         RenderSystem& m_render_system;
-        ProceduralSky m_sky;
-        f32 m_elapsed_time = 0.0f;
-        bool m_has_sky_this_frame = false;
+        resources::ResourceManager& m_resources;
+
+        SkyUniforms m_uniforms;
+        graphics::UniformId m_skybox_params;
+        graphics::UniformId m_s_env_map;
+        graphics::UniformId m_s_transmittance;
+        graphics::UniformId m_s_sky_view;
     };
 } // namespace star::rendering

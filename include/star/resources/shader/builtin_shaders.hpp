@@ -6,7 +6,12 @@ namespace star::resources {
     enum class BuiltinShader : u8 {
         Material,
         ImGui,
-        Atmosphere,
+        Sky,
+        Skybox,
+        SkyTransmittance,
+        SkyMultiScatter,
+        SkyView,
+        SkyCapture,
         Debug,
         Picking,
         Shadow,

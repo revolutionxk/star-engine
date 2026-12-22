@@ -17,7 +17,7 @@ namespace star::resources {
 namespace star::scene {
     class Scene;
 
-    inline constexpr u32 SCENE_VERSION = 1;
+    inline constexpr u32 SCENE_VERSION = 2;
 
     enum class SceneError : u8 {
         NotFound,

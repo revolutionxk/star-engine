@@ -47,11 +47,14 @@ namespace star::rendering {
     };
 
     struct AtmosphereSnapshot {
-        bool enabled{false};
-        f32 turbidity{2.5f};
-        f32 sun_elevation{0.4f};
-        f32 sun_azimuth{0.0f};
-        f32 sun_intensity{1.0f};
+        f32 turbidity{2.0f};
+        Color3 ground_color{0.15f, 0.15f, 0.15f};
+        f32 sun_size{0.53f};
+        f32 stars{1.0f};
+        Vector3 sun_direction{0.0f, 1.0f, 0.0f};
+        Color3 sun_light{1.0f, 1.0f, 1.0f};
+        Color3 moon_light{};
+        f32 night{0.0f};
     };
 
     struct RenderableSnapshot {

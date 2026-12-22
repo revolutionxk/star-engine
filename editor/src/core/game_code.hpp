@@ -61,7 +61,10 @@ namespace star::editor {
         void look();
         void build();
         void collect();
-        void load(const scripting::CompiledCode& game);
+        bool load(const scripting::CompiledCode& game);
+        void load_kept();
+        [[nodiscard]] std::string signature() const;
+        [[nodiscard]] std::filesystem::path kept_folder() const;
         void report(const scripting::CompiledCode& game);
 
         resources::ResourceManager& m_resources;
@@ -72,6 +75,8 @@ namespace star::editor {
         scene::Scene* m_scene{nullptr};
         std::optional<project::Project> m_project;
         Files m_files;
+        std::string m_building;
+        std::string m_loaded;
         u64 m_problem{0};
         u32 m_revision{0};
         f32 m_waited{0.0f};

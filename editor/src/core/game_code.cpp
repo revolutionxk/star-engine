@@ -6,6 +6,7 @@
 
 #include <spdlog/fmt/fmt.h>
 
+#include "code_cache.hpp"
 #include "code_project.hpp"
 #include "star/core/file.hpp"
 #include "star/core/logger.hpp"
@@ -72,11 +73,13 @@ namespace star::editor {
             (void)m_build.get();
         m_scene = &scene;
         if (m_scripts)
-            load({});
+            (void)load({});
         m_project = project;
         m_files = {};
+        m_loaded.clear();
         m_has_loaded = false;
         look();
+        load_kept();
         if (std::error_code ec; std::filesystem::exists(project.code_dir(), ec))
             write_project();
     }
@@ -140,8 +143,35 @@ namespace star::editor {
         return true;
     }
 
+    std::string GameCode::signature() const {
+        std::string signature;
+        const auto add = [&signature](const std::filesystem::path& file, const std::filesystem::file_time_type time) {
+            const auto name = file.u8string();
+            signature.append(name.begin(), name.end());
+            signature += fmt::format(" {}\n", time.time_since_epoch().count());
+        };
+        std::error_code ec;
+        for (const auto* name : {"Star.Engine.dll", "Star.Compiler.dll"})
+            add(name, std::filesystem::last_write_time(script_folders().managed / name, ec));
+        for (const auto& [file, time] : m_files.code)
+            add(file, time);
+        return signature;
+    }
+
+    std::filesystem::path GameCode::kept_folder() const {
+        return m_project->cache_dir() / project::layout::CODE;
+    }
+
+    void GameCode::load_kept() {
+        if (!m_build.valid())
+            return;
+        if (const auto game = read_kept_code(kept_folder(), m_building); game && load(*game))
+            m_loaded = m_building;
+    }
+
     void GameCode::build() {
         write_project();
+        m_building = signature();
         m_build = std::async(std::launch::async, [scripts = m_scripts.get(), sources = sources()] {
             return sources.is_empty() ? scripting::CompiledCode{} : scripts->compile(sources);
         });
@@ -218,7 +248,7 @@ namespace star::editor {
         if (!m_project)
             return;
         look();
-        while (m_build.valid()) {
+        while (m_build.valid() && m_building != m_loaded) {
             m_build.wait();
             collect();
         }
@@ -229,8 +259,11 @@ namespace star::editor {
             return;
         const auto game = m_build.get();
         report(game);
-        if (game.is_usable() || sources().is_empty())
-            load(game);
+        if (game.is_usable() && m_building != m_loaded && load(game)) {
+            m_loaded = m_building;
+            keep_code(kept_folder(), m_loaded, game);
+        } else if (sources().is_empty() && load({}))
+            m_loaded.clear();
         look();
     }
 
@@ -250,12 +283,15 @@ namespace star::editor {
                                           errors.front() + (rest > 0 ? fmt::format(", and {} more", rest) : ""));
     }
 
-    void GameCode::load(const scripting::CompiledCode& game) {
+    bool GameCode::load(const scripting::CompiledCode& game) {
         ecs::World* worlds[]{&m_scene->world(), &m_scene->prefabs().world()};
         ++m_revision;
-        if (const auto loaded = m_scripts->load(game, worlds, m_resources); !loaded)
+        if (const auto loaded = m_scripts->load(game, worlds, m_resources); !loaded) {
             m_problem = m_notifications.error("The code was not loaded", star::describe(loaded.error()));
-        else if (std::exchange(m_has_loaded, true) && game.is_usable())
+            return false;
+        }
+        if (std::exchange(m_has_loaded, true) && game.is_usable())
             m_notifications.info("Reloaded the code");
+        return true;
     }
 } // namespace star::editor

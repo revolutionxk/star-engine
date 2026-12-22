@@ -1,0 +1,7 @@
+function(patch FILE FROM TO)
+    file(READ "${FILE}" SOURCE)
+    string(REPLACE "${FROM}" "${TO}" PATCHED "${SOURCE}")
+    if (NOT PATCHED STREQUAL SOURCE)
+        file(WRITE "${FILE}" "${PATCHED}")
+    endif ()
+endfunction()

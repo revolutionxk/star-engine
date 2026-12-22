@@ -5,6 +5,6 @@
 		<div class="group" data-if="group.name != ''">{{group.name}}</div>
 		<div class="metric" data-for="figure : group.figures"><div class="name">{{figure.name}}</div><div class="figure">{{figure.value}}</div></div>
 	</div>
-	<div class="metric heading"><div class="name">Passes</div><div class="second">CPU</div><div class="second">GPU</div></div>
-	<div class="metric" data-for="pass : passes"><div class="name">{{pass.name}}</div><div class="second">{{pass.cpu}}</div><div class="second">{{pass.gpu}}</div></div>
+	<div class="metric heading"><div class="name">Passes</div><div class="second">CPU</div><div class="second" data-if="times_passes">GPU</div></div>
+	<div class="metric" data-for="pass : passes"><div class="name">{{pass.name}}</div><div class="second">{{pass.cpu}}</div><div class="second" data-if="times_passes">{{pass.gpu}}</div></div>
 </div>

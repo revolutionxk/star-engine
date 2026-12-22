@@ -97,6 +97,7 @@ namespace star::graphics {
             .supports_compute_shaders = (caps->supported & BGFX_CAPS_COMPUTE) != 0,
             .origin_bottom_left = caps->originBottomLeft,
             .homogeneous_depth = caps->homogeneousDepth,
+            .times_passes = caps->rendererType != bgfx::RendererType::Metal,
         };
 
         m_context = std::make_unique<BGFXDeviceContext>(this, config.platform.native_window_handle, reset_flags);

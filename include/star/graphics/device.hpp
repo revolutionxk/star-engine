@@ -45,6 +45,7 @@ namespace star::graphics {
         bool supports_compute_shaders = false;
         bool origin_bottom_left = false;
         bool homogeneous_depth = false;
+        bool times_passes = false;
     };
 
     class Device {

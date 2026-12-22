@@ -20,11 +20,13 @@ namespace star::editor {
     }
 
     void MetricsPanel::show_in(ui::Model& model) {
+        m_times_passes = m_device.caps().times_passes;
         model.show("last_frame", m_last_frame);
         model.show("frame", m_frame);
         model.show("rate", m_rate);
         model.show("groups", m_groups);
         model.show("passes", m_passes);
+        model.show("times_passes", m_times_passes);
     }
 
     void MetricsPanel::update(const f32 delta_time) {

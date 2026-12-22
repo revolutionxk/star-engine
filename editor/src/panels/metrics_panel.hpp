@@ -76,5 +76,6 @@ namespace star::editor {
         ui::Value<std::string> m_rate;
         ui::Value<std::vector<Group>> m_groups;
         ui::Value<std::vector<Pass>> m_passes;
+        ui::Value<bool> m_times_passes{false};
     };
 } // namespace star::editor

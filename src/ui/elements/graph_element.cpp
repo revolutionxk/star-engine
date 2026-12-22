@@ -9,6 +9,8 @@
 #include <RmlUi/Core/RenderManager.h>
 
 namespace star::ui {
+    static constexpr f32 TOLERANCE = 1.05f;
+
     void GraphElement::OnUpdate() {
         Element::OnUpdate();
         m_values[m_next] = number("value", 0.0f);
@@ -29,7 +31,8 @@ namespace star::ui {
             const f32 value = m_values[(m_next + i) % SAMPLES];
             const f32 height = std::clamp(value / top, 0.0f, 1.0f) * size.y;
             Rml::MeshUtilities::GenerateQuad(mesh, {static_cast<f32>(i) * step, size.y - height},
-                                             {std::max(step - 1.0f, 1.0f), height}, value > limit ? over : usual);
+                                             {std::max(step - 1.0f, 1.0f), height},
+                                             value > limit * TOLERANCE ? over : usual);
         }
         if (limit < top)
             Rml::MeshUtilities::GenerateQuad(mesh, {0.0f, size.y - limit / top * size.y}, {size.x, 1.0f},

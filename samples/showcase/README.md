@@ -19,6 +19,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Rendering/Night | Lamps in mist, stars, bloom and exposure in the dark |
 | Rendering/Environment | Light from an HDR image only |
 | Rendering/Reflections | Screen space reflections on polished metal |
+| Rendering/Gallery | A reflection probe: polished floor and metal that mirror the room, not the sky |
 | Rendering/Cornell Box | Light bounced between the walls and the boxes |
 | Rendering/Light Shafts | Sunlight and a spot crossing the air, in a hall lit by what bounces off the floor |
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |

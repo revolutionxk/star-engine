@@ -162,7 +162,9 @@ namespace star::editor {
     void EditorWindow::import_file(const std::filesystem::path& path) {
         const auto extension = lowercase(path.extension().string());
         const auto* project = m_projects.active();
-        if (extension == ".glb" || extension == ".gltf")
+        if (extension == project::layout::PROJECT_EXTENSION)
+            open_project(path);
+        else if (extension == ".glb" || extension == ".gltf")
             import_model(path);
         else if (extension == ".hdr")
             load_environment(path);
@@ -306,6 +308,7 @@ namespace star::editor {
 
         const auto& project = *m_projects.active();
         enter_project(project);
+        platform::remember_recent_file(project.manifest_path());
         if (project.default_scene().empty() || !load_scene(project.resolve(project.default_scene())))
             start_empty_scene();
         return true;

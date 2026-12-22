@@ -21,6 +21,7 @@ namespace star::platform {
     [[nodiscard]] std::filesystem::path user_data_path(const std::string& application);
 
     void show_file(const std::filesystem::path& file);
+    void remember_recent_file(const std::filesystem::path& file);
     [[nodiscard]] bool move_to_trash(const std::filesystem::path& file);
 
     void show_error(const std::string& title, const std::string& message);

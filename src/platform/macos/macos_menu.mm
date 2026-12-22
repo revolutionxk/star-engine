@@ -156,7 +156,10 @@ namespace star::platform::macos {
         static NSMutableArray* sources;
         static NSArray<NSMenuItem*>* system_items;
         if (!system_items) {
-            [NSUserDefaults.standardUserDefaults registerDefaults:@{@"NSFullScreenMenuItemEverywhere" : @NO}];
+            const NSInteger repeated = [NSApp.windowsMenu indexOfItemWithTarget:nil
+                                                                      andAction:@selector(toggleFullScreen:)];
+            if (repeated >= 0)
+                [NSApp.windowsMenu removeItemAtIndex:repeated];
             system_items = [NSApp.mainMenu.itemArray copy];
         }
         sources = [NSMutableArray array];

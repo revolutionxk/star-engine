@@ -3,9 +3,11 @@
 #include <memory>
 
 #include "editor_window.hpp"
+#include "star/platform/system.hpp"
 
 namespace star::editor {
-    EditorApp::EditorApp(const CommandLineArgs& args) : Application(args) {}
+    EditorApp::EditorApp(const CommandLineArgs& args)
+        : Application(args, {.log_file = (platform::user_data_path("Star Engine") / "editor.log").string()}) {}
 
     bool EditorApp::on_initialize() {
         if (const auto* editor_window = create_window<EditorWindow>(); !editor_window) {

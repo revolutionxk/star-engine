@@ -58,6 +58,10 @@ namespace star::platform {
             open_folder(file.parent_path());
     }
 
+    void remember_recent_file(const std::filesystem::path& file) {
+        SHAddToRecentDocs(SHARD_PATHW, file.wstring().c_str());
+    }
+
     bool move_to_trash(const std::filesystem::path& file) {
         auto path = std::filesystem::absolute(file).make_preferred().wstring();
         path.push_back(L'\0');
@@ -77,6 +81,8 @@ namespace star::platform {
     void show_file(const std::filesystem::path& file) {
         open_folder(file.parent_path());
     }
+
+    void remember_recent_file(const std::filesystem::path&) {}
 
     bool move_to_trash(const std::filesystem::path& file) {
         return run_process({"gio", "trash", file.string()});

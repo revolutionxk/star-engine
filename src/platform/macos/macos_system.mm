@@ -11,6 +11,10 @@ namespace star::platform {
         [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[ url_of(file) ]];
     }
 
+    void remember_recent_file(const std::filesystem::path& file) {
+        [NSDocumentController.sharedDocumentController noteNewRecentDocumentURL:url_of(file)];
+    }
+
     bool move_to_trash(const std::filesystem::path& file) {
         return [NSFileManager.defaultManager trashItemAtURL:url_of(file) resultingItemURL:nil error:nil];
     }

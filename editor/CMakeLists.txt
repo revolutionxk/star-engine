@@ -61,7 +61,20 @@ elseif (WIN32)
 else ()
     set(HOST_SYSTEM "linux")
 endif ()
-set(HOST_PLAYER_DIR "$<TARGET_FILE_DIR:${EDITOR_NAME}>/players/${HOST_SYSTEM}")
+set(EDITOR_DATA_DIR "$<TARGET_FILE_DIR:${EDITOR_NAME}>")
+
+if (APPLE)
+    set(EDITOR_ICON "${CMAKE_CURRENT_SOURCE_DIR}/macos/star_engine.icns")
+    set_source_files_properties("${EDITOR_ICON}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(${EDITOR_NAME} PRIVATE "${EDITOR_ICON}")
+    set_target_properties(${EDITOR_NAME} PROPERTIES
+            MACOSX_BUNDLE TRUE
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist.in"
+            OUTPUT_NAME "Star Engine"
+    )
+    set(EDITOR_DATA_DIR "$<TARGET_BUNDLE_CONTENT_DIR:${EDITOR_NAME}>/Resources")
+endif ()
+set(HOST_PLAYER_DIR "${EDITOR_DATA_DIR}/players/${HOST_SYSTEM}")
 
 add_custom_target(host_player ALL
         COMMAND ${CMAKE_COMMAND} -E make_directory "${HOST_PLAYER_DIR}"
@@ -73,8 +86,8 @@ add_dependencies(host_player ${PROJECT_NAME}_player)
 add_dependencies(${EDITOR_NAME} host_player)
 
 add_custom_command(TARGET ${EDITOR_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/assets"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets" "${CMAKE_CURRENT_BINARY_DIR}/assets"
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${EDITOR_DATA_DIR}/assets"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets" "${EDITOR_DATA_DIR}/assets"
 )
 
 if (MSVC AND WIN32 AND NOT MSVC_VERSION VERSION_LESS 142)

@@ -71,6 +71,12 @@
       "name": "Player"
     },
     {
+      "components": {
+        "Game.LevelHud": {}
+      },
+      "name": "Hud"
+    },
+    {
       "children": [
         {
           "components": {

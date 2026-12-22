@@ -1,0 +1,29 @@
+@inherits Screen
+
+@if (_player != null)
+{
+	<div class="coins">
+		<span class="count" @key="_player.Coins">@_player.Coins</span>
+		<span class="total">of @_total coins</span>
+	</div>
+}
+@if (_goal is { HasArrived: true })
+{
+	<div class="end">
+		<h1>Level done</h1>
+		<p>@(_player!.Coins == _total ? "You found every coin" : $"{_total - _player.Coins} coins left behind")</p>
+	</div>
+}
+
+@code {
+	private Player? _player;
+	private Goal? _goal;
+	private int _total;
+
+	protected override void OnStart()
+	{
+		_player = Scene.All<Player>().FirstOrDefault();
+		_goal = Scene.All<Goal>().FirstOrDefault();
+		_total = Scene.All<Coin>().Count();
+	}
+}

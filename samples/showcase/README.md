@@ -31,6 +31,8 @@ cmake -P samples/showcase/fetch_models.cmake
 
 The code is in `Code`, and `Showcase.sln` opens it in your IDE. Change one while the game runs, and it goes on with the new code.
 
+The coin counter of the level is a screen in Razor: `LevelHud.razor` with its style in `LevelHud.razor.rcss`. Both reload while the game runs.
+
 **Course** still needs skeletal animation and a character controller.
 
 ## Credits

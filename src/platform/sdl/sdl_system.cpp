@@ -1,8 +1,9 @@
+// clang-format off
 #ifdef STAR_PLATFORM_WINDOWS
-    #include <shellapi.h>
-
     #include "star/core/platform_win32.hpp"
+    #include <shellapi.h>
 #endif
+// clang-format on
 
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_filesystem.h>

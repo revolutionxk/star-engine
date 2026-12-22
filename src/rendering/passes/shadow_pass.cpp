@@ -155,7 +155,7 @@ namespace star::rendering {
         }
 
         if (!m_target.is_valid())
-            m_target.create(m_device, ATLAS_SIZE, ATLAS_SIZE, {graphics::TextureFormat::RGBA16F}, true);
+            m_target.create(m_device, ATLAS_SIZE, ATLAS_SIZE, {graphics::TextureFormat::RGBA16F}, {.depth = true});
         if (!m_target.is_valid()) {
             m_render_system.set_shadow(state);
             return;

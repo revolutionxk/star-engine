@@ -1,0 +1,31 @@
+#vitals { position: absolute; left: 40dp; bottom: 40dp; width: 360dp; }
+#vitals .row { display: flex; align-items: center; margin-top: 10dp; font-size: 18dp; }
+#vitals p { width: 60dp; }
+#vitals progress { flex: 1; height: 12dp; }
+#vitals .figure { width: 46dp; text-align: right; }
+.hull fill { background-color: #ff8f6b; }
+.fuel fill { background-color: #a9c6ff; }
+
+#mission { position: absolute; right: 40dp; top: 36dp; text-align: right; font-size: 18dp; }
+#mission p { color: #c9ced8; }
+
+#menu
+{
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 460dp;
+	margin: -190dp 0 0 -230dp;
+	padding: 28dp 32dp;
+	box-sizing: border-box;
+	font-size: 17dp;
+	background-color: #1b1e24ee;
+	border-radius: 10dp;
+	overflow: hidden;
+	decorator: linear-gradient(180deg, #2b313cf0, #17191ef5);
+	pointer-events: auto;
+}
+#menu h2 { margin-bottom: 18dp; }
+.option { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12dp; }
+.actions { margin-top: 22dp; }
+.actions button { margin-right: 10dp; padding: 9dp 20dp; }

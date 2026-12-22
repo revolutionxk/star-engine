@@ -34,6 +34,7 @@ namespace star::graphics {
         std::size_t size_in_bytes{0};
         TextureUsage usage{TextureUsage::Sampled};
         TextureWrap wrap{TextureWrap::Repeat};
+        bool multisampled{false};
     };
 
     struct Texture;

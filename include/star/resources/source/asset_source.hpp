@@ -22,6 +22,8 @@ namespace star::resources {
         [[nodiscard]] virtual Result<nlohmann::json, AssetError> load_document(AssetKind kind,
                                                                                const std::string& name) = 0;
 
+        [[nodiscard]] virtual Result<std::vector<u8>, AssetError> read_file(const std::string& name) = 0;
+
         virtual void release_cache() {}
     };
 } // namespace star::resources

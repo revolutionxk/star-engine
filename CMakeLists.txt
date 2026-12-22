@@ -40,6 +40,8 @@ include(scripts/stb.cmake)
 include(scripts/zstd.cmake)
 include(scripts/cgltf.cmake)
 include(scripts/lunasvg.cmake)
+include(scripts/rmlui.cmake)
+include(scripts/embed_files.cmake)
 
 message(STATUS "Compiling shaders...")
 file(GLOB VERTEX_SHADER_FILES CONFIGURE_DEPENDS "assets/shaders/v_*.sc")
@@ -119,6 +121,11 @@ file(GLOB_RECURSE STAR_APPLICATION_SRC CONFIGURE_DEPENDS
 file(GLOB_RECURSE STAR_IMGUI_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/imgui/*.cpp" "${SRC_DIR}/imgui/*.hpp" "${SRC_DIR}/imgui/*.h"
         "${INCLUDE_DIR}/star/imgui/*.hpp" "${INCLUDE_DIR}/star/imgui/*.h"
+)
+
+file(GLOB_RECURSE STAR_UI_SRC CONFIGURE_DEPENDS
+        "${SRC_DIR}/ui/*.cpp" "${SRC_DIR}/ui/*.hpp"
+        "${INCLUDE_DIR}/star/ui/*.hpp"
 )
 
 file(GLOB_RECURSE STAR_PHYSICS_SRC CONFIGURE_DEPENDS
@@ -234,6 +241,14 @@ star_add_module(star_imgui
         DEPS star_core star_platform star_graphics star_rendering star_resources imgui freetype bgfx bx SDL3::SDL3
 )
 
+star_embed_files("${CMAKE_BINARY_DIR}/include/generated/ui/engine_ui_files.inl" "${PROJECT_SOURCE_DIR}/assets/ui/engine")
+
+star_add_module(star_ui
+        SOURCES ${STAR_UI_SRC}
+        INCLUDES "${CMAKE_BINARY_DIR}/include/generated/ui"
+        DEPS star_core star_platform star_graphics star_ecs star_resources star_rendering rmlui_core
+)
+
 star_add_module(star_scene
         SOURCES ${STAR_SCENE_SRC}
         DEPS star_core star_ecs star_rendering
@@ -241,7 +256,7 @@ star_add_module(star_scene
 
 star_add_module(star_application
         SOURCES ${STAR_APPLICATION_SRC}
-        DEPS star_core star_platform star_graphics star_rendering star_resources star_ecs star_scene star_imgui
+        DEPS star_core star_platform star_graphics star_rendering star_resources star_ecs star_scene star_imgui star_ui
 )
 
 star_add_module(star_physics
@@ -272,6 +287,7 @@ add_library(${PROJECT_NAME} STATIC
         $<TARGET_OBJECTS:star_resources>
         $<TARGET_OBJECTS:star_rendering>
         $<TARGET_OBJECTS:star_imgui>
+        $<TARGET_OBJECTS:star_ui>
         $<TARGET_OBJECTS:star_scene>
         $<TARGET_OBJECTS:star_application>
         $<TARGET_OBJECTS:star_physics>
@@ -294,6 +310,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
         star_resources
         star_rendering
         star_imgui
+        star_ui
         star_scene
         star_application
         star_physics
@@ -311,7 +328,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 
 target_precompile_headers(star_core PRIVATE "${INCLUDE_DIR}/star/core/common.hpp")
 foreach (mod IN ITEMS star_platform star_graphics star_ecs star_resources
-                       star_rendering star_imgui star_scene star_application star_project)
+                       star_rendering star_imgui star_ui star_scene star_application star_project)
     target_precompile_headers(${mod} REUSE_FROM star_core)
 endforeach ()
 
@@ -320,7 +337,7 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set(_STAR_ALL_MODULE_FILES
         ${STAR_CORE_SRC} ${STAR_PLATFORM_SRC} ${STAR_GRAPHICS_SRC}
         ${STAR_RESOURCES_SRC} ${STAR_ECS_SRC} ${STAR_RENDERING_SRC}
-        ${STAR_IMGUI_SRC}
+        ${STAR_IMGUI_SRC} ${STAR_UI_SRC}
         ${STAR_SCENE_SRC} ${STAR_APPLICATION_SRC} ${STAR_PHYSICS_SRC}
         ${STAR_PROJECT_SRC} ${STAR_RUNTIME_SRC} ${STAR_PUBLISH_SRC}
         ${STAR_MATH_HEADERS}

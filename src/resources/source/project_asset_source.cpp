@@ -78,9 +78,9 @@ namespace star::resources {
         if (detail::is_part(name))
             return detail::part_of(model(detail::file_of(name)), &RawModel::textures, name);
 
-        const auto bytes = read_file(m_root / name);
+        const auto bytes = read_file(name);
         if (!bytes)
-            return fail(AssetError::NotFound, name);
+            return std::unexpected(bytes.error());
 
         auto texture = decode_image(*bytes, use);
         if (texture)
@@ -103,6 +103,13 @@ namespace star::resources {
             const auto code = error == JsonError::Unreadable ? AssetError::NotFound : AssetError::Malformed;
             return Error<AssetError>{code, name, error.detail};
         });
+    }
+
+    Result<std::vector<u8>, AssetError> ProjectAssetSource::read_file(const std::string& name) {
+        auto bytes = star::read_file(m_root / name);
+        if (!bytes)
+            return fail(AssetError::NotFound, name);
+        return std::move(*bytes);
     }
 
     void ProjectAssetSource::release_cache() {

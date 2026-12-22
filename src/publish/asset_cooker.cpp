@@ -2,6 +2,7 @@
 
 #include <set>
 
+#include "star/resources/asset_meta.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/resources/pack/asset_codec.hpp"
 #include "star/resources/pack/asset_pack_writer.hpp"
@@ -31,6 +32,7 @@ namespace star::publish {
                              resources::encode_document(runtime::to_json(manifest)));
                 write(resources::AssetKind::Scene, {.name = first_scene}, resources::encode_document(*scene));
                 add_references(*scene);
+                add_ui_files();
 
                 if (const auto written = m_writer.finish(); !written)
                     return fail(CookError::WriteFailed, written.error().subject, written.error().detail);
@@ -49,6 +51,20 @@ namespace star::publish {
                 }
                 for (const auto& child : node)
                     add_references(child);
+            }
+
+            void add_ui_files() {
+                std::error_code ec;
+                for (std::filesystem::recursive_directory_iterator it{m_project.root() / project::layout::UI, ec}, end;
+                     !ec && it != end; it.increment(ec)) {
+                    if (!it->is_regular_file(ec) || it->path().extension() == resources::META_EXTENSION)
+                        continue;
+                    const auto name = m_project.to_relative(it->path()).generic_string();
+                    if (const auto bytes = m_source.read_file(name))
+                        write(resources::AssetKind::File, {.name = name}, *bytes);
+                    else
+                        m_missing.insert(name);
+                }
             }
 
             void add_mesh(const resources::AssetId& reference) {

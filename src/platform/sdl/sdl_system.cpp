@@ -1,3 +1,4 @@
+#include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_misc.h>
@@ -42,6 +43,17 @@ namespace star::platform {
 
     void show_error(const std::string& title, const std::string& message) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title.c_str(), message.c_str(), nullptr);
+    }
+
+    std::string clipboard_text() {
+        char* text = SDL_GetClipboardText();
+        std::string copy = text ? text : "";
+        SDL_free(text);
+        return copy;
+    }
+
+    void set_clipboard_text(const std::string& text) {
+        SDL_SetClipboardText(text.c_str());
     }
 
     bool run_process(const std::vector<std::string>& arguments) {

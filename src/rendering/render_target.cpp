@@ -8,8 +8,7 @@ namespace star::rendering {
     }
 
     bool RenderTarget::create(graphics::Device& device, const u32 width, const u32 height,
-                              std::vector<graphics::TextureFormat> color_formats, const bool has_depth,
-                              const graphics::TextureWrap wrap) {
+                              std::vector<graphics::TextureFormat> color_formats, const RenderTargetOptions& options) {
         STAR_ASSERT(width > 0 && height > 0 && !color_formats.empty(), "Render target of {}x{} with {} colors", width,
                     height, color_formats.size());
         destroy();
@@ -17,8 +16,7 @@ namespace star::rendering {
         m_device = &device;
         m_width = width;
         m_height = height;
-        m_has_depth = has_depth;
-        m_wrap = wrap;
+        m_options = options;
         m_color_formats = std::move(color_formats);
 
         const auto create_attachment = [&](const graphics::TextureFormat format) {
@@ -27,7 +25,8 @@ namespace star::rendering {
                 .height = height,
                 .format = format,
                 .usage = graphics::TextureUsage::RenderTarget,
-                .wrap = m_wrap,
+                .wrap = options.wrap,
+                .multisampled = options.multisampled,
             });
         };
 
@@ -40,7 +39,7 @@ namespace star::rendering {
             }
         }
 
-        if (has_depth) {
+        if (options.depth) {
             m_depth_texture = create_attachment(graphics::TextureFormat::D24S8);
             if (!m_depth_texture.is_valid()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "RenderTarget: Failed to create depth texture");
@@ -84,7 +83,7 @@ namespace star::rendering {
         m_device = nullptr;
         m_width = 0;
         m_height = 0;
-        m_has_depth = false;
+        m_options = {};
         m_color_formats.clear();
     }
 
@@ -98,6 +97,6 @@ namespace star::rendering {
             return true;
         }
 
-        return create(*m_device, width, height, m_color_formats, m_has_depth, m_wrap);
+        return create(*m_device, width, height, m_color_formats, RenderTargetOptions{m_options});
     }
 } // namespace star::rendering

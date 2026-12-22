@@ -1,0 +1,22 @@
+<rml>
+<head>
+	<title>Hud</title>
+	<link type="text/rcss" href="/engine/controls.rcss"/>
+	<link type="text/rcss" href="hud.rcss"/>
+</head>
+<body data-model="hud">
+	<div id="vitals">
+		<div class="row"><p>Hull</p><progress class="hull" data-attr-value="hull"/><p class="figure">{{hull * 100 | format(0)}}</p></div>
+		<div class="row"><p>Fuel</p><progress class="fuel" data-attr-value="fuel"/><p class="figure">{{fuel * 100 | format(0)}}</p></div>
+	</div>
+	<div id="mission"><h3>Reach the relay</h3><p>{{distance | format(0)}} m to go</p></div>
+	<div id="menu" data-if="paused">
+		<h2>Paused</h2>
+		<div class="option"><p>Music</p><input type="range" min="0" max="100" data-value="music"/></div>
+		<div class="option"><p>Quality</p><select data-value="quality"><option value="low">Low</option><option value="high">High</option></select></div>
+		<div class="option"><p>Pilot</p><input type="text" placeholder="Your name" data-value="pilot"/></div>
+		<div class="option"><p>Subtitles</p><input type="checkbox" data-checked="subtitles"/></div>
+		<div class="actions"><button class="primary" data-event-click="resume()">Resume</button><button data-event-click="quit()">Leave game</button></div>
+	</div>
+</body>
+</rml>

@@ -161,11 +161,11 @@ namespace star::rendering {
     void Viewport::create_render_targets() {
         constexpr auto HDR = graphics::TextureFormat::RGBA16F;
         m_render_target = std::make_unique<RenderTarget>();
-        bool created = m_render_target->create(*m_device, m_width, m_height, {HDR, HDR, HDR}, true);
+        bool created = m_render_target->create(*m_device, m_width, m_height, {HDR, HDR, HDR}, {.depth = true});
 
         if (m_output == ViewportOutput::Texture) {
             m_display_target = std::make_unique<RenderTarget>();
-            created &= m_display_target->create(*m_device, m_width, m_height, {graphics::TextureFormat::RGBA8}, false);
+            created &= m_display_target->create(*m_device, m_width, m_height, {graphics::TextureFormat::RGBA8});
         }
 
         if (!created) {

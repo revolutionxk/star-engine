@@ -28,6 +28,7 @@ namespace star::graphics {
         void set_view_clear(u32 view_id, ClearFlags flags, u32 rgba, f32 depth, u8 stencil) override;
         void set_view_rect(u32 view_id, u16 x, u16 y, u16 width, u16 height) override;
         void set_view_transform(u32 view_id, const Matrix4& view, const Matrix4& projection) override;
+        void keep_draw_order(u32 view_id, bool keep) override;
         void set_view_framebuffer(u32 view_id, Handle<Framebuffer> handle) override;
 
         void set_vertex_buffer(u8 stream, Handle<Buffer> handle) override;
@@ -42,6 +43,7 @@ namespace star::graphics {
 
         void set_transform(const Matrix4& model) override;
         void set_pipeline_state(const PipelineState& state) override;
+        void set_scissor(u16 x, u16 y, u16 width, u16 height) override;
 
         [[nodiscard]] bool has_room_for(Handle<Shader> program) override;
         u32 submit(u32 view_id, Handle<Shader> program) override;

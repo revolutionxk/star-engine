@@ -45,6 +45,10 @@ namespace star::resources {
         });
     }
 
+    Result<std::vector<u8>, AssetError> PackAssetSource::read_file(const std::string& name) {
+        return read(AssetKind::File, name);
+    }
+
     Result<std::vector<u8>, AssetError> PackAssetSource::read(const AssetKind kind, const std::string& name) const {
         const auto* entry = m_pack.find(kind, name);
         if (!entry)

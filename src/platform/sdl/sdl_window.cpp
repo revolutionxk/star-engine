@@ -81,6 +81,9 @@ namespace star::platform::sdl {
         }
 #endif
 
+        for (auto*& cursor : m_cursors)
+            SDL_DestroyCursor(std::exchange(cursor, nullptr));
+
         SDL_DestroyWindow(m_window);
         m_window = nullptr;
     }
@@ -284,5 +287,29 @@ namespace star::platform::sdl {
 
     void SDLWindow::set_relative_mouse_mode(const bool enabled) {
         SDL_SetWindowRelativeMouseMode(m_window, enabled);
+    }
+
+    void SDLWindow::set_cursor(const Cursor cursor) {
+        static constexpr std::array SYSTEM_CURSORS{
+            SDL_SYSTEM_CURSOR_DEFAULT,   SDL_SYSTEM_CURSOR_TEXT,        SDL_SYSTEM_CURSOR_POINTER,
+            SDL_SYSTEM_CURSOR_MOVE,      SDL_SYSTEM_CURSOR_EW_RESIZE,   SDL_SYSTEM_CURSOR_NS_RESIZE,
+            SDL_SYSTEM_CURSOR_CROSSHAIR, SDL_SYSTEM_CURSOR_NOT_ALLOWED,
+        };
+        const auto index = static_cast<std::size_t>(cursor);
+        if (!m_cursors[index])
+            m_cursors[index] = SDL_CreateSystemCursor(SYSTEM_CURSORS[index]);
+        SDL_SetCursor(m_cursors[index]);
+    }
+
+    void SDLWindow::start_text_input(const Vector2& caret, const f32 line_height) {
+        const f32 density = pixel_density();
+        const SDL_Rect area{static_cast<int>(caret.x / density), static_cast<int>(caret.y / density), 1,
+                            static_cast<int>(line_height / density)};
+        SDL_SetTextInputArea(m_window, &area, 0);
+        SDL_StartTextInput(m_window);
+    }
+
+    void SDLWindow::stop_text_input() {
+        SDL_StopTextInput(m_window);
     }
 } // namespace star::platform::sdl

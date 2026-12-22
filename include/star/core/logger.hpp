@@ -32,6 +32,7 @@ namespace star {
         Game,
         Scene,
         Graphics,
+        Ui,
         Count
     };
 

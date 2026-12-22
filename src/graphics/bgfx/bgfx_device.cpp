@@ -231,7 +231,9 @@ namespace star::graphics {
 
         u64 flags = BGFX_TEXTURE_NONE | BGFX_SAMPLER_NONE;
         if (descriptor.usage == TextureUsage::RenderTarget)
-            flags |= BGFX_TEXTURE_RT;
+            flags |= descriptor.multisampled ? BGFX_TEXTURE_RT_MSAA_X4 : BGFX_TEXTURE_RT;
+        if (descriptor.multisampled && descriptor.format == TextureFormat::D24S8)
+            flags |= BGFX_TEXTURE_RT_WRITE_ONLY;
         if (descriptor.wrap != TextureWrap::Repeat)
             flags |= BGFX_SAMPLER_V_CLAMP;
         if (descriptor.wrap == TextureWrap::Clamp)

@@ -1,0 +1,126 @@
+body
+{
+	--font: B612;
+	--text: #e6e8ec;
+	--text-soft: #a3a9b4;
+	--surface: #22252b;
+	--field: #17191d;
+	--field-hover: #1d2025;
+	--raised: #343941;
+	--raised-hover: #414751;
+	--raised-active: #2b2f36;
+	--line: #3b4049;
+	--accent: #ffd27a;
+	--accent-text: #2a2110;
+	--radius: 4dp;
+
+	width: 100%;
+	height: 100%;
+	font-family: var(--font);
+	font-size: 14dp;
+	line-height: 1.35;
+	color: var(--text);
+	pointer-events: none;
+}
+
+div, p, h1, h2, h3, h4, form, section, header, footer, nav, ul, li, tabset, tabs, panels { display: block; }
+strong { font-weight: bold; }
+em { font-style: italic; }
+h1 { font-size: 2em; }
+h2 { font-size: 1.5em; }
+h3 { font-size: 1.2em; }
+
+button, input, select, textarea, a, scrollbarvertical, scrollbarhorizontal, selectbox { pointer-events: auto; }
+
+button
+{
+	display: inline-block;
+	box-sizing: border-box;
+	padding: 6dp 14dp;
+	text-align: center;
+	color: var(--text);
+	background-color: var(--raised);
+	border-radius: var(--radius);
+	cursor: pointer;
+	tab-index: auto;
+	focus: auto;
+}
+button:hover { background-color: var(--raised-hover); }
+button:active { background-color: var(--raised-active); }
+button:focus-visible { border: 1dp var(--accent); padding: 5dp 13dp; }
+button.primary { color: var(--accent-text); background-color: var(--accent); }
+button.primary:hover { background-color: #ffe0a1; }
+button.primary:active { background-color: #e8b95c; }
+button:disabled, button.disabled { opacity: 0.4; cursor: arrow; }
+
+input.text, input.password, textarea, select
+{
+	box-sizing: border-box;
+	width: 220dp;
+	height: 2em;
+	padding: 0.32em 0.6em;
+	line-height: 1.24em;
+	color: var(--text);
+	background-color: var(--field);
+	border: 1dp var(--line);
+	border-radius: var(--radius);
+	cursor: text;
+	caret-color: var(--accent);
+}
+textarea { height: 6em; }
+input.text:hover, textarea:hover, select:hover { background-color: var(--field-hover); }
+input.text:focus, input.password:focus, textarea:focus, select:focus { border-color: var(--accent); }
+input.text:placeholder-shown, textarea:placeholder-shown { color: var(--text-soft); }
+input selection, textarea selection { color: var(--accent-text); background-color: var(--accent); }
+
+input.checkbox, input.radio
+{
+	display: inline-block;
+	box-sizing: border-box;
+	width: 16dp;
+	height: 16dp;
+	vertical-align: -3dp;
+	background-color: var(--field);
+	border: 1dp var(--line);
+	border-radius: 3dp;
+	cursor: pointer;
+}
+input.radio { border-radius: 8dp; }
+input.checkbox:hover, input.radio:hover { border-color: var(--text-soft); }
+input.checkbox:checked, input.radio:checked { background-color: var(--accent); border: 4dp var(--field); }
+
+input.range { box-sizing: border-box; width: 220dp; height: 18dp; }
+input.range slidertrack { margin-top: 7dp; height: 4dp; background-color: var(--field); border-radius: 2dp; }
+input.range sliderprogress { margin-top: 0; height: 4dp; background-color: var(--accent); border-radius: 2dp; }
+input.range sliderbar { width: 12dp; height: 18dp; margin-top: 0dp; background-color: var(--text); border-radius: 3dp; cursor: pointer; }
+input.range sliderbar:hover, input.range sliderbar:active { background-color: var(--accent); }
+input.range sliderarrowdec, input.range sliderarrowinc { width: 0; height: 0; }
+
+select { cursor: pointer; }
+select selectarrow { width: 0.7em; height: 0.4em; margin-top: 0.42em; decorator: svg( "/engine/icons/chevron-down.svg" ); }
+select selectbox
+{
+	margin-top: 2dp;
+	padding: 3dp;
+	background-color: var(--surface);
+	border: 1dp var(--line);
+	border-radius: var(--radius);
+}
+select selectbox option { padding: 4dp 8dp; border-radius: 3dp; }
+select selectbox option:hover { background-color: var(--raised); }
+select selectbox option:checked { color: var(--accent); }
+
+scrollbarvertical { width: 10dp; }
+scrollbarvertical sliderbar { width: 6dp; min-height: 24dp; margin-left: 2dp; background-color: var(--raised); border-radius: 3dp; }
+scrollbarhorizontal { height: 10dp; }
+scrollbarhorizontal sliderbar { height: 6dp; min-width: 24dp; margin-top: 2dp; background-color: var(--raised); border-radius: 3dp; }
+scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover { background-color: var(--raised-hover); }
+scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: var(--text-soft); }
+
+progress { display: inline-block; box-sizing: border-box; width: 220dp; height: 8dp; background-color: var(--field); border-radius: 4dp; }
+progress fill { background-color: var(--accent); border-radius: 4dp; }
+
+tabset tabs { display: flex; }
+tabset tab { padding: 6dp 12dp; color: var(--text-soft); cursor: pointer; pointer-events: auto; }
+tabset tab:hover { color: var(--text); }
+tabset tab:selected { color: var(--accent); }

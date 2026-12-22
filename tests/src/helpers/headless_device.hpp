@@ -104,6 +104,8 @@ namespace test {
 
         void set_view_transform(u32, const Matrix4&, const Matrix4&) override {}
 
+        void keep_draw_order(u32, bool) override {}
+
         void set_view_framebuffer(const u32 view_id, const Handle<graphics::Framebuffer> framebuffer) override {
             m_framebuffers[view_id] = framebuffer;
         }
@@ -120,7 +122,22 @@ namespace test {
 
         void set_transform(const Matrix4&) override {}
 
-        void set_pipeline_state(const graphics::PipelineState&) override {}
+        void set_pipeline_state(const graphics::PipelineState& state) override {
+            m_state = state;
+        }
+
+        void set_scissor(const u16 x, const u16 y, const u16 width, const u16 height) override {
+            m_scissors.push_back(
+                {static_cast<f32>(x), static_cast<f32>(y), static_cast<f32>(width), static_cast<f32>(height)});
+        }
+
+        [[nodiscard]] const std::vector<Vector4>& scissors() const {
+            return m_scissors;
+        }
+
+        [[nodiscard]] const graphics::PipelineState& last_state() const {
+            return m_state;
+        }
 
         void blit(u32, Handle<graphics::Texture>, u16, u16, Handle<graphics::Texture>, u16, u16, u16, u16) override {}
 
@@ -158,6 +175,8 @@ namespace test {
         std::map<std::string, std::vector<Vector4>> m_vectors;
         std::map<u32, Handle<graphics::Framebuffer>> m_framebuffers;
         std::vector<u32> m_draws;
+        std::vector<Vector4> m_scissors;
+        graphics::PipelineState m_state;
         u32 m_draw_limit{std::numeric_limits<u32>::max()};
     };
 

@@ -1,0 +1,104 @@
+#pragma once
+
+#include <array>
+#include <optional>
+#include <vector>
+
+#include <RmlUi/Core/RenderInterface.h>
+
+#include "star/core/handle.hpp"
+#include "star/core/types.hpp"
+#include "star/graphics/device_context.hpp"
+#include "star/math/math.hpp"
+
+namespace star::graphics {
+    class Device;
+} // namespace star::graphics
+
+namespace star::resources {
+    class ResourceManager;
+} // namespace star::resources
+
+namespace star::ui {
+    class UiRenderer final : public Rml::RenderInterface {
+      public:
+        UiRenderer(graphics::Device& device, resources::ResourceManager& resources);
+        ~UiRenderer() override;
+
+        void begin(graphics::DeviceContext& gpu, u32 view_id, u32 width, u32 height);
+        void end();
+
+        [[nodiscard]] graphics::Device& device() const noexcept {
+            return m_device;
+        }
+
+        Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
+                                                    Rml::Span<const int> indices) override;
+        void RenderGeometry(Rml::CompiledGeometryHandle geometry, Rml::Vector2f translation,
+                            Rml::TextureHandle texture) override;
+        void ReleaseGeometry(Rml::CompiledGeometryHandle geometry) override;
+
+        Rml::TextureHandle LoadTexture(Rml::Vector2i& dimensions, const Rml::String& source) override;
+        Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte> source, Rml::Vector2i dimensions) override;
+        void ReleaseTexture(Rml::TextureHandle texture) override;
+
+        void EnableScissorRegion(bool enable) override;
+        void SetScissorRegion(Rml::Rectanglei region) override;
+
+        void EnableClipMask(bool enable) override;
+        void RenderToClipMask(Rml::ClipMaskOperation operation, Rml::CompiledGeometryHandle geometry,
+                              Rml::Vector2f translation) override;
+
+        void SetTransform(const Rml::Matrix4f* transform) override;
+
+        Rml::CompiledShaderHandle CompileShader(const Rml::String& name, const Rml::Dictionary& parameters) override;
+        void RenderShader(Rml::CompiledShaderHandle shader, Rml::CompiledGeometryHandle geometry,
+                          Rml::Vector2f translation, Rml::TextureHandle texture) override;
+        void ReleaseShader(Rml::CompiledShaderHandle shader) override;
+
+      private:
+        static constexpr std::size_t MAX_STOPS = 16;
+
+        struct Geometry {
+            std::vector<Rml::Vertex> vertices;
+            std::vector<int> indices;
+        };
+
+        struct Gradient {
+            Vector4 settings{};
+            Vector4 shape{};
+            std::array<Vector4, MAX_STOPS> colors{};
+            std::array<Vector4, MAX_STOPS> stops{};
+        };
+
+        void append(const Geometry& geometry, Rml::Vector2f translation);
+        void use(Handle<graphics::Texture> texture);
+        void flush();
+        void submit(Handle<graphics::Shader> shader, const graphics::PipelineState& state);
+        void draw_clip_mask(const Geometry& geometry, Rml::Vector2f translation, graphics::StencilState stencil);
+        [[nodiscard]] graphics::PipelineState pipeline() const;
+        [[nodiscard]] bool is_clipped_away() const;
+
+        graphics::Device& m_device;
+        resources::ResourceManager& m_resources;
+        graphics::DeviceContext* m_gpu{nullptr};
+        u32 m_view_id{0};
+        Rml::Rectanglei m_screen{};
+
+        std::vector<Rml::Vertex> m_vertices;
+        std::vector<int> m_indices;
+        Handle<graphics::Texture> m_texture;
+        Handle<graphics::Texture> m_white;
+
+        std::optional<Rml::Rectanglei> m_scissor;
+        std::optional<Rml::Matrix4f> m_transform;
+        bool m_clips{false};
+        u8 m_clip_value{0};
+
+        graphics::UniformId m_s_src;
+        graphics::UniformId m_gradient;
+        graphics::UniformId m_gradient_shape;
+        graphics::UniformId m_gradient_colors;
+        graphics::UniformId m_gradient_stops;
+    };
+} // namespace star::ui

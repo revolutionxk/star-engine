@@ -8,6 +8,18 @@
 namespace star::platform {
     class Input;
 
+    enum class Cursor : u8 {
+        Arrow,
+        Text,
+        Pointer,
+        Move,
+        ResizeHorizontal,
+        ResizeVertical,
+        Cross,
+        Unavailable,
+        Count
+    };
+
     class Window {
       public:
         virtual ~Window() = default;
@@ -54,6 +66,12 @@ namespace star::platform {
         virtual void set_input(Input* input) {}
 
         virtual void set_relative_mouse_mode(bool enabled) {}
+
+        virtual void set_cursor(Cursor cursor) {}
+
+        virtual void start_text_input(const Vector2& caret, f32 line_height) {}
+
+        virtual void stop_text_input() {}
 
         using ResizeCallback = std::function<void(u32, u32)>;
 

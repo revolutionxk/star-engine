@@ -43,6 +43,18 @@ namespace star::graphics {
         Points,
     };
 
+    enum class StencilUse : u8 {
+        None,
+        Replace,
+        Increment,
+        Test
+    };
+
+    struct StencilState {
+        StencilUse use{StencilUse::None};
+        u8 value{0};
+    };
+
     struct PipelineState {
         BlendMode blend_mode = BlendMode::Opaque;
         CullMode cull = CullMode::Back;
@@ -50,5 +62,7 @@ namespace star::graphics {
         PrimitiveType primitive = PrimitiveType::Triangles;
         bool depth_write = true;
         bool wireframe = false;
+        bool color_write = true;
+        StencilState stencil{};
     };
 } // namespace star::graphics

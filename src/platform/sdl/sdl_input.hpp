@@ -34,11 +34,15 @@ namespace star::platform::sdl {
         InputListenerHandle add_scroll_listener(MouseScrollEventHandler handler, i32 priority = 0) override;
         void remove_scroll_listener(InputListenerHandle handle) override;
 
+        InputListenerHandle add_text_listener(TextEventHandler handler, i32 priority = 0) override;
+        void remove_text_listener(InputListenerHandle handle) override;
+
         void begin_frame() override;
 
         void process_event(const SDL_Event& event);
 
       private:
+        static KeyEvent key_event(const SDL_KeyboardEvent& event, KeyCode key, InputAction action);
         static KeyCode sdl_keycode_to_keycode(SDL_Keycode sdl_key);
         static MouseButton sdl_button_to_mouse_button(u8 sdl_button);
 
@@ -57,6 +61,7 @@ namespace star::platform::sdl {
         EventDispatcher<MouseButtonEvent> m_mouse_button_dispatcher;
         VoidEventDispatcher<MouseMoveEvent> m_mouse_move_dispatcher;
         EventDispatcher<MouseScrollEvent> m_scroll_dispatcher;
+        EventDispatcher<TextEvent> m_text_dispatcher;
     };
 
 } // namespace star::platform::sdl

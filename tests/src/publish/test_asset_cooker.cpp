@@ -10,6 +10,7 @@
 #include "star/resources/asset_meta.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/resources/source/pack_asset_source.hpp"
 #include "star/runtime/game.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_serializer.hpp"
@@ -150,4 +151,27 @@ TEST_CASE("Cooking reports a pack that cannot be written", "[publish][cook]") {
 
     CHECK(publish::cook_project(project, folder.root() / "nowhere" / "game.starpak").error() ==
           publish::CookError::WriteFailed);
+}
+
+TEST_CASE("The screens of the game travel with it", "[publish][cook][ui]") {
+    REQUIRE(test::HeadlessBgfx::ready());
+    test::HeadlessDevice device;
+    const test::ProjectFolder folder{"cook_ui"};
+    const auto project = *project::Project::create(folder.root(), "Game");
+    folder.add_model("test_textured.glb", in_game(MODEL));
+    folder.add_environment(in_game(SKY));
+    save_scene(project, device);
+    folder.add_text(in_game("Assets/UI/Hud.rml"), "<rml/>");
+    folder.add_text(in_game("Assets/UI/fonts/Title.ttf"), "font");
+    folder.add_text(in_game("Assets/Notes.rml"), "not a screen");
+
+    const auto pack_file = folder.root() / runtime::PACK_FILE;
+    REQUIRE(publish::cook_project(project, pack_file));
+
+    resources::PackAssetSource source{resources::AssetPack::open(pack_file).value()};
+    const auto hud = source.read_file("Assets/UI/Hud.rml");
+    REQUIRE(hud);
+    CHECK(std::string{hud->begin(), hud->end()} == "<rml/>");
+    CHECK(source.read_file("Assets/UI/fonts/Title.ttf"));
+    CHECK(source.read_file("Assets/Notes.rml").error() == resources::AssetError::NotFound);
 }

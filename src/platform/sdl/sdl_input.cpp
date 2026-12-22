@@ -76,6 +76,14 @@ namespace star::platform::sdl {
         m_scroll_dispatcher.remove(handle);
     }
 
+    SDLInput::InputListenerHandle SDLInput::add_text_listener(TextEventHandler handler, const i32 priority) {
+        return m_text_dispatcher.add(std::move(handler), priority);
+    }
+
+    void SDLInput::remove_text_listener(const InputListenerHandle handle) {
+        m_text_dispatcher.remove(handle);
+    }
+
     void SDLInput::begin_frame() {
         m_just_pressed_keys.clear();
         m_just_released_keys.clear();
@@ -85,43 +93,47 @@ namespace star::platform::sdl {
         m_last_mouse_position = m_mouse_position;
     }
 
+    KeyEvent SDLInput::key_event(const SDL_KeyboardEvent& event, const KeyCode key, const InputAction action) {
+#ifdef STAR_PLATFORM_MACOS
+        constexpr SDL_Keymod command = SDL_KMOD_GUI;
+#else
+        constexpr SDL_Keymod command = SDL_KMOD_CTRL;
+#endif
+        return {
+            .key = key,
+            .action = action,
+            .ctrl_pressed = (event.mod & SDL_KMOD_CTRL) != 0,
+            .alt_pressed = (event.mod & SDL_KMOD_ALT) != 0,
+            .shift_pressed = (event.mod & SDL_KMOD_SHIFT) != 0,
+            .command_pressed = (event.mod & command) != 0,
+        };
+    }
+
     void SDLInput::process_event(const SDL_Event& event) {
         switch (event.type) {
             case SDL_EVENT_KEY_DOWN: {
-                if (const KeyCode key = sdl_keycode_to_keycode(event.key.key); key != KeyCode::Unknown) {
-                    if (!m_pressed_keys.contains(key)) {
-                        m_pressed_keys.insert(key);
-                        m_just_pressed_keys.insert(key);
-
-                        KeyEvent key_event{};
-                        key_event.key = key;
-                        key_event.action = event.key.repeat ? InputAction::Repeat : InputAction::Press;
-                        key_event.ctrl_pressed = (event.key.mod & SDL_KMOD_CTRL) != 0;
-                        key_event.alt_pressed = (event.key.mod & SDL_KMOD_ALT) != 0;
-                        key_event.shift_pressed = (event.key.mod & SDL_KMOD_SHIFT) != 0;
-                        m_key_dispatcher.dispatch(key_event);
-                    }
-                }
+                const KeyCode key = sdl_keycode_to_keycode(event.key.key);
+                if (key == KeyCode::Unknown)
+                    break;
+                const bool is_new = m_pressed_keys.insert(key).second;
+                if (is_new)
+                    m_just_pressed_keys.insert(key);
+                m_key_dispatcher.dispatch(key_event(event.key, key, is_new ? InputAction::Press : InputAction::Repeat));
                 break;
             }
 
             case SDL_EVENT_KEY_UP: {
-                if (const KeyCode key = sdl_keycode_to_keycode(event.key.key); key != KeyCode::Unknown) {
-                    if (m_pressed_keys.contains(key)) {
-                        m_pressed_keys.erase(key);
-                        m_just_released_keys.insert(key);
-
-                        KeyEvent key_event{};
-                        key_event.key = key;
-                        key_event.action = InputAction::Release;
-                        key_event.ctrl_pressed = (event.key.mod & SDL_KMOD_CTRL) != 0;
-                        key_event.alt_pressed = (event.key.mod & SDL_KMOD_ALT) != 0;
-                        key_event.shift_pressed = (event.key.mod & SDL_KMOD_SHIFT) != 0;
-                        m_key_dispatcher.dispatch(key_event);
-                    }
-                }
+                const KeyCode key = sdl_keycode_to_keycode(event.key.key);
+                if (m_pressed_keys.erase(key) == 0)
+                    break;
+                m_just_released_keys.insert(key);
+                m_key_dispatcher.dispatch(key_event(event.key, key, InputAction::Release));
                 break;
             }
+
+            case SDL_EVENT_TEXT_INPUT:
+                m_text_dispatcher.dispatch({event.text.text});
+                break;
 
             case SDL_EVENT_MOUSE_BUTTON_DOWN: {
                 if (const MouseButton button = sdl_button_to_mouse_button(event.button.button);

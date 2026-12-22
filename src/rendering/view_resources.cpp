@@ -40,7 +40,7 @@ namespace star::rendering {
         }
 
         auto created = std::make_unique<RenderTarget>();
-        if (!created->create(*m_device, w, h, {format}, with_depth)) {
+        if (!created->create(*m_device, w, h, {format}, {.depth = with_depth})) {
             STAR_LOG_ERROR(LogCategory::Rendering, "ViewResources: failed to create target '{}' ({}x{})", id, w, h);
             entry = Entry{};
             return nullptr;

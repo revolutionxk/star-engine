@@ -26,8 +26,7 @@ namespace star::rendering {
     }
 
     void IblPass::bake_brdf(const RenderContext& ctx) {
-        if (!m_brdf.is_valid() &&
-            !m_brdf.create(m_device, BRDF_SIZE, BRDF_SIZE, {graphics::TextureFormat::RGBA16F}, false))
+        if (!m_brdf.is_valid() && !m_brdf.create(m_device, BRDF_SIZE, BRDF_SIZE, {graphics::TextureFormat::RGBA16F}))
             return;
 
         auto& gpu = ctx.gpu;
@@ -48,8 +47,8 @@ namespace star::rendering {
         const auto fit = [this](RenderTarget& target, const u32 width, const u32 height) {
             if (target.is_valid() && target.width() == width && target.height() == height)
                 return true;
-            return target.create(m_device, width, height, {graphics::TextureFormat::RGBA16F}, false,
-                                 graphics::TextureWrap::Panorama);
+            return target.create(m_device, width, height, {graphics::TextureFormat::RGBA16F},
+                                 {.wrap = graphics::TextureWrap::Panorama});
         };
         if (!fit(m_irradiance, irradiance_width, irradiance_width / 2) ||
             !fit(m_specular, specular_width, strip_height * SPECULAR_LEVELS))

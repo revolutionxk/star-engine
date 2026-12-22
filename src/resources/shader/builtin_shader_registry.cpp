@@ -46,6 +46,9 @@ namespace star::resources::detail {
         {BuiltinShader::IblPrefilter, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_prefilter)},
         {BuiltinShader::LumReduce, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_lum_reduce)},
         {BuiltinShader::Exposure, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_exposure)},
+        {BuiltinShader::Copy, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_copy)},
+        {BuiltinShader::Ui, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui)},
+        {BuiltinShader::UiGradient, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui_gradient)},
     };
 
     EmbeddedShaderPair embedded_pair_for(const BuiltinShader id) noexcept {

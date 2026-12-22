@@ -27,6 +27,10 @@ namespace star::scene {
     class SceneManager;
 } // namespace star::scene
 
+namespace star::ui {
+    class Ui;
+} // namespace star::ui
+
 namespace star::application {
     class AppWindow {
       public:
@@ -85,6 +89,10 @@ namespace star::application {
             return *m_resources;
         }
 
+        [[nodiscard]] ui::Ui& ui() const noexcept {
+            return *m_ui;
+        }
+
       protected:
         virtual bool on_initialize() {
             return true;
@@ -117,6 +125,7 @@ namespace star::application {
         std::unique_ptr<resources::ResourceManager> m_resources;
         std::unique_ptr<rendering::Renderer> m_renderer;
         std::unique_ptr<scene::SceneManager> m_scenes;
+        std::unique_ptr<ui::Ui> m_ui;
 
         scene::SceneRenderExtractor m_scene_extractor;
         rendering::RenderScene m_render_scene{};

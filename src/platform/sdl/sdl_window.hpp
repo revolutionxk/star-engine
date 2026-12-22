@@ -41,11 +41,15 @@ namespace star::platform::sdl {
 
         void set_input(Input* input) override;
         void set_relative_mouse_mode(bool enabled) override;
+        void set_cursor(Cursor cursor) override;
+        void start_text_input(const Vector2& caret, f32 line_height) override;
+        void stop_text_input() override;
 
       private:
         static int s_ref_count;
 
         SDL_Window* m_window = nullptr;
+        std::array<SDL_Cursor*, static_cast<std::size_t>(Cursor::Count)> m_cursors{};
         SDLInput* m_input = nullptr;
 #ifdef STAR_PLATFORM_MACOS
         SDL_MetalView m_metal_view = nullptr;

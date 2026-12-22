@@ -46,6 +46,8 @@ namespace star::resources {
         [[nodiscard]] Result<Handle<Shader>, AssetError> load_shader(const std::filesystem::path& vertex_file,
                                                                      const std::filesystem::path& fragment_file);
 
+        [[nodiscard]] Result<std::vector<u8>, AssetError> read_file(const std::string& name) const;
+
         [[nodiscard]] Result<void, AssetError> save_material(Handle<Material> handle, const std::string& name) const;
         [[nodiscard]] Result<void, AssetError> reload_shader(Handle<Shader> handle);
 

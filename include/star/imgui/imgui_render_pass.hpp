@@ -25,7 +25,7 @@ namespace star::rendering {
         }
 
         [[nodiscard]] u8 priority() const override {
-            return 255;
+            return 250;
         }
 
         [[nodiscard]] PassScope scope() const override {

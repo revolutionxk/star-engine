@@ -10,6 +10,7 @@
 #include "star/rendering/renderer.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/scene_manager.hpp"
+#include "star/ui/ui.hpp"
 
 namespace star::application {
     AppWindow::AppWindow(platform::WindowConfiguration config) : m_configuration(std::move(config)) {}
@@ -71,6 +72,8 @@ namespace star::application {
         m_scenes = std::make_unique<scene::SceneManager>();
         m_scenes->on_active_scene_changed([this](const scene::Scene*) { m_scene_extractor.reset(); });
 
+        m_ui = std::make_unique<ui::Ui>(*m_device, *m_resources, *m_renderer, app.input(), *m_window);
+
         m_window->set_resize_callback([this](const u32 width, const u32 height) { resize(width, height); });
         if (uses_imgui())
             add_imgui_pass();
@@ -81,6 +84,7 @@ namespace star::application {
         m_layers.clear();
         m_scene_extractor.reset();
         m_scenes.reset();
+        m_ui.reset();
         m_renderer.reset();
         m_resources.reset();
         m_device.reset();
@@ -123,6 +127,8 @@ namespace star::application {
 
         for (const auto& layer : m_layers)
             layer->pre_render(delta_time);
+        m_ui->show_screens_of(scene ? &scene->world() : nullptr);
+        m_ui->update();
         m_renderer->render(scene ? &m_render_scene : nullptr, delta_time);
 
         on_render();

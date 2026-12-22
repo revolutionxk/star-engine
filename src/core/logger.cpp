@@ -101,6 +101,8 @@ namespace star {
                 return "SCENE";
             case LogCategory::Graphics:
                 return "GRAPHICS";
+            case LogCategory::Ui:
+                return "UI";
             case LogCategory::Count:
                 break;
         }

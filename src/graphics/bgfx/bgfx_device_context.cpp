@@ -14,6 +14,22 @@ namespace star::graphics {
                        ? METAL_UNIFORM_BUFFER_SIZE - RESERVED_UNIFORM_SPACE
                        : std::numeric_limits<u64>::max();
         }
+
+        u32 stencil_flags(const StencilState& stencil) {
+            const u32 value = BGFX_STENCIL_FUNC_REF(stencil.value) | BGFX_STENCIL_FUNC_RMASK(0xff) |
+                              BGFX_STENCIL_OP_FAIL_S_KEEP | BGFX_STENCIL_OP_FAIL_Z_KEEP;
+            switch (stencil.use) {
+                case StencilUse::Replace:
+                    return value | BGFX_STENCIL_TEST_ALWAYS | BGFX_STENCIL_OP_PASS_Z_REPLACE;
+                case StencilUse::Increment:
+                    return value | BGFX_STENCIL_TEST_EQUAL | BGFX_STENCIL_OP_PASS_Z_INCRSAT;
+                case StencilUse::Test:
+                    return value | BGFX_STENCIL_TEST_EQUAL | BGFX_STENCIL_OP_PASS_Z_KEEP;
+                case StencilUse::None:
+                    break;
+            }
+            return BGFX_STENCIL_NONE;
+        }
     } // namespace detail
 
     BGFXDeviceContext::BGFXDeviceContext(Device* device, void* native_window_handle, const u32 reset_flags)
@@ -155,6 +171,11 @@ namespace star::graphics {
         bgfx::setViewTransform(static_cast<bgfx::ViewId>(view_id), view.data(), projection.data());
     }
 
+    void BGFXDeviceContext::keep_draw_order(const u32 view_id, const bool keep) {
+        bgfx::setViewMode(static_cast<bgfx::ViewId>(view_id),
+                          keep ? bgfx::ViewMode::Sequential : bgfx::ViewMode::Default);
+    }
+
     void BGFXDeviceContext::set_view_framebuffer(const u32 view_id, const Handle<Framebuffer> handle) {
         if (!handle.is_valid()) {
             bgfx::setViewFrameBuffer(static_cast<bgfx::ViewId>(view_id), BGFX_INVALID_HANDLE);
@@ -253,7 +274,7 @@ namespace star::graphics {
     }
 
     void BGFXDeviceContext::set_pipeline_state(const PipelineState& state) {
-        u64 flags = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
+        u64 flags = state.color_write ? BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A : 0;
 
         if (state.depth_write)
             flags |= BGFX_STATE_WRITE_Z;
@@ -319,6 +340,11 @@ namespace star::graphics {
         flags |= BGFX_STATE_MSAA;
 
         m_next_state = flags;
+        bgfx::setStencil(detail::stencil_flags(state.stencil));
+    }
+
+    void BGFXDeviceContext::set_scissor(const u16 x, const u16 y, const u16 width, const u16 height) {
+        bgfx::setScissor(x, y, width, height);
     }
 
     u32 BGFXDeviceContext::submit_internal(const u32 view_id, const Handle<Shader> program, const u8 discard_flags) {
@@ -358,10 +384,7 @@ namespace star::graphics {
 
     void BGFXDeviceContext::set_transient_vertex_buffer(const u8 stream, const void* data, const u32 num_vertices,
                                                         const VertexLayoutType layout_type) {
-        const bgfx::VertexLayout layout = layout_type == VertexLayoutType::Debug ? create_debug_vertex_layout()
-                                          : layout_type == VertexLayoutType::ScreenPos
-                                              ? create_screen_pos_vertex_layout()
-                                              : create_standard_vertex_layout();
+        const bgfx::VertexLayout layout = vertex_layout(layout_type);
 
         if (bgfx::getAvailTransientVertexBuffer(num_vertices, layout) < num_vertices) {
             STAR_LOG_WARN(LogCategory::Graphics, "Not enough transient vertex buffer space for {} vertices",

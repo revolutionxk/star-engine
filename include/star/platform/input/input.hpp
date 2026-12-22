@@ -108,6 +108,11 @@ namespace star::platform {
         bool ctrl_pressed;
         bool alt_pressed;
         bool shift_pressed;
+        bool command_pressed;
+    };
+
+    struct TextEvent {
+        std::string text;
     };
 
     struct MouseButtonEvent {
@@ -144,6 +149,7 @@ namespace star::platform {
         using MouseButtonEventHandler = std::function<bool(const MouseButtonEvent&)>;
         using MouseMoveEventHandler = std::function<void(const MouseMoveEvent&)>;
         using MouseScrollEventHandler = std::function<bool(const MouseScrollEvent&)>;
+        using TextEventHandler = std::function<bool(const TextEvent&)>;
         using InputListenerHandle = EventListenerHandle;
 
         virtual InputListenerHandle add_key_listener(KeyEventHandler handler, i32 priority = 0) = 0;
@@ -157,6 +163,9 @@ namespace star::platform {
 
         virtual InputListenerHandle add_scroll_listener(MouseScrollEventHandler handler, i32 priority = 0) = 0;
         virtual void remove_scroll_listener(InputListenerHandle handle) = 0;
+
+        virtual InputListenerHandle add_text_listener(TextEventHandler handler, i32 priority = 0) = 0;
+        virtual void remove_text_listener(InputListenerHandle handle) = 0;
 
         virtual void begin_frame() = 0;
 

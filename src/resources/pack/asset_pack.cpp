@@ -55,7 +55,7 @@ namespace star::resources {
                 !table.read(entry.offset) || !table.read(entry.stored_size) || !table.read(entry.size))
                 return false;
             entry.uuid = UUID{high, low};
-            return entry.kind <= AssetKind::Environment;
+            return entry.kind <= AssetKind::File;
         }
     } // namespace detail
 

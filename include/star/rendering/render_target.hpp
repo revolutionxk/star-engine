@@ -9,13 +9,19 @@
 #include "star/graphics/texture.hpp"
 
 namespace star::rendering {
+    struct RenderTargetOptions {
+        bool depth{false};
+        bool multisampled{false};
+        graphics::TextureWrap wrap{graphics::TextureWrap::Clamp};
+    };
+
     class RenderTarget {
       public:
         RenderTarget() = default;
         ~RenderTarget();
 
         bool create(graphics::Device& device, u32 width, u32 height, std::vector<graphics::TextureFormat> color_formats,
-                    bool has_depth, graphics::TextureWrap wrap = graphics::TextureWrap::Clamp);
+                    const RenderTargetOptions& options = {});
 
         void destroy();
 
@@ -59,8 +65,7 @@ namespace star::rendering {
         Handle<graphics::Texture> m_depth_texture{};
 
         std::vector<graphics::TextureFormat> m_color_formats;
-        graphics::TextureWrap m_wrap{graphics::TextureWrap::Clamp};
-        bool m_has_depth{false};
+        RenderTargetOptions m_options{};
         u32 m_width{0};
         u32 m_height{0};
     };

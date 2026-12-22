@@ -31,10 +31,9 @@ namespace star::rendering {
         if (m_capture.is_valid())
             return true;
         const std::vector format{graphics::TextureFormat::RGBA16F};
-        return m_transmittance.create(m_device, 256, 64, format, false) &&
-               m_multi_scatter.create(m_device, 32, 32, format, false) &&
-               m_capture.create(m_device, detail::CAPTURE_WIDTH, detail::CAPTURE_WIDTH / 2, format, false,
-                                graphics::TextureWrap::Panorama);
+        return m_transmittance.create(m_device, 256, 64, format) && m_multi_scatter.create(m_device, 32, 32, format) &&
+               m_capture.create(m_device, detail::CAPTURE_WIDTH, detail::CAPTURE_WIDTH / 2, format,
+                                {.wrap = graphics::TextureWrap::Panorama});
     }
 
     void AtmospherePass::resolve_uniforms(graphics::DeviceContext& gpu) {

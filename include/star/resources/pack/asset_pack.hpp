@@ -23,7 +23,8 @@ namespace star::resources {
         Mesh,
         ColorTexture,
         DataTexture,
-        Environment
+        Environment,
+        File
     };
 
     [[nodiscard]] AssetKind kind_of(TextureUse use);

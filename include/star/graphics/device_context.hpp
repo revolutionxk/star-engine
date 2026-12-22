@@ -65,6 +65,7 @@ namespace star::graphics {
         Standard,
         Debug,
         ScreenPos,
+        Ui,
     };
 
     class DeviceContext {
@@ -85,6 +86,7 @@ namespace star::graphics {
         virtual void set_view_clear(u32 view_id, ClearFlags flags, u32 rgba, f32 depth, u8 stencil) = 0;
         virtual void set_view_rect(u32 view_id, u16 x, u16 y, u16 width, u16 height) = 0;
         virtual void set_view_transform(u32 view_id, const Matrix4& view, const Matrix4& projection) = 0;
+        virtual void keep_draw_order(u32 view_id, bool keep) = 0;
         virtual void set_view_framebuffer(u32 view_id, Handle<Framebuffer> handle) = 0;
 
         virtual void set_vertex_buffer(u8 stream, Handle<Buffer> handle) = 0;
@@ -101,6 +103,7 @@ namespace star::graphics {
         virtual void set_transform(const Matrix4& model) = 0;
 
         virtual void set_pipeline_state(const PipelineState& state) = 0;
+        virtual void set_scissor(u16 x, u16 y, u16 width, u16 height) = 0;
 
         [[nodiscard]] virtual bool has_room_for(Handle<Shader> program) = 0;
         virtual u32 submit(u32 view_id, Handle<Shader> program) = 0;

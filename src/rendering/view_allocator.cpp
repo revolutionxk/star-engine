@@ -27,6 +27,7 @@ namespace star::rendering {
         m_next += count;
 
         m_context->set_view_name(base, debug_name);
+        m_context->keep_draw_order(base, false);
 
         return base;
     }

@@ -97,6 +97,10 @@ namespace star::resources {
         m_asset_source = std::move(source);
     }
 
+    Result<std::vector<u8>, AssetError> ResourceManager::read_file(const std::string& name) const {
+        return m_asset_source->read_file(name);
+    }
+
     void ResourceManager::release_asset_cache() const {
         m_asset_source->release_cache();
     }

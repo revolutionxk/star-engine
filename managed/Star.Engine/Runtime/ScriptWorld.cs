@@ -106,6 +106,7 @@ internal static unsafe class ScriptWorld
     public static void Update()
     {
         MainThread.Continue();
+        Time.EndWaits();
         Start();
         Each(system => system.OnUpdate(), nameof(GameSystem.OnUpdate));
         Each(type => type.HasUpdate, script => script.OnUpdate(), nameof(Script.OnUpdate));
@@ -245,6 +246,7 @@ internal static unsafe class ScriptWorld
     private static void Clear()
     {
         MainThread.Restart();
+        Time.ForgetWaits();
         ++QueryShape.Revision;
         _systems = [];
         _scripts = [];

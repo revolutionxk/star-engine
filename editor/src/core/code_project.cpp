@@ -34,6 +34,7 @@ namespace star::editor {
     <Using Include="System" />
     <Using Include="System.Collections.Generic" />
     <Using Include="System.Linq" />
+    <Using Include="System.Threading.Tasks" />
     <Using Include="Star" />
 {}    <Reference Include="$(StarEngine)/Star.Engine.dll" />
     <Reference Include="$(StarEngine)/Microsoft.*.dll" Exclude="$(StarEngine)/Microsoft.CodeAnalysis*.dll" />

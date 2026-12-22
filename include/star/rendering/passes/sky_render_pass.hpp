@@ -25,7 +25,7 @@ namespace star::rendering {
         }
 
         [[nodiscard]] std::vector<std::string_view> dependencies() const override {
-            return {"SceneRenderPass"};
+            return {"Opaque"};
         }
 
         void render(const RenderContext& ctx) override;

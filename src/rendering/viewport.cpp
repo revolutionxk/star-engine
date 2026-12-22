@@ -9,6 +9,8 @@
 #include "star/rendering/render_target.hpp"
 
 namespace star::rendering {
+    constexpr u32 BACKGROUND = 0x303030ff;
+
     static f32 halton(u32 index, const u32 base) {
         f32 f = 1.0f;
         f32 r = 0.0f;
@@ -21,7 +23,7 @@ namespace star::rendering {
     }
 
     Viewport::Viewport(graphics::Device& device, const ViewportOutput output)
-        : m_device(&device), m_output(output), m_resources(device) {
+        : m_device(&device), m_output(output), m_resources(device), m_light_grid(device) {
         create_render_targets();
         STAR_LOG_INFO(LogCategory::Rendering, "Viewport created ({}x{})", m_width, m_height);
     }
@@ -41,38 +43,37 @@ namespace star::rendering {
 
         STAR_LOG_INFO(LogCategory::Rendering, "Viewport resized to {}x{}", width, height);
 
-        if (m_render_target) {
-            m_render_target->resize(width, height);
-        }
-        if (m_display_target) {
-            m_display_target->resize(width, height);
-        }
+        m_steady_frames = 0;
+        create_render_targets();
     }
 
-    void Viewport::bind_target(graphics::DeviceContext& context, const u32 view_id) const {
-        const bool has_target = m_render_target && m_render_target->is_valid();
-        context.set_view_framebuffer(view_id,
-                                     has_target ? m_render_target->framebuffer() : Handle<graphics::Framebuffer>{});
+    void Viewport::bind_target(graphics::DeviceContext& context, const u32 view_id, const RenderTarget* target,
+                               const graphics::ClearFlags clear) const {
+        const bool has_target = target && target->is_valid();
+        context.set_view_framebuffer(view_id, has_target ? target->framebuffer() : Handle<graphics::Framebuffer>{});
+        context.set_view_rect(view_id, 0, 0, static_cast<u16>(m_width), static_cast<u16>(m_height));
+        context.set_view_clear(view_id, clear, BACKGROUND, 1.0f, 0);
         if (m_has_camera)
             context.set_view_transform(view_id, m_view_matrix,
                                        m_taa_enabled ? m_render_projection : m_projection_matrix);
     }
 
-    void Viewport::bind(graphics::DeviceContext& context, const u32 view_id) const {
-        if (m_width == 0 || m_height == 0) {
-            STAR_LOG_WARN(LogCategory::Rendering, "Cannot bind viewport with zero dimensions");
-            return;
-        }
-
-        context.set_view_rect(view_id, 0, 0, static_cast<u16>(m_width), static_cast<u16>(m_height));
-        context.set_view_clear(view_id, graphics::ClearFlags::ColorDepth, 0x303030ff, 1.0f, 0);
-
-        bind_target(context, view_id);
-
+    void Viewport::bind_geometry(graphics::DeviceContext& context, const u32 view_id) const {
+        bind_target(context, view_id, m_geometry_target.get(), graphics::ClearFlags::ColorDepth);
         context.touch(view_id);
     }
 
+    void Viewport::bind(graphics::DeviceContext& context, const u32 view_id) const {
+        bind_target(context, view_id, m_render_target.get(), graphics::ClearFlags::Color);
+        context.touch(view_id);
+    }
+
+    void Viewport::bind_overlay(graphics::DeviceContext& context, const u32 view_id) const {
+        bind_target(context, view_id, m_render_target.get(), graphics::ClearFlags::None);
+    }
+
     void Viewport::update_temporal() {
+        ++m_steady_frames;
         m_prev_view_proj = m_cur_view_proj;
         m_cur_view_proj = m_projection_matrix * m_view_matrix;
 
@@ -87,16 +88,6 @@ namespace star::rendering {
         m_render_projection = m_projection_matrix;
         m_render_projection(2, 0) += jx;
         m_render_projection(2, 1) += jy;
-    }
-
-    void Viewport::bind_overlay(graphics::DeviceContext& context, const u32 view_id) const {
-        if (m_width == 0 || m_height == 0)
-            return;
-
-        context.set_view_rect(view_id, 0, 0, static_cast<u16>(m_width), static_cast<u16>(m_height));
-        context.set_view_clear(view_id, graphics::ClearFlags::None, 0, 1.0f, 0);
-
-        bind_target(context, view_id);
     }
 
     void Viewport::set_camera(const components::Camera& camera, const components::Transform& transform) {
@@ -122,24 +113,15 @@ namespace star::rendering {
     }
 
     Handle<graphics::Texture> Viewport::hdr_normal_texture() const {
-        if (m_render_target && m_render_target->is_valid()) {
-            return m_render_target->color_texture(1);
-        }
-        return {};
+        return m_geometry_target ? m_geometry_target->color_texture(0) : Handle<graphics::Texture>{};
     }
 
     Handle<graphics::Texture> Viewport::hdr_velocity_texture() const {
-        if (m_render_target && m_render_target->is_valid()) {
-            return m_render_target->color_texture(2);
-        }
-        return {};
+        return m_geometry_target ? m_geometry_target->color_texture(1) : Handle<graphics::Texture>{};
     }
 
     Handle<graphics::Texture> Viewport::hdr_depth_texture() const {
-        if (m_render_target && m_render_target->is_valid()) {
-            return m_render_target->depth_texture();
-        }
-        return {};
+        return m_geometry_target ? m_geometry_target->depth_texture() : Handle<graphics::Texture>{};
     }
 
     Handle<graphics::Framebuffer> Viewport::display_framebuffer() const {
@@ -150,18 +132,24 @@ namespace star::rendering {
     }
 
     void Viewport::create_render_targets() {
-        constexpr auto HDR = graphics::TextureFormat::RGBA16F;
+        using graphics::TextureFormat;
         m_render_target = std::make_unique<RenderTarget>();
-        bool created = m_render_target->create(*m_device, m_width, m_height, {HDR, HDR, HDR}, {.depth = true});
+        m_geometry_target = std::make_unique<RenderTarget>();
+        bool created =
+            m_geometry_target->create(*m_device, m_width, m_height, {TextureFormat::RGB10A2, TextureFormat::RG16F},
+                                      {.depth = true, .depth_format = TextureFormat::D32F});
+        created = created && m_render_target->create(*m_device, m_width, m_height, {TextureFormat::RGBA16F},
+                                                     {.shared_depth = m_geometry_target->depth_texture()});
 
         if (m_output == ViewportOutput::Texture) {
             m_display_target = std::make_unique<RenderTarget>();
-            created &= m_display_target->create(*m_device, m_width, m_height, {graphics::TextureFormat::RGBA8});
+            created &= m_display_target->create(*m_device, m_width, m_height, {TextureFormat::RGBA8});
         }
 
         if (!created) {
             STAR_LOG_ERROR(LogCategory::Rendering, "Failed to create viewport render targets");
             m_render_target.reset();
+            m_geometry_target.reset();
             m_display_target.reset();
         }
     }
@@ -181,9 +169,6 @@ namespace star::rendering {
         const f32 aspect = aspect_ratio();
         m_projection_matrix = Matrix4::perspective(radians(camera.fov_y), aspect, camera.near_plane, camera.far_plane,
                                                    m_device->caps().homogeneous_depth);
-
-        STAR_LOG_TRACE(LogCategory::Rendering, "Viewport camera updated: pos({}, {}, {}), aspect={}",
-                       m_camera_position.x, m_camera_position.y, m_camera_position.z, aspect);
     }
 
 } // namespace star::rendering

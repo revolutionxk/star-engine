@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <string_view>
 #include <variant>
 
 #include "star/core/handle.hpp"
@@ -8,6 +9,12 @@
 namespace star::graphics {
     struct Texture;
 } // namespace star::graphics
+
+namespace star::rendering::uniforms {
+    inline constexpr std::string_view BASE_COLOR = "u_baseColor";
+    inline constexpr std::string_view MATERIAL_PARAMS = "u_materialParams";
+    inline constexpr std::string_view EMISSIVE_COLOR = "u_emissive";
+} // namespace star::rendering::uniforms
 
 namespace star::rendering {
     struct MaterialProperty {

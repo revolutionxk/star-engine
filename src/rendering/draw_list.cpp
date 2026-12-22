@@ -1,0 +1,133 @@
+#include "star/rendering/draw_list.hpp"
+
+#include <algorithm>
+#include <tuple>
+
+#include "star/core/job_system.hpp"
+#include "star/rendering/frustum.hpp"
+#include "star/rendering/render_scene.hpp"
+#include "star/resources/material/material.hpp"
+#include "star/resources/mesh/mesh.hpp"
+#include "star/resources/resource_manager.hpp"
+
+namespace star::rendering {
+    static AABB placed(const AABB& local, const Matrix4& model) {
+        const Vector3 center = model.transform_point(local.center());
+        const Vector3 half = local.half_extents();
+        const auto reach = [&](const u32 row) {
+            return std::abs(model(0, row)) * half.x + std::abs(model(1, row)) * half.y +
+                   std::abs(model(2, row)) * half.z;
+        };
+        const Vector3 extents{reach(0), reach(1), reach(2)};
+        return {center - extents, center + extents};
+    }
+
+    static bool is_mirrored(const Matrix4& model) {
+        const Vector3 x{model(0, 0), model(0, 1), model(0, 2)};
+        const Vector3 y{model(1, 0), model(1, 1), model(1, 2)};
+        const Vector3 z{model(2, 0), model(2, 1), model(2, 2)};
+        return x.dot(y.cross(z)) < 0.0f;
+    }
+
+    static bool is_custom(const MaterialProperty& property) {
+        return property.name != uniforms::BASE_COLOR && property.name != uniforms::MATERIAL_PARAMS &&
+               property.name != uniforms::EMISSIVE_COLOR;
+    }
+
+    DrawList::DrawList(graphics::Device& device)
+        : m_objects(device, graphics::TextureFormat::RGBA32F, sizeof(Vector4)) {}
+
+    const Matrix4& DrawList::remember(const RenderableSnapshot& renderable) {
+        m_places[renderable.entity_id] = renderable.model_matrix;
+        const auto before = m_places_before.find(renderable.entity_id);
+        return before != m_places_before.end() ? before->second : renderable.model_matrix;
+    }
+
+    void DrawList::write_object(const RenderableSnapshot& renderable, const DrawItem& item) {
+        const auto write_rows = [this](const Matrix4& matrix) {
+            for (u32 row = 0; row < 3; ++row)
+                m_object_data.emplace_back(matrix(0, row), matrix(1, row), matrix(2, row), matrix(3, row));
+        };
+        write_rows(renderable.model_matrix);
+        write_rows(remember(renderable));
+
+        const auto& material = *item.material;
+        Vector4 base = material.albedo_color;
+        Vector2 metal_rough{material.metallic, material.roughness};
+        Vector3 emissive{material.emissive_color.x, material.emissive_color.y, material.emissive_color.z};
+        for (const auto& property : renderable.parameters) {
+            const auto* value = std::get_if<Vector4>(&property.value);
+            if (value == nullptr)
+                continue;
+            if (property.name == uniforms::BASE_COLOR)
+                base = *value;
+            else if (property.name == uniforms::MATERIAL_PARAMS)
+                metal_rough = {value->x, value->y};
+            else if (property.name == uniforms::EMISSIVE_COLOR)
+                emissive = {value->x, value->y, value->z};
+        }
+        emissive = emissive * material.emissive_strength;
+
+        const f32 normal_scale = material.normal_texture.is_valid() ? material.normal_scale : 0.0f;
+        const f32 occlusion = material.occlusion_texture.is_valid() ? material.occlusion_strength : 0.0f;
+        m_object_data.push_back(base);
+        m_object_data.emplace_back(metal_rough.x, metal_rough.y, normal_scale, occlusion);
+        m_object_data.emplace_back(emissive.x, emissive.y, emissive.z, material.alpha_cutoff);
+        m_object_data.emplace_back(material.clearcoat, material.clearcoat_roughness,
+                                   renderable.receive_shadow ? 1.0f : 0.0f, material.double_sided ? 1.0f : 0.0f);
+    }
+
+    void DrawList::build(const RenderScene& scene, const resources::ResourceManager& resources) {
+        m_places_before.swap(m_places);
+        m_places.clear();
+        m_items.clear();
+        m_object_data.clear();
+
+        const auto* plain = resources.get(resources.default_material());
+        u32 object = 0;
+        for (const auto& renderable : scene.renderables) {
+            const auto* mesh = resources.get(renderable.mesh);
+            if (!mesh || !mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid())
+                continue;
+            const auto* material = resources.get(renderable.material);
+
+            DrawItem item{
+                .mesh = mesh,
+                .material = material ? material : plain,
+                .has_bounds = renderable.has_bounds && renderable.bounds.is_valid(),
+                .casts_shadow = renderable.cast_shadow,
+                .is_mirrored = is_mirrored(renderable.model_matrix),
+                .layer = renderable.layer,
+                .object = object++,
+            };
+            if (item.has_bounds)
+                item.bounds = placed(renderable.bounds, renderable.model_matrix);
+            if (std::ranges::any_of(renderable.parameters, is_custom))
+                item.parameters = &renderable.parameters;
+            write_object(renderable, item);
+            m_items.push_back(item);
+        }
+
+        std::ranges::sort(m_items, {}, [](const DrawItem& item) {
+            return std::tuple{item.layer, item.mesh, item.material, item.is_mirrored, item.object};
+        });
+        m_objects.upload(m_object_data);
+    }
+
+    void DrawList::cull(const Frustum& frustum, JobSystem* jobs, std::vector<u32>& visible) const {
+        visible.clear();
+        const auto count = static_cast<u32>(m_items.size());
+        m_seen.assign(count, 0);
+        const auto look = [&](const u32 begin, const u32 end) {
+            for (u32 i = begin; i < end; ++i)
+                m_seen[i] = !m_items[i].has_bounds || frustum.intersects_aabb(m_items[i].bounds) ? 1 : 0;
+        };
+        if (jobs && count >= PARALLEL_CULL_THRESHOLD)
+            jobs->parallel_for(count, CULL_GRAIN, look);
+        else if (count > 0)
+            look(0, count);
+        for (u32 i = 0; i < count; ++i)
+            if (m_seen[i] != 0)
+                visible.push_back(i);
+    }
+} // namespace star::rendering

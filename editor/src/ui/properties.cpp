@@ -158,6 +158,12 @@ namespace star::editor {
         return add(std::move(label), make<SwitchField>(std::move(binding), Edit::untracked()));
     }
 
+    Property& PropertyList::add_choice(std::string label, std::vector<std::string_view> options, Binding<int> binding,
+                                       Edit edit) {
+        return add(std::move(label),
+                   make<ChoiceField>(std::ref(m_popups), std::move(options), std::move(binding), std::move(edit)));
+    }
+
     void PropertyList::add_button(std::string label, std::function<void()> action) {
         add({}, make<ButtonField>(std::move(label), std::move(action))).is_wide = true;
     }

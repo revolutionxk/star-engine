@@ -12,7 +12,7 @@
 #include "star/rendering/passes/debug_render_pass.hpp"
 #include "star/rendering/passes/ibl_pass.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
-#include "star/rendering/passes/scene_render_pass.hpp"
+#include "star/rendering/passes/scene_passes.hpp"
 #include "star/rendering/passes/shadow_pass.hpp"
 #include "star/rendering/passes/sky_render_pass.hpp"
 #include "star/rendering/passes/ssao_pass.hpp"
@@ -31,12 +31,14 @@ namespace star::rendering {
           m_debug_renderer(std::make_unique<DebugRenderer>(resources)) {
         add_pass(std::make_unique<AtmospherePass>(device, resources, *m_render_system));
         add_pass(std::make_unique<IblPass>(device, resources, *m_render_system));
-        add_pass(std::make_unique<ShadowPass>(device, resources, *m_render_system));
-        add_pass(std::make_unique<SceneRenderPass>(*m_render_system));
+        add_pass(std::make_unique<ShadowPass>(device, *m_render_system));
+        add_pass(std::make_unique<GeometryPass>(*m_render_system));
+        add_pass(std::make_unique<SsaoPass>(device, resources, m_post_settings, *m_render_system));
+        add_pass(std::make_unique<SsrPass>(device, resources, m_post_settings, *m_render_system));
+        add_pass(std::make_unique<OpaquePass>(*m_render_system));
         add_pass(std::make_unique<SkyRenderPass>(*m_render_system, resources));
+        add_pass(std::make_unique<TransparentPass>(*m_render_system));
         add_pass(std::make_unique<DebugRenderPass>(*m_debug_renderer, m_post_settings));
-        add_pass(std::make_unique<SsaoPass>(device, resources, m_post_settings));
-        add_pass(std::make_unique<SsrPass>(device, resources, m_post_settings));
         add_pass(std::make_unique<TaaPass>(device, resources, m_post_settings));
         add_pass(std::make_unique<AutoExposurePass>(device, resources, m_post_settings));
         add_pass(std::make_unique<BloomPass>(device, resources, m_post_settings));
@@ -83,6 +85,11 @@ namespace star::rendering {
                 continue;
 
             prepare_view(view, frame.scene);
+            if (frame.scene && frame.scene->active) {
+                if (!global_frame.viewport)
+                    m_render_system->begin_frame(*frame.scene, view.viewport->camera_position());
+                m_render_system->begin_view(*view.viewport);
+            }
             FrameContext view_frame = frame;
             view_frame.viewport = view.viewport;
             view_frame.view = &view;

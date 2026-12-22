@@ -11,6 +11,8 @@
 namespace star::rendering {
     struct RenderTargetOptions {
         bool depth{false};
+        graphics::TextureFormat depth_format{graphics::TextureFormat::D24S8};
+        Handle<graphics::Texture> shared_depth{};
         bool multisampled{false};
         graphics::TextureWrap wrap{graphics::TextureWrap::Clamp};
     };
@@ -55,7 +57,7 @@ namespace star::rendering {
         }
 
         [[nodiscard]] bool is_valid() const {
-            return m_framebuffer.is_valid() && !m_color_textures.empty();
+            return m_framebuffer.is_valid();
         }
 
       private:

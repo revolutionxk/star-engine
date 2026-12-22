@@ -12,8 +12,7 @@ namespace star::graphics {
             .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
             .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
             .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
-            .add(bgfx::Attrib::Tangent, 3, bgfx::AttribType::Float)
-            .add(bgfx::Attrib::Bitangent, 3, bgfx::AttribType::Float)
+            .add(bgfx::Attrib::Tangent, 4, bgfx::AttribType::Float)
             .end();
         return layout;
     }
@@ -57,5 +56,6 @@ namespace star::graphics {
         return create_standard_vertex_layout();
     }
 
-    static_assert(sizeof(Vertex) == sizeof(Vector3) * 4 + sizeof(Vector2), "Vertex struct size doesn't match layout");
+    static_assert(sizeof(Vertex) == sizeof(Vector3) * 2 + sizeof(Vector2) + sizeof(Vector4),
+                  "Vertex struct size doesn't match layout");
 } // namespace star::graphics

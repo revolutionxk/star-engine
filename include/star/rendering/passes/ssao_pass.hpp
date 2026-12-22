@@ -3,16 +3,19 @@
 #include "star/rendering/passes/post_pass.hpp"
 
 namespace star::rendering {
+    class RenderSystem;
+
     class SsaoPass final : public PostPass {
       public:
-        SsaoPass(graphics::Device& device, resources::ResourceManager& resources, const PostProcessSettings& settings);
+        SsaoPass(graphics::Device& device, resources::ResourceManager& resources, const PostProcessSettings& settings,
+                 RenderSystem& render_system);
 
         [[nodiscard]] std::string_view name() const override {
-            return "Ssao";
+            return "Occlusion";
         }
 
         [[nodiscard]] u8 priority() const override {
-            return 205;
+            return 70;
         }
 
         void render(const RenderContext& ctx) override;
@@ -20,13 +23,12 @@ namespace star::rendering {
       private:
         void resolve_uniforms(graphics::DeviceContext& gpu) override;
 
-        graphics::UniformId m_inv_proj;
-        graphics::UniformId m_proj;
+        RenderSystem& m_render_system;
         graphics::UniformId m_params;
-        graphics::UniformId m_texel;
-        graphics::UniformId m_blur_params;
+        graphics::UniformId m_size;
         graphics::UniformId m_s_depth;
-        graphics::UniformId m_s_gbuffer;
+        graphics::UniformId m_s_geometry;
         graphics::UniformId m_s_ao;
+        graphics::UniformId m_s_full_depth;
     };
 } // namespace star::rendering

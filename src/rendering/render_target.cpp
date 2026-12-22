@@ -9,8 +9,8 @@ namespace star::rendering {
 
     bool RenderTarget::create(graphics::Device& device, const u32 width, const u32 height,
                               std::vector<graphics::TextureFormat> color_formats, const RenderTargetOptions& options) {
-        STAR_ASSERT(width > 0 && height > 0 && !color_formats.empty(), "Render target of {}x{} with {} colors", width,
-                    height, color_formats.size());
+        STAR_ASSERT(width > 0 && height > 0 && (!color_formats.empty() || options.depth),
+                    "Render target of {}x{} with {} colors", width, height, color_formats.size());
         destroy();
 
         m_device = &device;
@@ -40,7 +40,7 @@ namespace star::rendering {
         }
 
         if (options.depth) {
-            m_depth_texture = create_attachment(graphics::TextureFormat::D24S8);
+            m_depth_texture = create_attachment(options.depth_format);
             if (!m_depth_texture.is_valid()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "RenderTarget: Failed to create depth texture");
                 destroy();
@@ -48,8 +48,10 @@ namespace star::rendering {
             }
         }
 
-        m_framebuffer = m_device->create_framebuffer(
-            {.width = width, .height = height, .colors = m_color_textures, .depth = m_depth_texture});
+        m_framebuffer = m_device->create_framebuffer({.width = width,
+                                                      .height = height,
+                                                      .colors = m_color_textures,
+                                                      .depth = options.depth ? m_depth_texture : options.shared_depth});
         if (!m_framebuffer.is_valid()) {
             destroy();
             return false;

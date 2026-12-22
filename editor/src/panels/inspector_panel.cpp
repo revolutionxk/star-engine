@@ -10,7 +10,7 @@
 #include "../ui/popups.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
-#include "star/rendering/shader_uniforms.hpp"
+#include "star/rendering/material_property.hpp"
 #include "star/resources/resource_manager.hpp"
 
 namespace star::editor {
@@ -276,7 +276,23 @@ namespace star::editor {
         surface.add_color("Albedo", color(&resources::Material::albedo_color), true, edit);
         surface.add_number("Metallic", number(&resources::Material::metallic), UNIT_STYLE, edit);
         surface.add_number("Roughness", number(&resources::Material::roughness), UNIT_STYLE, edit);
+        surface.add_number("Clearcoat", number(&resources::Material::clearcoat), UNIT_STYLE, edit);
+        surface.add_number("Coat roughness", number(&resources::Material::clearcoat_roughness), UNIT_STYLE, edit)
+            .is_enabled = [material] { return material().clearcoat > 0.0f; };
         surface.add_color("Emissive", color(&resources::Material::emissive_color), false, edit);
+        surface.add_number("Emissive strength", number(&resources::Material::emissive_strength),
+                           {.step = 0.05f, .min = 0.0f, .max = 1000.0f}, edit);
+
+        auto& shape = m_sheet.add_section("Transparency", "layers", "k").properties;
+        shape.add_choice(
+            "Alpha", {"Opaque", "Cut out", "Blend"},
+            {.get = [material] { return static_cast<int>(material().alpha_mode); },
+             .set = [material](const int& mode) { material().alpha_mode = static_cast<resources::AlphaMode>(mode); }},
+            edit);
+        shape.add_number("Cutoff", number(&resources::Material::alpha_cutoff), UNIT_STYLE, edit).is_enabled =
+            [material] { return material().alpha_mode == resources::AlphaMode::Mask; };
+        shape.add_switch("Two sided", {.get = [material] { return material().double_sided; },
+                                       .set = [material](const bool& both) { material().double_sided = both; }});
 
         auto& maps = m_sheet.add_section("Textures", "image", "g").properties;
         const auto texture = [&](const char* label, Handle<resources::Texture> resources::Material::* member) {
@@ -287,6 +303,7 @@ namespace star::editor {
         texture("Albedo", &resources::Material::albedo_texture);
         texture("Normal", &resources::Material::normal_texture);
         texture("Metal, rough", &resources::Material::metallic_roughness_texture);
+        texture("Occlusion", &resources::Material::occlusion_texture);
         texture("Emissive", &resources::Material::emissive_texture);
     }
 

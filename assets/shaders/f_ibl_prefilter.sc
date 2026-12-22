@@ -7,7 +7,7 @@ SAMPLER2D(s_src, 0);
 
 uniform vec4 u_iblBake;
 
-#define PREFILTER_SAMPLES 64
+#define PREFILTER_SAMPLES 128
 
 void main()
 {

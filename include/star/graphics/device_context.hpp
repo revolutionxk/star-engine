@@ -1,4 +1,5 @@
 #pragma once
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -6,11 +7,11 @@
 #include "pipeline_state.hpp"
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
+#include "texture.hpp"
 
 namespace star::graphics {
     struct Buffer;
     struct Shader;
-    struct Texture;
     struct Framebuffer;
 
     class Device;
@@ -20,6 +21,17 @@ namespace star::graphics {
         Mat3,
         Mat4,
         Sampler,
+    };
+
+    enum class UniformRate : u8 {
+        Draw,
+        View,
+    };
+
+    enum class ImageAccess : u8 {
+        Read,
+        Write,
+        ReadWrite,
     };
 
     struct UniformId {
@@ -91,14 +103,21 @@ namespace star::graphics {
 
         virtual void set_vertex_buffer(u8 stream, Handle<Buffer> handle) = 0;
         virtual void set_index_buffer(Handle<Buffer> handle) = 0;
-        virtual void set_texture(UniformId sampler, u8 stage, Handle<Texture> handle) = 0;
+        [[nodiscard]] virtual bool set_instances(std::span<const Vector4> instances) = 0;
+        virtual void set_texture(UniformId sampler, u8 stage, Handle<Texture> handle,
+                                 Sampling sampling = Sampling::AsCreated) = 0;
+        virtual void set_image(u8 stage, Handle<Texture> handle, ImageAccess access, TextureFormat format) = 0;
+        virtual void update_texture(Handle<Texture> handle, u32 width, u32 height, const void* data,
+                                    std::size_t size_in_bytes) = 0;
 
         virtual void set_transient_vertex_buffer(u8 stream, const void* data, u32 num_vertices,
                                                  VertexLayoutType layout_type) = 0;
         virtual void set_transient_index_buffer(const void* data, u32 num_indices, bool is_32bit = false) = 0;
 
-        virtual UniformId uniform(std::string_view name, UniformType type, u16 num = 1) = 0;
+        virtual UniformId uniform(std::string_view name, UniformType type, u16 num = 1,
+                                  UniformRate rate = UniformRate::Draw) = 0;
         virtual void set_uniform(UniformId id, const void* data, u16 num = 1) = 0;
+        virtual void set_view_uniform(u32 view_id, UniformId id, const void* data, u16 num = 1) = 0;
 
         virtual void set_transform(const Matrix4& model) = 0;
 
@@ -107,6 +126,7 @@ namespace star::graphics {
 
         [[nodiscard]] virtual bool has_room_for(Handle<Shader> program) = 0;
         virtual u32 submit(u32 view_id, Handle<Shader> program) = 0;
+        virtual void dispatch(u32 view_id, Handle<Shader> program, u32 x, u32 y, u32 z) = 0;
 
         virtual void blit(u32 view_id, Handle<Texture> dst, u16 dst_x, u16 dst_y, Handle<Texture> src, u16 src_x,
                           u16 src_y, u16 width, u16 height) = 0;

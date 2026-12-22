@@ -1,6 +1,7 @@
 #include "bgfx_device_context.hpp"
 
 #include "bgfx/bgfx.h"
+#include "bgfx_formats.hpp"
 #include "bgfx_vertex_layout.hpp"
 #include "star/core/common.hpp"
 
@@ -216,17 +217,53 @@ namespace star::graphics {
         }
     }
 
-    void BGFXDeviceContext::set_texture(const UniformId sampler, const u8 stage, const Handle<Texture> handle) {
-        if (!handle.is_valid() || !sampler.is_valid()) {
-            return;
-        }
-
-        if (const bgfx::TextureHandle texture{static_cast<u16>(handle.id)}; bgfx::isValid(texture)) {
-            bgfx::setTexture(stage, bgfx::UniformHandle{sampler.index}, texture);
-        }
+    bool BGFXDeviceContext::set_instances(const std::span<const Vector4> instances) {
+        const auto count = static_cast<u32>(instances.size());
+        if (bgfx::getAvailInstanceDataBuffer(count, sizeof(Vector4)) < count)
+            return false;
+        bgfx::InstanceDataBuffer buffer{};
+        bgfx::allocInstanceDataBuffer(&buffer, count, sizeof(Vector4));
+        std::memcpy(buffer.data, instances.data(), instances.size_bytes());
+        bgfx::setInstanceDataBuffer(&buffer);
+        return true;
     }
 
-    UniformId BGFXDeviceContext::uniform(const std::string_view name, const UniformType type, const u16 num) {
+    static u32 sampler_flags(const Sampling sampling) {
+        constexpr u32 CLAMPED = BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP | BGFX_SAMPLER_W_CLAMP;
+        switch (sampling) {
+            case Sampling::Point:
+                return CLAMPED | BGFX_SAMPLER_POINT;
+            case Sampling::Compare:
+                return CLAMPED | BGFX_SAMPLER_COMPARE_LEQUAL;
+            case Sampling::AsCreated:
+                break;
+        }
+        return std::numeric_limits<u32>::max();
+    }
+
+    void BGFXDeviceContext::set_texture(const UniformId sampler, const u8 stage, const Handle<Texture> handle,
+                                        const Sampling sampling) {
+        if (handle.is_valid() && sampler.is_valid())
+            bgfx::setTexture(stage, bgfx::UniformHandle{sampler.index},
+                             bgfx::TextureHandle{static_cast<u16>(handle.id)}, sampler_flags(sampling));
+    }
+
+    void BGFXDeviceContext::set_image(const u8 stage, const Handle<Texture> handle, const ImageAccess access,
+                                      const TextureFormat format) {
+        const auto as = access == ImageAccess::Read    ? bgfx::Access::Read
+                        : access == ImageAccess::Write ? bgfx::Access::Write
+                                                       : bgfx::Access::ReadWrite;
+        bgfx::setImage(stage, bgfx::TextureHandle{static_cast<u16>(handle.id)}, 0, as, to_bgfx_format(format));
+    }
+
+    void BGFXDeviceContext::update_texture(const Handle<Texture> handle, const u32 width, const u32 height,
+                                           const void* data, const std::size_t size_in_bytes) {
+        bgfx::updateTexture2D(bgfx::TextureHandle{static_cast<u16>(handle.id)}, 0, 0, 0, 0, static_cast<u16>(width),
+                              static_cast<u16>(height), bgfx::copy(data, static_cast<u32>(size_in_bytes)));
+    }
+
+    UniformId BGFXDeviceContext::uniform(const std::string_view name, const UniformType type, const u16 num,
+                                         const UniformRate rate) {
         if (const auto it = m_uniform_cache.find(name); it != m_uniform_cache.end()) {
             return UniformId{it->second.idx};
         }
@@ -249,7 +286,8 @@ namespace star::graphics {
         }
 
         const std::string key{name};
-        const bgfx::UniformHandle handle = bgfx::createUniform(key.c_str(), bgfx_type, num);
+        const bgfx::UniformHandle handle = bgfx::createUniform(
+            key.c_str(), rate == UniformRate::View ? bgfx::UniformFreq::View : bgfx::UniformFreq::Draw, bgfx_type, num);
         if (!bgfx::isValid(handle)) {
             STAR_LOG_WARN(LogCategory::Graphics, "Failed to create uniform '{}'", name);
             return {};
@@ -264,6 +302,11 @@ namespace star::graphics {
             return;
         }
         bgfx::setUniform(bgfx::UniformHandle{id.index}, data, num);
+    }
+
+    void BGFXDeviceContext::set_view_uniform(const u32 view_id, const UniformId id, const void* data, const u16 num) {
+        if (id.is_valid())
+            bgfx::setViewUniform(static_cast<bgfx::ViewId>(view_id), bgfx::UniformHandle{id.index}, data, num);
     }
 
     void BGFXDeviceContext::set_transform(const Matrix4& model) {
@@ -377,6 +420,11 @@ namespace star::graphics {
 
     u32 BGFXDeviceContext::submit(const u32 view_id, const Handle<Shader> program) {
         return submit_internal(view_id, program, BGFX_DISCARD_ALL);
+    }
+
+    void BGFXDeviceContext::dispatch(const u32 view_id, const Handle<Shader> program, const u32 x, const u32 y,
+                                     const u32 z) {
+        bgfx::dispatch(static_cast<bgfx::ViewId>(view_id), bgfx::ProgramHandle{static_cast<u16>(program.id)}, x, y, z);
     }
 
     void BGFXDeviceContext::set_transient_vertex_buffer(const u8 stream, const void* data, const u32 num_vertices,

@@ -1,81 +1,81 @@
 #include "star/rendering/passes/ssao_pass.hpp"
 
-#include "star/graphics/device.hpp"
+#include <algorithm>
+
+#include "star/rendering/render_system.hpp"
 #include "star/rendering/render_target.hpp"
 #include "star/rendering/view_allocator.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/resource_manager.hpp"
-#include "star/resources/shader/shader.hpp"
 
 namespace star::rendering {
+    using resources::BuiltinShader;
+
+    constexpr f32 FURTHEST_PER_FADE = 2.0f;
+
     SsaoPass::SsaoPass(graphics::Device& device, resources::ResourceManager& resources,
-                       const PostProcessSettings& settings)
-        : PostPass(device, resources, settings, resources::BuiltinShader::Ssao) {}
+                       const PostProcessSettings& settings, RenderSystem& render_system)
+        : PostPass(device, resources, settings, BuiltinShader::Ao), m_render_system(render_system) {}
 
     void SsaoPass::resolve_uniforms(graphics::DeviceContext& gpu) {
         using graphics::UniformType;
-
-        m_inv_proj = gpu.uniform("u_ssaoInvProj", UniformType::Mat4);
-        m_proj = gpu.uniform("u_ssaoProj", UniformType::Mat4);
-        m_params = gpu.uniform("u_ssaoParams", UniformType::Vec4);
-        m_texel = gpu.uniform("u_ssaoTexel", UniformType::Vec4);
-        m_blur_params = gpu.uniform("u_ssaoBlurParams", UniformType::Vec4);
+        m_params = gpu.uniform("u_ao", UniformType::Vec4);
+        m_size = gpu.uniform("u_aoSize", UniformType::Vec4);
         m_s_depth = gpu.uniform("s_depth", UniformType::Sampler);
-        m_s_gbuffer = gpu.uniform("s_gbuffer", UniformType::Sampler);
+        m_s_geometry = gpu.uniform("s_geometry", UniformType::Sampler);
         m_s_ao = gpu.uniform("s_ao", UniformType::Sampler);
+        m_s_full_depth = gpu.uniform("s_fullDepth", UniformType::Sampler);
     }
 
     void SsaoPass::render(const RenderContext& ctx) {
+        using graphics::Sampling;
+        using graphics::TextureFormat;
         Viewport* viewport = ctx.frame.viewport;
-        if (!m_settings.enabled || !m_settings.ssao_enabled || !viewport)
+        if (!m_settings.enabled || !m_settings.ssao_enabled || !viewport || !viewport->has_camera() ||
+            !ensure_ready(ctx.gpu))
+            return;
+
+        auto& images = viewport->resources();
+        const u32 width = (viewport->width() + 1) / 2;
+        const u32 height = (viewport->height() + 1) / 2;
+        const auto* half_depth = images.target("ao_depth", width, height, TextureFormat::R32F);
+        const auto* raw = images.target("ao_raw", width, height, TextureFormat::R8);
+        const auto* blurred = images.target("ao_blurred", width, height, TextureFormat::R8);
+        const auto* full = images.target("ao", viewport->width(), viewport->height(), TextureFormat::R8);
+        if (!half_depth || !raw || !blurred || !full)
             return;
 
         auto& gpu = ctx.gpu;
-        if (!ensure_ready(gpu))
-            return;
+        const auto depth = images.texture(resource_names::DEPTH);
+        const Vector4 size{static_cast<f32>(width), static_cast<f32>(height), 0.0f, 0.0f};
+        const Vector4 params{m_settings.ssao_radius, m_settings.ssao_power, m_settings.ssao_fade * FURTHEST_PER_FADE,
+                             std::min(m_settings.ssao_strength, 1.0f)};
 
-        const auto blur_shader = m_resources.program(resources::BuiltinShader::SsaoBlur);
-        if (!blur_shader.is_valid())
-            return;
+        const auto draw = [&](const std::string_view label, const RenderTarget& target, const BuiltinShader shader) {
+            const u32 view = ctx.frame.views.acquire(label);
+            bind_target(gpu, view, target, graphics::ClearFlags::None);
+            m_render_system.describe_view(gpu, view, *viewport);
+            gpu.set_uniform(m_params, &params);
+            gpu.set_uniform(m_size, &size);
+            draw_fullscreen(gpu, view, m_resources.program(shader));
+        };
 
-        auto& res = viewport->resources();
-        const auto depth = res.texture(resource_names::DEPTH);
-        const auto normal = res.texture(resource_names::NORMAL);
-        if (!depth.is_valid())
-            return;
+        gpu.set_texture(m_s_depth, 0, depth, Sampling::Point);
+        draw("AoDepth", *half_depth, BuiltinShader::AoDepth);
 
-        const u32 w = viewport->width();
-        const u32 h = viewport->height();
-        RenderTarget* raw = res.target("ssao_raw", w, h, graphics::TextureFormat::RGBA8);
-        RenderTarget* blurred = res.target("ssao_blurred", w, h, graphics::TextureFormat::RGBA8);
-        if (!raw || !blurred)
-            return;
+        gpu.set_texture(m_s_depth, 0, half_depth->color_texture(), Sampling::Point);
+        gpu.set_texture(m_s_geometry, 1, images.texture(resource_names::NORMAL), Sampling::Point);
+        draw("Ao", *raw, BuiltinShader::Ao);
 
-        const Matrix4 proj = viewport->projection_matrix();
-        const Matrix4 inv_proj = Matrix4::inverse(proj);
-        const Vector4 no_flip{0.0f, 0.0f, 0.0f, 0.0f};
-        const Vector4 texel{1.0f / static_cast<f32>(w), 1.0f / static_cast<f32>(h), flip_v(m_device), 0.0f};
+        gpu.set_texture(m_s_depth, 0, half_depth->color_texture(), Sampling::Point);
+        gpu.set_texture(m_s_ao, 1, raw->color_texture(), Sampling::Point);
+        draw("AoBlur", *blurred, BuiltinShader::AoBlur);
 
-        const u32 occlusion_view = ctx.view_id;
-        bind_target(gpu, occlusion_view, *raw);
-        gpu.set_uniform(m_post_params, &no_flip);
-        gpu.set_uniform(m_inv_proj, &inv_proj);
-        gpu.set_uniform(m_proj, &proj);
-        const Vector4 params{m_settings.ssao_radius, m_settings.ssao_power, m_settings.ssao_fade, 0.0f};
-        gpu.set_uniform(m_params, &params);
-        gpu.set_uniform(m_texel, &texel);
-        gpu.set_texture(m_s_depth, 0, depth);
-        gpu.set_texture(m_s_gbuffer, 1, normal);
-        draw_fullscreen(gpu, occlusion_view, m_shader);
+        gpu.set_texture(m_s_depth, 0, half_depth->color_texture(), Sampling::Point);
+        gpu.set_texture(m_s_ao, 1, blurred->color_texture(), Sampling::Point);
+        gpu.set_texture(m_s_full_depth, 2, depth, Sampling::Point);
+        draw("AoUpsample", *full, BuiltinShader::AoUpsample);
 
-        const u32 blur_view = ctx.frame.views.acquire("SsaoBlur");
-        bind_target(gpu, blur_view, *blurred);
-        gpu.set_uniform(m_post_params, &no_flip);
-        const Vector4 blur{static_cast<f32>(w), static_cast<f32>(h), 5000.0f, 0.0f};
-        gpu.set_uniform(m_blur_params, &blur);
-        gpu.set_texture(m_s_ao, 0, raw->color_texture(0));
-        draw_fullscreen(gpu, blur_view, blur_shader);
-
-        res.publish(resource_names::AO, blurred->color_texture(0));
+        images.publish(resource_names::AO, full->color_texture());
     }
 } // namespace star::rendering

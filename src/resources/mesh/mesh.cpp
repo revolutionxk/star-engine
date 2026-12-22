@@ -14,30 +14,30 @@ namespace star::resources {
         Mesh mesh;
 
         mesh.vertices = {
-            {{-size, -size, size}, {0, 0, 1}, {0, 0}, {1, 0, 0}, {0, 1, 0}},
-            {{size, -size, size}, {0, 0, 1}, {1, 0}, {1, 0, 0}, {0, 1, 0}},
-            {{size, size, size}, {0, 0, 1}, {1, 1}, {1, 0, 0}, {0, 1, 0}},
-            {{-size, size, size}, {0, 0, 1}, {0, 1}, {1, 0, 0}, {0, 1, 0}},
-            {{-size, -size, -size}, {0, 0, -1}, {1, 0}, {-1, 0, 0}, {0, 1, 0}},
-            {{-size, size, -size}, {0, 0, -1}, {1, 1}, {-1, 0, 0}, {0, 1, 0}},
-            {{size, size, -size}, {0, 0, -1}, {0, 1}, {-1, 0, 0}, {0, 1, 0}},
-            {{size, -size, -size}, {0, 0, -1}, {0, 0}, {-1, 0, 0}, {0, 1, 0}},
-            {{-size, -size, -size}, {-1, 0, 0}, {0, 0}, {0, 0, -1}, {0, 1, 0}},
-            {{-size, -size, size}, {-1, 0, 0}, {1, 0}, {0, 0, -1}, {0, 1, 0}},
-            {{-size, size, size}, {-1, 0, 0}, {1, 1}, {0, 0, -1}, {0, 1, 0}},
-            {{-size, size, -size}, {-1, 0, 0}, {0, 1}, {0, 0, -1}, {0, 1, 0}},
-            {{size, -size, -size}, {1, 0, 0}, {1, 0}, {0, 0, 1}, {0, 1, 0}},
-            {{size, size, -size}, {1, 0, 0}, {1, 1}, {0, 0, 1}, {0, 1, 0}},
-            {{size, size, size}, {1, 0, 0}, {0, 1}, {0, 0, 1}, {0, 1, 0}},
-            {{size, -size, size}, {1, 0, 0}, {0, 0}, {0, 0, 1}, {0, 1, 0}},
-            {{-size, size, -size}, {0, 1, 0}, {0, 1}, {1, 0, 0}, {0, 0, -1}},
-            {{-size, size, size}, {0, 1, 0}, {0, 0}, {1, 0, 0}, {0, 0, -1}},
-            {{size, size, size}, {0, 1, 0}, {1, 0}, {1, 0, 0}, {0, 0, -1}},
-            {{size, size, -size}, {0, 1, 0}, {1, 1}, {1, 0, 0}, {0, 0, -1}},
-            {{-size, -size, -size}, {0, -1, 0}, {1, 1}, {1, 0, 0}, {0, 0, 1}},
-            {{size, -size, -size}, {0, -1, 0}, {0, 1}, {1, 0, 0}, {0, 0, 1}},
-            {{size, -size, size}, {0, -1, 0}, {0, 0}, {1, 0, 0}, {0, 0, 1}},
-            {{-size, -size, size}, {0, -1, 0}, {1, 0}, {1, 0, 0}, {0, 0, 1}},
+            {{-size, -size, size}, {0, 0, 1}, {0, 0}, {1, 0, 0, -1}},
+            {{size, -size, size}, {0, 0, 1}, {1, 0}, {1, 0, 0, -1}},
+            {{size, size, size}, {0, 0, 1}, {1, 1}, {1, 0, 0, -1}},
+            {{-size, size, size}, {0, 0, 1}, {0, 1}, {1, 0, 0, -1}},
+            {{-size, -size, -size}, {0, 0, -1}, {1, 0}, {-1, 0, 0, -1}},
+            {{-size, size, -size}, {0, 0, -1}, {1, 1}, {-1, 0, 0, -1}},
+            {{size, size, -size}, {0, 0, -1}, {0, 1}, {-1, 0, 0, -1}},
+            {{size, -size, -size}, {0, 0, -1}, {0, 0}, {-1, 0, 0, -1}},
+            {{-size, -size, -size}, {-1, 0, 0}, {0, 0}, {0, 0, 1, -1}},
+            {{-size, -size, size}, {-1, 0, 0}, {1, 0}, {0, 0, 1, -1}},
+            {{-size, size, size}, {-1, 0, 0}, {1, 1}, {0, 0, 1, -1}},
+            {{-size, size, -size}, {-1, 0, 0}, {0, 1}, {0, 0, 1, -1}},
+            {{size, -size, -size}, {1, 0, 0}, {1, 0}, {0, 0, -1, -1}},
+            {{size, size, -size}, {1, 0, 0}, {1, 1}, {0, 0, -1, -1}},
+            {{size, size, size}, {1, 0, 0}, {0, 1}, {0, 0, -1, -1}},
+            {{size, -size, size}, {1, 0, 0}, {0, 0}, {0, 0, -1, -1}},
+            {{-size, size, -size}, {0, 1, 0}, {0, 1}, {1, 0, 0, -1}},
+            {{-size, size, size}, {0, 1, 0}, {0, 0}, {1, 0, 0, -1}},
+            {{size, size, size}, {0, 1, 0}, {1, 0}, {1, 0, 0, -1}},
+            {{size, size, -size}, {0, 1, 0}, {1, 1}, {1, 0, 0, -1}},
+            {{-size, -size, -size}, {0, -1, 0}, {1, 1}, {-1, 0, 0, -1}},
+            {{size, -size, -size}, {0, -1, 0}, {0, 1}, {-1, 0, 0, -1}},
+            {{size, -size, size}, {0, -1, 0}, {0, 0}, {-1, 0, 0, -1}},
+            {{-size, -size, size}, {0, -1, 0}, {1, 0}, {-1, 0, 0, -1}},
         };
 
         mesh.indices = {0,  2,  1,  2,  0,  3,  4,  6,  5,  6,  4,  7,  8,  10, 9,  10, 8,  11,
@@ -62,11 +62,10 @@ namespace star::resources {
                 Vector3 position = {x_pos, y_pos, z_pos};
                 Vector3 normal = position.normalized();
                 const Vector2 tex_coord = {x_segment, y_segment};
-                Vector3 tangent = {-std::sin(x_segment * 2.0f * math::Constantsf::pi), 0.0f,
-                                   std::cos(x_segment * 2.0f * math::Constantsf::pi)};
-                const Vector3 bitangent = normal.cross(tangent);
+                const Vector4 tangent = {-std::sin(x_segment * 2.0f * math::Constantsf::pi), 0.0f,
+                                         std::cos(x_segment * 2.0f * math::Constantsf::pi), -1.0f};
 
-                mesh.vertices.push_back({position, normal, tex_coord, tangent, bitangent});
+                mesh.vertices.push_back({position, normal, tex_coord, tangent});
             }
         }
 
@@ -91,10 +90,10 @@ namespace star::resources {
     Mesh Mesh::plane() {
         Mesh mesh;
         mesh.vertices = {
-            {{-0.5f, 0.0f, -0.5f}, {0, 1, 0}, {0, 0}, {1, 0, 0}, {0, 0, 1}},
-            {{0.5f, 0.0f, -0.5f}, {0, 1, 0}, {1, 0}, {1, 0, 0}, {0, 0, 1}},
-            {{0.5f, 0.0f, 0.5f}, {0, 1, 0}, {1, 1}, {1, 0, 0}, {0, 0, 1}},
-            {{-0.5f, 0.0f, 0.5f}, {0, 1, 0}, {0, 1}, {1, 0, 0}, {0, 0, 1}},
+            {{-0.5f, 0.0f, -0.5f}, {0, 1, 0}, {0, 0}, {1, 0, 0, 1}},
+            {{0.5f, 0.0f, -0.5f}, {0, 1, 0}, {1, 0}, {1, 0, 0, 1}},
+            {{0.5f, 0.0f, 0.5f}, {0, 1, 0}, {1, 1}, {1, 0, 0, 1}},
+            {{-0.5f, 0.0f, 0.5f}, {0, 1, 0}, {0, 1}, {1, 0, 0, 1}},
         };
 
         mesh.indices = {0, 1, 2, 2, 3, 0};

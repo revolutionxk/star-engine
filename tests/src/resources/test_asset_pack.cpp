@@ -196,8 +196,8 @@ TEST_CASE("Several threads can read one pack", "[resources][pack]") {
 TEST_CASE("Meshes, textures and documents survive the pack encoding", "[resources][pack]") {
     RawMesh mesh;
     mesh.name = "ignored";
-    mesh.vertices = {{.position = {1, 2, 3}, .normal = {0, 1, 0}, .tex_coords = {0.5f, 0.25f}, .tangent = {1, 0, 0}},
-                     {.position = {4, 5, 6}, .bitangent = {0, 0, 1}}};
+    mesh.vertices = {{.position = {1, 2, 3}, .normal = {0, 1, 0}, .tex_coords = {0.5f, 0.25f}, .tangent = {1, 0, 0, 1}},
+                     {.position = {4, 5, 6}, .tangent = {0, 0, 1, -1}}};
     mesh.indices = {0, 1, 0};
     const auto decoded_mesh = decode_mesh(encode_mesh(mesh));
     REQUIRE(decoded_mesh.has_value());
@@ -205,7 +205,7 @@ TEST_CASE("Meshes, textures and documents survive the pack encoding", "[resource
     REQUIRE(decoded_mesh->vertices.size() == 2);
     CHECK(decoded_mesh->vertices[0].tex_coords == mesh.vertices[0].tex_coords);
     CHECK(decoded_mesh->vertices[1].position == mesh.vertices[1].position);
-    CHECK(decoded_mesh->vertices[1].bitangent == mesh.vertices[1].bitangent);
+    CHECK(decoded_mesh->vertices[1].tangent == mesh.vertices[1].tangent);
 
     const RawTexture texture{
         .width = 2, .height = 1, .format = graphics::TextureFormat::RGBA32F, .pixels = bytes_of(48, 0)};

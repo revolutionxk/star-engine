@@ -89,9 +89,8 @@ namespace star::resources {
                 t = axis - n * n.dot(axis);
             }
             t = t.normalized();
-            const float w = n.cross(t).dot(bit[i]) < 0.0f ? -1.0f : 1.0f;
-            mesh.vertices[i].tangent = t;
-            mesh.vertices[i].bitangent = n.cross(t) * w;
+            const float w = n.cross(t).dot(bit[i]) > 0.0f ? -1.0f : 1.0f;
+            mesh.vertices[i].tangent = {t.x, t.y, t.z, w};
         }
     }
 
@@ -203,6 +202,17 @@ namespace star::resources {
         return index;
     }
 
+    static AlphaMode alpha_mode_of(const cgltf_alpha_mode mode) {
+        switch (mode) {
+            case cgltf_alpha_mode_mask:
+                return AlphaMode::Mask;
+            case cgltf_alpha_mode_blend:
+                return AlphaMode::Blend;
+            default:
+                return AlphaMode::Opaque;
+        }
+    }
+
     static RawMaterial parse_material(const cgltf_data* data, const cgltf_material* gm, const std::string& base,
                                       const std::filesystem::path& dir, std::vector<RawTexture>& textures,
                                       TextureCache& cache) {
@@ -223,7 +233,20 @@ namespace star::resources {
         }
         m.normal_texture =
             texture_index(gm->normal_texture, data, dir, base, "normal", TextureUse::Data, textures, cache);
+        m.normal_scale = m.normal_texture >= 0 ? gm->normal_texture.scale : 1.0f;
+        m.occlusion_texture =
+            texture_index(gm->occlusion_texture, data, dir, base, "occlusion", TextureUse::Data, textures, cache);
+        m.occlusion_strength = m.occlusion_texture >= 0 ? gm->occlusion_texture.scale : 1.0f;
         m.emissive_color = {gm->emissive_factor[0], gm->emissive_factor[1], gm->emissive_factor[2], 1.0f};
+        if (gm->has_emissive_strength)
+            m.emissive_strength = gm->emissive_strength.emissive_strength;
+        if (gm->has_clearcoat) {
+            m.clearcoat = gm->clearcoat.clearcoat_factor;
+            m.clearcoat_roughness = gm->clearcoat.clearcoat_roughness_factor;
+        }
+        m.alpha_mode = alpha_mode_of(gm->alpha_mode);
+        m.alpha_cutoff = gm->alpha_cutoff;
+        m.double_sided = gm->double_sided != 0;
         m.emissive_texture =
             texture_index(gm->emissive_texture, data, dir, base, "emissive", TextureUse::Color, textures, cache);
         return m;
@@ -328,8 +351,7 @@ namespace star::resources {
                     if (tan) {
                         float t[4] = {0.0f, 0.0f, 0.0f, 1.0f};
                         cgltf_accessor_read_float(tan, i, t, 4);
-                        v.tangent = {t[0], t[1], t[2]};
-                        v.bitangent = v.normal.cross(v.tangent) * t[3];
+                        v.tangent = {t[0], t[1], t[2], t[3]};
                     }
                     mesh.vertices[i] = v;
                 }

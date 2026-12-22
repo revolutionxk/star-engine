@@ -1,0 +1,74 @@
+#pragma once
+
+#include <span>
+#include <unordered_map>
+#include <vector>
+
+#include "star/core/handle.hpp"
+#include "star/math/math.hpp"
+#include "star/rendering/data_texture.hpp"
+#include "star/rendering/material_property.hpp"
+
+namespace star {
+    class JobSystem;
+} // namespace star
+
+namespace star::graphics {
+    class DeviceContext;
+    struct Shader;
+} // namespace star::graphics
+
+namespace star::resources {
+    class ResourceManager;
+    struct Material;
+    struct Mesh;
+} // namespace star::resources
+
+namespace star::rendering {
+    struct Frustum;
+    struct RenderScene;
+    struct RenderableSnapshot;
+
+    struct DrawItem {
+        const resources::Mesh* mesh{nullptr};
+        const resources::Material* material{nullptr};
+        const std::vector<MaterialProperty>* parameters{nullptr};
+        AABB bounds;
+        bool has_bounds{false};
+        bool casts_shadow{true};
+        bool is_mirrored{false};
+        u32 layer{0};
+        u32 object{0};
+    };
+
+    class DrawList {
+      public:
+        explicit DrawList(graphics::Device& device);
+
+        void build(const RenderScene& scene, const resources::ResourceManager& resources);
+
+        void cull(const Frustum& frustum, JobSystem* jobs, std::vector<u32>& visible) const;
+
+        [[nodiscard]] const DrawItem& operator[](const u32 index) const {
+            return m_items[index];
+        }
+
+        [[nodiscard]] Handle<graphics::Texture> objects() const noexcept {
+            return m_objects.handle();
+        }
+
+      private:
+        static constexpr u32 PARALLEL_CULL_THRESHOLD = 256;
+        static constexpr u32 CULL_GRAIN = 128;
+
+        void write_object(const RenderableSnapshot& renderable, const DrawItem& item);
+        [[nodiscard]] const Matrix4& remember(const RenderableSnapshot& renderable);
+
+        std::vector<DrawItem> m_items;
+        std::vector<Vector4> m_object_data;
+        DataTexture m_objects;
+        std::unordered_map<u64, Matrix4> m_places;
+        std::unordered_map<u64, Matrix4> m_places_before;
+        mutable std::vector<u8> m_seen;
+    };
+} // namespace star::rendering

@@ -33,13 +33,18 @@ namespace star::graphics {
 
         void set_vertex_buffer(u8 stream, Handle<Buffer> handle) override;
         void set_index_buffer(Handle<Buffer> handle) override;
-        void set_texture(UniformId sampler, u8 stage, Handle<Texture> handle) override;
+        [[nodiscard]] bool set_instances(std::span<const Vector4> instances) override;
+        void set_texture(UniformId sampler, u8 stage, Handle<Texture> handle, Sampling sampling) override;
+        void set_image(u8 stage, Handle<Texture> handle, ImageAccess access, TextureFormat format) override;
+        void update_texture(Handle<Texture> handle, u32 width, u32 height, const void* data,
+                            std::size_t size_in_bytes) override;
         void set_transient_vertex_buffer(u8 stream, const void* data, u32 num_vertices,
                                          VertexLayoutType layout_type) override;
         void set_transient_index_buffer(const void* data, u32 num_indices, bool is_32bit = false) override;
 
-        UniformId uniform(std::string_view name, UniformType type, u16 num = 1) override;
+        UniformId uniform(std::string_view name, UniformType type, u16 num, UniformRate rate) override;
         void set_uniform(UniformId id, const void* data, u16 num = 1) override;
+        void set_view_uniform(u32 view_id, UniformId id, const void* data, u16 num = 1) override;
 
         void set_transform(const Matrix4& model) override;
         void set_pipeline_state(const PipelineState& state) override;
@@ -47,6 +52,7 @@ namespace star::graphics {
 
         [[nodiscard]] bool has_room_for(Handle<Shader> program) override;
         u32 submit(u32 view_id, Handle<Shader> program) override;
+        void dispatch(u32 view_id, Handle<Shader> program, u32 x, u32 y, u32 z) override;
 
         void blit(u32 view_id, Handle<Texture> dst, u16 dst_x, u16 dst_y, Handle<Texture> src, u16 src_x, u16 src_y,
                   u16 width, u16 height) override;

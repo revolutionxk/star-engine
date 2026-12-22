@@ -3,12 +3,6 @@
 #include <algorithm>
 #include <vector>
 
-#ifdef STAR_PLATFORM_LINUX
-    // bgfx defines DXBC even on platforms that don't support it
-    #undef BGFX_EMBEDDED_SHADER_DXBC
-    #define BGFX_EMBEDDED_SHADER_DXBC(...)
-#endif
-
 #include <embedded_shaders.hpp>
 
 #include "star/graphics/device.hpp"
@@ -22,6 +16,8 @@ namespace star::resources {
 
     const EmbeddedProgram PROGRAMS[] = {
         {BuiltinShader::Material, BGFX_EMBEDDED_SHADER(v_material), BGFX_EMBEDDED_SHADER(f_material)},
+        {BuiltinShader::Geometry, BGFX_EMBEDDED_SHADER(v_material), BGFX_EMBEDDED_SHADER(f_geometry)},
+        {BuiltinShader::GeometryMasked, BGFX_EMBEDDED_SHADER(v_material), BGFX_EMBEDDED_SHADER(f_geometry_masked)},
         {BuiltinShader::ImGui, BGFX_EMBEDDED_SHADER(v_imgui), BGFX_EMBEDDED_SHADER(f_imgui)},
         {BuiltinShader::Sky, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_sky)},
         {BuiltinShader::Skybox, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_skybox)},
@@ -34,13 +30,17 @@ namespace star::resources {
         {BuiltinShader::Grid, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_grid)},
         {BuiltinShader::Picking, BGFX_EMBEDDED_SHADER(v_pick), BGFX_EMBEDDED_SHADER(f_pick)},
         {BuiltinShader::Shadow, BGFX_EMBEDDED_SHADER(v_shadow), BGFX_EMBEDDED_SHADER(f_shadow)},
+        {BuiltinShader::ShadowMasked, BGFX_EMBEDDED_SHADER(v_shadow), BGFX_EMBEDDED_SHADER(f_shadow_masked)},
         {BuiltinShader::Tonemap, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_tonemap)},
         {BuiltinShader::BloomDown, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_bloom_down)},
         {BuiltinShader::BloomUp, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_bloom_up)},
         {BuiltinShader::Fxaa, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_fxaa)},
-        {BuiltinShader::Ssao, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ssao)},
-        {BuiltinShader::SsaoBlur, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ssaoblur)},
-        {BuiltinShader::Ssr, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ssr)},
+        {BuiltinShader::AoDepth, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ao_depth)},
+        {BuiltinShader::Ao, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ao)},
+        {BuiltinShader::AoBlur, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ao_blur)},
+        {BuiltinShader::AoUpsample, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ao_upsample)},
+        {BuiltinShader::Reflections, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_reflections)},
+        {BuiltinShader::ReflectionsBlur, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_reflections_blur)},
         {BuiltinShader::Taa, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_taa)},
         {BuiltinShader::IblBrdf, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_brdf)},
         {BuiltinShader::IblIrradiance, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_irradiance)},

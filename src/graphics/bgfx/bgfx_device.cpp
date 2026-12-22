@@ -3,6 +3,7 @@
 #include <bgfx/bgfx.h>
 
 #include "bgfx_device_context.hpp"
+#include "bgfx_formats.hpp"
 #include "bgfx_vertex_layout.hpp"
 #include "star/core/common.hpp"
 #include "star/graphics/buffer.hpp"
@@ -12,26 +13,6 @@
 #include "star/platform/window.hpp"
 
 namespace star::graphics {
-    static bgfx::TextureFormat::Enum to_bgfx_format(const TextureFormat format) {
-        switch (format) {
-            case TextureFormat::RGBA8:
-                return bgfx::TextureFormat::RGBA8;
-            case TextureFormat::RGB8:
-                return bgfx::TextureFormat::RGB8;
-            case TextureFormat::BGRA8:
-                return bgfx::TextureFormat::BGRA8;
-            case TextureFormat::R16F:
-                return bgfx::TextureFormat::R16F;
-            case TextureFormat::RGBA16F:
-                return bgfx::TextureFormat::RGBA16F;
-            case TextureFormat::RGBA32F:
-                return bgfx::TextureFormat::RGBA32F;
-            case TextureFormat::D24S8:
-                return bgfx::TextureFormat::D24S8;
-        }
-        return bgfx::TextureFormat::Unknown;
-    }
-
     u32 BGFXDevice::encode_buffer(const BufferKind kind, const u16 index) {
         return (static_cast<u32>(kind) << 16) | index;
     }
@@ -233,16 +214,27 @@ namespace star::graphics {
         u64 flags = BGFX_TEXTURE_NONE | BGFX_SAMPLER_NONE;
         if (descriptor.usage == TextureUsage::RenderTarget)
             flags |= descriptor.multisampled ? BGFX_TEXTURE_RT_MSAA_X4 : BGFX_TEXTURE_RT;
-        if (descriptor.multisampled && descriptor.format == TextureFormat::D24S8)
+        if (descriptor.multisampled && is_depth(descriptor.format))
             flags |= BGFX_TEXTURE_RT_WRITE_ONLY;
         if (descriptor.wrap != TextureWrap::Repeat)
             flags |= BGFX_SAMPLER_V_CLAMP;
         if (descriptor.wrap == TextureWrap::Clamp)
             flags |= BGFX_SAMPLER_U_CLAMP;
 
+        if (descriptor.is_srgb)
+            flags |= BGFX_TEXTURE_SRGB;
+        if (descriptor.is_written_by_compute)
+            flags |= BGFX_TEXTURE_COMPUTE_WRITE;
+        if (descriptor.depth > 1 && descriptor.wrap == TextureWrap::Clamp)
+            flags |= BGFX_SAMPLER_W_CLAMP;
+
+        const auto width = static_cast<u16>(descriptor.width);
+        const auto height = static_cast<u16>(descriptor.height);
+        const bool has_mips = descriptor.mip_levels > 1;
         const bgfx::TextureHandle bgfx_handle =
-            bgfx::createTexture2D(static_cast<u16>(descriptor.width), static_cast<u16>(descriptor.height),
-                                  descriptor.mip_levels > 1, 1, bgfx_format, flags, mem);
+            descriptor.depth > 1 ? bgfx::createTexture3D(width, height, static_cast<u16>(descriptor.depth), has_mips,
+                                                         bgfx_format, flags, mem)
+                                 : bgfx::createTexture2D(width, height, has_mips, 1, bgfx_format, flags, mem);
 
         if (!bgfx::isValid(bgfx_handle)) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create texture ({}x{})", descriptor.width,

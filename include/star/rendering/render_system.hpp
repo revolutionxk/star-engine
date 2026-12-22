@@ -1,43 +1,63 @@
 #pragma once
+
 #include <array>
+#include <span>
+#include <vector>
 
 #include "star/core/handle.hpp"
-#include "star/core/job_system.hpp"
 #include "star/core/types.hpp"
-#include "star/math/matrix.hpp"
-#include "star/rendering/light_environment.hpp"
-#include "star/rendering/render_queue.hpp"
-#include "star/rendering/shader_uniforms.hpp"
+#include "star/math/math.hpp"
+#include "star/rendering/data_texture.hpp"
+#include "star/rendering/draw_list.hpp"
+#include "star/rendering/light_grid.hpp"
+#include "star/rendering/shadow_atlas.hpp"
 #include "star/rendering/shadow_settings.hpp"
+#include "star/rendering/view_uniforms.hpp"
+
+namespace star {
+    class JobSystem;
+} // namespace star
 
 namespace star::graphics {
     class Device;
     class DeviceContext;
+    struct PipelineState;
     struct Texture;
 } // namespace star::graphics
 
 namespace star::resources {
     class ResourceManager;
+    enum class BuiltinShader : u8;
     struct Texture;
 } // namespace star::resources
 
 namespace star::rendering {
     class Viewport;
+    struct Frustum;
+    struct LightSnapshot;
     struct RenderScene;
-    struct CameraSnapshot;
-} // namespace star::rendering
 
-namespace star::rendering {
+    struct SunLight {
+        Vector3 direction{0.0f, 1.0f, 0.0f};
+        Color3 color{0.0f, 0.0f, 0.0f};
+        bool casts_shadow{false};
+    };
+
     class RenderSystem {
       public:
         RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs = nullptr);
 
-        void render(const RenderScene& scene, graphics::DeviceContext& context, u32 view_id,
-                    Viewport* viewport = nullptr);
+        void begin_frame(const RenderScene& scene, const Vector3& eye);
+        void begin_view(Viewport& viewport);
+
+        void describe_view(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
+        void draw_geometry(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
+        void draw_opaque(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
+        void draw_transparent(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
+        void draw_casters(graphics::DeviceContext& gpu, u32 view_id, const Matrix4& view_proj, bool from_the_sun);
 
         struct CascadeState {
             Matrix4 view_proj{Matrix4::identity()};
-            Vector2 atlas_offset{0.0f, 0.0f};
             f32 split_far{0.0f};
             f32 texel_world_size{0.0f};
             f32 depth_range{1.0f};
@@ -47,12 +67,9 @@ namespace star::rendering {
             Handle<graphics::Texture> map{};
             std::array<CascadeState, MAX_SHADOW_CASCADES> cascades{};
             u32 cascade_count{0};
-            bool enabled{false};
-            f32 bias{0.0025f};
-            f32 normal_bias{0.02f};
-            f32 atlas_scale{0.5f};
-            f32 texel_size{1.0f / 4096.0f};
-            bool origin_bottom_left{false};
+            f32 bias{0.05f};
+            f32 normal_bias{1.5f};
+            f32 sun_spread{0.0046f};
             bool visualize{false};
         };
 
@@ -70,14 +87,13 @@ namespace star::rendering {
         };
 
         struct IblState {
-            Handle<graphics::Texture> irradiance{};
-            Handle<graphics::Texture> specular{};
-            Handle<graphics::Texture> brdf_lut{};
-            f32 specular_levels{0.0f};
-            f32 specular_strip_pad{0.0f};
+            Handle<graphics::Texture> environment{};
+            Handle<graphics::Texture> dfg{};
+            u32 levels{0};
+            f32 strip_pad{0.0f};
 
             [[nodiscard]] bool is_valid() const noexcept {
-                return irradiance.is_valid() && specular.is_valid() && brdf_lut.is_valid();
+                return environment.is_valid() && dfg.is_valid();
             }
         };
 
@@ -95,34 +111,76 @@ namespace star::rendering {
             m_ibl = ibl;
         }
 
-        [[nodiscard]] const IblState& ibl() const {
-            return m_ibl;
+        [[nodiscard]] const SunLight& sun() const noexcept {
+            return m_sun;
         }
 
-        [[nodiscard]] const RenderQueue& render_queue() const {
-            return m_render_queue;
+        [[nodiscard]] const ShadowAtlas& shadow_atlas() const noexcept {
+            return m_shadow_atlas;
         }
 
       private:
-        void collect_renderables(const RenderScene& scene, const Viewport* viewport);
+        struct Samplers {
+            graphics::UniformId albedo;
+            graphics::UniformId normal;
+            graphics::UniformId metal_rough;
+            graphics::UniformId emissive;
+            graphics::UniformId occlusion;
+            graphics::UniformId shadows;
+            graphics::UniformId shadow_depth;
+            graphics::UniformId environment;
+            graphics::UniformId dfg;
+            graphics::UniformId ambient_occlusion;
+            graphics::UniformId reflections;
+            graphics::UniformId objects;
+            graphics::UniformId lights;
+            graphics::UniformId light_grid;
+        };
+
+        struct Look {
+            resources::BuiltinShader shader;
+            resources::BuiltinShader masked_shader;
+            bool uses_material_shader{false};
+            bool is_shadow{false};
+            bool flattens_near{false};
+        };
+
+        void resolve_samplers(graphics::DeviceContext& gpu);
         void collect_lights(const RenderScene& scene);
-        void submit_lighting(graphics::DeviceContext& context, bool receive_shadow) const;
-        void execute_render_queue(graphics::DeviceContext& context, u32 view_id, Viewport& viewport) const;
-        void submit_draw_calls(graphics::DeviceContext& context, u32 view_id, Viewport& viewport,
-                               const Vector4& cam_pos, const std::vector<DrawCall>& commands, bool transparent) const;
+        void add_light(const LightSnapshot& light, u32 index);
+        [[nodiscard]] ViewValues values_of(const Viewport& viewport, bool is_transparent) const;
+
+        [[nodiscard]] Handle<graphics::Shader> program_for(const DrawItem& item, const Look& look) const;
+        [[nodiscard]] static bool same_batch(const DrawItem& a, const DrawItem& b, const Look& look);
+        void submit(graphics::DeviceContext& gpu, u32 view_id, std::span<const u32> items, const Look& look,
+                    graphics::PipelineState state, const Viewport* viewport);
+        void bind_material(graphics::DeviceContext& gpu, const DrawItem& item, const Look& look);
+        void bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport) const;
 
         graphics::Device& m_device;
-        resources::ResourceManager& m_resource_manager;
-        RenderQueue m_render_queue;
-        LightEnvironment m_light_env;
+        resources::ResourceManager& m_resources;
+        JobSystem* m_jobs;
+
+        DrawList m_draws;
+        DataTexture m_lights;
+        ShadowAtlas m_shadow_atlas;
+        ViewUniforms m_view_uniforms;
+        Samplers m_samplers;
+
+        SunLight m_sun;
+        Color3 m_ambient{0.0f, 0.0f, 0.0f};
+        std::vector<Vector4> m_light_data;
+        std::vector<LightBounds> m_light_bounds;
+        u32 m_directional_count{0};
+
+        std::vector<u32> m_visible;
+        std::vector<u32> m_opaque;
+        std::vector<u32> m_transparent;
+        std::vector<u32> m_casters;
+        std::vector<Vector4> m_instances;
+
         ShadowState m_shadow;
         EnvironmentState m_environment;
         IblState m_ibl;
-        static constexpr u32 PARALLEL_CULL_THRESHOLD = 256;
-        static constexpr u32 CULL_GRAIN = 128;
-
-        JobSystem* m_jobs{nullptr};
-        uniforms::SceneUniforms m_uniforms;
-        std::vector<u8> m_visible;
     };
 } // namespace star::rendering

@@ -284,6 +284,7 @@ namespace star::resources {
             .size_in_bytes = texture.pixels.size(),
             .wrap = texture.use == TextureUse::Environment ? graphics::TextureWrap::Panorama
                                                            : graphics::TextureWrap::Repeat,
+            .is_srgb = texture.use == TextureUse::Color,
         });
         return texture.handle.is_valid();
     }

@@ -35,24 +35,21 @@ namespace star::rendering {
         void render(const RenderContext& ctx) override;
 
       private:
-        static constexpr u32 BRDF_SIZE = 256;
-        static constexpr u32 IRRADIANCE_WIDTH = 128;
-        static constexpr u32 SPECULAR_WIDTH = 512;
-        static constexpr u32 SPECULAR_LEVELS = 6;
+        static constexpr u32 DFG_SIZE = 128;
+        static constexpr u32 LARGEST_WIDTH = 512;
+        static constexpr u32 LEVELS = 6;
 
         void resolve_uniforms(graphics::DeviceContext& gpu);
 
-        void bake_brdf(const RenderContext& ctx);
+        void bake_dfg(const RenderContext& ctx);
         bool bake_environment(const RenderContext& ctx, const RenderSystem::EnvironmentState& source);
-        void release_environment();
 
         graphics::Device& m_device;
         resources::ResourceManager& m_resources;
         RenderSystem& m_render_system;
 
-        RenderTarget m_brdf;
-        RenderTarget m_irradiance;
-        RenderTarget m_specular;
+        RenderTarget m_dfg;
+        RenderTarget m_environment;
 
         graphics::UniformId m_post_params;
         graphics::UniformId m_bake_params;
@@ -60,6 +57,6 @@ namespace star::rendering {
 
         Handle<graphics::Texture> m_baked_source;
         u32 m_baked_revision{0};
-        bool m_brdf_ready = false;
+        bool m_dfg_ready{false};
     };
 } // namespace star::rendering

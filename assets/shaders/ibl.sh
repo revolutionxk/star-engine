@@ -46,12 +46,13 @@ vec3 iblImportanceGGX(vec2 xi, float roughness, vec3 n)
     return normalize(dir);
 }
 
-float iblGeometrySmith(float ndv, float ndl, float roughness)
+float iblVisibility(float ndv, float ndl, float roughness)
 {
-    float k = roughness * roughness * 0.5;
-    float gv = ndv / (ndv * (1.0 - k) + k);
-    float gl = ndl / (ndl * (1.0 - k) + k);
-    return gv * gl;
+    float a = roughness * roughness;
+    float a2 = a * a;
+    float view = ndl * sqrt((ndv - a2 * ndv) * ndv + a2);
+    float light = ndv * sqrt((ndl - a2 * ndl) * ndl + a2);
+    return 0.5 / max(view + light, 1e-5);
 }
 
 #endif

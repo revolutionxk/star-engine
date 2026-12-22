@@ -3,6 +3,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -75,9 +76,11 @@ namespace test {
             m_matrices.clear();
             m_vectors.clear();
             m_draws.clear();
+            m_instance_count = 0;
         }
 
-        graphics::UniformId uniform(const std::string_view name, const graphics::UniformType type, u16) override {
+        graphics::UniformId uniform(const std::string_view name, const graphics::UniformType type, u16,
+                                    graphics::UniformRate) override {
             m_uniforms.push_back({std::string{name}, type});
             return {static_cast<u16>(m_uniforms.size() - 1)};
         }
@@ -88,6 +91,10 @@ namespace test {
                 m_matrices[name].push_back(*static_cast<const Matrix4*>(data));
             else if (type == graphics::UniformType::Vec4)
                 m_vectors[name].push_back(*static_cast<const Vector4*>(data));
+        }
+
+        void set_view_uniform(u32, const graphics::UniformId id, const void* data, const u16 count) override {
+            set_uniform(id, data, count);
         }
 
         void end_frame() override {}
@@ -114,7 +121,20 @@ namespace test {
 
         void set_index_buffer(Handle<graphics::Buffer>) override {}
 
-        void set_texture(graphics::UniformId, u8, Handle<graphics::Texture>) override {}
+        bool set_instances(const std::span<const Vector4> instances) override {
+            m_instance_count += static_cast<u32>(instances.size());
+            return true;
+        }
+
+        [[nodiscard]] u32 instance_count() const {
+            return m_instance_count;
+        }
+
+        void set_texture(graphics::UniformId, u8, Handle<graphics::Texture>, graphics::Sampling) override {}
+
+        void set_image(u8, Handle<graphics::Texture>, graphics::ImageAccess, graphics::TextureFormat) override {}
+
+        void update_texture(Handle<graphics::Texture>, u32, u32, const void*, std::size_t) override {}
 
         void set_transient_vertex_buffer(u8, const void*, u32, graphics::VertexLayoutType) override {}
 
@@ -152,6 +172,8 @@ namespace test {
             return 1;
         }
 
+        void dispatch(u32, Handle<graphics::Shader>, u32, u32, u32) override {}
+
         u32 read_texture(Handle<graphics::Texture>, void*) override {
             return 0;
         }
@@ -178,6 +200,7 @@ namespace test {
         std::vector<Vector4> m_scissors;
         graphics::PipelineState m_state;
         u32 m_draw_limit{std::numeric_limits<u32>::max()};
+        u32 m_instance_count{0};
     };
 
     class HeadlessDevice final : public graphics::Device {

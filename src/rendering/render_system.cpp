@@ -1,146 +1,83 @@
 #include "star/rendering/render_system.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 #include "star/core/common.hpp"
-#include "star/ecs/components/camera.hpp"
-#include "star/ecs/components/transform.hpp"
 #include "star/graphics/device.hpp"
 #include "star/graphics/device_context.hpp"
 #include "star/rendering/frustum.hpp"
-#include "star/rendering/material_property.hpp"
-#include "star/rendering/render_queue.hpp"
+#include "star/rendering/passes/post_pass.hpp"
 #include "star/rendering/render_scene.hpp"
-#include "star/rendering/shader_uniforms.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/resources/material/material.hpp"
+#include "star/resources/mesh/mesh.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/shader/shader.hpp"
 
 namespace star::rendering {
-    constexpr f32 MAX_SPOT_INNER_HALF_ANGLE_DEG = 89.0f;
-    constexpr f32 MAX_SPOT_OUTER_HALF_ANGLE_DEG = 89.9f;
-    constexpr f32 MIN_SPOT_ANGLE_GAP_DEG = 0.1f;
+    constexpr f32 WIDEST_INNER_ANGLE = 89.0f;
+    constexpr f32 WIDEST_OUTER_ANGLE = 89.9f;
+    constexpr f32 SMALLEST_ANGLE_GAP = 0.1f;
+    constexpr u32 LIGHT_TEXELS = 4;
+    constexpr u32 SHADOW_TEXELS = 5;
+    constexpr Color3 NO_SUN_AMBIENT{0.036f, 0.044f, 0.056f};
+    constexpr f32 NOISE_FRAMES = 64.0f;
+    constexpr f32 TEXELS_PER_DEPTH_BIAS = 20.0f;
 
-    [[nodiscard]] static f32 spot_half_angle_cos(const f32 angle_deg) {
-        return std::cos(radians(angle_deg));
-    }
-
-    enum MaterialOverride : u32 {
-        OverrideNone = 0,
-        OverrideBaseColor = 1u << 0,
-        OverrideMaterialParams = 1u << 1,
-        OverrideEmissive = 1u << 2,
+    enum SamplerStage : u8 {
+        AlbedoStage,
+        NormalStage,
+        MetalRoughStage,
+        EmissiveStage,
+        OcclusionStage,
+        ShadowStage,
+        ShadowDepthStage,
+        EnvironmentStage,
+        DfgStage,
+        AmbientOcclusionStage,
+        ReflectionStage,
+        ObjectStage = 12,
+        LightStage,
+        LightGridStage,
     };
 
-    [[nodiscard]] static u32 collect_overrides(const std::vector<MaterialProperty>& params) {
-        u32 mask = OverrideNone;
-        for (const auto& p : params) {
-            if (p.name == uniforms::BASE_COLOR)
-                mask |= OverrideBaseColor;
-            else if (p.name == uniforms::MATERIAL_PARAMS)
-                mask |= OverrideMaterialParams;
-            else if (p.name == uniforms::EMISSIVE_COLOR)
-                mask |= OverrideEmissive;
-        }
-        return mask;
-    }
-
-    static void upload_property(graphics::DeviceContext& ctx, const MaterialProperty& prop) {
-        std::visit(
-            [&]<typename Value>(const Value& v) {
-                using T = std::decay_t<Value>;
-
-                if constexpr (std::is_same_v<T, float>) {
-                    const Vector4 padded{v, 0.0f, 0.0f, 0.0f};
-                    ctx.set_uniform(ctx.uniform(prop.name, graphics::UniformType::Vec4), &padded);
-
-                } else if constexpr (std::is_same_v<T, Vector2>) {
-                    const Vector4 padded{v.x, v.y, 0.0f, 0.0f};
-                    ctx.set_uniform(ctx.uniform(prop.name, graphics::UniformType::Vec4), &padded);
-
-                } else if constexpr (std::is_same_v<T, Vector3>) {
-                    const Vector4 padded{v.x, v.y, v.z, 0.0f};
-                    ctx.set_uniform(ctx.uniform(prop.name, graphics::UniformType::Vec4), &padded);
-
-                } else if constexpr (std::is_same_v<T, Vector4>) {
-                    ctx.set_uniform(ctx.uniform(prop.name, graphics::UniformType::Vec4), &v);
-
-                } else if constexpr (std::is_same_v<T, Matrix4>) {
-                    ctx.set_uniform(ctx.uniform(prop.name, graphics::UniformType::Mat4), &v);
-
-                } else if constexpr (std::is_same_v<T, Handle<graphics::Texture>>) {
-                    if (v.is_valid())
-                        ctx.set_texture(ctx.uniform(prop.name, graphics::UniformType::Sampler), prop.texture_stage, v);
-                }
-            },
-            prop.value);
-    }
-
-    static void submit_material(graphics::DeviceContext& ctx, const uniforms::SceneUniforms& ids,
-                                const resources::Material& mat, const std::vector<MaterialProperty>& params,
-                                resources::ResourceManager& rm, const bool transparent) {
-        graphics::PipelineState state = mat.pipeline_state;
-        if (transparent) {
-            state.depth_write = false;
-            if (state.blend_mode == graphics::BlendMode::Opaque) {
-                state.blend_mode = graphics::BlendMode::AlphaBlend;
-            }
-        }
-        ctx.set_pipeline_state(state);
-
-        const u32 overridden = collect_overrides(params);
-
-        if (!(overridden & OverrideBaseColor))
-            ctx.set_uniform(ids.base_color, &mat.albedo_color);
-
-        if (!(overridden & OverrideMaterialParams)) {
-            const Vector4 pbr_params{mat.metallic, mat.roughness, 0.0f, 0.0f};
-            ctx.set_uniform(ids.material_params, &pbr_params);
-        }
-
-        if (!(overridden & OverrideEmissive))
-            ctx.set_uniform(ids.emissive_color, &mat.emissive_color);
-
-        const auto bind_stage = [&](const graphics::UniformId sampler, const u8 stage,
-                                    const Handle<resources::Texture>& handle) {
-            if (const auto* tex = rm.get(handle); tex && tex->handle.is_valid()) {
-                ctx.set_texture(sampler, stage, tex->handle);
-                return true;
-            }
-            if (const auto* white = rm.get(rm.white_texture()))
-                ctx.set_texture(sampler, stage, white->handle);
-            return false;
+    static void upload_property(graphics::DeviceContext& gpu, const MaterialProperty& property) {
+        const auto set_vector = [&](const Vector4& value) {
+            gpu.set_uniform(gpu.uniform(property.name, graphics::UniformType::Vec4), &value);
         };
-
-        const bool has_albedo = bind_stage(ids.sampler_albedo, uniforms::STAGE_ALBEDO, mat.albedo_texture);
-        const bool has_normal = bind_stage(ids.sampler_normal, uniforms::STAGE_NORMAL, mat.normal_texture);
-        const bool has_mr = bind_stage(ids.sampler_mr, uniforms::STAGE_MR, mat.metallic_roughness_texture);
-        const bool has_emissive = bind_stage(ids.sampler_emissive, uniforms::STAGE_EMISSIVE, mat.emissive_texture);
-
-        const Vector4 tex_flags{has_albedo ? 1.0f : 0.0f, has_normal ? 1.0f : 0.0f, has_mr ? 1.0f : 0.0f,
-                                has_emissive ? 1.0f : 0.0f};
-        ctx.set_uniform(ids.tex_flags, &tex_flags);
-
-        for (const auto& prop : params)
-            upload_property(ctx, prop);
+        if (const auto* number = std::get_if<f32>(&property.value))
+            set_vector({*number, 0.0f, 0.0f, 0.0f});
+        else if (const auto* vec2 = std::get_if<Vector2>(&property.value))
+            set_vector({vec2->x, vec2->y, 0.0f, 0.0f});
+        else if (const auto* vec3 = std::get_if<Vector3>(&property.value))
+            set_vector({vec3->x, vec3->y, vec3->z, 0.0f});
+        else if (const auto* vec4 = std::get_if<Vector4>(&property.value))
+            set_vector(*vec4);
+        else if (const auto* matrix = std::get_if<Matrix4>(&property.value))
+            gpu.set_uniform(gpu.uniform(property.name, graphics::UniformType::Mat4), matrix);
+        else if (const auto* texture = std::get_if<Handle<graphics::Texture>>(&property.value))
+            gpu.set_texture(gpu.uniform(property.name, graphics::UniformType::Sampler), property.texture_stage,
+                            *texture);
     }
 
-    [[nodiscard]] static Handle<graphics::Shader> shader_for(const resources::Material* material,
-                                                             resources::ResourceManager& rm) {
-        if (material && material->shader.is_valid()) {
-            if (const auto* shader = rm.get(material->shader); shader && shader->handle.is_valid())
-                return shader->handle;
-        }
-        if (const auto* fallback = rm.get(rm.default_shader()))
-            return fallback->handle;
-        return {};
+    static LightBounds bounds_of(const LightSnapshot& light) {
+        if (light.type == LightSnapshot::Type::Point)
+            return {light.position, light.range};
+        const f32 angle = radians(std::clamp(light.outer_cone_angle_deg, 1.0f, WIDEST_OUTER_ANGLE));
+        if (angle > radians(45.0f))
+            return {light.position + light.direction * (std::cos(angle) * light.range), std::sin(angle) * light.range};
+        const f32 radius = light.range / (2.0f * std::cos(angle));
+        return {light.position + light.direction * radius, radius};
     }
 
     RenderSystem::RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs)
-        : m_device(device), m_resource_manager(resource_manager), m_jobs(jobs) {}
+        : m_device(device), m_resources(resource_manager), m_jobs(jobs), m_draws(device),
+          m_lights(device, graphics::TextureFormat::RGBA32F, sizeof(Vector4)) {}
 
     void RenderSystem::set_environment(const Handle<resources::Texture> texture, const f32 intensity) {
         m_environment = {};
-        if (const auto* map = m_resource_manager.get(texture)) {
+        if (const auto* map = m_resources.get(texture)) {
             m_environment = {
                 .map = map->handle,
                 .width = map->width,
@@ -151,290 +88,323 @@ namespace star::rendering {
         }
     }
 
+    void RenderSystem::add_light(const LightSnapshot& light, const u32 index) {
+        const Vector3 color = Vector3{light.color.x, light.color.y, light.color.z} * std::max(light.intensity, 0.0f);
+        const f32 range = std::max(light.range, 0.01f);
+
+        Vector2 cone{0.0f, 1.0f};
+        if (light.type == LightSnapshot::Type::Spot) {
+            const f32 inner = std::clamp(light.inner_cone_angle_deg, 0.0f, WIDEST_INNER_ANGLE);
+            const f32 outer = std::clamp(light.outer_cone_angle_deg, inner + SMALLEST_ANGLE_GAP, WIDEST_OUTER_ANGLE);
+            const f32 edge = std::cos(radians(outer));
+            cone.x = 1.0f / std::max(std::cos(radians(inner)) - edge, 1e-4f);
+            cone.y = -edge * cone.x;
+        }
+
+        const auto locals = m_shadow_atlas.locals();
+        const auto shadow = std::ranges::find(locals, index, &LocalShadow::light);
+        const bool is_shadowed = shadow != locals.end();
+
+        m_light_data.emplace_back(light.position.x, light.position.y, light.position.z, 1.0f / (range * range));
+        m_light_data.emplace_back(color.x, color.y, color.z, static_cast<f32>(light.type));
+        m_light_data.emplace_back(light.direction.x, light.direction.y, light.direction.z,
+                                  is_shadowed ? static_cast<f32>(shadow - locals.begin()) : -1.0f);
+        m_light_data.emplace_back(cone.x, cone.y, is_shadowed ? shadow->texel_per_meter : 0.0f, 0.0f);
+    }
+
     void RenderSystem::collect_lights(const RenderScene& scene) {
-        m_light_env = {};
-        auto& [pos_type, dir_range, color_int, cone, count] = m_light_env.lights;
+        using Type = LightSnapshot::Type;
+        m_light_data.clear();
+        m_light_bounds.clear();
+        m_directional_count = 0;
+        m_sun = {};
+        m_ambient = {0.0f, 0.0f, 0.0f};
 
-        const auto push_light = [&](const Vector3& pos, const Vector3& dir, const Color4& color, const f32 intensity,
-                                    const f32 type, const f32 range, const f32 inner_cos, const f32 outer_cos) {
-            if (count >= uniforms::MAX_LIGHTS)
-                return;
-            const u32 i = count++;
-            pos_type[i] = {pos.x, pos.y, pos.z, type};
-            dir_range[i] = {dir.x, dir.y, dir.z, range};
-            color_int[i] = {color.x, color.y, color.z, std::max(intensity, 0.0f)};
-            cone[i] = {inner_cos, outer_cos, 0.0f, 0.0f};
-        };
-
-        bool directional_consumed = false;
-        m_light_env.has_sky = scene.atmosphere.has_value();
-        m_light_env.exposure = m_light_env.has_sky ? 1.0f : 0.85f;
-        m_light_env.ambient_color = {0.45f, 0.55f, 0.7f};
-        m_light_env.ambient_intensity = 0.08f;
-        m_light_env.ground_color = {0.035f, 0.03f, 0.025f};
-        m_light_env.sky_luminance_rgb = m_light_env.ambient_color;
-        m_light_env.sun_luminance_rgb = {0.0f, 0.0f, 0.0f};
-
-        for (const auto& light : scene.lights) {
-            const Color4 light_color = light.color;
-            f32 type_id = 0.0f;
-            f32 inner_cone_cos = 0.0f;
-            f32 outer_cone_cos = 0.0f;
-            switch (light.type) {
-                case LightSnapshot::Type::Directional:
-                    if (directional_consumed)
-                        continue;
-                    type_id = 0.0f;
-                    directional_consumed = true;
-                    m_light_env.has_sun = true;
-                    m_light_env.sun_direction = -light.direction;
-                    m_light_env.sun_luminance_rgb = {light_color.x * light.intensity, light_color.y * light.intensity,
-                                                     light_color.z * light.intensity};
-
-                    if (!m_light_env.has_sky) {
-                        m_light_env.ambient_color = {light_color.x, light_color.y, light_color.z};
-                        m_light_env.ambient_intensity = std::max(light.ambient_intensity, 0.0f);
-                        m_light_env.sky_luminance_rgb = m_light_env.ambient_color;
-                    }
-                    break;
-                case LightSnapshot::Type::Point:
-                    type_id = 1.0f;
-                    break;
-                case LightSnapshot::Type::Spot:
-                    type_id = 2.0f;
-                    {
-                        const f32 inner_angle =
-                            std::clamp(light.inner_cone_angle_deg, 0.0f, MAX_SPOT_INNER_HALF_ANGLE_DEG);
-                        const f32 outer_angle =
-                            std::clamp(std::max(light.outer_cone_angle_deg, inner_angle + MIN_SPOT_ANGLE_GAP_DEG),
-                                       inner_angle + MIN_SPOT_ANGLE_GAP_DEG, MAX_SPOT_OUTER_HALF_ANGLE_DEG);
-                        inner_cone_cos = spot_half_angle_cos(inner_angle);
-                        outer_cone_cos = spot_half_angle_cos(outer_angle);
-                    }
-                    break;
+        bool has_sun = false;
+        for (u32 i = 0; i < scene.lights.size(); ++i) {
+            const auto& light = scene.lights[i];
+            if (light.type != Type::Directional)
+                continue;
+            const Color3 color{light.color.x, light.color.y, light.color.z};
+            m_ambient = m_ambient + color * std::max(light.ambient_intensity, 0.0f);
+            if (has_sun) {
+                add_light(light, i);
+                ++m_directional_count;
+                continue;
             }
-
-            push_light(light.position, light.direction, light_color, light.intensity, type_id, light.range,
-                       inner_cone_cos, outer_cone_cos);
+            has_sun = true;
+            m_sun = {-light.direction.normalized(), color * std::max(light.intensity, 0.0f), light.cast_shadows};
         }
+        if (!has_sun)
+            m_ambient = NO_SUN_AMBIENT;
+
+        for (u32 i = 0; i < scene.lights.size(); ++i) {
+            const auto& light = scene.lights[i];
+            if (light.type == Type::Directional || light.intensity <= 0.0f)
+                continue;
+            add_light(light, i);
+            m_light_bounds.push_back(bounds_of(light));
+        }
+
+        const auto first_shadow = static_cast<f32>(m_light_data.size());
+        for (std::size_t light = 0; light < m_light_data.size(); light += LIGHT_TEXELS)
+            if (f32& shadow = m_light_data[light + 2].w; shadow >= 0.0f)
+                shadow = first_shadow + shadow * static_cast<f32>(SHADOW_TEXELS);
+        for (const auto& shadow : m_shadow_atlas.locals()) {
+            const Matrix4 place = m_shadow_atlas.to_atlas(shadow.view_proj, shadow.tile, m_device.caps());
+            for (u32 row = 0; row < 4; ++row)
+                m_light_data.emplace_back(place(0, row), place(1, row), place(2, row), place(3, row));
+            m_light_data.push_back(m_shadow_atlas.inside(shadow.tile, m_device.caps()));
+        }
+        m_lights.upload(m_light_data);
     }
 
-    void RenderSystem::submit_lighting(graphics::DeviceContext& context, const bool receive_shadow) const {
-        const auto& packed = m_light_env.lights;
-        const auto& ids = m_uniforms;
-        constexpr u16 max = uniforms::MAX_LIGHTS;
-
-        context.set_uniform(ids.lights_pos_type, packed.pos_type.data(), max);
-        context.set_uniform(ids.lights_dir_range, packed.dir_range.data(), max);
-        context.set_uniform(ids.lights_color_int, packed.color_int.data(), max);
-        context.set_uniform(ids.lights_cone, packed.cone.data(), max);
-
-        const Vector4 count{static_cast<f32>(packed.count), 0.0f, 0.0f, 0.0f};
-        context.set_uniform(ids.lights_count, &count);
-
-        const Vector4 ambient_color{m_light_env.ambient_color.x, m_light_env.ambient_color.y,
-                                    m_light_env.ambient_color.z, m_light_env.ambient_intensity};
-        context.set_uniform(ids.ambient_color, &ambient_color);
-
-        const Vector4 ground_color{m_light_env.ground_color.x, m_light_env.ground_color.y, m_light_env.ground_color.z,
-                                   m_light_env.exposure};
-        context.set_uniform(ids.ground_color, &ground_color);
-
-        const Vector4 env_sky_color{m_light_env.sky_luminance_rgb.x, m_light_env.sky_luminance_rgb.y,
-                                    m_light_env.sky_luminance_rgb.z, m_light_env.has_sky ? 1.0f : 0.0f};
-        context.set_uniform(ids.env_sky_color, &env_sky_color);
-
-        const Vector4 env_sun_dir{m_light_env.sun_direction.x, m_light_env.sun_direction.y, m_light_env.sun_direction.z,
-                                  m_light_env.has_sun ? 1.0f : 0.0f};
-        context.set_uniform(ids.env_sun_dir, &env_sun_dir);
-
-        const Vector4 env_sun_color{m_light_env.sun_luminance_rgb.x, m_light_env.sun_luminance_rgb.y,
-                                    m_light_env.sun_luminance_rgb.z, 0.0f};
-        context.set_uniform(ids.env_sun_color, &env_sun_color);
-
-        const bool shadowed = m_shadow.enabled && receive_shadow;
-        const Vector4 shadow_params{shadowed ? static_cast<f32>(m_shadow.cascade_count) : 0.0f, m_shadow.bias,
-                                    m_shadow.texel_size, m_shadow.origin_bottom_left ? 1.0f : 0.0f};
-        context.set_uniform(ids.shadow_params, &shadow_params);
-
-        const Vector4 shadow_params2{m_shadow.atlas_scale, m_shadow.normal_bias, m_shadow.visualize ? 1.0f : 0.0f,
-                                     0.0f};
-        context.set_uniform(ids.shadow_params2, &shadow_params2);
-
-        std::array<Matrix4, MAX_SHADOW_CASCADES> cascade_vp{};
-        std::array<Vector4, MAX_SHADOW_CASCADES> cascade_offsets{};
-        Vector4 cascade_splits{};
-        for (u32 i = 0; i < MAX_SHADOW_CASCADES; ++i) {
-            cascade_vp[i] = m_shadow.cascades[i].view_proj;
-            cascade_offsets[i] = {m_shadow.cascades[i].atlas_offset.x, m_shadow.cascades[i].atlas_offset.y,
-                                  m_shadow.cascades[i].texel_world_size,
-                                  1.0f / std::max(m_shadow.cascades[i].depth_range, 1e-3f)};
-            (&cascade_splits.x)[i] = m_shadow.cascades[i].split_far;
-        }
-        context.set_uniform(ids.cascade_view_proj, cascade_vp.data(), MAX_SHADOW_CASCADES);
-        context.set_uniform(ids.cascade_offsets, cascade_offsets.data(), MAX_SHADOW_CASCADES);
-        context.set_uniform(ids.cascade_splits, &cascade_splits);
-        if (m_shadow.map.is_valid())
-            context.set_texture(ids.sampler_shadow, uniforms::STAGE_SHADOW, m_shadow.map);
-
-        const bool ibl_enabled = m_environment.map.is_valid() && m_ibl.is_valid();
-        const Vector4 ibl_params{ibl_enabled ? 1.0f : 0.0f, m_environment.max_mip, m_environment.intensity, 0.0f};
-        context.set_uniform(ids.ibl_params, &ibl_params);
-
-        const Vector4 ibl_params2{m_ibl.specular_levels, m_ibl.specular_strip_pad, 0.0f, 0.0f};
-        context.set_uniform(ids.ibl_params2, &ibl_params2);
-
-        const auto* black = m_resource_manager.get(m_resource_manager.black_texture());
-        const auto fallback = black ? black->handle : Handle<graphics::Texture>{};
-
-        context.set_texture(ids.sampler_specular_env, uniforms::STAGE_SPECULAR_ENV,
-                            ibl_enabled ? m_ibl.specular : fallback);
-        context.set_texture(ids.sampler_irradiance_env, uniforms::STAGE_IRRADIANCE_ENV,
-                            ibl_enabled ? m_ibl.irradiance : fallback);
-        context.set_texture(ids.sampler_brdf_lut, uniforms::STAGE_BRDF_LUT, ibl_enabled ? m_ibl.brdf_lut : fallback);
-    }
-
-    void RenderSystem::render(const RenderScene& scene, graphics::DeviceContext& context, const u32 view_id,
-                              Viewport* viewport) {
-        if (!scene.active) {
-            return;
-        }
-
-        m_render_queue.clear();
-
-        if (!m_uniforms.is_resolved()) {
-            m_uniforms.resolve(context);
-        }
-
+    void RenderSystem::begin_frame(const RenderScene& scene, const Vector3& eye) {
+        m_shadow_atlas.plan(scene.lights, eye, m_device.caps().homogeneous_depth);
         collect_lights(scene);
-
-        if (!viewport || !viewport->has_camera()) {
-            STAR_LOG_WARN(LogCategory::Rendering, "No active camera found in scene '{}'", scene.name);
-            return;
-        }
-
-        viewport->motion().advance();
-
-        collect_renderables(scene, viewport);
-
-        m_render_queue.sort();
-
-        execute_render_queue(context, view_id, *viewport);
+        m_draws.build(scene, m_resources);
     }
 
-    void RenderSystem::collect_renderables(const RenderScene& scene, const Viewport* viewport) {
-        if (!viewport) {
-            return;
-        }
+    void RenderSystem::begin_view(Viewport& viewport) {
+        const Matrix4 view_proj = viewport.projection_matrix() * viewport.view_matrix();
+        m_draws.cull(Frustum::extract(view_proj, m_device.caps().homogeneous_depth), m_jobs, m_visible);
 
-        const auto& camera_position = viewport->camera_position();
-        const Frustum frustum = Frustum::extract(viewport->projection_matrix() * viewport->view_matrix());
+        m_opaque.clear();
+        m_transparent.clear();
+        for (const u32 i : m_visible)
+            (m_draws[i].material->alpha_mode == resources::AlphaMode::Blend ? m_transparent : m_opaque).push_back(i);
 
-        const auto count = static_cast<u32>(scene.renderables.size());
-        if (count == 0) {
-            return;
-        }
+        const auto& eye = viewport.camera_position();
+        std::ranges::stable_sort(m_transparent, [&](const u32 a, const u32 b) {
+            const auto& near_one = m_draws[b];
+            const auto& far_one = m_draws[a];
+            if (near_one.layer != far_one.layer)
+                return far_one.layer < near_one.layer;
+            return far_one.bounds.center().distance_squared_to(eye) > near_one.bounds.center().distance_squared_to(eye);
+        });
 
-        m_visible.assign(count, 0);
+        viewport.light_grid().build(m_light_bounds, m_directional_count, viewport.view_matrix(),
+                                    viewport.projection_matrix());
+    }
 
-        const auto cull = [&](const u32 begin, const u32 end) {
-            for (u32 i = begin; i < end; ++i) {
-                const auto& item = scene.renderables[i];
-                if (!item.mesh.is_valid())
-                    continue;
-                if (item.has_bounds && !frustum.intersects_aabb_world(item.bounds, item.model_matrix))
-                    continue;
-                m_visible[i] = 1;
-            }
+    ViewValues RenderSystem::values_of(const Viewport& viewport, const bool is_transparent) const {
+        const auto& eye = viewport.camera_position();
+        const auto width = static_cast<f32>(viewport.width());
+        const auto height = static_cast<f32>(viewport.height());
+
+        ViewValues values;
+        values.eye = {eye.x, eye.y, eye.z,
+                      viewport.taa_enabled() ? std::fmod(static_cast<f32>(viewport.taa_index()), NOISE_FRAMES) : 0.0f};
+        values.screen = {width, height, 1.0f / width, 1.0f / height};
+        values.view_proj_now = viewport.cur_view_proj();
+        values.view_proj_before = viewport.prev_view_proj();
+        values.world_to_view = viewport.view_matrix();
+        const Matrix4& projection = viewport.projection_matrix();
+        values.lens = {1.0f / projection(0, 0), 1.0f / projection(1, 1), projection(2, 2), projection(3, 2)};
+
+        const auto& images = viewport.resources();
+        values.sun_direction = {m_sun.direction.x, m_sun.direction.y, m_sun.direction.z, 0.0f};
+        values.sun_color = {m_sun.color.x, m_sun.color.y, m_sun.color.z, static_cast<f32>(m_shadow.cascade_count)};
+        values.light_grid = {viewport.light_grid().slices_per_octave(), 0.0f, static_cast<f32>(m_directional_count),
+                             0.0f};
+        values.view_style = {
+            !is_transparent && images.texture(resource_names::AO).is_valid() ? 1.0f : 0.0f,
+            !is_transparent && images.texture(resource_names::REFLECTIONS).is_valid() ? 1.0f : 0.0f,
+            is_transparent ? 1.0f : 0.0f,
+            m_shadow.visualize ? 1.0f : 0.0f,
         };
 
-        if (m_jobs && count >= PARALLEL_CULL_THRESHOLD) {
-            m_jobs->parallel_for(count, CULL_GRAIN, cull);
-        } else {
-            cull(0, count);
+        const auto& caps = m_device.caps();
+        for (u32 i = 0; i < m_shadow.cascade_count; ++i) {
+            const auto& cascade = m_shadow.cascades[i];
+            const auto tile = ShadowAtlas::sun_tile(i);
+            values.cascades[i] = m_shadow_atlas.to_atlas(cascade.view_proj, tile, caps);
+            values.cascade_tiles[i] = m_shadow_atlas.inside(tile, caps);
+            values.cascade_spans[i] = {cascade.split_far, cascade.texel_world_size, cascade.depth_range,
+                                       1.0f / (cascade.texel_world_size * static_cast<f32>(ShadowAtlas::WIDTH))};
         }
+        values.shadow_style = {m_shadow.bias * TEXELS_PER_DEPTH_BIAS, m_shadow.normal_bias, m_shadow.sun_spread,
+                               static_cast<f32>(ShadowAtlas::WIDTH) / static_cast<f32>(m_shadow_atlas.height())};
 
-        for (u32 i = 0; i < count; ++i) {
-            if (m_visible[i] == 0) {
+        const bool has_environment = m_environment.map.is_valid() && m_ibl.is_valid();
+        values.ambient_sky = {m_ambient.x, m_ambient.y, m_ambient.z, 0.0f};
+        values.ambient_ground = values.ambient_sky * 0.4f;
+        const auto levels = static_cast<f32>(m_ibl.levels);
+        values.environment = {has_environment ? m_environment.intensity : 0.0f, levels, 1.0f / (levels + 1.0f),
+                              m_ibl.strip_pad};
+        return values;
+    }
+
+    void RenderSystem::resolve_samplers(graphics::DeviceContext& gpu) {
+        if (m_samplers.albedo.is_valid())
+            return;
+        const auto sampler = [&gpu](const std::string_view name) {
+            return gpu.uniform(name, graphics::UniformType::Sampler);
+        };
+        m_samplers = {
+            .albedo = sampler("s_albedo"),
+            .normal = sampler("s_normal"),
+            .metal_rough = sampler("s_metalRough"),
+            .emissive = sampler("s_emissive"),
+            .occlusion = sampler("s_occlusion"),
+            .shadows = sampler("s_shadows"),
+            .shadow_depth = sampler("s_shadowDepth"),
+            .environment = sampler("s_environment"),
+            .dfg = sampler("s_dfg"),
+            .ambient_occlusion = sampler("s_ambientOcclusion"),
+            .reflections = sampler("s_reflections"),
+            .objects = sampler("s_objects"),
+            .lights = sampler("s_lights"),
+            .light_grid = sampler("s_lightGrid"),
+        };
+    }
+
+    Handle<graphics::Shader> RenderSystem::program_for(const DrawItem& item, const Look& look) const {
+        if (look.uses_material_shader)
+            if (const auto* shader = m_resources.get(item.material->shader); shader && shader->handle.is_valid())
+                return shader->handle;
+        return m_resources.program(item.material->alpha_mode == resources::AlphaMode::Mask ? look.masked_shader
+                                                                                           : look.shader);
+    }
+
+    bool RenderSystem::same_batch(const DrawItem& a, const DrawItem& b, const Look& look) {
+        if (a.mesh != b.mesh || a.is_mirrored != b.is_mirrored || a.parameters || b.parameters)
+            return false;
+        if (a.material == b.material)
+            return true;
+        const auto is_plain = [](const DrawItem& item) {
+            return item.material->alpha_mode == resources::AlphaMode::Opaque && !item.material->double_sided;
+        };
+        return look.is_shadow && is_plain(a) && is_plain(b);
+    }
+
+    void RenderSystem::bind_material(graphics::DeviceContext& gpu, const DrawItem& item, const Look& look) {
+        const auto white = m_resources.get(m_resources.white_texture())->handle;
+        const auto bind = [&](const graphics::UniformId sampler, const u8 stage,
+                              const Handle<resources::Texture> texture) {
+            const auto* image = m_resources.get(texture);
+            gpu.set_texture(sampler, stage, image && image->handle.is_valid() ? image->handle : white);
+        };
+        const auto& material = *item.material;
+        if (look.is_shadow) {
+            if (material.alpha_mode == resources::AlphaMode::Mask)
+                bind(m_samplers.albedo, AlbedoStage, material.albedo_texture);
+            return;
+        }
+        bind(m_samplers.albedo, AlbedoStage, material.albedo_texture);
+        bind(m_samplers.normal, NormalStage, material.normal_texture);
+        bind(m_samplers.metal_rough, MetalRoughStage, material.metallic_roughness_texture);
+        if (!look.uses_material_shader)
+            return;
+        bind(m_samplers.emissive, EmissiveStage, material.emissive_texture);
+        bind(m_samplers.occlusion, OcclusionStage, material.occlusion_texture);
+        if (item.parameters)
+            for (const auto& property : *item.parameters)
+                upload_property(gpu, property);
+    }
+
+    void RenderSystem::bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport) const {
+        using graphics::Sampling;
+        const auto white = m_resources.get(m_resources.white_texture())->handle;
+        const auto black = m_resources.get(m_resources.black_texture())->handle;
+        const auto or_else = [](const Handle<graphics::Texture> texture, const Handle<graphics::Texture> stand_in) {
+            return texture.is_valid() ? texture : stand_in;
+        };
+        const auto& images = viewport.resources();
+        if (m_shadow.map.is_valid()) {
+            gpu.set_texture(m_samplers.shadows, ShadowStage, m_shadow.map, Sampling::Compare);
+            gpu.set_texture(m_samplers.shadow_depth, ShadowDepthStage, m_shadow.map, Sampling::Point);
+        }
+        gpu.set_texture(m_samplers.environment, EnvironmentStage, or_else(m_ibl.environment, black));
+        gpu.set_texture(m_samplers.dfg, DfgStage, or_else(m_ibl.dfg, white));
+        gpu.set_texture(m_samplers.ambient_occlusion, AmbientOcclusionStage,
+                        or_else(images.texture(resource_names::AO), white));
+        gpu.set_texture(m_samplers.reflections, ReflectionStage,
+                        or_else(images.texture(resource_names::REFLECTIONS), black));
+        gpu.set_texture(m_samplers.lights, LightStage, m_lights.handle(), Sampling::Point);
+        gpu.set_texture(m_samplers.light_grid, LightGridStage, viewport.light_grid().texture(), Sampling::Point);
+    }
+
+    void RenderSystem::submit(graphics::DeviceContext& gpu, const u32 view_id, const std::span<const u32> items,
+                              const Look& look, graphics::PipelineState state, const Viewport* viewport) {
+        resolve_samplers(gpu);
+        for (std::size_t begin = 0, end = 0; begin < items.size(); begin = end) {
+            const auto& first = m_draws[items[begin]];
+            m_instances.clear();
+            for (end = begin; end < items.size(); ++end) {
+                const auto& item = m_draws[items[end]];
+                if (end > begin && !same_batch(first, item, look))
+                    break;
+                m_instances.emplace_back(static_cast<f32>(item.object), look.flattens_near ? 1.0f : 0.0f, 0.0f, 0.0f);
+            }
+
+            const auto program = program_for(first, look);
+            if (!program.is_valid() || !gpu.has_room_for(program) || !gpu.set_instances(m_instances))
                 continue;
-            }
 
-            const auto& item = scene.renderables[i];
-
-            DrawCall draw_call;
-            draw_call.model_matrix = item.model_matrix;
-            draw_call.mesh = item.mesh;
-            draw_call.material = item.material;
-            draw_call.layer = item.layer;
-            draw_call.parameters = item.parameters;
-            draw_call.entity_id = item.entity_id;
-            draw_call.receive_shadow = item.receive_shadow;
-            draw_call.distance_sq = camera_position.distance_squared_to(item.world_position);
-
-            draw_call.is_transparent = item.is_transparent;
-            if (!draw_call.is_transparent && item.material.is_valid()) {
-                if (const auto* material = m_resource_manager.get(item.material)) {
-                    draw_call.is_transparent = material->pipeline_state.blend_mode != graphics::BlendMode::Opaque;
-                }
-            }
-
-            m_render_queue.submit(draw_call);
+            state.cull = first.material->double_sided ? graphics::CullMode::None
+                         : first.is_mirrored          ? graphics::CullMode::Front
+                                                      : graphics::CullMode::Back;
+            gpu.set_pipeline_state(state);
+            gpu.set_vertex_buffer(0, first.mesh->vertex_buffer);
+            gpu.set_index_buffer(first.mesh->index_buffer);
+            gpu.set_texture(m_samplers.objects, ObjectStage, m_draws.objects(), graphics::Sampling::Point);
+            bind_material(gpu, first, look);
+            if (viewport)
+                bind_lighting(gpu, *viewport);
+            gpu.submit(view_id, program);
         }
     }
 
-    void RenderSystem::execute_render_queue(graphics::DeviceContext& context, const u32 view_id,
-                                            Viewport& viewport) const {
-        viewport.bind(context, view_id);
-        const Vector3& cp = viewport.camera_position();
-        const Vector4 cam_pos{cp.x, cp.y, cp.z, 0.0f};
-
-        submit_draw_calls(context, view_id, viewport, cam_pos, m_render_queue.opaque_commands(), false);
-        submit_draw_calls(context, view_id, viewport, cam_pos, m_render_queue.transparent_commands(), true);
+    void RenderSystem::describe_view(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
+        m_view_uniforms.upload(gpu, view_id, values_of(viewport, false));
     }
 
-    void RenderSystem::submit_draw_calls(graphics::DeviceContext& context, const u32 view_id, Viewport& viewport,
-                                         const Vector4& cam_pos, const std::vector<DrawCall>& commands,
-                                         const bool transparent) const {
-        for (const auto& command : commands) {
-            if (!command.mesh.is_valid()) {
-                continue;
-            }
+    void RenderSystem::draw_geometry(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
+        using resources::BuiltinShader;
+        describe_view(gpu, view_id, viewport);
+        submit(gpu, view_id, m_opaque,
+               {.shader = BuiltinShader::Geometry, .masked_shader = BuiltinShader::GeometryMasked}, {}, nullptr);
+    }
 
-            const auto* mesh = m_resource_manager.get(command.mesh);
-            if (!mesh) {
-                STAR_LOG_WARN(LogCategory::Rendering, "Failed to get mesh from handle");
-                continue;
-            }
+    void RenderSystem::draw_opaque(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
+        using resources::BuiltinShader;
+        describe_view(gpu, view_id, viewport);
+        submit(
+            gpu, view_id, m_opaque,
+            {.shader = BuiltinShader::Material, .masked_shader = BuiltinShader::Material, .uses_material_shader = true},
+            {.depth_test = graphics::DepthTest::Equal, .depth_write = false}, &viewport);
+    }
 
-            if (!mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid()) {
-                continue;
-            }
+    void RenderSystem::draw_transparent(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
+        using resources::BuiltinShader;
+        if (m_transparent.empty())
+            return;
+        gpu.keep_draw_order(view_id, true);
+        m_view_uniforms.upload(gpu, view_id, values_of(viewport, true));
+        submit(
+            gpu, view_id, m_transparent,
+            {.shader = BuiltinShader::Material, .masked_shader = BuiltinShader::Material, .uses_material_shader = true},
+            {.blend_mode = graphics::BlendMode::Premultiplied, .depth_write = false}, &viewport);
+    }
 
-            const auto* material = command.material.is_valid() ? m_resource_manager.get(command.material) : nullptr;
-            const auto shader = shader_for(material, m_resource_manager);
-            if (!shader.is_valid()) {
-                STAR_LOG_WARN(LogCategory::Rendering, "No valid shader available for rendering");
-                continue;
-            }
-            if (!context.has_room_for(shader)) {
-                continue;
-            }
+    void RenderSystem::draw_casters(graphics::DeviceContext& gpu, const u32 view_id, const Matrix4& view_proj,
+                                    const bool from_the_sun) {
+        using resources::BuiltinShader;
+        Frustum lit = Frustum::extract(view_proj, m_device.caps().homogeneous_depth);
+        if (from_the_sun)
+            lit.ignore_near_plane();
+        m_draws.cull(lit, m_jobs, m_casters);
+        std::erase_if(m_casters, [this](const u32 i) {
+            return !m_draws[i].casts_shadow || m_draws[i].material->alpha_mode == resources::AlphaMode::Blend;
+        });
 
-            context.set_transform(command.model_matrix);
-            context.set_vertex_buffer(0, mesh->vertex_buffer);
-            context.set_index_buffer(mesh->index_buffer);
-
-            if (material) {
-                submit_material(context, m_uniforms, *material, command.parameters, m_resource_manager, transparent);
-            }
-            submit_lighting(context, command.receive_shadow);
-
-            context.set_uniform(m_uniforms.prev_model,
-                                &viewport.motion().track(command.entity_id, command.model_matrix));
-            context.set_uniform(m_uniforms.cam_pos, &cam_pos);
-            context.set_uniform(m_uniforms.cur_view_proj_nj, &viewport.cur_view_proj());
-            context.set_uniform(m_uniforms.prev_view_proj, &viewport.prev_view_proj());
-            context.submit(view_id, shader);
-        }
+        gpu.set_view_transform(view_id, Matrix4::identity(), view_proj);
+        submit(gpu, view_id, m_casters,
+               {.shader = BuiltinShader::Shadow,
+                .masked_shader = BuiltinShader::ShadowMasked,
+                .is_shadow = true,
+                .flattens_near = from_the_sun},
+               {.color_write = false}, nullptr);
     }
 } // namespace star::rendering

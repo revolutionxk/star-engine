@@ -25,103 +25,73 @@ namespace star::rendering {
         m_s_src = gpu.uniform("s_src", graphics::UniformType::Sampler);
     }
 
-    void IblPass::bake_brdf(const RenderContext& ctx) {
-        if (!m_brdf.is_valid() && !m_brdf.create(m_device, BRDF_SIZE, BRDF_SIZE, {graphics::TextureFormat::RGBA16F}))
+    void IblPass::bake_dfg(const RenderContext& ctx) {
+        if (!m_dfg.is_valid() && !m_dfg.create(m_device, DFG_SIZE, DFG_SIZE, {graphics::TextureFormat::RG16F}))
             return;
 
-        auto& gpu = ctx.gpu;
+        const u32 view = ctx.frame.views.acquire("Dfg");
+        bind_target(ctx.gpu, view, m_dfg);
         const Vector4 post{flip_v(m_device), 0.0f, 0.0f, 0.0f};
-
-        const u32 view = ctx.frame.views.acquire("IblBrdf");
-        bind_target(gpu, view, m_brdf);
-        gpu.set_uniform(m_post_params, &post);
-        draw_fullscreen(gpu, view, m_resources.program(resources::BuiltinShader::IblBrdf));
-
-        m_brdf_ready = true;
+        ctx.gpu.set_uniform(m_post_params, &post);
+        draw_fullscreen(ctx.gpu, view, m_resources.program(resources::BuiltinShader::IblBrdf));
+        m_dfg_ready = true;
     }
 
     bool IblPass::bake_environment(const RenderContext& ctx, const RenderSystem::EnvironmentState& source) {
-        const u32 specular_width = std::min(source.width, SPECULAR_WIDTH);
-        const u32 strip_height = specular_width / 2;
-        const u32 irradiance_width = std::min(source.width / 4, IRRADIANCE_WIDTH);
-        const auto fit = [this](RenderTarget& target, const u32 width, const u32 height) {
-            if (target.is_valid() && target.width() == width && target.height() == height)
-                return true;
-            return target.create(m_device, width, height, {graphics::TextureFormat::RGBA16F},
-                                 {.wrap = graphics::TextureWrap::Panorama});
-        };
-        if (!fit(m_irradiance, irradiance_width, irradiance_width / 2) ||
-            !fit(m_specular, specular_width, strip_height * SPECULAR_LEVELS))
+        using resources::BuiltinShader;
+        const u32 width = std::min(source.width, LARGEST_WIDTH);
+        const u32 strip = width / 2;
+        const u32 height = strip * (LEVELS + 1);
+        if ((m_environment.width() != width || m_environment.height() != height) &&
+            !m_environment.create(m_device, width, height, {graphics::TextureFormat::RGBA16F},
+                                  {.wrap = graphics::TextureWrap::Panorama}))
             return false;
 
-        auto& gpu = ctx.gpu;
-        const Vector4 post{flip_v(m_device), 0.0f, 0.0f, 0.0f};
+        const f32 source_width = static_cast<f32>(std::max(source.width, 1u));
+        const f32 source_height = static_cast<f32>(std::max(source.height, 1u));
+        const f32 texel_angle = 4.0f * math::Constantsf::pi / (source_width * source_height);
+        const f32 blurred_lod = std::clamp(std::log2(source_width / 16.0f), 0.0f, source.max_mip);
 
-        const f32 width = static_cast<f32>(std::max(source.width, 1u));
-        const f32 height = static_cast<f32>(std::max(source.height, 1u));
-        const f32 max_lod = source.max_mip;
-        const f32 sa_texel = 4.0f * 3.14159265359f / (width * height);
-        const f32 irradiance_lod = std::clamp(std::log2(width / 16.0f), 0.0f, max_lod);
+        for (u32 i = 0; i <= LEVELS; ++i) {
+            const bool is_irradiance = i == LEVELS;
+            const u32 view = ctx.frame.views.acquire(is_irradiance ? "Irradiance" : "Prefilter");
+            const u32 place = m_device.caps().origin_bottom_left ? LEVELS - i : i;
+            bind_target(ctx.gpu, view, m_environment.framebuffer(), width, strip, place * strip);
 
-        {
-            const u32 view = ctx.frame.views.acquire("IblIrradiance");
-            bind_target(gpu, view, m_irradiance);
-
-            const Vector4 bake{irradiance_lod, 0.0f, 0.0f, 0.0f};
-            gpu.set_uniform(m_post_params, &post);
-            gpu.set_uniform(m_bake_params, &bake);
-            gpu.set_texture(m_s_src, 0, source.map);
-            draw_fullscreen(gpu, view, m_resources.program(resources::BuiltinShader::IblIrradiance));
+            const f32 roughness = static_cast<f32>(i) / static_cast<f32>(LEVELS - 1);
+            const Vector4 post{flip_v(m_device), 0.0f, 0.0f, 0.0f};
+            const Vector4 bake = is_irradiance ? Vector4{blurred_lod, 0.0f, 0.0f, 0.0f}
+                                               : Vector4{roughness, texel_angle, source.max_mip, 0.0f};
+            ctx.gpu.set_uniform(m_post_params, &post);
+            ctx.gpu.set_uniform(m_bake_params, &bake);
+            ctx.gpu.set_texture(m_s_src, 0, source.map);
+            draw_fullscreen(
+                ctx.gpu, view,
+                m_resources.program(is_irradiance ? BuiltinShader::IblIrradiance : BuiltinShader::IblPrefilter));
         }
-
-        for (u32 level = 0; level < SPECULAR_LEVELS; ++level) {
-            const u32 view = ctx.frame.views.acquire("IblPrefilter");
-            bind_target(gpu, view, m_specular.framebuffer(), specular_width, strip_height, level * strip_height);
-
-            const f32 roughness = static_cast<f32>(level) / static_cast<f32>(SPECULAR_LEVELS - 1);
-            const Vector4 bake{roughness, sa_texel, max_lod, 0.0f};
-            gpu.set_uniform(m_post_params, &post);
-            gpu.set_uniform(m_bake_params, &bake);
-            gpu.set_texture(m_s_src, 0, source.map);
-            draw_fullscreen(gpu, view, m_resources.program(resources::BuiltinShader::IblPrefilter));
-        }
-
         return true;
-    }
-
-    void IblPass::release_environment() {
-        m_irradiance.destroy();
-        m_specular.destroy();
-        m_baked_source = {};
-        m_render_system.set_ibl({});
     }
 
     void IblPass::render(const RenderContext& ctx) {
         const auto& env = m_render_system.environment();
-        if (env.map == m_baked_source && env.revision == m_baked_revision)
+        if (env.map == m_baked_source && env.revision == m_baked_revision && m_dfg_ready)
             return;
-
-        if (!env.map.is_valid()) {
-            release_environment();
-            return;
-        }
 
         resolve_uniforms(ctx.gpu);
+        if (!m_dfg_ready)
+            bake_dfg(ctx);
 
-        if (!m_brdf_ready)
-            bake_brdf(ctx);
-
-        if (!bake_environment(ctx, env))
-            return;
-
-        RenderSystem::IblState state;
-        state.irradiance = m_irradiance.color_texture(0);
-        state.specular = m_specular.color_texture(0);
-        state.brdf_lut = m_brdf.color_texture(0);
-        state.specular_levels = static_cast<f32>(SPECULAR_LEVELS);
-        state.specular_strip_pad = 0.5f * static_cast<f32>(SPECULAR_LEVELS) / static_cast<f32>(m_specular.height());
+        RenderSystem::IblState state{.dfg = m_dfg.color_texture(0)};
+        if (env.map.is_valid()) {
+            if (!bake_environment(ctx, env))
+                return;
+            state.environment = m_environment.color_texture(0);
+            state.levels = LEVELS;
+            state.strip_pad = 1.0f / static_cast<f32>(m_environment.width());
+        } else {
+            m_environment.destroy();
+        }
         m_render_system.set_ibl(state);
-
         m_baked_source = env.map;
         m_baked_revision = env.revision;
     }

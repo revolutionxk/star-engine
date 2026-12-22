@@ -6,12 +6,13 @@
 #include "star/core/types.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
-#include "star/rendering/motion_history.hpp"
+#include "star/rendering/light_grid.hpp"
 #include "star/rendering/view_resources.hpp"
 
 namespace star::graphics {
     class Device;
     class DeviceContext;
+    enum class ClearFlags : u8;
     struct Framebuffer;
     struct Texture;
 } // namespace star::graphics
@@ -34,6 +35,7 @@ namespace star::rendering {
 
         void resize(u32 width, u32 height);
 
+        void bind_geometry(graphics::DeviceContext& context, u32 view_id) const;
         void bind(graphics::DeviceContext& context, u32 view_id) const;
         void bind_overlay(graphics::DeviceContext& context, u32 view_id) const;
 
@@ -50,8 +52,16 @@ namespace star::rendering {
             return m_resources;
         }
 
-        [[nodiscard]] MotionHistory& motion() noexcept {
-            return m_motion;
+        [[nodiscard]] const ViewResources& resources() const noexcept {
+            return m_resources;
+        }
+
+        [[nodiscard]] LightGrid& light_grid() noexcept {
+            return m_light_grid;
+        }
+
+        [[nodiscard]] const LightGrid& light_grid() const noexcept {
+            return m_light_grid;
         }
 
         [[nodiscard]] u32 width() const {
@@ -98,6 +108,14 @@ namespace star::rendering {
             return m_taa_enabled;
         }
 
+        [[nodiscard]] bool has_history() const noexcept {
+            return m_steady_frames > 1;
+        }
+
+        [[nodiscard]] u32 taa_index() const {
+            return m_taa_index;
+        }
+
         void update_temporal();
 
         [[nodiscard]] const Matrix4& prev_view_proj() const {
@@ -115,18 +133,20 @@ namespace star::rendering {
         [[nodiscard]] bool needs_uv_y_flip() const;
 
       private:
-        void bind_target(graphics::DeviceContext& context, u32 view_id) const;
+        void bind_target(graphics::DeviceContext& context, u32 view_id, const RenderTarget* target,
+                         graphics::ClearFlags clear) const;
         void create_render_targets();
         void update_camera_matrices(const components::Camera& camera, const components::Transform& transform);
 
         graphics::Device* m_device;
         ViewportOutput m_output;
         ViewResources m_resources;
-        MotionHistory m_motion;
+        LightGrid m_light_grid;
 
         u32 m_width{1280};
         u32 m_height{720};
 
+        std::unique_ptr<RenderTarget> m_geometry_target;
         std::unique_ptr<RenderTarget> m_render_target;
         std::unique_ptr<RenderTarget> m_display_target;
 
@@ -139,6 +159,7 @@ namespace star::rendering {
 
         bool m_taa_enabled{false};
         u32 m_taa_index{0};
+        u32 m_steady_frames{0};
         Matrix4 m_render_projection{Matrix4::identity()};
         Matrix4 m_cur_view_proj{Matrix4::identity()};
         Matrix4 m_prev_view_proj{Matrix4::identity()};

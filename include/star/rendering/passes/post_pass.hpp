@@ -30,6 +30,7 @@ namespace star::rendering {
         inline constexpr std::string_view DEPTH = "depth";
         inline constexpr std::string_view LIT = "lit";
         inline constexpr std::string_view AO = "ao";
+        inline constexpr std::string_view REFLECTIONS = "reflections";
         inline constexpr std::string_view BLOOM = "bloom";
         inline constexpr std::string_view LDR = "ldr";
         inline constexpr std::string_view EXPOSURE = "exposure";

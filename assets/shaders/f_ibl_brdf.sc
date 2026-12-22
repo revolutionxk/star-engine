@@ -3,7 +3,7 @@ $input v_texcoord0
 #include <bgfx_shader.sh>
 #include "ibl.sh"
 
-#define BRDF_SAMPLES 128
+#define BRDF_SAMPLES 512
 
 void main()
 {
@@ -29,8 +29,7 @@ void main()
             float ndh = max(dot(n, h), 0.0);
             float vdh = max(dot(v, h), 0.0);
 
-            float g = iblGeometrySmith(ndv, ndl, roughness);
-            float gVis = g * vdh / max(ndh * ndv, 1e-5);
+            float gVis = 4.0 * iblVisibility(ndv, ndl, roughness) * ndl * vdh / max(ndh, 1e-5);
             float fc = pow(1.0 - vdh, 5.0);
 
             scale += (1.0 - fc) * gVis;

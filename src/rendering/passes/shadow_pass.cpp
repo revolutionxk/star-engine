@@ -5,40 +5,19 @@
 
 #include "star/graphics/device.hpp"
 #include "star/graphics/device_context.hpp"
-#include "star/rendering/frustum.hpp"
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/render_system.hpp"
 #include "star/rendering/view_allocator.hpp"
 #include "star/rendering/viewport.hpp"
-#include "star/resources/mesh/mesh.hpp"
-#include "star/resources/resource_manager.hpp"
-#include "star/resources/shader/shader.hpp"
 
 namespace star::rendering {
-    ShadowPass::ShadowPass(graphics::Device& device, resources::ResourceManager& resources, RenderSystem& render_system)
-        : m_device(device), m_resources(resources), m_render_system(render_system) {}
+    constexpr f32 SUN_SIZE = 0.53f;
 
-    ShadowPass::~ShadowPass() {
-        m_target.destroy();
-    }
-
-    bool ShadowPass::find_sun_direction(const RenderScene& scene, Vector3& out_travel_dir) {
-        for (const auto& light : scene.lights) {
-            if (light.type == LightSnapshot::Type::Directional && light.cast_shadows) {
-                out_travel_dir = light.direction;
-                return true;
-            }
-        }
-        return false;
-    }
+    ShadowPass::ShadowPass(graphics::Device& device, RenderSystem& render_system)
+        : m_device(device), m_render_system(render_system) {}
 
     u32 ShadowPass::active_cascade_count() const {
         return std::clamp(m_settings.cascade_count, 1u, MAX_SHADOW_CASCADES);
-    }
-
-    void ShadowPass::tile_offset(const u32 index, u32& out_x, u32& out_y) {
-        out_x = (index % 2) * CASCADE_TILE_SIZE;
-        out_y = (index / 2) * CASCADE_TILE_SIZE;
     }
 
     void ShadowPass::compute_splits(const f32 near_plane, const f32 far_plane,
@@ -56,8 +35,8 @@ namespace star::rendering {
         }
     }
 
-    ShadowPass::Cascade ShadowPass::fit_cascade(const Viewport& viewport, const Vector3& light_dir,
-                                                const f32 split_near, const f32 split_far) const {
+    RenderSystem::CascadeState ShadowPass::fit_cascade(const Viewport& viewport, const Vector3& light_dir,
+                                                       const f32 split_near, const f32 split_far) const {
         const Matrix4 inv_view_proj = Matrix4::inverse(viewport.projection_matrix() * viewport.view_matrix());
         const bool homogeneous = m_device.caps().homogeneous_depth;
 
@@ -102,7 +81,7 @@ namespace star::rendering {
         }
         radius = std::ceil(radius * 16.0f) / 16.0f;
 
-        const f32 texel_world = radius * 2.0f / static_cast<f32>(CASCADE_TILE_SIZE);
+        const f32 texel_world = radius * 2.0f / static_cast<f32>(ShadowAtlas::SUN_TILE);
 
         const Vector3 up = std::abs(light_dir.y) > 0.99f ? Vector3{0.0f, 0.0f, 1.0f} : Vector3{0.0f, 1.0f, 0.0f};
         const Vector3 eye = center - light_dir * (radius * 2.0f);
@@ -112,13 +91,13 @@ namespace star::rendering {
 
         const Matrix4 unsnapped = light_proj * light_view;
         const Vector4 origin = unsnapped * Vector4{0.0f, 0.0f, 0.0f, 1.0f};
-        constexpr f32 half_size = static_cast<f32>(CASCADE_TILE_SIZE) * 0.5f;
+        constexpr f32 half_size = static_cast<f32>(ShadowAtlas::SUN_TILE) * 0.5f;
         const f32 tx = origin.x * half_size;
         const f32 ty = origin.y * half_size;
         light_proj(3, 0) += (std::round(tx) - tx) / half_size;
         light_proj(3, 1) += (std::round(ty) - ty) / half_size;
 
-        Cascade cascade;
+        RenderSystem::CascadeState cascade;
         cascade.view_proj = light_proj * light_view;
         cascade.split_far = split_far;
         cascade.texel_world_size = texel_world;
@@ -126,106 +105,62 @@ namespace star::rendering {
         return cascade;
     }
 
+    void ShadowPass::draw_locals(const RenderContext& ctx) {
+        if (m_locals_drawn_in == ctx.frame.frame_index)
+            return;
+        m_locals_drawn_in = ctx.frame.frame_index;
+        for (const auto& shadow : m_render_system.shadow_atlas().locals()) {
+            const u32 view = ctx.frame.views.acquire("LocalShadow");
+            bind_tile(ctx.gpu, view, shadow.tile);
+            m_render_system.draw_casters(ctx.gpu, view, shadow.view_proj, false);
+        }
+    }
+
+    void ShadowPass::bind_tile(graphics::DeviceContext& gpu, const u32 view, const ShadowTile& tile) const {
+        gpu.set_view_framebuffer(view, m_target.framebuffer());
+        gpu.set_view_rect(view, static_cast<u16>(tile.x), static_cast<u16>(tile.y), static_cast<u16>(tile.size),
+                          static_cast<u16>(tile.size));
+        gpu.set_view_clear(view, graphics::ClearFlags::Depth, 0, 1.0f, 0);
+        gpu.touch(view);
+    }
+
     void ShadowPass::render(const RenderContext& ctx) {
-        RenderSystem::ShadowState state;
-        state.enabled = false;
+        m_render_system.set_shadow({});
 
-        const RenderScene* scene = ctx.frame.scene;
         const Viewport* viewport = ctx.frame.viewport;
-        if (!m_settings.enabled || !scene || !scene->active || !viewport || !viewport->has_camera()) {
-            m_render_system.set_shadow(state);
+        if (!m_settings.enabled || !ctx.frame.scene || !ctx.frame.scene->active || !viewport || !viewport->has_camera())
             return;
-        }
-
-        Vector3 sun_travel_dir;
-        if (!find_sun_direction(*scene, sun_travel_dir)) {
-            m_render_system.set_shadow(state);
+        const auto& sun = m_render_system.sun();
+        const auto& atlas = m_render_system.shadow_atlas();
+        if (!sun.casts_shadow && atlas.locals().empty())
             return;
-        }
 
-        if (sun_travel_dir.length_squared() < 1e-6f) {
-            sun_travel_dir = Vector3{0.0f, -1.0f, 0.0f};
-        }
-        const Vector3 light_dir = sun_travel_dir.normalized();
-
-        const auto shadow_shader = m_resources.program(resources::BuiltinShader::Shadow);
-        if (!shadow_shader.is_valid()) {
-            m_render_system.set_shadow(state);
+        if ((!m_target.is_valid() || m_target.height() != atlas.height()) &&
+            !m_target.create(m_device, ShadowAtlas::WIDTH, atlas.height(), {},
+                             {.depth = true, .depth_format = graphics::TextureFormat::D16}))
             return;
-        }
 
-        if (!m_target.is_valid())
-            m_target.create(m_device, ATLAS_SIZE, ATLAS_SIZE, {graphics::TextureFormat::R16F}, {.depth = true});
-        if (!m_target.is_valid()) {
-            m_render_system.set_shadow(state);
-            return;
-        }
+        RenderSystem::ShadowState state{
+            .map = m_target.depth_texture(),
+            .bias = m_settings.depth_bias,
+            .normal_bias = m_settings.normal_bias,
+            .sun_spread = std::tan(
+                radians(0.5f * (ctx.frame.scene->atmosphere ? ctx.frame.scene->atmosphere->sun_size : SUN_SIZE))),
+            .visualize = m_settings.visualize_cascades,
+        };
 
-        const u32 count = active_cascade_count();
-
-        std::array<f32, MAX_SHADOW_CASCADES + 1> splits{};
-        compute_splits(viewport->near_plane(), viewport->far_plane(), splits);
-
-        auto& gpu = ctx.gpu;
-
-        const u32 clear_view = ctx.view_id;
-        gpu.set_view_framebuffer(clear_view, m_target.framebuffer());
-        gpu.set_view_rect(clear_view, 0, 0, static_cast<u16>(ATLAS_SIZE), static_cast<u16>(ATLAS_SIZE));
-        gpu.set_view_clear(clear_view, graphics::ClearFlags::ColorDepth, 0xFFFFFFFF, 1.0f, 0);
-        gpu.touch(clear_view);
-
-        for (u32 c = 0; c < count; ++c) {
-            const Cascade cascade = fit_cascade(*viewport, light_dir, splits[c], splits[c + 1]);
-
-            u32 tile_x = 0;
-            u32 tile_y = 0;
-            tile_offset(c, tile_x, tile_y);
-
-            const u32 view = ctx.frame.views.acquire("ShadowCascade");
-            gpu.set_view_framebuffer(view, m_target.framebuffer());
-            gpu.set_view_rect(view, static_cast<u16>(tile_x), static_cast<u16>(tile_y),
-                              static_cast<u16>(CASCADE_TILE_SIZE), static_cast<u16>(CASCADE_TILE_SIZE));
-            gpu.set_view_clear(view, graphics::ClearFlags::None, 0, 1.0f, 0);
-            gpu.set_view_transform(view, Matrix4::identity(), cascade.view_proj);
-
-            Frustum lit_volume = Frustum::extract(cascade.view_proj, m_device.caps().homogeneous_depth);
-            lit_volume.ignore_near_plane();
-
-            for (const auto& renderable : scene->renderables) {
-                if (!renderable.cast_shadow || !renderable.mesh.is_valid())
-                    continue;
-                if (renderable.has_bounds &&
-                    !lit_volume.intersects_aabb_world(renderable.bounds, renderable.model_matrix))
-                    continue;
-                const auto* mesh = m_resources.get(renderable.mesh);
-                if (!mesh || !mesh->vertex_buffer.is_valid() || !mesh->index_buffer.is_valid())
-                    continue;
-                if (!gpu.has_room_for(shadow_shader))
-                    continue;
-
-                gpu.set_transform(renderable.model_matrix);
-                gpu.set_vertex_buffer(0, mesh->vertex_buffer);
-                gpu.set_index_buffer(mesh->index_buffer);
-                gpu.submit(view, shadow_shader);
+        draw_locals(ctx);
+        if (sun.casts_shadow) {
+            state.cascade_count = active_cascade_count();
+            std::array<f32, MAX_SHADOW_CASCADES + 1> splits{};
+            compute_splits(viewport->near_plane(), viewport->far_plane(), splits);
+            for (u32 i = 0; i < state.cascade_count; ++i) {
+                state.cascades[i] = fit_cascade(*viewport, -sun.direction, splits[i], splits[i + 1]);
+                const u32 view = ctx.frame.views.acquire("SunShadow");
+                bind_tile(ctx.gpu, view, ShadowAtlas::sun_tile(i));
+                m_render_system.draw_casters(ctx.gpu, view, state.cascades[i].view_proj, true);
             }
-
-            state.cascades[c].view_proj = cascade.view_proj;
-            state.cascades[c].split_far = cascade.split_far;
-            state.cascades[c].texel_world_size = cascade.texel_world_size;
-            state.cascades[c].depth_range = cascade.depth_range;
-            state.cascades[c].atlas_offset = {static_cast<f32>(tile_x) / static_cast<f32>(ATLAS_SIZE),
-                                              static_cast<f32>(tile_y) / static_cast<f32>(ATLAS_SIZE)};
         }
-
-        state.map = m_target.color_texture(0);
-        state.enabled = true;
-        state.cascade_count = count;
-        state.bias = m_settings.depth_bias;
-        state.normal_bias = m_settings.normal_bias;
-        state.atlas_scale = static_cast<f32>(CASCADE_TILE_SIZE) / static_cast<f32>(ATLAS_SIZE);
-        state.texel_size = 1.0f / static_cast<f32>(ATLAS_SIZE);
-        state.origin_bottom_left = m_device.caps().origin_bottom_left;
-        state.visualize = m_settings.visualize_cascades;
         m_render_system.set_shadow(state);
     }
 } // namespace star::rendering

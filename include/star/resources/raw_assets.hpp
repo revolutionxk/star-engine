@@ -7,6 +7,7 @@
 #include "star/core/types.hpp"
 #include "star/graphics/vertex.hpp"
 #include "star/math/math.hpp"
+#include "star/resources/material/material.hpp"
 #include "star/resources/texture/texture.hpp"
 
 namespace star::resources {
@@ -25,11 +26,20 @@ namespace star::resources {
         std::string name;
         Vector4 albedo_color{1.0f, 1.0f, 1.0f, 1.0f};
         Vector4 emissive_color{0.0f, 0.0f, 0.0f, 1.0f};
+        f32 emissive_strength{1.0f};
         f32 metallic{0.0f};
         f32 roughness{0.5f};
+        f32 normal_scale{1.0f};
+        f32 occlusion_strength{1.0f};
+        f32 clearcoat{0.0f};
+        f32 clearcoat_roughness{0.05f};
+        AlphaMode alpha_mode{AlphaMode::Opaque};
+        f32 alpha_cutoff{0.5f};
+        bool double_sided{false};
         i32 albedo_texture{-1};
         i32 normal_texture{-1};
         i32 metallic_roughness_texture{-1};
+        i32 occlusion_texture{-1};
         i32 emissive_texture{-1};
     };
 

@@ -49,6 +49,7 @@ namespace star::editor {
         Property& add_asset(std::string label, std::string icon, std::function<std::string()> name,
                             AssetField::Accept accept);
         Property& add_switch(std::string label, Binding<bool> binding);
+        Property& add_choice(std::string label, std::vector<std::string_view> options, Binding<int> binding, Edit edit);
         void add_button(std::string label, std::function<void()> action);
 
         [[nodiscard]] std::vector<Property>& all() noexcept {

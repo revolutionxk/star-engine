@@ -3,16 +3,19 @@
 #include "star/rendering/passes/post_pass.hpp"
 
 namespace star::rendering {
+    class RenderSystem;
+
     class SsrPass final : public PostPass {
       public:
-        SsrPass(graphics::Device& device, resources::ResourceManager& resources, const PostProcessSettings& settings);
+        SsrPass(graphics::Device& device, resources::ResourceManager& resources, const PostProcessSettings& settings,
+                RenderSystem& render_system);
 
         [[nodiscard]] std::string_view name() const override {
-            return "Ssr";
+            return "Reflections";
         }
 
         [[nodiscard]] u8 priority() const override {
-            return 208;
+            return 80;
         }
 
         void render(const RenderContext& ctx) override;
@@ -20,13 +23,12 @@ namespace star::rendering {
       private:
         void resolve_uniforms(graphics::DeviceContext& gpu) override;
 
-        graphics::UniformId m_proj;
-        graphics::UniformId m_inv_proj;
+        RenderSystem& m_render_system;
         graphics::UniformId m_params;
-        graphics::UniformId m_texel;
-        graphics::UniformId m_s_hdr;
         graphics::UniformId m_s_depth;
-        graphics::UniformId m_s_scene;
-        graphics::UniformId m_s_gbuffer;
+        graphics::UniformId m_s_geometry;
+        graphics::UniformId m_s_velocity;
+        graphics::UniformId m_s_history;
+        graphics::UniformId m_s_traced;
     };
 } // namespace star::rendering

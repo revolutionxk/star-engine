@@ -18,7 +18,6 @@ public sealed class Coin : Script
         if (other.Get<Player>() is not { } player)
             return;
         ++player.Coins;
-        Log.Info($"{player.Coins} coins");
         Entity.Destroy();
     }
 }

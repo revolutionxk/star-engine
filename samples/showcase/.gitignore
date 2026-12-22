@@ -1,7 +1,7 @@
 /Builds/
 /Cache/
 /Config/
-/*.csproj
+/Directory.Build.props
 /Assets/Environments/*.hdr
 /Assets/Models/**
 !/Assets/Models/Sponza/

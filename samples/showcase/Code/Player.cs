@@ -4,7 +4,7 @@ public sealed class Player : Script
     [Property, Range(0, 5, 0.1f), Tip("How high a jump goes, in meters")] public float JumpHeight = 1.2f;
     [Property, Range(0, 30, 0.5f), Tip("How fast it reaches its speed")] public float Grip = 12;
 
-    public int Coins { get; set; }
+    [Announced("coins")] public int Coins { get; set; }
 
     private RigidBody _body = null!;
     private bool _wantsToJump;

@@ -29,7 +29,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Characters/Course | Skinned models in their bind pose, with stairs, slopes and jumps |
 | Gameplay/Level | A small game in C#: walk with WASD, jump with space, open the door, take the coins, ride the lift |
 
-The scripts are in `Assets/Scripts`. Change one while the game runs, and it goes on with the new code.
+The code is in `Code`, and `Showcase.sln` opens it in your IDE. Change one while the game runs, and it goes on with the new code.
 
 **Course** still needs skeletal animation and a character controller.
 

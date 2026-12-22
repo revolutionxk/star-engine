@@ -11,62 +11,60 @@
 #include "star/resources/source/project_asset_source.hpp"
 
 namespace star::resources {
-    namespace detail {
-        std::string_view variant_of(const TextureUse use) {
-            switch (use) {
-                case TextureUse::Data:
-                    return "data";
-                case TextureUse::Environment:
-                    return "environment";
-                case TextureUse::Color:
-                    break;
-            }
-            return {};
+    static std::string_view variant_of(const TextureUse use) {
+        switch (use) {
+            case TextureUse::Data:
+                return "data";
+            case TextureUse::Environment:
+                return "environment";
+            case TextureUse::Color:
+                break;
         }
+        return {};
+    }
 
-        constexpr std::string_view compiled_shader_extension() {
+    static constexpr std::string_view compiled_shader_extension() {
 #if defined(STAR_PLATFORM_WINDOWS)
-            return ".dx11.bin";
+        return ".dx11.bin";
 #elif defined(STAR_PLATFORM_APPLE)
-            return ".metal.bin";
+        return ".metal.bin";
 #else
-            return ".glsl.bin";
+        return ".glsl.bin";
 #endif
-        }
+    }
 
-        std::filesystem::path compiled_shader(std::filesystem::path source) {
-            source += compiled_shader_extension();
-            return source;
-        }
+    static std::filesystem::path compiled_shader(std::filesystem::path source) {
+        source += compiled_shader_extension();
+        return source;
+    }
 
-        Result<graphics::ShaderDescriptor, AssetError> read_shader(const std::string& name,
-                                                                   const std::filesystem::path& vertex_file,
-                                                                   const std::filesystem::path& fragment_file) {
-            auto vertex = read_file(vertex_file);
-            if (!vertex)
-                return fail(AssetError::NotFound, vertex_file.string());
-            auto fragment = read_file(fragment_file);
-            if (!fragment)
-                return fail(AssetError::NotFound, fragment_file.string());
+    static Result<graphics::ShaderDescriptor, AssetError> read_shader(const std::string& name,
+                                                                      const std::filesystem::path& vertex_file,
+                                                                      const std::filesystem::path& fragment_file) {
+        auto vertex = read_file(vertex_file);
+        if (!vertex)
+            return fail(AssetError::NotFound, vertex_file.string());
+        auto fragment = read_file(fragment_file);
+        if (!fragment)
+            return fail(AssetError::NotFound, fragment_file.string());
 
-            using Stage = graphics::ShaderDescriptor::Stage;
-            return graphics::ShaderDescriptor{
-                .stages = {{Stage::Vertex, std::move(*vertex)}, {Stage::Fragment, std::move(*fragment)}},
-                .name = name,
-            };
-        }
+        using Stage = graphics::ShaderDescriptor::Stage;
+        return graphics::ShaderDescriptor{
+            .stages = {{Stage::Vertex, std::move(*vertex)}, {Stage::Fragment, std::move(*fragment)}},
+            .name = name,
+        };
+    }
 
-        UUID uuid_for(const std::string& name, const UUID& uuid) {
-            return uuid.is_valid() || is_builtin(name) ? uuid : UUID::generate();
-        }
+    static UUID uuid_for(const std::string& name, const UUID& uuid) {
+        return uuid.is_valid() || is_builtin(name) ? uuid : UUID::generate();
+    }
 
-        template<typename T>
-        Result<Handle<T>, AssetError> added(const Handle<T> handle, const std::string& name) {
-            if (!handle.is_valid())
-                return fail(AssetError::UploadFailed, name);
-            return handle;
-        }
-    } // namespace detail
+    template<typename T>
+    static Result<Handle<T>, AssetError> added(const Handle<T> handle, const std::string& name) {
+        if (!handle.is_valid())
+            return fail(AssetError::UploadFailed, name);
+        return handle;
+    }
 
     ResourceManager::ResourceManager(graphics::Device& device)
         : m_device(device), m_asset_source(std::make_unique<ProjectAssetSource>(std::filesystem::path{})) {
@@ -130,15 +128,15 @@ namespace star::resources {
     Result<Handle<Mesh>, AssetError> ResourceManager::load_mesh(const AssetId& id) {
         return load<Mesh>(id, {}, [this](const AssetId& asset) {
             return m_asset_source->load_mesh(asset.name).and_then([&](RawMesh raw) {
-                return detail::added(add(asset.name, to_mesh(std::move(raw)), asset.uuid), asset.name);
+                return added(add(asset.name, to_mesh(std::move(raw)), asset.uuid), asset.name);
             });
         });
     }
 
     Result<Handle<Texture>, AssetError> ResourceManager::load_texture(const AssetId& id, const TextureUse use) {
-        return load<Texture>(id, detail::variant_of(use), [this, use](const AssetId& asset) {
+        return load<Texture>(id, variant_of(use), [this, use](const AssetId& asset) {
             return m_asset_source->load_texture(asset.name, use).and_then([&](RawTexture raw) {
-                return detail::added(add(asset.name, to_texture(std::move(raw)), asset.uuid), asset.name);
+                return added(add(asset.name, to_texture(std::move(raw)), asset.uuid), asset.name);
             });
         });
     }
@@ -162,9 +160,8 @@ namespace star::resources {
         if (const auto loaded = m_shaders.find(name); loaded.is_valid())
             return loaded;
 
-        Shader shader{.vertex_file = detail::compiled_shader(vertex_file),
-                      .fragment_file = detail::compiled_shader(fragment_file)};
-        const auto descriptor = detail::read_shader(name, shader.vertex_file, shader.fragment_file);
+        Shader shader{.vertex_file = compiled_shader(vertex_file), .fragment_file = compiled_shader(fragment_file)};
+        const auto descriptor = read_shader(name, shader.vertex_file, shader.fragment_file);
         if (!descriptor)
             return std::unexpected(descriptor.error());
 
@@ -183,7 +180,7 @@ namespace star::resources {
         if (shader->vertex_file.empty())
             return fail(AssetError::Unsupported, name, "built-in shaders have no files to reload");
 
-        const auto descriptor = detail::read_shader(name, shader->vertex_file, shader->fragment_file);
+        const auto descriptor = read_shader(name, shader->vertex_file, shader->fragment_file);
         if (!descriptor)
             return std::unexpected(descriptor.error());
 
@@ -219,7 +216,7 @@ namespace star::resources {
             STAR_LOG_ERROR(LogCategory::Resources, "Mesh '{}' was refused by the graphics device", name);
             return {};
         }
-        return m_meshes.add({detail::uuid_for(name, uuid), name}, std::move(mesh));
+        return m_meshes.add({uuid_for(name, uuid), name}, std::move(mesh));
     }
 
     Handle<Texture> ResourceManager::add(const std::string& name, Texture texture, const UUID& uuid) {
@@ -233,8 +230,8 @@ namespace star::resources {
             return {};
         }
         texture.pixels = {};
-        const auto variant = detail::variant_of(texture.use);
-        return m_textures.add({detail::uuid_for(name, uuid), name}, std::move(texture), variant);
+        const auto variant = variant_of(texture.use);
+        return m_textures.add({uuid_for(name, uuid), name}, std::move(texture), variant);
     }
 
     Handle<Material> ResourceManager::add(const std::string& name, Material material, const UUID& uuid) {
@@ -242,17 +239,17 @@ namespace star::resources {
             STAR_LOG_WARN(LogCategory::Resources, "Kept the material '{}' that was already loaded", name);
             return existing;
         }
-        return m_materials.add({detail::uuid_for(name, uuid), name}, std::move(material));
+        return m_materials.add({uuid_for(name, uuid), name}, std::move(material));
     }
 
     Handle<Texture> ResourceManager::find_texture(const std::string& name, const TextureUse use) const {
-        return m_textures.find(name, is_builtin(name) ? std::string_view{} : detail::variant_of(use));
+        return m_textures.find(name, is_builtin(name) ? std::string_view{} : variant_of(use));
     }
 
     Handle<graphics::Shader> ResourceManager::program(const BuiltinShader shader) {
         auto& program = m_programs[static_cast<std::size_t>(shader)];
         if (!program.is_valid())
-            program = detail::create_embedded_program(m_device, shader);
+            program = create_embedded_program(m_device, shader);
         return program;
     }
 
@@ -319,7 +316,7 @@ namespace star::resources {
         m_white_texture = add("__white", Texture{.width = 1, .height = 1, .pixels = {255, 255, 255, 255}});
         m_black_texture = add("__black", Texture{.width = 1, .height = 1, .pixels = {0, 0, 0, 255}});
 
-        const auto material_program = detail::create_embedded_program(m_device, BuiltinShader::Material);
+        const auto material_program = create_embedded_program(m_device, BuiltinShader::Material);
         m_default_shader = m_shaders.add({.name = "__simple_shader"}, Shader{.handle = material_program});
         m_default_material = add("__default_material", Material{.shader = m_default_shader});
     }

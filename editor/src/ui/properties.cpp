@@ -6,9 +6,9 @@
 #include <cstring>
 #include <utility>
 
-#include "../core/text.hpp"
 #include "../core/visuals.hpp"
 #include "popups.hpp"
+#include "star/core/text.hpp"
 
 namespace star::editor {
     using reflection::RuntimeField;

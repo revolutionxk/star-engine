@@ -47,17 +47,15 @@ namespace star::resources {
         }
     };
 
-    namespace detail {
-        bool read_entry(ByteReader& table, PackEntry& entry) {
-            u64 high = 0;
-            u64 low = 0;
-            if (!table.read(entry.kind) || !table.read(high) || !table.read(low) || !table.read_string(entry.name) ||
-                !table.read(entry.offset) || !table.read(entry.stored_size) || !table.read(entry.size))
-                return false;
-            entry.uuid = UUID{high, low};
-            return entry.kind <= AssetKind::File;
-        }
-    } // namespace detail
+    static bool read_entry(ByteReader& table, PackEntry& entry) {
+        u64 high = 0;
+        u64 low = 0;
+        if (!table.read(entry.kind) || !table.read(high) || !table.read(low) || !table.read_string(entry.name) ||
+            !table.read(entry.offset) || !table.read(entry.stored_size) || !table.read(entry.size))
+            return false;
+        entry.uuid = UUID{high, low};
+        return entry.kind <= AssetKind::File;
+    }
 
     AssetKind kind_of(const TextureUse use) {
         switch (use) {
@@ -102,26 +100,26 @@ namespace star::resources {
             return fail(PackError::NotFound, path.string());
         file.size = static_cast<u64>(file.stream.tellg());
 
-        const auto magic = file.read(0, detail::PACK_MAGIC.size());
-        if (!magic || std::memcmp(magic->data(), detail::PACK_MAGIC.data(), magic->size()) != 0)
+        const auto magic = file.read(0, PACK_MAGIC.size());
+        if (!magic || std::memcmp(magic->data(), PACK_MAGIC.data(), magic->size()) != 0)
             return fail(PackError::NotAPack, path.string());
 
-        const auto header_bytes = file.read(0, sizeof(detail::PackHeader));
+        const auto header_bytes = file.read(0, sizeof(PackHeader));
         if (!header_bytes)
             return fail(header_bytes.error().code, path.string());
-        detail::PackHeader header;
+        PackHeader header;
         std::memcpy(&header, header_bytes->data(), sizeof(header));
-        if (header.version != detail::PACK_VERSION)
+        if (header.version != PACK_VERSION)
             return fail(PackError::UnsupportedVersion, path.string());
 
         const auto table_bytes = file.unpack(header.table_offset, header.table_stored_size, header.table_size);
         if (!table_bytes)
             return fail(table_bytes.error().code, path.string());
 
-        detail::ByteReader table{*table_bytes};
+        ByteReader table{*table_bytes};
         while (!table.at_end()) {
             PackEntry entry;
-            if (!detail::read_entry(table, entry) || !file.holds(entry.offset, entry.stored_size))
+            if (!read_entry(table, entry) || !file.holds(entry.offset, entry.stored_size))
                 return fail(PackError::Corrupt, path.string());
 
             const std::size_t index = pack.m_entries.size();

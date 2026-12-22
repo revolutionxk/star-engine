@@ -1,7 +1,6 @@
 #include "dock.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <utility>
 
 #include <RmlUi/Core/Context.h>
@@ -10,6 +9,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "star/core/text.hpp"
 #include "star/ui/canvas.hpp"
 #include "star/ui/dom.hpp"
 
@@ -38,10 +38,7 @@ namespace star::editor {
     }
 
     static std::string model_name(const Panel& panel) {
-        auto name = panel.title();
-        std::ranges::transform(name, name.begin(),
-                               [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        return name;
+        return lowercase(panel.title());
     }
 
     Dock::Dock(ui::Canvas& canvas) : m_canvas(canvas) {

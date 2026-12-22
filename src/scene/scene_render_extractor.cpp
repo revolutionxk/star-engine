@@ -16,30 +16,28 @@
 #include "star/scene/scene.hpp"
 
 namespace star::scene {
-    namespace detail {
-        rendering::LightSnapshot::Type to_snapshot(const components::Light::Type t) noexcept {
-            switch (t) {
-                case components::Light::Type::Point:
-                    return rendering::LightSnapshot::Type::Point;
-                case components::Light::Type::Spot:
-                    return rendering::LightSnapshot::Type::Spot;
-                case components::Light::Type::Directional:
-                default:
-                    return rendering::LightSnapshot::Type::Directional;
-            }
+    static rendering::LightSnapshot::Type to_snapshot(const components::Light::Type t) noexcept {
+        switch (t) {
+            case components::Light::Type::Point:
+                return rendering::LightSnapshot::Type::Point;
+            case components::Light::Type::Spot:
+                return rendering::LightSnapshot::Type::Spot;
+            case components::Light::Type::Directional:
+            default:
+                return rendering::LightSnapshot::Type::Directional;
         }
+    }
 
-        struct WorldPose {
-            Matrix4 matrix{};
-            Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
+    struct WorldPose {
+        Matrix4 matrix{};
+        Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
 
-            [[nodiscard]] Vector3 position() const {
-                return {matrix[3].x, matrix[3].y, matrix[3].z};
-            }
-        };
+        [[nodiscard]] Vector3 position() const {
+            return {matrix[3].x, matrix[3].y, matrix[3].z};
+        }
+    };
 
-        using PoseCache = std::unordered_map<u64, WorldPose>;
-    } // namespace detail
+    using PoseCache = std::unordered_map<u64, WorldPose>;
 
     struct SceneRenderExtractor::QueryCache {
         flecs::world* world{nullptr};
@@ -56,7 +54,7 @@ namespace star::scene {
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
         }
 
-        static detail::WorldPose local_pose(const flecs::entity e, const f32 alpha) {
+        static WorldPose local_pose(const flecs::entity e, const f32 alpha) {
             const auto* xf = e.try_get<components::Transform>();
             if (!xf)
                 return {};
@@ -72,13 +70,13 @@ namespace star::scene {
                     rotation};
         }
 
-        static detail::WorldPose world_pose(const flecs::entity e, const f32 alpha, detail::PoseCache& cache) {
+        static WorldPose world_pose(const flecs::entity e, const f32 alpha, PoseCache& cache) {
             if (const auto it = cache.find(e.id()); it != cache.end())
                 return it->second;
 
-            detail::WorldPose pose = local_pose(e, alpha);
+            WorldPose pose = local_pose(e, alpha);
             if (const flecs::entity parent = e.parent(); parent.is_valid()) {
-                const detail::WorldPose inherited = world_pose(parent, alpha, cache);
+                const WorldPose inherited = world_pose(parent, alpha, cache);
                 pose = {inherited.matrix * pose.matrix, inherited.rotation * pose.rotation};
             }
 
@@ -112,7 +110,7 @@ namespace star::scene {
             m_cache->rebuild_for(world);
         }
 
-        detail::PoseCache poses;
+        PoseCache poses;
         m_cache->cameras.each([&](const flecs::entity e, const components::Camera& cam, const components::Transform& xf,
                                   const components::PrimaryCamera&) {
             if (out.primary_camera.has_value()) {
@@ -123,7 +121,7 @@ namespace star::scene {
             snap.near_plane = cam.near_plane;
             snap.far_plane = cam.far_plane;
             snap.aspect_ratio = cam.aspect_ratio;
-            const detail::WorldPose pose = QueryCache::world_pose(e, alpha, poses);
+            const WorldPose pose = QueryCache::world_pose(e, alpha, poses);
             snap.position = pose.position();
             snap.rotation = pose.rotation;
             snap.scale = xf.scale;
@@ -132,7 +130,7 @@ namespace star::scene {
 
         m_cache->lights.each([&](const flecs::entity e, const components::Light& light) {
             rendering::LightSnapshot snap;
-            snap.type = detail::to_snapshot(light.type);
+            snap.type = to_snapshot(light.type);
             const auto pose = QueryCache::world_pose(e, alpha, poses);
             snap.position = pose.position();
             snap.direction = pose.rotation * Vector3::forward();
@@ -166,7 +164,7 @@ namespace star::scene {
                 if (!mr.visible || !mr.mesh.is_valid()) {
                     return;
                 }
-                const detail::WorldPose pose = QueryCache::world_pose(e, alpha, poses);
+                const WorldPose pose = QueryCache::world_pose(e, alpha, poses);
 
                 rendering::RenderableSnapshot snap;
                 snap.model_matrix = pose.matrix;

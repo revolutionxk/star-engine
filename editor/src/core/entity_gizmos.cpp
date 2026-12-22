@@ -11,17 +11,17 @@
 #include "star/rendering/debug_renderer.hpp"
 #include "star/scene/scene.hpp"
 
-namespace star::editor::detail {
+namespace star::editor {
     constexpr f32 DEG2RAD = 0.01745329252f;
 
-    void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
+    static void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
         const Vector3 seed = std::abs(n.y) < 0.99f ? Vector3::up() : Vector3::right();
         a = n.cross(seed).normalized();
         b = n.cross(a).normalized();
     }
 
-    void draw_camera(const ecs::Entity& entity, const components::Camera& camera, rendering::DebugRenderer& debug,
-                     const bool selected) {
+    static void draw_camera(const ecs::Entity& entity, const components::Camera& camera,
+                            rendering::DebugRenderer& debug, const bool selected) {
         const Vector3 position = ecs::world_position(entity);
         const Quaternion rotation = ecs::world_rotation(entity);
         const Vector3 fwd = (rotation * Vector3::forward()).normalized();
@@ -57,8 +57,8 @@ namespace star::editor::detail {
         debug.draw_line(near_c[1], fin, color);
     }
 
-    void draw_light(const ecs::Entity& entity, const components::Light& light, rendering::DebugRenderer& debug,
-                    const bool selected) {
+    static void draw_light(const ecs::Entity& entity, const components::Light& light, rendering::DebugRenderer& debug,
+                           const bool selected) {
         const Vector3 position = ecs::world_position(entity);
         const Vector3 dir = ecs::world_forward(entity);
 
@@ -107,17 +107,15 @@ namespace star::editor::detail {
             }
         }
     }
-} // namespace star::editor::detail
 
-namespace star::editor {
     void draw_entity_gizmos(const scene::Scene& scene, rendering::DebugRenderer& debug, const ecs::Entity& selected) {
         scene.world().each<const components::Camera, const components::Transform>(
             [&](const ecs::Entity& entity, const components::Camera& camera, const components::Transform&) {
-                detail::draw_camera(entity, camera, debug, entity == selected);
+                draw_camera(entity, camera, debug, entity == selected);
             });
         scene.world().each<const components::Light, const components::Transform>(
             [&](const ecs::Entity& entity, const components::Light& light, const components::Transform&) {
-                detail::draw_light(entity, light, debug, entity == selected);
+                draw_light(entity, light, debug, entity == selected);
             });
     }
 } // namespace star::editor

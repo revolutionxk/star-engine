@@ -9,7 +9,7 @@
 
 #include "star/core/types.hpp"
 
-namespace star::resources::detail {
+namespace star::resources {
     static_assert(std::endian::native == std::endian::little);
 
     class ByteWriter {
@@ -87,4 +87,4 @@ namespace star::resources::detail {
 
         std::span<const u8> m_bytes;
     };
-} // namespace star::resources::detail
+} // namespace star::resources

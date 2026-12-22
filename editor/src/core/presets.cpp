@@ -137,21 +137,21 @@ namespace star::editor {
     }
 
     template<typename Component, typename Change>
-    static std::unique_ptr<ICommand> change(const ecs::Entity& entity, const Change& change) {
+    static std::unique_ptr<Command> change(const ecs::Entity& entity, const Change& change) {
         auto after = *entity.get<Component>();
         change(after);
         return std::make_unique<SetComponentCommand>(entity, typeid(Component), *entity.get<Component>(),
                                                      std::move(after), "");
     }
 
-    std::unique_ptr<ICommand> apply_sky(ecs::World& world, const ecs::Entity& root, const SkyPreset& preset) {
+    std::unique_ptr<Command> apply_sky(ecs::World& world, const ecs::Entity& root, const SkyPreset& preset) {
         const auto aim = [&preset](Transform& transform) {
             transform.rotation = Quaternion::from_euler(radians(-preset.height), radians(preset.heading), 0.0f);
         };
         const auto clear_air = [&preset](components::Atmosphere& air) { air.turbidity = preset.haze; };
         const auto shine = [&preset](Light& light) { light.intensity = preset.intensity; };
 
-        std::vector<std::unique_ptr<ICommand>> steps;
+        std::vector<std::unique_ptr<Command>> steps;
         if (const auto sky = first_with<components::Atmosphere>(world); sky.is_valid()) {
             steps.push_back(change<components::Atmosphere>(sky, clear_air));
         } else {

@@ -10,7 +10,7 @@ namespace star::graphics {
     class Device;
 } // namespace star::graphics
 
-namespace star::resources::detail {
+namespace star::resources {
     struct EmbeddedShaderPair {
         const bgfx::EmbeddedShader* vertex;
         const bgfx::EmbeddedShader* fragment;
@@ -19,4 +19,4 @@ namespace star::resources::detail {
     [[nodiscard]] EmbeddedShaderPair embedded_pair_for(BuiltinShader id) noexcept;
 
     [[nodiscard]] Handle<graphics::Shader> create_embedded_program(graphics::Device& device, BuiltinShader id);
-} // namespace star::resources::detail
+} // namespace star::resources

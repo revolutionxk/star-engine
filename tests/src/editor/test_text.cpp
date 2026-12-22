@@ -2,7 +2,7 @@
 
 #include "core/text.hpp"
 
-using namespace star::editor;
+using namespace star;
 
 TEST_CASE("Text is found whatever its case", "[editor][text]") {
     CHECK(lowercase("Main Camera") == "main camera");
@@ -11,9 +11,9 @@ TEST_CASE("Text is found whatever its case", "[editor][text]") {
 }
 
 TEST_CASE("Search ranks beginnings above words above fragments", "[editor][text]") {
-    CHECK(match_score("Sphere", "sph") > match_score("Blue sphere", "sph"));
-    CHECK(match_score("Blue sphere", "sph") > match_score("MetalSphere", "sph"));
-    CHECK(match_score("MetalSphere", "sph") > match_score("Save the photo", "sph"));
-    CHECK(match_score("Save the photo", "sph") >= 0);
-    CHECK(match_score("Cube", "sph") < 0);
+    CHECK(editor::match_score("Sphere", "sph") > editor::match_score("Blue sphere", "sph"));
+    CHECK(editor::match_score("Blue sphere", "sph") > editor::match_score("MetalSphere", "sph"));
+    CHECK(editor::match_score("MetalSphere", "sph") > editor::match_score("Save the photo", "sph"));
+    CHECK(editor::match_score("Save the photo", "sph") >= 0);
+    CHECK(editor::match_score("Cube", "sph") < 0);
 }

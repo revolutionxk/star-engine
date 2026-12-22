@@ -10,26 +10,24 @@
 #include "star/resources/texture/image.hpp"
 
 namespace star::resources {
-    namespace detail {
-        std::string file_of(const std::string& name) {
-            return name.substr(0, name.find('#'));
-        }
+    static std::string file_of(const std::string& name) {
+        return name.substr(0, name.find('#'));
+    }
 
-        bool is_part(const std::string& name) {
-            return name.contains('#');
-        }
+    static bool is_part(const std::string& name) {
+        return name.contains('#');
+    }
 
-        template<typename T>
-        Result<T, AssetError> part_of(const Result<RawModel, AssetError>& model, std::vector<T> RawModel::* parts,
-                                      const std::string& name) {
-            if (!model)
-                return std::unexpected(model.error());
-            const auto it = std::ranges::find((*model).*parts, name, &T::name);
-            if (it == ((*model).*parts).end())
-                return fail(AssetError::NotFound, name, "the model no longer has this part");
-            return *it;
-        }
-    } // namespace detail
+    template<typename T>
+    static Result<T, AssetError> part_of(const Result<RawModel, AssetError>& model, std::vector<T> RawModel::* parts,
+                                         const std::string& name) {
+        if (!model)
+            return std::unexpected(model.error());
+        const auto it = std::ranges::find((*model).*parts, name, &T::name);
+        if (it == ((*model).*parts).end())
+            return fail(AssetError::NotFound, name, "the model no longer has this part");
+        return *it;
+    }
 
     ProjectAssetSource::ProjectAssetSource(std::filesystem::path root) : m_root(std::move(root)) {
         if (!m_root.empty())
@@ -61,22 +59,22 @@ namespace star::resources {
         if (id.name.empty())
             return std::nullopt;
 
-        const auto file = m_root / detail::file_of(id.name);
+        const auto file = m_root / file_of(id.name);
         std::error_code ec;
         if (!std::filesystem::is_regular_file(file, ec))
             return std::nullopt;
 
         const UUID uuid = ensure_asset_uuid(file);
-        return AssetId{detail::is_part(id.name) ? asset_part_uuid(uuid, id.name) : uuid, id.name};
+        return AssetId{is_part(id.name) ? asset_part_uuid(uuid, id.name) : uuid, id.name};
     }
 
     Result<RawMesh, AssetError> ProjectAssetSource::load_mesh(const std::string& name) {
-        return detail::part_of(model(detail::file_of(name)), &RawModel::meshes, name);
+        return part_of(model(file_of(name)), &RawModel::meshes, name);
     }
 
     Result<RawTexture, AssetError> ProjectAssetSource::load_texture(const std::string& name, const TextureUse use) {
-        if (detail::is_part(name))
-            return detail::part_of(model(detail::file_of(name)), &RawModel::textures, name);
+        if (is_part(name))
+            return part_of(model(file_of(name)), &RawModel::textures, name);
 
         const auto bytes = read_file(name);
         if (!bytes)
@@ -92,9 +90,9 @@ namespace star::resources {
 
     Result<nlohmann::json, AssetError> ProjectAssetSource::load_document(const AssetKind kind,
                                                                          const std::string& name) {
-        if (kind == AssetKind::Material && detail::is_part(name)) {
-            const auto& raw = model(detail::file_of(name));
-            return detail::part_of(raw, &RawModel::materials, name).transform([&raw](const RawMaterial& material) {
+        if (kind == AssetKind::Material && is_part(name)) {
+            const auto& raw = model(file_of(name));
+            return part_of(raw, &RawModel::materials, name).transform([&raw](const RawMaterial& material) {
                 return material_to_json(material, *raw);
             });
         }

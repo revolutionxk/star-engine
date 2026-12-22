@@ -4,7 +4,7 @@
 
 #include "star/core/types.hpp"
 
-namespace star::resources::detail {
+namespace star::resources {
     constexpr std::array<char, 8> PACK_MAGIC{'S', 'T', 'A', 'R', 'P', 'A', 'K', '\0'};
     constexpr u32 PACK_VERSION = 1;
 
@@ -18,4 +18,4 @@ namespace star::resources::detail {
     };
 
     static_assert(sizeof(PackHeader) == 40);
-} // namespace star::resources::detail
+} // namespace star::resources

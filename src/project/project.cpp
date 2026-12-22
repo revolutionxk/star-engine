@@ -1,21 +1,19 @@
 #include "star/project/project.hpp"
 
 #include "star/core/json_file.hpp"
+#include "star/core/version.hpp"
 
 namespace star::project {
-    namespace detail {
-        constexpr std::string_view ENGINE_VERSION = "0.1.0";
-        constexpr const char* MANIFEST_KEY = "star_project";
+    constexpr const char* MANIFEST_KEY = "star_project";
 
-        std::filesystem::path find_manifest(const std::filesystem::path& dir) {
-            std::error_code ec;
-            for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
-                if (entry.path().extension() == layout::PROJECT_EXTENSION)
-                    return entry.path();
-            }
-            return {};
+    static std::filesystem::path find_manifest(const std::filesystem::path& dir) {
+        std::error_code ec;
+        for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+            if (entry.path().extension() == layout::PROJECT_EXTENSION)
+                return entry.path();
         }
-    } // namespace detail
+        return {};
+    }
 
     std::string_view describe(const ProjectError error) {
         switch (error) {
@@ -41,7 +39,7 @@ namespace star::project {
         Project project;
         project.m_root = parent_dir / name;
         project.m_name = std::string{name};
-        project.m_engine_version = std::string{detail::ENGINE_VERSION};
+        project.m_engine_version = std::string{VERSION};
         project.m_default_scene = std::string{layout::SCENES} + "/Main" + std::string{layout::SCENE_EXTENSION};
 
         std::error_code ec;
@@ -58,7 +56,7 @@ namespace star::project {
 
     Result<Project, ProjectError> Project::load(const std::filesystem::path& path) {
         std::error_code ec;
-        const auto manifest = std::filesystem::is_directory(path, ec) ? detail::find_manifest(path) : path;
+        const auto manifest = std::filesystem::is_directory(path, ec) ? find_manifest(path) : path;
         if (manifest.empty())
             return fail(ProjectError::NotFound, path.string());
 
@@ -70,12 +68,11 @@ namespace star::project {
         }
 
         try {
-            const auto& body =
-                document->contains(detail::MANIFEST_KEY) ? document->at(detail::MANIFEST_KEY) : *document;
+            const auto& body = document->contains(MANIFEST_KEY) ? document->at(MANIFEST_KEY) : *document;
             Project project;
             project.m_root = manifest.parent_path();
             project.m_name = body.value("name", manifest.stem().string());
-            project.m_engine_version = body.value("engine_version", std::string{detail::ENGINE_VERSION});
+            project.m_engine_version = body.value("engine_version", std::string{VERSION});
             project.m_default_scene = body.value("default_scene", std::string{});
             return project;
         } catch (const nlohmann::json::exception& error) {
@@ -84,7 +81,7 @@ namespace star::project {
     }
 
     Result<void, ProjectError> Project::save() const {
-        const nlohmann::json document{{detail::MANIFEST_KEY,
+        const nlohmann::json document{{MANIFEST_KEY,
                                        {
                                            {"name", m_name},
                                            {"engine_version", m_engine_version},

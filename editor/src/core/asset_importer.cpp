@@ -6,42 +6,40 @@
 #include "star/core/logger.hpp"
 
 namespace star::editor {
-    namespace detail {
-        struct FileCopy {
-            std::filesystem::path from;
-            std::filesystem::path to;
-        };
+    struct FileCopy {
+        std::filesystem::path from;
+        std::filesystem::path to;
+    };
 
-        bool same_content(const std::filesystem::path& a, const std::filesystem::path& b) {
+    static bool same_content(const std::filesystem::path& a, const std::filesystem::path& b) {
+        std::error_code ec;
+        return std::filesystem::file_size(a, ec) == std::filesystem::file_size(b, ec) && read_file(a) == read_file(b);
+    }
+
+    static bool accepts(const std::filesystem::path& folder, const std::vector<FileCopy>& copies) {
+        return std::ranges::all_of(copies, [&folder](const FileCopy& copy) {
+            const auto target = folder / copy.to;
+            return !std::filesystem::exists(target) || same_content(copy.from, target);
+        });
+    }
+
+    static bool stays_inside(const std::filesystem::path& relative) {
+        return !relative.empty() && !relative.has_root_path() && *relative.begin() != "..";
+    }
+
+    static Result<void, ImportError> copy_into(const std::filesystem::path& folder,
+                                               const std::vector<FileCopy>& copies) {
+        for (const auto& [from, to] : copies) {
+            const auto target = folder / to;
             std::error_code ec;
-            return std::filesystem::file_size(a, ec) == std::filesystem::file_size(b, ec) &&
-                   read_file(a) == read_file(b);
+            std::filesystem::create_directories(target.parent_path(), ec);
+            if (!ec)
+                std::filesystem::copy_file(from, target, std::filesystem::copy_options::skip_existing, ec);
+            if (ec)
+                return fail(ImportError::CopyFailed, from.string(), ec.message());
         }
-
-        bool accepts(const std::filesystem::path& folder, const std::vector<FileCopy>& copies) {
-            return std::ranges::all_of(copies, [&folder](const FileCopy& copy) {
-                const auto target = folder / copy.to;
-                return !std::filesystem::exists(target) || same_content(copy.from, target);
-            });
-        }
-
-        bool stays_inside(const std::filesystem::path& relative) {
-            return !relative.empty() && !relative.has_root_path() && *relative.begin() != "..";
-        }
-
-        Result<void, ImportError> copy_into(const std::filesystem::path& folder, const std::vector<FileCopy>& copies) {
-            for (const auto& [from, to] : copies) {
-                const auto target = folder / to;
-                std::error_code ec;
-                std::filesystem::create_directories(target.parent_path(), ec);
-                if (!ec)
-                    std::filesystem::copy_file(from, target, std::filesystem::copy_options::skip_existing, ec);
-                if (ec)
-                    return fail(ImportError::CopyFailed, from.string(), ec.message());
-            }
-            return {};
-        }
-    } // namespace detail
+        return {};
+    }
 
     std::string_view describe(const ImportError error) {
         switch (error) {
@@ -70,10 +68,10 @@ namespace star::editor {
         std::ranges::replace(name, '#', '_');
         const std::string file_name = name + source.extension().string();
 
-        std::vector<detail::FileCopy> copies{{source, file_name}};
+        std::vector<FileCopy> copies{{source, file_name}};
         for (const auto& dependency : dependencies) {
             const auto relative = dependency.lexically_normal();
-            if (!detail::stays_inside(relative))
+            if (!stays_inside(relative))
                 return fail(ImportError::OutsideItsFolder, source.string(), dependency.string());
 
             const auto from = source.parent_path() / relative;
@@ -85,10 +83,10 @@ namespace star::editor {
         }
 
         std::filesystem::path target = std::filesystem::path{folder} / name;
-        for (u32 number = 2; !detail::accepts(project.root() / target, copies); ++number)
+        for (u32 number = 2; !accepts(project.root() / target, copies); ++number)
             target = std::filesystem::path{folder} / (name + "_" + std::to_string(number));
 
-        return detail::copy_into(project.root() / target, copies).transform([&] {
+        return copy_into(project.root() / target, copies).transform([&] {
             return (target / file_name).generic_string();
         });
     }

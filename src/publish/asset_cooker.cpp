@@ -11,114 +11,110 @@
 #include "star/scene/scene_serializer.hpp"
 
 namespace star::publish {
-    namespace detail {
-        class Cooker {
-          public:
-            Cooker(const project::Project& project, const std::filesystem::path& pack_file,
-                   const CookProgress& progress)
-                : m_project(project), m_source(project.root()), m_writer(pack_file), m_progress(progress) {}
+    class Cooker {
+      public:
+        Cooker(const project::Project& project, const std::filesystem::path& pack_file, const CookProgress& progress)
+            : m_project(project), m_source(project.root()), m_writer(pack_file), m_progress(progress) {}
 
-            Result<CookReport, CookError> cook() {
-                const auto& first_scene = m_project.default_scene();
-                auto document = m_source.load_document(resources::AssetKind::Scene, first_scene);
-                if (!document)
-                    return fail(CookError::SceneMissing, first_scene, std::string{describe(document.error().code)});
-                const auto scene = scene::upgrade_scene(std::move(*document));
-                if (!scene)
-                    return fail(CookError::SceneMissing, first_scene, std::string{describe(scene.error().code)});
+        Result<CookReport, CookError> cook() {
+            const auto& first_scene = m_project.default_scene();
+            auto document = m_source.load_document(resources::AssetKind::Scene, first_scene);
+            if (!document)
+                return fail(CookError::SceneMissing, first_scene, std::string{describe(document.error().code)});
+            const auto scene = scene::upgrade_scene(std::move(*document));
+            if (!scene)
+                return fail(CookError::SceneMissing, first_scene, std::string{describe(scene.error().code)});
 
-                const runtime::GameManifest manifest{.title = m_project.name(), .default_scene = first_scene};
-                m_writer.add(resources::AssetKind::Project, {}, runtime::MANIFEST_NAME,
-                             resources::encode_document(runtime::to_json(manifest)));
-                write(resources::AssetKind::Scene, {.name = first_scene}, resources::encode_document(*scene));
-                add_references(*scene);
-                add_ui_files();
+            const runtime::GameManifest manifest{.title = m_project.name(), .default_scene = first_scene};
+            m_writer.add(resources::AssetKind::Project, {}, runtime::MANIFEST_NAME,
+                         resources::encode_document(runtime::to_json(manifest)));
+            write(resources::AssetKind::Scene, {.name = first_scene}, resources::encode_document(*scene));
+            add_references(*scene);
+            add_ui_files();
 
-                if (const auto written = m_writer.finish(); !written)
-                    return fail(CookError::WriteFailed, written.error().subject, written.error().detail);
-                return CookReport{m_asset_count, {m_missing.begin(), m_missing.end()}};
+            if (const auto written = m_writer.finish(); !written)
+                return fail(CookError::WriteFailed, written.error().subject, written.error().detail);
+            return CookReport{m_asset_count, {m_missing.begin(), m_missing.end()}};
+        }
+
+      private:
+        void add_references(const nlohmann::json& node) {
+            if (!node.is_structured())
+                return;
+
+            if (node.is_object()) {
+                add_mesh(node.value("mesh", resources::AssetId{}));
+                add_material(node.value("material", resources::AssetId{}));
+                add_texture(node.value("environment", resources::AssetId{}), resources::TextureUse::Environment);
             }
+            for (const auto& child : node)
+                add_references(child);
+        }
 
-          private:
-            void add_references(const nlohmann::json& node) {
-                if (!node.is_structured())
-                    return;
-
-                if (node.is_object()) {
-                    add_mesh(node.value("mesh", resources::AssetId{}));
-                    add_material(node.value("material", resources::AssetId{}));
-                    add_texture(node.value("environment", resources::AssetId{}), resources::TextureUse::Environment);
-                }
-                for (const auto& child : node)
-                    add_references(child);
-            }
-
-            void add_ui_files() {
-                std::error_code ec;
-                for (std::filesystem::recursive_directory_iterator it{m_project.root() / project::layout::UI, ec}, end;
-                     !ec && it != end; it.increment(ec)) {
-                    if (!it->is_regular_file(ec) || it->path().extension() == resources::META_EXTENSION)
-                        continue;
-                    const auto name = m_project.to_relative(it->path()).generic_string();
-                    if (const auto bytes = m_source.read_file(name))
-                        write(resources::AssetKind::File, {.name = name}, *bytes);
-                    else
-                        m_missing.insert(name);
-                }
-            }
-
-            void add_mesh(const resources::AssetId& reference) {
-                add(resources::AssetKind::Mesh, reference, [this](const std::string& name) {
-                    return m_source.load_mesh(name).transform(resources::encode_mesh);
-                });
-            }
-
-            void add_material(const resources::AssetId& reference) {
-                add(resources::AssetKind::Material, reference, [this](const std::string& name) {
-                    const auto document = m_source.load_document(resources::AssetKind::Material, name);
-                    if (document)
-                        for (const auto& [texture, use] : resources::material_textures(*document))
-                            add_texture({.name = texture}, use);
-                    return document.transform(resources::encode_document);
-                });
-            }
-
-            void add_texture(const resources::AssetId& reference, const resources::TextureUse use) {
-                add(resources::kind_of(use), reference, [this, use](const std::string& name) {
-                    return m_source.load_texture(name, use).transform(resources::encode_texture);
-                });
-            }
-
-            template<typename Encode>
-            void add(const resources::AssetKind kind, const resources::AssetId& reference, const Encode& encode) {
-                if (reference.is_empty() || resources::is_builtin(reference.name))
-                    return;
-
-                const auto asset = m_source.resolve(reference);
-                if (asset && m_writer.contains(kind, asset->name))
-                    return;
-
-                if (const auto bytes = asset ? encode(asset->name) : fail(resources::AssetError::NotFound); bytes)
-                    write(kind, *asset, *bytes);
+        void add_ui_files() {
+            std::error_code ec;
+            for (std::filesystem::recursive_directory_iterator it{m_project.root() / project::layout::UI, ec}, end;
+                 !ec && it != end; it.increment(ec)) {
+                if (!it->is_regular_file(ec) || it->path().extension() == resources::META_EXTENSION)
+                    continue;
+                const auto name = m_project.to_relative(it->path()).generic_string();
+                if (const auto bytes = m_source.read_file(name))
+                    write(resources::AssetKind::File, {.name = name}, *bytes);
                 else
-                    m_missing.insert(reference.name.empty() ? reference.uuid.to_string() : reference.name);
+                    m_missing.insert(name);
             }
+        }
 
-            void write(const resources::AssetKind kind, const resources::AssetId& asset, const std::vector<u8>& bytes) {
-                m_writer.add(kind, asset.uuid, asset.name, bytes);
-                ++m_asset_count;
-                if (m_progress)
-                    m_progress(asset.name);
-            }
+        void add_mesh(const resources::AssetId& reference) {
+            add(resources::AssetKind::Mesh, reference,
+                [this](const std::string& name) { return m_source.load_mesh(name).transform(resources::encode_mesh); });
+        }
 
-            const project::Project& m_project;
-            resources::ProjectAssetSource m_source;
-            resources::AssetPackWriter m_writer;
-            const CookProgress& m_progress;
-            std::set<std::string> m_missing;
-            std::size_t m_asset_count{0};
-        };
-    } // namespace detail
+        void add_material(const resources::AssetId& reference) {
+            add(resources::AssetKind::Material, reference, [this](const std::string& name) {
+                const auto document = m_source.load_document(resources::AssetKind::Material, name);
+                if (document)
+                    for (const auto& [texture, use] : resources::material_textures(*document))
+                        add_texture({.name = texture}, use);
+                return document.transform(resources::encode_document);
+            });
+        }
+
+        void add_texture(const resources::AssetId& reference, const resources::TextureUse use) {
+            add(resources::kind_of(use), reference, [this, use](const std::string& name) {
+                return m_source.load_texture(name, use).transform(resources::encode_texture);
+            });
+        }
+
+        template<typename Encode>
+        void add(const resources::AssetKind kind, const resources::AssetId& reference, const Encode& encode) {
+            if (reference.is_empty() || resources::is_builtin(reference.name))
+                return;
+
+            const auto asset = m_source.resolve(reference);
+            if (asset && m_writer.contains(kind, asset->name))
+                return;
+
+            if (const auto bytes = asset ? encode(asset->name) : fail(resources::AssetError::NotFound); bytes)
+                write(kind, *asset, *bytes);
+            else
+                m_missing.insert(reference.name.empty() ? reference.uuid.to_string() : reference.name);
+        }
+
+        void write(const resources::AssetKind kind, const resources::AssetId& asset, const std::vector<u8>& bytes) {
+            m_writer.add(kind, asset.uuid, asset.name, bytes);
+            ++m_asset_count;
+            if (m_progress)
+                m_progress(asset.name);
+        }
+
+        const project::Project& m_project;
+        resources::ProjectAssetSource m_source;
+        resources::AssetPackWriter m_writer;
+        const CookProgress& m_progress;
+        std::set<std::string> m_missing;
+        std::size_t m_asset_count{0};
+    };
 
     std::string_view describe(const CookError error) {
         switch (error) {
@@ -132,6 +128,6 @@ namespace star::publish {
 
     Result<CookReport, CookError> cook_project(const project::Project& project, const std::filesystem::path& pack_file,
                                                const CookProgress& progress) {
-        return detail::Cooker{project, pack_file, progress}.cook();
+        return Cooker{project, pack_file, progress}.cook();
     }
 } // namespace star::publish

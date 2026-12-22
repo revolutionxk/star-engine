@@ -12,25 +12,23 @@
 #include "star/platform/window.hpp"
 
 namespace star::graphics {
-    namespace detail {
-        bgfx::TextureFormat::Enum to_bgfx_format(const TextureFormat format) {
-            switch (format) {
-                case TextureFormat::RGBA8:
-                    return bgfx::TextureFormat::RGBA8;
-                case TextureFormat::RGB8:
-                    return bgfx::TextureFormat::RGB8;
-                case TextureFormat::BGRA8:
-                    return bgfx::TextureFormat::BGRA8;
-                case TextureFormat::RGBA16F:
-                    return bgfx::TextureFormat::RGBA16F;
-                case TextureFormat::RGBA32F:
-                    return bgfx::TextureFormat::RGBA32F;
-                case TextureFormat::D24S8:
-                    return bgfx::TextureFormat::D24S8;
-            }
-            return bgfx::TextureFormat::Unknown;
+    static bgfx::TextureFormat::Enum to_bgfx_format(const TextureFormat format) {
+        switch (format) {
+            case TextureFormat::RGBA8:
+                return bgfx::TextureFormat::RGBA8;
+            case TextureFormat::RGB8:
+                return bgfx::TextureFormat::RGB8;
+            case TextureFormat::BGRA8:
+                return bgfx::TextureFormat::BGRA8;
+            case TextureFormat::RGBA16F:
+                return bgfx::TextureFormat::RGBA16F;
+            case TextureFormat::RGBA32F:
+                return bgfx::TextureFormat::RGBA32F;
+            case TextureFormat::D24S8:
+                return bgfx::TextureFormat::D24S8;
         }
-    } // namespace detail
+        return bgfx::TextureFormat::Unknown;
+    }
 
     u32 BGFXDevice::encode_buffer(const BufferKind kind, const u16 index) {
         return (static_cast<u32>(kind) << 16) | index;
@@ -227,7 +225,7 @@ namespace star::graphics {
             mem = bgfx::copy(descriptor.initial_data, descriptor.size_in_bytes);
         }
 
-        const bgfx::TextureFormat::Enum bgfx_format = detail::to_bgfx_format(descriptor.format);
+        const bgfx::TextureFormat::Enum bgfx_format = to_bgfx_format(descriptor.format);
 
         u64 flags = BGFX_TEXTURE_NONE | BGFX_SAMPLER_NONE;
         if (descriptor.usage == TextureUsage::RenderTarget)
@@ -271,6 +269,11 @@ namespace star::graphics {
         bgfx::ShaderHandle vertex_shader = BGFX_INVALID_HANDLE;
         bgfx::ShaderHandle fragment_shader = BGFX_INVALID_HANDLE;
         bgfx::ShaderHandle compute_shader = BGFX_INVALID_HANDLE;
+        const auto destroy_stages = [&] {
+            for (const auto stage : {vertex_shader, fragment_shader, compute_shader})
+                if (bgfx::isValid(stage))
+                    bgfx::destroy(stage);
+        };
 
         u32 uniform_bytes = 0;
         for (const auto& stage : descriptor.stages) {
@@ -285,14 +288,7 @@ namespace star::graphics {
 
             if (!bgfx::isValid(shader_handle)) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create shader stage");
-
-                if (bgfx::isValid(vertex_shader))
-                    bgfx::destroy(vertex_shader);
-                if (bgfx::isValid(fragment_shader))
-                    bgfx::destroy(fragment_shader);
-                if (bgfx::isValid(compute_shader))
-                    bgfx::destroy(compute_shader);
-
+                destroy_stages();
                 return Handle<Shader>{};
             }
 
@@ -316,14 +312,7 @@ namespace star::graphics {
             program = bgfx::createProgram(vertex_shader, fragment_shader, true);
         } else {
             STAR_LOG_ERROR(LogCategory::Graphics, "Invalid shader stage combination");
-
-            if (bgfx::isValid(vertex_shader))
-                bgfx::destroy(vertex_shader);
-            if (bgfx::isValid(fragment_shader))
-                bgfx::destroy(fragment_shader);
-            if (bgfx::isValid(compute_shader))
-                bgfx::destroy(compute_shader);
-
+            destroy_stages();
             return Handle<Shader>{};
         }
 

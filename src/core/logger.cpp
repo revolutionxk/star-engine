@@ -9,68 +9,66 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 
 namespace star {
-    namespace detail {
-        constexpr std::size_t MAX_LOG_FILE_SIZE = 5 * 1024 * 1024;
-        constexpr std::size_t KEPT_LOG_FILES = 3;
+    constexpr std::size_t MAX_LOG_FILE_SIZE = 5 * 1024 * 1024;
+    constexpr std::size_t KEPT_LOG_FILES = 3;
 
-        struct Logging {
-            std::shared_ptr<spdlog::sinks::dist_sink_mt> sinks{std::make_shared<spdlog::sinks::dist_sink_mt>()};
-            std::array<std::shared_ptr<spdlog::logger>, static_cast<std::size_t>(LogCategory::Count)> loggers;
+    struct Logging {
+        std::shared_ptr<spdlog::sinks::dist_sink_mt> sinks{std::make_shared<spdlog::sinks::dist_sink_mt>()};
+        std::array<std::shared_ptr<spdlog::logger>, static_cast<std::size_t>(LogCategory::Count)> loggers;
 
-            Logging() {
-                for (std::size_t i = 0; i < loggers.size(); ++i) {
-                    loggers[i] =
-                        std::make_shared<spdlog::logger>(std::string{to_string(static_cast<LogCategory>(i))}, sinks);
-                    loggers[i]->set_level(spdlog::level::trace);
-                    loggers[i]->flush_on(spdlog::level::err);
-                }
+        Logging() {
+            for (std::size_t i = 0; i < loggers.size(); ++i) {
+                loggers[i] =
+                    std::make_shared<spdlog::logger>(std::string{to_string(static_cast<LogCategory>(i))}, sinks);
+                loggers[i]->set_level(spdlog::level::trace);
+                loggers[i]->flush_on(spdlog::level::err);
             }
-        };
-
-        Logging& logging() {
-            static Logging instance;
-            return instance;
         }
+    };
 
-        spdlog::level::level_enum to_spdlog(const LogLevel level) {
-            return static_cast<spdlog::level::level_enum>(level);
-        }
-    } // namespace detail
+    static Logging& logging() {
+        static Logging instance;
+        return instance;
+    }
+
+    static spdlog::level::level_enum to_spdlog(const LogLevel level) {
+        return static_cast<spdlog::level::level_enum>(level);
+    }
 
     void Logger::initialize(const LogLevel console_level, const LogLevel file_level, const std::string& log_file) {
         const auto console = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
-        console->set_level(detail::to_spdlog(console_level));
+        console->set_level(to_spdlog(console_level));
         console->set_pattern("%^[%T] [%n] [%l]%$ %v");
 
-        const auto file = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(log_file, detail::MAX_LOG_FILE_SIZE,
-                                                                                 detail::KEPT_LOG_FILES);
-        file->set_level(detail::to_spdlog(file_level));
+        const auto file =
+            std::make_shared<spdlog::sinks::rotating_file_sink_mt>(log_file, MAX_LOG_FILE_SIZE, KEPT_LOG_FILES);
+        file->set_level(to_spdlog(file_level));
         file->set_pattern("[%Y-%m-%d %T.%e] [%n] [%l] [thread %t] %v");
 
-        detail::logging().sinks->set_sinks({console, file});
+        logging().sinks->set_sinks({console, file});
         STAR_LOG_INFO(LogCategory::Core, "Logging to {}", log_file);
     }
 
     void Logger::shutdown() {
-        auto& sinks = *detail::logging().sinks;
+        auto& sinks = *logging().sinks;
         sinks.flush();
         sinks.set_sinks({});
     }
 
     spdlog::logger& Logger::of(const LogCategory category) {
-        return *detail::logging().loggers[static_cast<std::size_t>(category)];
+        return *logging().loggers[static_cast<std::size_t>(category)];
     }
 
     void Logger::set_level(const LogCategory category, const LogLevel level) {
-        of(category).set_level(detail::to_spdlog(level));
+        of(category).set_level(to_spdlog(level));
     }
 
     void Logger::add_sink(const spdlog::sink_ptr& sink) {
-        detail::logging().sinks->add_sink(sink);
+        logging().sinks->add_sink(sink);
     }
 
     void Logger::remove_sink(const spdlog::sink_ptr& sink) {
-        detail::logging().sinks->remove_sink(sink);
+        logging().sinks->remove_sink(sink);
     }
 
     std::string_view to_string(const LogCategory category) {

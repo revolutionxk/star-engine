@@ -3,14 +3,12 @@
 #include "star/resources/pack/asset_codec.hpp"
 
 namespace star::resources {
-    namespace detail {
-        template<typename T>
-        Result<T, AssetError> decoded(std::optional<T> asset, const std::string& name) {
-            if (!asset)
-                return fail(AssetError::Malformed, name);
-            return std::move(*asset);
-        }
-    } // namespace detail
+    template<typename T>
+    static Result<T, AssetError> decoded(std::optional<T> asset, const std::string& name) {
+        if (!asset)
+            return fail(AssetError::Malformed, name);
+        return std::move(*asset);
+    }
 
     PackAssetSource::PackAssetSource(AssetPack pack) : m_pack(std::move(pack)) {}
 
@@ -24,13 +22,13 @@ namespace star::resources {
 
     Result<RawMesh, AssetError> PackAssetSource::load_mesh(const std::string& name) {
         return read(AssetKind::Mesh, name).and_then([&name](const std::vector<u8>& bytes) {
-            return detail::decoded(decode_mesh(bytes), name);
+            return decoded(decode_mesh(bytes), name);
         });
     }
 
     Result<RawTexture, AssetError> PackAssetSource::load_texture(const std::string& name, const TextureUse use) {
         auto texture = read(kind_of(use), name).and_then([&name](const std::vector<u8>& bytes) {
-            return detail::decoded(decode_texture(bytes), name);
+            return decoded(decode_texture(bytes), name);
         });
         if (texture) {
             texture->name = name;
@@ -41,7 +39,7 @@ namespace star::resources {
 
     Result<nlohmann::json, AssetError> PackAssetSource::load_document(const AssetKind kind, const std::string& name) {
         return read(kind, name).and_then([&name](const std::vector<u8>& bytes) {
-            return detail::decoded(decode_document(bytes), name);
+            return decoded(decode_document(bytes), name);
         });
     }
 

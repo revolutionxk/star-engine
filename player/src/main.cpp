@@ -2,7 +2,7 @@
 #include "star/platform/system.hpp"
 
 namespace star::player {
-    i32 play(const application::CommandLineArgs& args) {
+    static i32 play(const application::CommandLineArgs& args) {
         const auto pack_file = platform::base_path() / runtime::PACK_FILE;
         auto game = runtime::Game::open(pack_file);
         if (!game) {

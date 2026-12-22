@@ -9,19 +9,17 @@
 #include "star/resources/resource_manager.hpp"
 
 namespace star::rendering {
-    namespace detail {
-        constexpr f32 GROUND_VIEW_HEIGHT = 0.002f;
-        constexpr f32 NOTICEABLE_SUN_MOVE = 0.002f;
-        constexpr u32 CAPTURE_WIDTH = 256;
+    constexpr f32 GROUND_VIEW_HEIGHT = 0.002f;
+    constexpr f32 NOTICEABLE_SUN_MOVE = 0.002f;
+    constexpr u32 CAPTURE_WIDTH = 256;
 
-        bool same_air(const AtmosphereSnapshot& a, const AtmosphereSnapshot& b) {
-            return a.turbidity == b.turbidity && a.ground_color == b.ground_color;
-        }
+    static bool same_air(const AtmosphereSnapshot& a, const AtmosphereSnapshot& b) {
+        return a.turbidity == b.turbidity && a.ground_color == b.ground_color;
+    }
 
-        bool same_light(const AtmosphereSnapshot& a, const AtmosphereSnapshot& b) {
-            return (a.sun_direction - b.sun_direction).length() < NOTICEABLE_SUN_MOVE && a.sun_light == b.sun_light;
-        }
-    } // namespace detail
+    static bool same_light(const AtmosphereSnapshot& a, const AtmosphereSnapshot& b) {
+        return (a.sun_direction - b.sun_direction).length() < NOTICEABLE_SUN_MOVE && a.sun_light == b.sun_light;
+    }
 
     AtmospherePass::AtmospherePass(graphics::Device& device, resources::ResourceManager& resources,
                                    RenderSystem& render_system)
@@ -32,7 +30,7 @@ namespace star::rendering {
             return true;
         const std::vector format{graphics::TextureFormat::RGBA16F};
         return m_transmittance.create(m_device, 256, 64, format) && m_multi_scatter.create(m_device, 32, 32, format) &&
-               m_capture.create(m_device, detail::CAPTURE_WIDTH, detail::CAPTURE_WIDTH / 2, format,
+               m_capture.create(m_device, CAPTURE_WIDTH, CAPTURE_WIDTH / 2, format,
                                 {.wrap = graphics::TextureWrap::Panorama});
     }
 
@@ -72,13 +70,13 @@ namespace star::rendering {
         const auto& sky = *scene->atmosphere;
         resolve_uniforms(ctx.gpu);
 
-        const bool air_changed = !m_captured || !detail::same_air(*m_captured, sky);
+        const bool air_changed = !m_captured || !same_air(*m_captured, sky);
         if (air_changed) {
             draw(ctx, "SkyTransmittance", m_transmittance, BuiltinShader::SkyTransmittance, sky, 0.0f);
             draw(ctx, "SkyMultiScatter", m_multi_scatter, BuiltinShader::SkyMultiScatter, sky, 0.0f);
         }
-        if (air_changed || !detail::same_light(*m_captured, sky)) {
-            draw(ctx, "SkyCapture", m_capture, BuiltinShader::SkyCapture, sky, detail::GROUND_VIEW_HEIGHT);
+        if (air_changed || !same_light(*m_captured, sky)) {
+            draw(ctx, "SkyCapture", m_capture, BuiltinShader::SkyCapture, sky, GROUND_VIEW_HEIGHT);
             m_captured = sky;
             ++m_revision;
         }

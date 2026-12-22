@@ -10,12 +10,12 @@
 #include "star/rendering/render_settings.hpp"
 #include "star/resources/resource_manager.hpp"
 
-namespace star::rendering::detail {
+namespace star::rendering {
     constexpr Vector4 MISSING_COLOR{1.0f, 0.0f, 1.0f, 1.0f};
 
     template<typename T, typename Load>
-    void read_asset(const nlohmann::json& j, const char* key, Handle<T>& handle, ecs::ReadContext& context,
-                    const Load& load, T stand_in = {}) {
+    static void read_asset(const nlohmann::json& j, const char* key, Handle<T>& handle, ecs::ReadContext& context,
+                           const Load& load, T stand_in = {}) {
         const auto id = j.value(key, resources::AssetId{});
         if (id.is_empty()) {
             handle = {};
@@ -29,13 +29,13 @@ namespace star::rendering::detail {
         }
     }
 
-    void read_material(const nlohmann::json& j, Handle<resources::Material>& handle, ecs::ReadContext& context) {
+    static void read_material(const nlohmann::json& j, Handle<resources::Material>& handle, ecs::ReadContext& context) {
         read_asset(j, "material", handle, context,
                    [&](const resources::AssetId& id) { return context.resources.load_material(id); },
                    {.albedo_color = MISSING_COLOR});
     }
 
-    std::optional<nlohmann::json> write_property(const MaterialProperty& property) {
+    static std::optional<nlohmann::json> write_property(const MaterialProperty& property) {
         nlohmann::json j;
         j["name"] = property.name;
         j["stage"] = property.texture_stage;
@@ -60,7 +60,7 @@ namespace star::rendering::detail {
         return j;
     }
 
-    std::optional<MaterialProperty::Value> read_value(const std::string& type, const nlohmann::json& j) {
+    static std::optional<MaterialProperty::Value> read_value(const std::string& type, const nlohmann::json& j) {
         if (type == "Float")
             return j.get<f32>();
         if (type == "Vector2")
@@ -77,7 +77,8 @@ namespace star::rendering::detail {
         return std::nullopt;
     }
 
-    void read_property(const nlohmann::json& j, std::vector<MaterialProperty>& properties, ecs::ReadContext& context) {
+    static void read_property(const nlohmann::json& j, std::vector<MaterialProperty>& properties,
+                              ecs::ReadContext& context) {
         const auto name = j.value("name", std::string{});
         try {
             const auto type = j.at("type").get<std::string>();
@@ -89,7 +90,7 @@ namespace star::rendering::detail {
             context.report("the parameter '" + name + "' was ignored, " + error.what());
         }
     }
-} // namespace star::rendering::detail
+} // namespace star::rendering
 
 namespace star::components {
     nlohmann::json to_json(const MeshRenderer& value, const ecs::WriteContext& context) {
@@ -101,9 +102,9 @@ namespace star::components {
 
     void from_json(const nlohmann::json& j, MeshRenderer& value, ecs::ReadContext& context) {
         ecs::from_json(j, value, context);
-        rendering::detail::read_asset(j, "mesh", value.mesh, context,
-                                      [&](const resources::AssetId& id) { return context.resources.load_mesh(id); });
-        rendering::detail::read_material(j, value.material, context);
+        rendering::read_asset(j, "mesh", value.mesh, context,
+                              [&](const resources::AssetId& id) { return context.resources.load_mesh(id); });
+        rendering::read_material(j, value.material, context);
     }
 
     nlohmann::json to_json(const MaterialInstance& value, const ecs::WriteContext& context) {
@@ -111,7 +112,7 @@ namespace star::components {
         j["material"] = context.resources.id_of(value.material);
         auto& parameters = j["parameters"] = nlohmann::json::array();
         for (const auto& property : value.parameters)
-            if (auto entry = rendering::detail::write_property(property))
+            if (auto entry = rendering::write_property(property))
                 parameters.push_back(std::move(*entry));
             else
                 STAR_LOG_WARN(LogCategory::Rendering, "The material parameter '{}' cannot be saved", property.name);
@@ -119,10 +120,10 @@ namespace star::components {
     }
 
     void from_json(const nlohmann::json& j, MaterialInstance& value, ecs::ReadContext& context) {
-        rendering::detail::read_material(j, value.material, context);
+        rendering::read_material(j, value.material, context);
         value.parameters.clear();
         for (const auto& property : j.value("parameters", nlohmann::json::array()))
-            rendering::detail::read_property(property, value.parameters, context);
+            rendering::read_property(property, value.parameters, context);
     }
 } // namespace star::components
 
@@ -139,7 +140,7 @@ namespace star::rendering {
     void from_json(const nlohmann::json& j, RenderSettings& value, ecs::ReadContext& context) {
         ecs::from_json(j.value("post", nlohmann::json::object()), value.post, context);
         ecs::from_json(j.value("shadows", nlohmann::json::object()), value.shadows, context);
-        detail::read_asset(j, "environment", value.environment, context, [&](const resources::AssetId& id) {
+        read_asset(j, "environment", value.environment, context, [&](const resources::AssetId& id) {
             return context.resources.load_texture(id, resources::TextureUse::Environment);
         });
         value.environment_intensity = j.value("environment_intensity", value.environment_intensity);

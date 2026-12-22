@@ -5,36 +5,33 @@
 #include "star/core/common.hpp"
 
 namespace star::graphics {
-    namespace detail {
-        constexpr u64 METAL_UNIFORM_BUFFER_SIZE = 8ull * 1024 * 1024;
-        constexpr u64 RESERVED_UNIFORM_SPACE = 1024ull * 1024;
+    constexpr u64 METAL_UNIFORM_BUFFER_SIZE = 8ull * 1024 * 1024;
+    constexpr u64 RESERVED_UNIFORM_SPACE = 1024ull * 1024;
 
-        u64 uniform_capacity() {
-            return bgfx::getRendererType() == bgfx::RendererType::Metal
-                       ? METAL_UNIFORM_BUFFER_SIZE - RESERVED_UNIFORM_SPACE
-                       : std::numeric_limits<u64>::max();
-        }
+    static u64 uniform_capacity() {
+        return bgfx::getRendererType() == bgfx::RendererType::Metal ? METAL_UNIFORM_BUFFER_SIZE - RESERVED_UNIFORM_SPACE
+                                                                    : std::numeric_limits<u64>::max();
+    }
 
-        u32 stencil_flags(const StencilState& stencil) {
-            const u32 value = BGFX_STENCIL_FUNC_REF(stencil.value) | BGFX_STENCIL_FUNC_RMASK(0xff) |
-                              BGFX_STENCIL_OP_FAIL_S_KEEP | BGFX_STENCIL_OP_FAIL_Z_KEEP;
-            switch (stencil.use) {
-                case StencilUse::Replace:
-                    return value | BGFX_STENCIL_TEST_ALWAYS | BGFX_STENCIL_OP_PASS_Z_REPLACE;
-                case StencilUse::Increment:
-                    return value | BGFX_STENCIL_TEST_EQUAL | BGFX_STENCIL_OP_PASS_Z_INCRSAT;
-                case StencilUse::Test:
-                    return value | BGFX_STENCIL_TEST_EQUAL | BGFX_STENCIL_OP_PASS_Z_KEEP;
-                case StencilUse::None:
-                    break;
-            }
-            return BGFX_STENCIL_NONE;
+    static u32 stencil_flags(const StencilState& stencil) {
+        const u32 value = BGFX_STENCIL_FUNC_REF(stencil.value) | BGFX_STENCIL_FUNC_RMASK(0xff) |
+                          BGFX_STENCIL_OP_FAIL_S_KEEP | BGFX_STENCIL_OP_FAIL_Z_KEEP;
+        switch (stencil.use) {
+            case StencilUse::Replace:
+                return value | BGFX_STENCIL_TEST_ALWAYS | BGFX_STENCIL_OP_PASS_Z_REPLACE;
+            case StencilUse::Increment:
+                return value | BGFX_STENCIL_TEST_EQUAL | BGFX_STENCIL_OP_PASS_Z_INCRSAT;
+            case StencilUse::Test:
+                return value | BGFX_STENCIL_TEST_EQUAL | BGFX_STENCIL_OP_PASS_Z_KEEP;
+            case StencilUse::None:
+                break;
         }
-    } // namespace detail
+        return BGFX_STENCIL_NONE;
+    }
 
     BGFXDeviceContext::BGFXDeviceContext(Device* device, void* native_window_handle, const u32 reset_flags)
         : DeviceContext(device, native_window_handle), m_reset_flags(reset_flags),
-          m_uniform_budget(detail::uniform_capacity()) {}
+          m_uniform_budget(uniform_capacity()) {}
 
     BGFXDeviceContext::~BGFXDeviceContext() {
         for (const auto& handle : m_uniform_cache | std::views::values) {
@@ -340,7 +337,7 @@ namespace star::graphics {
         flags |= BGFX_STATE_MSAA;
 
         m_next_state = flags;
-        bgfx::setStencil(detail::stencil_flags(state.stencil));
+        bgfx::setStencil(stencil_flags(state.stencil));
     }
 
     void BGFXDeviceContext::set_scissor(const u16 x, const u16 y, const u16 width, const u16 height) {

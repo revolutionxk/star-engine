@@ -3,18 +3,19 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <optional>
 #include <utility>
 
-#include "../core/text.hpp"
 #include "../core/visuals.hpp"
 #include "../editor_window.hpp"
 #include "../ui/popups.hpp"
 #include "star/core/json_file.hpp"
 #include "star/core/logger.hpp"
+#include "star/core/text.hpp"
+#include "star/math/json.hpp"
 #include "star/platform/system.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/asset_meta.hpp"
+#include "star/resources/material_asset.hpp"
 #include "star/ui/dom.hpp"
 
 namespace star::editor {
@@ -22,21 +23,13 @@ namespace star::editor {
     constexpr std::uintmax_t LARGEST_PREVIEW = 4u * 1024 * 1024;
     constexpr std::array<std::string_view, 4> PICTURES{".png", ".jpg", ".jpeg", ".tga"};
 
-    static std::optional<std::string> material_look(const std::filesystem::path& file) {
+    static std::string material_look(const std::filesystem::path& file) {
         const auto document = read_json(file);
-        const auto material = document ? document->find("star_material") : nlohmann::json::const_iterator{};
-        if (!document || material == document->end() || !material->is_object())
-            return std::nullopt;
-        const auto color = material->find("albedo_color");
-        if (color == material->end() || !color->is_object())
-            return std::nullopt;
-
-        const auto number = [](const nlohmann::json& owner, const char* key) {
-            const auto it = owner.find(key);
-            return it != owner.end() && it->is_number() ? it->get<f32>() : 0.0f;
-        };
-        const Vector3 tint{number(*color, "x"), number(*color, "y"), number(*color, "z")};
-        const f32 metal = number(*material, "metallic");
+        if (!document || !document->is_object())
+            return {};
+        const auto& material = resources::material_body(*document);
+        const auto tint = material.value("albedo_color", Vector4{1.0f, 1.0f, 1.0f, 1.0f});
+        const f32 metal = material.value("metallic", 0.0f);
         const auto shade = [&tint](const f32 light, const f32 white) {
             const auto channel = [&](const f32 value) { return std::sqrt(value) * light + white; };
             return ui::css_color({channel(tint.x), channel(tint.y), channel(tint.z), 1.0f});
@@ -151,7 +144,7 @@ namespace star::editor {
         if (is_picture && std::filesystem::file_size(file.path, ec) < LARGEST_PREVIEW && !ec)
             item.picture = "/" + asset;
         else if (name.ends_with(project::layout::MATERIAL_EXTENSION))
-            item.look = material_look(file.path).value_or("");
+            item.look = material_look(file.path);
         return item;
     }
 

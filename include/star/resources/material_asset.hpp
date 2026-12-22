@@ -18,6 +18,7 @@ namespace star::resources {
         TextureUse use{TextureUse::Color};
     };
 
+    [[nodiscard]] const nlohmann::json& material_body(const nlohmann::json& document);
     [[nodiscard]] std::vector<TextureReference> material_textures(const nlohmann::json& document);
 
     [[nodiscard]] nlohmann::json material_to_json(const Material& material, const ResourceManager& resources);

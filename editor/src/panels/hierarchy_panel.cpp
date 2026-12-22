@@ -3,10 +3,10 @@
 #include <algorithm>
 
 #include "../core/commands/entity_commands.hpp"
-#include "../core/text.hpp"
 #include "../editor_window.hpp"
 #include "../ui/create_menu.hpp"
 #include "../ui/popups.hpp"
+#include "star/core/text.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::editor {

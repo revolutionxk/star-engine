@@ -16,7 +16,7 @@ namespace star::editor {
       public:
         explicit CommandStack(const std::size_t max_depth = 100) : m_max_depth(max_depth) {}
 
-        void push(std::unique_ptr<ICommand> command) {
+        void push(std::unique_ptr<Command> command) {
             if (!command)
                 return;
 
@@ -117,7 +117,7 @@ namespace star::editor {
 
       private:
         struct Entry {
-            std::unique_ptr<ICommand> command;
+            std::unique_ptr<Command> command;
             u64 id{0};
         };
 

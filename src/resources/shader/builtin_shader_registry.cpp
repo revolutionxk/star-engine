@@ -13,7 +13,7 @@
 
 #include "star/graphics/device.hpp"
 
-namespace star::resources::detail {
+namespace star::resources {
     struct EmbeddedProgram {
         BuiltinShader id;
         bgfx::EmbeddedShader vertex;
@@ -58,7 +58,7 @@ namespace star::resources::detail {
         return {&program->vertex, &program->fragment};
     }
 
-    std::vector<u8> bytecode_for(const bgfx::EmbeddedShader& shader, const bgfx::RendererType::Enum renderer) {
+    static std::vector<u8> bytecode_for(const bgfx::EmbeddedShader& shader, const bgfx::RendererType::Enum renderer) {
         const auto match = std::ranges::find_if(shader.data, [renderer](const bgfx::EmbeddedShader::Data& data) {
             return data.type == renderer && data.size > 1;
         });
@@ -83,4 +83,4 @@ namespace star::resources::detail {
         return device.create_shader(descriptor);
     }
 
-} // namespace star::resources::detail
+} // namespace star::resources

@@ -28,7 +28,7 @@ namespace star::graphics {
             .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
             .end();
 
-        const auto pair = resources::detail::embedded_pair_for(resources::BuiltinShader::ImGui);
+        const auto pair = resources::embedded_pair_for(resources::BuiltinShader::ImGui);
         const bgfx::EmbeddedShader embedded_shaders[] = {*pair.vertex, *pair.fragment, BGFX_EMBEDDED_SHADER_END()};
 
         const auto renderer_type = bgfx::getRendererType();

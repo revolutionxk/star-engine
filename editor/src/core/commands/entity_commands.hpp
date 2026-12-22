@@ -53,12 +53,12 @@ namespace star::editor {
         return data && info->restore(data, boxed);
     }
 
-    class SetComponentCommand final : public ICommand {
+    class SetComponentCommand final : public Command {
       public:
         SetComponentCommand(const ecs::Entity& entity, const std::type_index type, std::any before, std::any after,
                             std::string label)
-            : m_entity(entity), m_type(type), m_before(std::move(before)), m_after(std::move(after)),
-              m_label(std::move(label)) {}
+            : Command(std::move(label)), m_entity(entity), m_type(type), m_before(std::move(before)),
+              m_after(std::move(after)) {}
 
         void execute() override {
             restore_component(m_entity, m_type, m_after);
@@ -66,10 +66,6 @@ namespace star::editor {
 
         void undo() override {
             restore_component(m_entity, m_type, m_before);
-        }
-
-        [[nodiscard]] std::string_view label() const override {
-            return m_label;
         }
 
         [[nodiscard]] bool is_valid() const override {
@@ -82,13 +78,12 @@ namespace star::editor {
         std::type_index m_type;
         std::any m_before;
         std::any m_after;
-        std::string m_label;
     };
 
-    class AddComponentCommand final : public ICommand {
+    class AddComponentCommand final : public Command {
       public:
         AddComponentCommand(const ecs::Entity& entity, const std::type_index type, std::string label)
-            : m_entity(entity), m_type(type), m_label(std::move(label)) {}
+            : Command(std::move(label)), m_entity(entity), m_type(type) {}
 
         void execute() override {
             if (const auto* info = component_info(m_type))
@@ -100,10 +95,6 @@ namespace star::editor {
                 info->remove(m_entity);
         }
 
-        [[nodiscard]] std::string_view label() const override {
-            return m_label;
-        }
-
         [[nodiscard]] bool is_valid() const override {
             return m_entity.is_valid() && component_info(m_type) != nullptr;
         }
@@ -111,13 +102,12 @@ namespace star::editor {
       private:
         ecs::Entity m_entity;
         std::type_index m_type;
-        std::string m_label;
     };
 
-    class RemoveComponentCommand final : public ICommand {
+    class RemoveComponentCommand final : public Command {
       public:
         RemoveComponentCommand(const ecs::Entity& entity, const std::type_index type, std::string label)
-            : m_entity(entity), m_type(type), m_saved(clone_component(entity, type)), m_label(std::move(label)) {}
+            : Command(std::move(label)), m_entity(entity), m_type(type), m_saved(clone_component(entity, type)) {}
 
         void execute() override {
             if (const auto* info = component_info(m_type))
@@ -128,10 +118,6 @@ namespace star::editor {
             restore_component(m_entity, m_type, m_saved);
         }
 
-        [[nodiscard]] std::string_view label() const override {
-            return m_label;
-        }
-
         [[nodiscard]] bool is_valid() const override {
             return m_entity.is_valid() && component_info(m_type) != nullptr && m_saved.has_value();
         }
@@ -140,7 +126,6 @@ namespace star::editor {
         ecs::Entity m_entity;
         std::type_index m_type;
         std::any m_saved;
-        std::string m_label;
     };
 
     struct SavedComponent {
@@ -178,10 +163,10 @@ namespace star::editor {
             restore_component(entity, type, value);
     }
 
-    class DestroyEntityCommand final : public ICommand {
+    class DestroyEntityCommand final : public Command {
       public:
         DestroyEntityCommand(ecs::World& world, const ecs::Entity& entity, std::string label)
-            : m_world(world), m_label(std::move(label)) {
+            : Command(std::move(label)), m_world(world) {
             save_subtree(entity, m_saved);
         }
 
@@ -196,10 +181,6 @@ namespace star::editor {
                     apply_saved(m_world.revive(saved.id), m_world.entity(saved.parent), saved);
         }
 
-        [[nodiscard]] std::string_view label() const override {
-            return m_label;
-        }
-
         [[nodiscard]] bool is_valid() const override {
             for (const auto& saved : m_saved)
                 if (!m_world.can_revive(saved.id))
@@ -212,13 +193,12 @@ namespace star::editor {
       private:
         ecs::World& m_world;
         std::vector<SavedEntity> m_saved;
-        std::string m_label;
     };
 
-    class DuplicateEntityCommand final : public ICommand {
+    class DuplicateEntityCommand final : public Command {
       public:
         DuplicateEntityCommand(ecs::World& world, const ecs::Entity& entity, std::string label)
-            : m_world(world), m_label(std::move(label)) {
+            : Command(std::move(label)), m_world(world) {
             save_subtree(entity, m_saved);
             for (auto& [id, name, parent, components] : m_saved)
                 std::erase_if(components, [](const SavedComponent& component) {
@@ -244,10 +224,6 @@ namespace star::editor {
             return m_world.entity(m_ids.front());
         }
 
-        [[nodiscard]] std::string_view label() const override {
-            return m_label;
-        }
-
         [[nodiscard]] bool is_valid() const override {
             const u64 parent = m_saved.front().parent;
             return parent == 0 || m_world.entity(parent).is_valid();
@@ -263,14 +239,13 @@ namespace star::editor {
         ecs::World& m_world;
         std::vector<SavedEntity> m_saved;
         std::vector<u64> m_ids;
-        std::string m_label;
     };
 
-    class CreateEntityCommand final : public ICommand {
+    class CreateEntityCommand final : public Command {
       public:
         CreateEntityCommand(ecs::World& world, std::string name, const ecs::Entity& parent, std::string label,
                             std::vector<SavedComponent> components = {})
-            : m_world(world), m_base_name(std::move(name)), m_parent(parent.id()), m_label(std::move(label)),
+            : Command(std::move(label)), m_world(world), m_base_name(std::move(name)), m_parent(parent.id()),
               m_components(std::move(components)) {}
 
         void execute() override {
@@ -297,10 +272,6 @@ namespace star::editor {
             return m_world.entity(m_id);
         }
 
-        [[nodiscard]] std::string_view label() const override {
-            return m_label;
-        }
-
         [[nodiscard]] bool is_valid() const override {
             return (m_id == 0 || m_world.can_revive(m_id)) && (m_parent == 0 || m_world.entity(m_parent).is_valid());
         }
@@ -311,15 +282,14 @@ namespace star::editor {
         std::string m_name;
         u64 m_parent;
         u64 m_id{0};
-        std::string m_label;
         std::vector<SavedComponent> m_components;
     };
 
-    class ReparentCommand final : public ICommand {
+    class ReparentCommand final : public Command {
       public:
         ReparentCommand(const ecs::Entity& entity, const ecs::Entity& new_parent, std::string label)
-            : m_entity(entity), m_old_parent(entity.parent()), m_new_parent(new_parent), m_name(entity.name()),
-              m_label(std::move(label)) {}
+            : Command(std::move(label)), m_entity(entity), m_old_parent(entity.parent()), m_new_parent(new_parent),
+              m_name(entity.name()) {}
 
         void execute() override {
             m_entity.child_of(m_new_parent, m_name);
@@ -327,10 +297,6 @@ namespace star::editor {
 
         void undo() override {
             m_entity.child_of(m_old_parent, m_name);
-        }
-
-        [[nodiscard]] std::string_view label() const override {
-            return m_label;
         }
 
         [[nodiscard]] bool is_valid() const override {
@@ -342,13 +308,12 @@ namespace star::editor {
         ecs::Entity m_old_parent;
         ecs::Entity m_new_parent;
         std::string m_name;
-        std::string m_label;
     };
 
-    class RenameEntityCommand final : public ICommand {
+    class RenameEntityCommand final : public Command {
       public:
         RenameEntityCommand(const ecs::Entity& entity, std::string new_name, std::string label)
-            : m_entity(entity), m_old_name(entity.name()), m_new_name(std::move(new_name)), m_label(std::move(label)) {}
+            : Command(std::move(label)), m_entity(entity), m_old_name(entity.name()), m_new_name(std::move(new_name)) {}
 
         void execute() override {
             m_entity.rename(m_new_name);
@@ -356,10 +321,6 @@ namespace star::editor {
 
         void undo() override {
             m_entity.rename(m_old_name);
-        }
-
-        [[nodiscard]] std::string_view label() const override {
-            return m_label;
         }
 
         [[nodiscard]] bool is_valid() const override {
@@ -370,6 +331,5 @@ namespace star::editor {
         ecs::Entity m_entity;
         std::string m_old_name;
         std::string m_new_name;
-        std::string m_label;
     };
 } // namespace star::editor

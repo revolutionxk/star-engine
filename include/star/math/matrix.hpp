@@ -283,43 +283,16 @@ namespace star::math {
         }
 
         [[nodiscard]] T determinant() const {
-            T a0 = m[0] * m[5] - m[1] * m[4];
-            T a1 = m[0] * m[6] - m[2] * m[4];
-            T a2 = m[0] * m[7] - m[3] * m[4];
-            T a3 = m[1] * m[6] - m[2] * m[5];
-            T a4 = m[1] * m[7] - m[3] * m[5];
-            T a5 = m[2] * m[7] - m[3] * m[6];
-            T b0 = m[8] * m[13] - m[9] * m[12];
-            T b1 = m[8] * m[14] - m[10] * m[12];
-            T b2 = m[8] * m[15] - m[11] * m[12];
-            T b3 = m[9] * m[14] - m[10] * m[13];
-            T b4 = m[9] * m[15] - m[11] * m[13];
-            T b5 = m[10] * m[15] - m[11] * m[14];
-
-            return a0 * b5 - a1 * b4 + a2 * b3 + a3 * b2 - a4 * b1 + a5 * b0;
+            return Minors{*this}.determinant();
         }
 
         [[nodiscard]] Matrix4T inversed() const {
             Matrix4T result;
-
-            T a0 = m[0] * m[5] - m[1] * m[4];
-            T a1 = m[0] * m[6] - m[2] * m[4];
-            T a2 = m[0] * m[7] - m[3] * m[4];
-            T a3 = m[1] * m[6] - m[2] * m[5];
-            T a4 = m[1] * m[7] - m[3] * m[5];
-            T a5 = m[2] * m[7] - m[3] * m[6];
-            T b0 = m[8] * m[13] - m[9] * m[12];
-            T b1 = m[8] * m[14] - m[10] * m[12];
-            T b2 = m[8] * m[15] - m[11] * m[12];
-            T b3 = m[9] * m[14] - m[10] * m[13];
-            T b4 = m[9] * m[15] - m[11] * m[13];
-            T b5 = m[10] * m[15] - m[11] * m[14];
-
-            T det = a0 * b5 - a1 * b4 + a2 * b3 + a3 * b2 - a4 * b1 + a5 * b0;
-
-            if (std::abs(det) < std::numeric_limits<T>::min()) {
+            const Minors minors{*this};
+            const auto& [a0, a1, a2, a3, a4, a5, b0, b1, b2, b3, b4, b5] = minors;
+            const T det = minors.determinant();
+            if (std::abs(det) < std::numeric_limits<T>::min())
                 return identity();
-            }
 
             Matrix4T inv;
             inv.m[0] = m[5] * b5 - m[6] * b4 + m[7] * b3;
@@ -346,6 +319,24 @@ namespace star::math {
 
             return result;
         }
+
+        struct Minors {
+            explicit Minors(const Matrix4T& matrix)
+                : a0(of(matrix, 0, 1, 0)), a1(of(matrix, 0, 2, 0)), a2(of(matrix, 0, 3, 0)), a3(of(matrix, 1, 2, 0)),
+                  a4(of(matrix, 1, 3, 0)), a5(of(matrix, 2, 3, 0)), b0(of(matrix, 0, 1, 8)), b1(of(matrix, 0, 2, 8)),
+                  b2(of(matrix, 0, 3, 8)), b3(of(matrix, 1, 2, 8)), b4(of(matrix, 1, 3, 8)), b5(of(matrix, 2, 3, 8)) {}
+
+            [[nodiscard]] T determinant() const {
+                return a0 * b5 - a1 * b4 + a2 * b3 + a3 * b2 - a4 * b1 + a5 * b0;
+            }
+
+            T a0, a1, a2, a3, a4, a5, b0, b1, b2, b3, b4, b5;
+
+          private:
+            static T of(const Matrix4T& matrix, const int i, const int j, const int row) {
+                return matrix.m[row + i] * matrix.m[row + 4 + j] - matrix.m[row + j] * matrix.m[row + 4 + i];
+            }
+        };
 
         static Matrix4T inverse(const Matrix4T& mat) {
             return mat.inversed();

@@ -42,6 +42,6 @@ namespace star::editor {
     [[nodiscard]] const Preset& empty_preset();
     [[nodiscard]] const std::vector<PresetGroup>& preset_groups();
     [[nodiscard]] const std::vector<SkyPreset>& sky_presets();
-    [[nodiscard]] std::unique_ptr<ICommand> apply_sky(ecs::World& world, const ecs::Entity& root,
-                                                      const SkyPreset& preset);
+    [[nodiscard]] std::unique_ptr<Command> apply_sky(ecs::World& world, const ecs::Entity& root,
+                                                     const SkyPreset& preset);
 } // namespace star::editor

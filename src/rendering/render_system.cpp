@@ -15,12 +15,12 @@
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/shader/shader.hpp"
 
-namespace star::rendering::detail {
+namespace star::rendering {
     constexpr f32 MAX_SPOT_INNER_HALF_ANGLE_DEG = 89.0f;
     constexpr f32 MAX_SPOT_OUTER_HALF_ANGLE_DEG = 89.9f;
     constexpr f32 MIN_SPOT_ANGLE_GAP_DEG = 0.1f;
 
-    [[nodiscard]] f32 spot_half_angle_cos(const f32 angle_deg) {
+    [[nodiscard]] static f32 spot_half_angle_cos(const f32 angle_deg) {
         return std::cos(radians(angle_deg));
     }
 
@@ -31,7 +31,7 @@ namespace star::rendering::detail {
         OverrideEmissive = 1u << 2,
     };
 
-    [[nodiscard]] u32 collect_overrides(const std::vector<MaterialProperty>& params) {
+    [[nodiscard]] static u32 collect_overrides(const std::vector<MaterialProperty>& params) {
         u32 mask = OverrideNone;
         for (const auto& p : params) {
             if (p.name == uniforms::BASE_COLOR)
@@ -44,7 +44,7 @@ namespace star::rendering::detail {
         return mask;
     }
 
-    void upload_property(graphics::DeviceContext& ctx, const MaterialProperty& prop) {
+    static void upload_property(graphics::DeviceContext& ctx, const MaterialProperty& prop) {
         std::visit(
             [&]<typename Value>(const Value& v) {
                 using T = std::decay_t<Value>;
@@ -75,9 +75,9 @@ namespace star::rendering::detail {
             prop.value);
     }
 
-    void submit_material(graphics::DeviceContext& ctx, const uniforms::SceneUniforms& ids,
-                         const resources::Material& mat, const std::vector<MaterialProperty>& params,
-                         resources::ResourceManager& rm, const bool transparent) {
+    static void submit_material(graphics::DeviceContext& ctx, const uniforms::SceneUniforms& ids,
+                                const resources::Material& mat, const std::vector<MaterialProperty>& params,
+                                resources::ResourceManager& rm, const bool transparent) {
         graphics::PipelineState state = mat.pipeline_state;
         if (transparent) {
             state.depth_write = false;
@@ -124,8 +124,8 @@ namespace star::rendering::detail {
             upload_property(ctx, prop);
     }
 
-    [[nodiscard]] Handle<graphics::Shader> shader_for(const resources::Material* material,
-                                                      resources::ResourceManager& rm) {
+    [[nodiscard]] static Handle<graphics::Shader> shader_for(const resources::Material* material,
+                                                             resources::ResourceManager& rm) {
         if (material && material->shader.is_valid()) {
             if (const auto* shader = rm.get(material->shader); shader && shader->handle.is_valid())
                 return shader->handle;
@@ -134,9 +134,7 @@ namespace star::rendering::detail {
             return fallback->handle;
         return {};
     }
-} // namespace star::rendering::detail
 
-namespace star::rendering {
     RenderSystem::RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs)
         : m_device(device), m_resource_manager(resource_manager), m_jobs(jobs) {}
 
@@ -206,12 +204,12 @@ namespace star::rendering {
                     type_id = 2.0f;
                     {
                         const f32 inner_angle =
-                            std::clamp(light.inner_cone_angle_deg, 0.0f, detail::MAX_SPOT_INNER_HALF_ANGLE_DEG);
-                        const f32 outer_angle = std::clamp(
-                            std::max(light.outer_cone_angle_deg, inner_angle + detail::MIN_SPOT_ANGLE_GAP_DEG),
-                            inner_angle + detail::MIN_SPOT_ANGLE_GAP_DEG, detail::MAX_SPOT_OUTER_HALF_ANGLE_DEG);
-                        inner_cone_cos = detail::spot_half_angle_cos(inner_angle);
-                        outer_cone_cos = detail::spot_half_angle_cos(outer_angle);
+                            std::clamp(light.inner_cone_angle_deg, 0.0f, MAX_SPOT_INNER_HALF_ANGLE_DEG);
+                        const f32 outer_angle =
+                            std::clamp(std::max(light.outer_cone_angle_deg, inner_angle + MIN_SPOT_ANGLE_GAP_DEG),
+                                       inner_angle + MIN_SPOT_ANGLE_GAP_DEG, MAX_SPOT_OUTER_HALF_ANGLE_DEG);
+                        inner_cone_cos = spot_half_angle_cos(inner_angle);
+                        outer_cone_cos = spot_half_angle_cos(outer_angle);
                     }
                     break;
             }
@@ -413,7 +411,7 @@ namespace star::rendering {
             }
 
             const auto* material = command.material.is_valid() ? m_resource_manager.get(command.material) : nullptr;
-            const auto shader = detail::shader_for(material, m_resource_manager);
+            const auto shader = shader_for(material, m_resource_manager);
             if (!shader.is_valid()) {
                 STAR_LOG_WARN(LogCategory::Rendering, "No valid shader available for rendering");
                 continue;
@@ -427,8 +425,7 @@ namespace star::rendering {
             context.set_index_buffer(mesh->index_buffer);
 
             if (material) {
-                detail::submit_material(context, m_uniforms, *material, command.parameters, m_resource_manager,
-                                        transparent);
+                submit_material(context, m_uniforms, *material, command.parameters, m_resource_manager, transparent);
             }
             submit_lighting(context, command.receive_shadow);
 

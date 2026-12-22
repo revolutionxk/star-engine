@@ -2,19 +2,18 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <charconv>
 #include <cstdlib>
 #include <string_view>
 
+#include "star/core/text.hpp"
+
 namespace star::application {
-    namespace detail {
-        bool is_option(const std::string_view token) {
-            if (token.size() < 2 || token[0] != '-')
-                return false;
-            return token[1] != '.' && std::isdigit(static_cast<unsigned char>(token[1])) == 0;
-        }
-    } // namespace detail
+    static bool is_option(const std::string_view token) {
+        if (token.size() < 2 || token[0] != '-')
+            return false;
+        return token[1] != '.' && std::isdigit(static_cast<unsigned char>(token[1])) == 0;
+    }
 
     CommandLineArgs::CommandLineArgs(const int argc, const char* argv[]) {
         parse(argc, argv);
@@ -29,7 +28,7 @@ namespace star::application {
         m_all.assign(argv + 1, argv + argc);
         for (std::size_t i = 0; i < m_all.size(); ++i) {
             const std::string& token = m_all[i];
-            if (!detail::is_option(token)) {
+            if (!is_option(token)) {
                 if (!token.empty())
                     m_positional.push_back(token);
                 continue;
@@ -38,7 +37,7 @@ namespace star::application {
             const std::string name = token.substr(std::min(token.find_first_not_of('-'), token.size()));
             if (const auto equals = name.find('='); equals != std::string::npos)
                 m_values[name.substr(0, equals)] = name.substr(equals + 1);
-            else if (i + 1 < m_all.size() && !detail::is_option(m_all[i + 1]))
+            else if (i + 1 < m_all.size() && !is_option(m_all[i + 1]))
                 m_values[name] = m_all[++i];
             else
                 m_flags.insert(name);
@@ -89,8 +88,7 @@ namespace star::application {
         if (!text)
             return fallback;
 
-        std::string word = *text;
-        std::ranges::transform(word, word.begin(), [](const unsigned char c) { return std::tolower(c); });
+        const auto word = lowercase(*text);
         constexpr std::array<std::string_view, 4> yes{"true", "1", "yes", "on"};
         constexpr std::array<std::string_view, 4> no{"false", "0", "no", "off"};
         if (std::ranges::contains(yes, word))

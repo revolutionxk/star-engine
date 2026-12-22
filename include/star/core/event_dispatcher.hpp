@@ -15,84 +15,67 @@ namespace star {
         }
     };
 
-    template<typename Event>
-    class EventDispatcher {
+    template<typename Signature>
+    class ListenerList {
       public:
-        using Handler = std::function<bool(const Event&)>;
+        using Handler = std::function<Signature>;
 
-        EventListenerHandle add(Handler handler, i32 priority = 0) {
-            const EventListenerHandle handle{++m_next_id};
-            auto it = std::lower_bound(m_entries.begin(), m_entries.end(), priority,
-                                       [](const Entry& e, i32 p) { return e.priority > p; });
-            m_entries.insert(it, {handle, priority, std::move(handler)});
-            return handle;
-        }
-
-        void remove(EventListenerHandle handle) {
-            auto it = std::find_if(m_entries.begin(), m_entries.end(),
-                                   [handle](const Entry& e) { return e.handle.id == handle.id; });
-            if (it != m_entries.end())
-                m_entries.erase(it);
-        }
-
-        bool dispatch(const Event& event) const {
-            for (const auto& entry : m_entries) {
-                if (entry.handler(event))
-                    return true;
-            }
-            return false;
+        void remove(const EventListenerHandle handle) {
+            std::erase_if(m_entries, [handle](const Entry& entry) { return entry.handle.id == handle.id; });
         }
 
         [[nodiscard]] bool empty() const noexcept {
             return m_entries.empty();
         }
 
-      private:
+      protected:
         struct Entry {
             EventListenerHandle handle;
             i32 priority{};
             Handler handler;
         };
 
-        std::vector<Entry> m_entries;
-        u32 m_next_id = 0;
-    };
-
-    template<typename Event>
-    class VoidEventDispatcher {
-      public:
-        using Handler = std::function<void(const Event&)>;
-
-        EventListenerHandle add(Handler handler) {
+        EventListenerHandle insert(typename std::vector<Entry>::const_iterator place, Handler handler,
+                                   const i32 priority) {
             const EventListenerHandle handle{++m_next_id};
-            m_entries.push_back({handle, std::move(handler)});
+            m_entries.insert(place, {handle, priority, std::move(handler)});
             return handle;
         }
 
-        void remove(EventListenerHandle handle) {
-            auto it = std::find_if(m_entries.begin(), m_entries.end(),
-                                   [handle](const Entry& e) { return e.handle.id == handle.id; });
-            if (it != m_entries.end())
-                m_entries.erase(it);
+        std::vector<Entry> m_entries;
+
+      private:
+        u32 m_next_id{0};
+    };
+
+    template<typename Event>
+    class EventDispatcher : public ListenerList<bool(const Event&)> {
+        using List = ListenerList<bool(const Event&)>;
+
+      public:
+        EventListenerHandle add(typename List::Handler handler, const i32 priority = 0) {
+            const auto place = std::ranges::find_if(
+                this->m_entries, [priority](const auto& entry) { return entry.priority <= priority; });
+            return this->insert(place, std::move(handler), priority);
+        }
+
+        bool dispatch(const Event& event) const {
+            return std::ranges::any_of(this->m_entries, [&event](const auto& entry) { return entry.handler(event); });
+        }
+    };
+
+    template<typename Event>
+    class VoidEventDispatcher : public ListenerList<void(const Event&)> {
+        using List = ListenerList<void(const Event&)>;
+
+      public:
+        EventListenerHandle add(typename List::Handler handler) {
+            return this->insert(this->m_entries.end(), std::move(handler), 0);
         }
 
         void dispatch(const Event& event) const {
-            for (const auto& entry : m_entries)
+            for (const auto& entry : this->m_entries)
                 entry.handler(event);
         }
-
-        [[nodiscard]] bool empty() const noexcept {
-            return m_entries.empty();
-        }
-
-      private:
-        struct Entry {
-            EventListenerHandle handle;
-            Handler handler;
-        };
-
-        std::vector<Entry> m_entries;
-        u32 m_next_id = 0;
     };
-
 } // namespace star

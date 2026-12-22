@@ -6,6 +6,7 @@
 #include <initializer_list>
 #include <string>
 
+#include "star/core/text.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/project/project.hpp"
@@ -97,9 +98,7 @@ namespace star::editor {
         if (is_folder)
             return {"folder", "a"};
 
-        auto extension = std::filesystem::path{name}.extension().string();
-        std::ranges::transform(extension, extension.begin(),
-                               [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        const auto extension = lowercase(std::filesystem::path{name}.extension().string());
         const auto is_any = [&extension](const std::initializer_list<std::string_view> options) {
             return std::ranges::find(options, extension) != options.end();
         };

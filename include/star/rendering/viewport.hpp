@@ -111,6 +111,7 @@ namespace star::rendering {
         [[nodiscard]] bool needs_uv_y_flip() const;
 
       private:
+        void bind_target(graphics::DeviceContext& context, u32 view_id) const;
         void create_render_targets();
         void update_camera_matrices(const components::Camera& camera, const components::Transform& transform);
 

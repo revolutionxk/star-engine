@@ -9,10 +9,10 @@
 using namespace star::editor;
 
 namespace {
-    class CounterCommand final : public ICommand {
+    class CounterCommand final : public Command {
       public:
         CounterCommand(int& value, const int delta, const bool valid = true, std::string label = "Counter")
-            : m_value(value), m_delta(delta), m_label(std::move(label)), m_valid(valid) {}
+            : Command(std::move(label)), m_value(value), m_delta(delta), m_valid(valid) {}
 
         void execute() override {
             m_value += m_delta;
@@ -20,10 +20,6 @@ namespace {
 
         void undo() override {
             m_value -= m_delta;
-        }
-
-        [[nodiscard]] std::string_view label() const override {
-            return m_label;
         }
 
         [[nodiscard]] bool is_valid() const override {
@@ -37,7 +33,6 @@ namespace {
       private:
         int& m_value;
         int m_delta;
-        std::string m_label;
         bool m_valid;
     };
 } // namespace

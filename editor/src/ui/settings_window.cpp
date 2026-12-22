@@ -4,7 +4,6 @@
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
-#include <spdlog/fmt/fmt.h>
 
 #include "../core/preferences.hpp"
 #include "../editor_window.hpp"
@@ -63,7 +62,7 @@ namespace star::editor {
     void SettingsWindow::show_in(ui::Model& model) {
         auto& window = m_window.window();
         m_has_own_buttons = !window.has_system_buttons();
-        m_version = fmt::format("{}.{}.{}", STAR_VERSION_MAJOR, STAR_VERSION_MINOR, STAR_VERSION_PATCH);
+        m_version = std::string{VERSION};
         m_graphics = m_editor.device().name();
 
         model.show("pages", m_pages);

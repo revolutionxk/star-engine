@@ -42,16 +42,19 @@ include(scripts/cgltf.cmake)
 include(scripts/lunasvg.cmake)
 
 message(STATUS "Compiling shaders...")
-file(GLOB VERTEX_SHADER_FILES "assets/shaders/v_*.sc")
-file(GLOB FRAGMENT_SHADER_FILES "assets/shaders/f_*.sc")
+file(GLOB VERTEX_SHADER_FILES CONFIGURE_DEPENDS "assets/shaders/v_*.sc")
+file(GLOB FRAGMENT_SHADER_FILES CONFIGURE_DEPENDS "assets/shaders/f_*.sc")
+file(GLOB SHADER_INCLUDES CONFIGURE_DEPENDS "assets/shaders/*.sh")
 
-file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/include/generated/shaders")
+set(SHADER_HEADERS_DIR "${CMAKE_BINARY_DIR}/include/generated/shaders")
+file(MAKE_DIRECTORY "${SHADER_HEADERS_DIR}")
 
 bgfx_compile_shaders(
         TYPE VERTEX
         SHADERS ${VERTEX_SHADER_FILES}
         VARYING_DEF "${PROJECT_SOURCE_DIR}/assets/shaders/varying.def.sc"
-        OUTPUT_DIR "${CMAKE_BINARY_DIR}/include/generated/shaders"
+        OUTPUT_DIR "${SHADER_HEADERS_DIR}"
+        OUT_FILES_VAR VERTEX_SHADER_HEADERS
         AS_HEADERS
 )
 
@@ -59,13 +62,24 @@ bgfx_compile_shaders(
         TYPE FRAGMENT
         SHADERS ${FRAGMENT_SHADER_FILES}
         VARYING_DEF "${PROJECT_SOURCE_DIR}/assets/shaders/varying.def.sc"
-        OUTPUT_DIR "${CMAKE_BINARY_DIR}/include/generated/shaders"
+        OUTPUT_DIR "${SHADER_HEADERS_DIR}"
+        OUT_FILES_VAR FRAGMENT_SHADER_HEADERS
         AS_HEADERS
 )
 
+set(EMBEDDED_SHADER_INCLUDES "")
+foreach(HEADER IN LISTS VERTEX_SHADER_HEADERS FRAGMENT_SHADER_HEADERS)
+    file(RELATIVE_PATH HEADER_NAME "${SHADER_HEADERS_DIR}" "${HEADER}")
+    string(APPEND EMBEDDED_SHADER_INCLUDES "#include <${HEADER_NAME}>\n")
+    if(HEADER_NAME MATCHES "^glsl/")
+        add_custom_command(OUTPUT "${HEADER}" APPEND DEPENDS ${SHADER_INCLUDES})
+    endif()
+endforeach()
+file(CONFIGURE OUTPUT "${SHADER_HEADERS_DIR}/embedded_shaders.hpp" CONTENT "${EMBEDDED_SHADER_INCLUDES}")
+
 add_library(shaders INTERFACE)
 target_sources(shaders INTERFACE ${VERTEX_SHADER_FILES} ${FRAGMENT_SHADER_FILES})
-target_include_directories(shaders INTERFACE "${CMAKE_BINARY_DIR}/include/generated/shaders")
+target_include_directories(shaders INTERFACE "${SHADER_HEADERS_DIR}")
 
 file(GLOB_RECURSE STAR_CORE_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/core/*.cpp" "${SRC_DIR}/core/*.hpp" "${SRC_DIR}/core/*.h"

@@ -1,7 +1,7 @@
 $input v_position, v_normal, v_tangent, v_texcoord0, v_viewDir, v_curClip, v_prevClip
 
 #include <bgfx_shader.sh>
-#include "material.sc"
+#include "material.sh"
 
 void main()
 {

@@ -1625,6 +1625,43 @@
         }
       },
       "name": "Main Camera"
+    },
+    {
+      "components": {
+        "Fog": {
+          "ambient": 0.15,
+          "base_height": 0.0,
+          "color": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "density": 0.03,
+          "distance": 60.0,
+          "enabled": true,
+          "scattering": 0.7,
+          "thinning": 0.0
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Fog"
     }
   ],
   "render": {

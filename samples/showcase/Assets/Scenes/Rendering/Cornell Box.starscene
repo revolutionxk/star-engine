@@ -342,7 +342,7 @@
               "intensity": 22.0,
               "outer_angle_deg": 45.0,
               "range": 12.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {

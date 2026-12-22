@@ -1,0 +1,12 @@
+uniform vec4 u_glow;  // color 0.15, 0.75, 1.0, 1
+uniform vec4 u_lines; // 60.0, 2.0, 1.4, 0
+
+void surface(inout Material material, Pixel pixel)
+{
+    float rim = pow(1.0 - saturate(dot(normalize(pixel.toEye), pixel.normal)), 2.5);
+    float stripe = 0.5 + 0.5 * sin(pixel.position.y * u_lines.x - u_time.x * u_lines.y * 6.0);
+    material.baseColor = vec3_splat(0.0);
+    material.roughness = 1.0;
+    material.emissive = u_glow.rgb * u_lines.z * (0.35 + rim * 2.0);
+    material.opacity = saturate(rim + 0.12 + stripe * 0.25);
+}

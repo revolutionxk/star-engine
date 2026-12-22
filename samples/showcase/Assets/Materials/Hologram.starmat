@@ -1,0 +1,14 @@
+{
+    "star_material": {
+        "albedo_color": {
+            "w": 1,
+            "x": 1,
+            "y": 1,
+            "z": 1
+        },
+        "alpha_mode": "blend",
+        "metallic": 0,
+        "roughness": 0.5,
+        "shader": "Assets/Shaders/Hologram.starshader"
+    }
+}

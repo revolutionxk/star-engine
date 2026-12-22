@@ -1,0 +1,15 @@
+{
+    "star_material": {
+        "albedo_color": {
+            "w": 1,
+            "x": 0.35,
+            "y": 0.33,
+            "z": 0.32
+        },
+        "alpha_mode": "mask",
+        "double_sided": true,
+        "metallic": 0,
+        "roughness": 0.5,
+        "shader": "Assets/Shaders/Dissolve.starshader"
+    }
+}

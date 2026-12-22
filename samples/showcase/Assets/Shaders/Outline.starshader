@@ -1,0 +1,21 @@
+uniform vec4 u_ink;   // color 0.02, 0.02, 0.03, 1
+uniform vec4 u_lines; // 1.0, 0.08, 0.35, 30.0
+
+void effect(inout vec3 color, vec2 uv)
+{
+    vec2 texel = u_screen.zw * u_lines.x;
+    float here = distanceAt(uv);
+    vec3 normal = normalAt(uv);
+
+    float east = distanceAt(uv + vec2(texel.x, 0.0));
+    float west = distanceAt(uv - vec2(texel.x, 0.0));
+    float north = distanceAt(uv + vec2(0.0, texel.y));
+    float south = distanceAt(uv - vec2(0.0, texel.y));
+    float curve = abs(east + west - 2.0 * here) + abs(north + south - 2.0 * here);
+    float turn = 2.0 - dot(normal, normalAt(uv + texel)) - dot(normal, normalAt(uv - texel));
+
+    float edge = max(step(u_lines.y * here * 0.2, curve), step(u_lines.z, turn));
+    if (isSky(uv) || here > u_lines.w)
+        edge = 0.0;
+    color = mix(color, u_ink.rgb, edge * u_ink.a);
+}

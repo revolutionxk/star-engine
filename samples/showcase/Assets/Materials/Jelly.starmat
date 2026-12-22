@@ -1,0 +1,14 @@
+{
+    "star_material": {
+        "albedo_color": {
+            "w": 1,
+            "x": 0.25,
+            "y": 0.75,
+            "z": 0.3
+        },
+        "clearcoat": 1.0,
+        "metallic": 0,
+        "roughness": 0.18,
+        "shader": "Assets/Shaders/Jelly.starshader"
+    }
+}

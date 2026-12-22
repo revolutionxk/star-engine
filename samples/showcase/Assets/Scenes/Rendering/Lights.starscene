@@ -678,7 +678,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -716,7 +716,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -754,7 +754,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -792,7 +792,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -830,7 +830,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -868,7 +868,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -906,7 +906,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -944,7 +944,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -982,7 +982,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -1020,7 +1020,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -1058,7 +1058,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -1096,7 +1096,7 @@
               "intensity": 9.0,
               "outer_angle_deg": 45.0,
               "range": 5.5,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -2047,7 +2047,7 @@
               "intensity": 30.0,
               "outer_angle_deg": 24.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Spot"
             },
             "Transform": {
@@ -2085,7 +2085,7 @@
               "intensity": 30.0,
               "outer_angle_deg": 24.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Spot"
             },
             "Transform": {
@@ -2123,7 +2123,7 @@
               "intensity": 30.0,
               "outer_angle_deg": 24.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Spot"
             },
             "Transform": {
@@ -2161,7 +2161,7 @@
               "intensity": 30.0,
               "outer_angle_deg": 24.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Spot"
             },
             "Transform": {

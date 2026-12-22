@@ -195,7 +195,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -232,7 +232,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -356,7 +356,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -393,7 +393,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -517,7 +517,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -554,7 +554,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -678,7 +678,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -715,7 +715,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -839,7 +839,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -876,7 +876,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -1000,7 +1000,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -1037,7 +1037,7 @@
                 {
                   "components": {
                     "MeshRenderer": {
-                      "cast_shadow": true,
+                      "cast_shadow": false,
                       "layer": 0,
                       "material": {
                         "name": "Assets/Models/Lantern.glb#mat0_LanternPost_Mat",
@@ -1131,7 +1131,7 @@
               "intensity": 5.0,
               "outer_angle_deg": 45.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -1169,7 +1169,7 @@
               "intensity": 5.0,
               "outer_angle_deg": 45.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -1207,7 +1207,7 @@
               "intensity": 5.0,
               "outer_angle_deg": 45.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -1245,7 +1245,7 @@
               "intensity": 5.0,
               "outer_angle_deg": 45.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -1283,7 +1283,7 @@
               "intensity": 5.0,
               "outer_angle_deg": 45.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -1321,7 +1321,7 @@
               "intensity": 5.0,
               "outer_angle_deg": 45.0,
               "range": 9.0,
-              "shadows": false,
+              "shadows": true,
               "type": "Point"
             },
             "Transform": {
@@ -4699,6 +4699,43 @@
         }
       },
       "name": "Main Camera"
+    },
+    {
+      "components": {
+        "Fog": {
+          "ambient": 0.3,
+          "base_height": 0.0,
+          "color": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "density": 0.025,
+          "distance": 70.0,
+          "enabled": true,
+          "scattering": 0.5,
+          "thinning": 0.12
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Mist"
     }
   ],
   "render": {

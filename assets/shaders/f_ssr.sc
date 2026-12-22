@@ -22,13 +22,15 @@ vec3 ssrViewPos(vec2 uvRaw, float d)
     return view.xyz / view.w;
 }
 
-vec3 ssrPosAt(vec2 uvTex, float flip)
+float ssrViewZ(vec2 zwAtZero, vec2 zwPerDepth, float d)
 {
-    vec2 uvRaw = uvTex;
-    if (flip > 0.5)
-        uvRaw.y = 1.0 - uvRaw.y;
-    float d = texture2DLod(s_depth, uvTex, 0.0).x;
-    return ssrViewPos(uvRaw, d);
+    vec2 zw = zwAtZero + zwPerDepth * toClipSpaceDepth(d);
+    return zw.x / zw.y;
+}
+
+vec2 ssrFlip(vec2 uv, float flip)
+{
+    return vec2(uv.x, flip > 0.5 ? 1.0 - uv.y : uv.y);
 }
 
 void main()
@@ -38,6 +40,12 @@ void main()
     vec2 texel = u_ssrTexel.xy;
 
     if (u_ssrTexel.w > 0.5) {
+        vec4 scene = texture2DLod(s_scene, uvTex, 0.0);
+        if (scene.a < 0.5) {
+            gl_FragColor = vec4(scene.rgb, 1.0);
+            return;
+        }
+
         float roughness = texture2DLod(s_gbuffer, uvTex, 0.0).a;
         float offsScale = mix(0.75, 6.0, roughness);
 
@@ -57,15 +65,16 @@ void main()
             }
         vec3 refl = sumC / max(wsum, 1e-4);
         float conf = clamp(sumA / max(wsum, 1e-4), 0.0, 1.0);
-        vec3 scene = texture2DLod(s_scene, uvTex, 0.0).rgb;
-        gl_FragColor = vec4(mix(scene, refl, conf), 1.0);
+        gl_FragColor = vec4(mix(scene.rgb, refl, conf), 1.0);
         return;
     }
 
-    vec4 src = texture2D(s_hdr, uvTex);
-    float reflectivity = step(0.5, src.a);
+    if (texture2DLod(s_hdr, uvTex, 0.0).a < 0.5) {
+        gl_FragColor = vec4_splat(0.0);
+        return;
+    }
 
-    vec3 P = ssrPosAt(uvTex, flip);
+    vec3 P = ssrViewPos(ssrFlip(uvTex, flip), texture2DLod(s_depth, uvTex, 0.0).x);
 
     vec4 gb = texture2DLod(s_gbuffer, uvTex, 0.0);
     vec3 N = normalize(gb.xyz * 2.0 - 1.0);
@@ -74,68 +83,55 @@ void main()
         N = -N;
     vec3 R = normalize(reflect(V, N));
 
-    float steps = max(u_ssrParams.z, 1.0);
+    float steps = min(max(u_ssrParams.z, 1.0), float(SSR_MAX_STEPS));
     float stepLen = u_ssrParams.x / steps;
     float noise = fract(sin(dot(uvTex, vec2(12.9898, 78.233))) * 43758.5453);
-    vec3 rayStep = R * stepLen;
-
-    vec3 rayPos = P + rayStep * (0.5 + noise * 0.5);
-    vec3 prevPos = P;
-    vec3 hitColor = vec3(0.0, 0.0, 0.0);
-    float hit = 0.0;
+    float start = 0.5 + noise * 0.5;
     float maxOvershoot = max(u_ssrParams.y, stepLen * 2.0);
+
+    vec4 clipStart = mul(u_ssrProj, vec4(P, 1.0));
+    vec4 clipStep = mul(u_ssrProj, vec4(R * stepLen, 0.0));
+    float zStep = R.z * stepLen;
+    vec2 zwAtZero = mul(u_ssrInvProj, vec4(0.0, 0.0, 0.0, 1.0)).zw;
+    vec2 zwPerDepth = mul(u_ssrInvProj, vec4(0.0, 0.0, 1.0, 0.0)).zw;
+
+    vec4 reflection = vec4_splat(0.0);
 
     for (int i = 0; i < SSR_MAX_STEPS; ++i)
     {
         if (float(i) >= steps)
             break;
 
-        vec4 clip = mul(u_ssrProj, vec4(rayPos, 1.0));
-        if (clip.w > 0.0) {
-            vec2 sRaw = (clip.xy / clip.w) * 0.5 + 0.5;
-            vec2 sTex = sRaw;
-            if (flip > 0.5)
-                sTex.y = 1.0 - sTex.y;
-            if (sRaw.x > 0.0 && sRaw.x < 1.0 && sRaw.y > 0.0 && sRaw.y < 1.0) {
-                float sd = texture2DLod(s_depth, sTex, 0.0).x;
-                vec3 scenePos = ssrViewPos(sRaw, sd);
-                float delta = scenePos.z - rayPos.z;
+        float at = start + float(i);
+        vec4 clip = clipStart + clipStep * at;
+        vec2 uvRaw = (clip.xy / clip.w) * 0.5 + 0.5;
+        if (clip.w <= 0.0 || uvRaw.x <= 0.0 || uvRaw.x >= 1.0 || uvRaw.y <= 0.0 || uvRaw.y >= 1.0)
+            break;
 
-                if (sd < 0.9999 && delta > 0.0 && delta < maxOvershoot) {
-                    vec3 a = prevPos;
-                    vec3 b = rayPos;
-                    vec2 hUV = sTex;
-                    vec2 hRaw = sRaw;
-                    for (int j = 0; j < 6; ++j) {
-                        vec3 m = (a + b) * 0.5;
-                        vec4 mc = mul(u_ssrProj, vec4(m, 1.0));
-                        vec2 mRaw = (mc.xy / mc.w) * 0.5 + 0.5;
-                        vec2 mTex = mRaw;
-                        if (flip > 0.5)
-                            mTex.y = 1.0 - mTex.y;
-                        float md = texture2DLod(s_depth, mTex, 0.0).x;
-                        vec3 mScene = ssrViewPos(mRaw, md);
-                        if (mScene.z - m.z > 0.0) {
-                            b = m;
-                            hUV = mTex;
-                            hRaw = mRaw;
-                        } else {
-                            a = m;
-                        }
-                    }
+        float depth = texture2DLod(s_depth, ssrFlip(uvRaw, flip), 0.0).x;
+        float delta = ssrViewZ(zwAtZero, zwPerDepth, depth) - (P.z + zStep * at);
+        if (depth >= 0.9999 || delta <= 0.0 || delta >= maxOvershoot)
+            continue;
 
-                    vec2 e = smoothstep(0.0, 0.12, hRaw) * smoothstep(0.0, 0.12, 1.0 - hRaw);
-                    float travel = length(b - P);
-                    float distFade = 1.0 - smoothstep(u_ssrParams.x * 0.6, u_ssrParams.x, travel);
-                    hit = e.x * e.y * distFade;
-                    hitColor = texture2DLod(s_hdr, hUV, 0.0).rgb;
-                    break;
-                }
+        float before = max(at - 1.0, 0.0);
+        for (int j = 0; j < 6; ++j) {
+            float middle = (before + at) * 0.5;
+            vec4 middleClip = clipStart + clipStep * middle;
+            vec2 middleRaw = (middleClip.xy / middleClip.w) * 0.5 + 0.5;
+            float middleDepth = texture2DLod(s_depth, ssrFlip(middleRaw, flip), 0.0).x;
+            if (ssrViewZ(zwAtZero, zwPerDepth, middleDepth) > P.z + zStep * middle) {
+                at = middle;
+                uvRaw = middleRaw;
+            } else {
+                before = middle;
             }
         }
-        prevPos = rayPos;
-        rayPos += rayStep;
+
+        vec2 edge = smoothstep(0.0, 0.12, uvRaw) * smoothstep(0.0, 0.12, 1.0 - uvRaw);
+        float distFade = 1.0 - smoothstep(u_ssrParams.x * 0.6, u_ssrParams.x, at * stepLen);
+        reflection = vec4(texture2DLod(s_hdr, ssrFlip(uvRaw, flip), 0.0).rgb, edge.x * edge.y * distFade * u_ssrParams.w);
+        break;
     }
 
-    gl_FragColor = vec4(hitColor, reflectivity * hit * u_ssrParams.w);
+    gl_FragColor = reflection;
 }

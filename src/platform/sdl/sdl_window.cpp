@@ -43,6 +43,13 @@ namespace star::platform::sdl {
         }
     }
 
+    static bool is_on_a_display(const Vector2& position, const Vector2& size) {
+        const SDL_Rect area{static_cast<int>(position.x), static_cast<int>(position.y), static_cast<int>(size.x),
+                            static_cast<int>(size.y)};
+        SDL_Rect display{};
+        return SDL_GetDisplayBounds(SDL_GetDisplayForRect(&area), &display) && SDL_HasRectIntersection(&area, &display);
+    }
+
     bool SDLWindow::create(const WindowConfiguration& config) {
         auto flags = SDL_WINDOW_HIGH_PIXEL_DENSITY;
 
@@ -93,10 +100,13 @@ namespace star::platform::sdl {
 #ifdef STAR_PLATFORM_MACOS
         m_menu_frames = std::make_unique<macos::MenuFrames>([this] { draw_while_blocked(); });
 #endif
-        if (config.title_bar == TitleBar::Custom)
+        if (config.title_bar == TitleBar::Custom) {
             customize_title_bar();
+            set_size(static_cast<int>(config.video_mode.size.x), static_cast<int>(config.video_mode.size.y));
+        }
         if (config.position) {
-            set_position(*config.position);
+            if (is_on_a_display(*config.position, config.video_mode.size))
+                set_position(*config.position);
             SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, config.takes_focus ? "1" : "0");
             SDL_ShowWindow(m_window);
             SDL_ResetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN);

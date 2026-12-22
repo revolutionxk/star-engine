@@ -16,7 +16,6 @@
 #include "star/runtime/components.hpp"
 
 using namespace star;
-using scripting::QueryChunk;
 using scripting::RayHit;
 using scripting::Receive;
 using scripting::ScriptContact;
@@ -64,7 +63,7 @@ static std::string name_in_csharp(Same<RayHit>) {
     return "RawHit";
 }
 
-static std::string name_in_csharp(Same<QueryChunk>) {
+static std::string name_in_csharp(Same<ecs::Chunk>) {
     return "RawChunk";
 }
 
@@ -223,7 +222,7 @@ static std::string write_queries() {
     std::string code = "#nullable enable\nusing Star.Runtime;\n\nnamespace Star;\n";
     std::string for_systems;
     std::string for_everyone;
-    for (int count = 1; count <= scripting::QUERY_COLUMNS; ++count) {
+    for (int count = 1; count <= static_cast<int>(ecs::Chunk::MAX_COLUMNS); ++count) {
         const auto types = repeat(count, ", ", [](const auto& i) { return "T" + i; });
         const auto rules = repeat(count, " ", [](const auto& i) { return "where T" + i + " : unmanaged, IComponent"; });
         const auto parameters = repeat(count, ", ", [](const auto& i) { return "ref T" + i + " c" + i; });

@@ -1,6 +1,7 @@
 #include "native_functions.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -9,6 +10,7 @@
 #include "star/core/logger.hpp"
 #include "star/ecs/clone.hpp"
 #include "star/ecs/component_registry.hpp"
+#include "star/ecs/type_query.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input.hpp"
@@ -23,11 +25,10 @@ namespace star::scripting {
 
     static ScriptServices s_services;
     static ScriptRequests* s_requests{nullptr};
-    static std::vector<ecs_query_t*> s_queries;
+    static std::vector<std::unique_ptr<ecs::TypeQuery>> s_queries;
 
     void forget_queries() {
-        for (auto* query : std::exchange(s_queries, {}))
-            ecs_query_fini(query);
+        s_queries.clear();
     }
 
     void set_native_context(const ScriptServices& services, ScriptRequests& requests) {
@@ -40,8 +41,7 @@ namespace star::scripting {
     }
 
     static ecs::Entity find_entity(const u64 id) {
-        const bool is_alive = s_services.scene && id != 0 && ecs_is_alive(world().native(), id);
-        return is_alive ? world().entity(id) : ecs::Entity{};
+        return s_services.scene && world().is_alive(id) ? world().entity(id) : ecs::Entity{};
     }
 
     static const reflection::RuntimeTypeInfo* find_type(const u64 id) {
@@ -169,47 +169,24 @@ namespace star::scripting {
         return count;
     }
 
-    static u64 query_find(const u64* with, const i32 with_count, const u64* without, const i32 without_count) {
-        ecs_query_desc_t wanted{};
-        i32 term = 0;
-        const auto add = [&](const u64 type, const i16 kind) {
-            const auto* storage = storage_of(type);
-            if (!storage || term == FLECS_TERM_COUNT_MAX)
-                return false;
-            wanted.terms[term].id = storage->id_in(world().native());
-            wanted.terms[term].oper = kind;
-            ++term;
-            return true;
-        };
-        for (i32 i = 0; i < with_count; ++i)
-            if (!add(with[i], EcsAnd))
-                return 0;
-        for (i32 i = 0; i < without_count; ++i)
-            if (!add(without[i], EcsNot))
-                return 0;
-        wanted.cache_kind = EcsQueryCacheAuto;
-        auto* query = ecs_query_init(world().native(), &wanted);
-        if (query)
-            s_queries.push_back(query);
-        return reinterpret_cast<u64>(query);
+    static std::vector<reflection::TypeId> types_from(const u64* ids, const i32 count) {
+        std::vector<reflection::TypeId> types;
+        for (i32 i = 0; i < count; ++i)
+            types.push_back(reflection::TypeId::from_value(ids[i]));
+        return types;
     }
 
-    static i32 query_chunks(const u64 id, const i32 columns, QueryChunk* chunks, const i32 capacity) {
-        const auto* query = reinterpret_cast<const ecs_query_t*>(id);
-        auto it = ecs_query_iter(world().native(), query);
-        i32 count = 0;
-        while (ecs_query_next(&it)) {
-            if (it.count == 0)
-                continue;
-            if (count < capacity) {
-                QueryChunk chunk{.entities = it.entities, .count = it.count};
-                for (i8 i = 0; i < std::min(columns, QUERY_COLUMNS); ++i)
-                    chunk.columns[i] = ecs_field_w_size(&it, ecs_field_size(&it, i), i);
-                chunks[count] = chunk;
-            }
-            ++count;
-        }
-        return count;
+    static u64 query_find(const u64* with, const i32 with_count, const u64* without, const i32 without_count) {
+        auto query = ecs::TypeQuery::create(world(), types_from(with, with_count), types_from(without, without_count));
+        if (!query)
+            return 0;
+        s_queries.push_back(std::move(query));
+        return s_queries.size();
+    }
+
+    static i32 query_chunks(const u64 query, const i32 columns, ecs::Chunk* chunks, const i32 capacity) {
+        return s_queries[query - 1]->read(static_cast<std::size_t>(columns),
+                                          {chunks, static_cast<std::size_t>(capacity)});
     }
 
     static void world_position(const u64 id, Vector3* position) {

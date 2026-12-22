@@ -178,7 +178,7 @@ namespace star::scripting {
             const auto entity = services.scene->world().entity(id);
             const auto* info = registry.find(type);
             const auto* storage = registry.extension<ecs::EcsComponentInfo>(type);
-            if (!ecs_is_alive(services.scene->world().native(), id) || !info || !storage || !storage->has(entity))
+            if (!services.scene->world().is_alive(id) || !info || !storage || !storage->has(entity))
                 continue;
             const auto values = storage->serialize(entity, {*services.resources}).dump();
             managed.create(id, type.value(), values.data(), static_cast<i32>(values.size()));

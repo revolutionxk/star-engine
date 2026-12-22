@@ -35,6 +35,10 @@ namespace star::ecs {
             return id != 0 ? Entity{m_world.entity(id)} : Entity{};
         }
 
+        [[nodiscard]] bool is_alive(const u64 id) const {
+            return id != 0 && ecs_is_alive(m_world, id);
+        }
+
         [[nodiscard]] bool can_revive(const u64 id) const {
             if (id == 0)
                 return false;

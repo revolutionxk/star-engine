@@ -1,6 +1,7 @@
 #pragma once
 
 #include "star/core/types.hpp"
+#include "star/ecs/type_query.hpp"
 #include "star/math/math.hpp"
 #include "star/scripting/script_host.hpp"
 
@@ -10,14 +11,6 @@ namespace star::scripting {
         Vector3 point;
         Vector3 normal;
         f32 distance{0.0f};
-    };
-
-    inline constexpr i32 QUERY_COLUMNS = 6;
-
-    struct QueryChunk {
-        const u64* entities{nullptr};
-        i32 count{0};
-        void* columns[QUERY_COLUMNS]{};
     };
 
     struct NativeFunctions {

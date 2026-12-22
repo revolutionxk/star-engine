@@ -30,7 +30,10 @@ namespace star {
     JobSystem::~JobSystem() {
         wait_idle();
 
-        m_running.store(false, std::memory_order_release);
+        {
+            std::lock_guard lock(m_wake_mutex);
+            m_running.store(false, std::memory_order_release);
+        }
         m_wake.notify_all();
 
         for (auto& thread : m_threads) {
@@ -63,6 +66,10 @@ namespace star {
             std::lock_guard lock(m_workers[index]->mutex);
             m_workers[index]->queue.push_back(std::move(job));
         }
+        {
+            std::lock_guard lock(m_wake_mutex);
+            m_queued.fetch_add(1, std::memory_order_release);
+        }
         m_wake.notify_one();
     }
 
@@ -93,7 +100,10 @@ namespace star {
     }
 
     bool JobSystem::try_get_any(const u32 preferred, Job& out) {
-        return try_pop_local(preferred, out) || try_steal(preferred, out);
+        if (!try_pop_local(preferred, out) && !try_steal(preferred, out))
+            return false;
+        m_queued.fetch_sub(1, std::memory_order_acq_rel);
+        return true;
     }
 
     void JobSystem::run(Job& job) {
@@ -117,9 +127,8 @@ namespace star {
             }
 
             std::unique_lock lock(m_wake_mutex);
-            m_wake.wait_for(lock, std::chrono::milliseconds(2), [this] {
-                return !m_running.load(std::memory_order_acquire) ||
-                       m_pending.load(std::memory_order_acquire) > 0;
+            m_wake.wait(lock, [this] {
+                return !m_running.load(std::memory_order_acquire) || m_queued.load(std::memory_order_acquire) > 0;
             });
         }
 

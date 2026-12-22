@@ -55,6 +55,7 @@ namespace star {
         std::condition_variable m_idle;
 
         std::atomic<u32> m_pending{0};
+        std::atomic<u32> m_queued{0};
         std::atomic<u32> m_round_robin{0};
         std::atomic<bool> m_running{true};
 

@@ -51,7 +51,5 @@
 
 #include "star/math/math.hpp"
 
-using namespace std::literals;
-using namespace std::chrono_literals;
 
 // clang-format on

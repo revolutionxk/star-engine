@@ -34,7 +34,7 @@ namespace star::editor {
     }
 
     void BuildDialog::collect_result() {
-        if (!m_task.valid() || m_task.wait_for(0s) != std::future_status::ready)
+        if (!m_task.valid() || m_task.wait_for(std::chrono::seconds{0}) != std::future_status::ready)
             return;
 
         try {

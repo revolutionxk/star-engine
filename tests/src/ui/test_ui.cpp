@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 
 #include <RmlUi/Core/ComputedValues.h>
@@ -51,7 +52,7 @@ TEST_CASE_METHOD(test::UiFixture, "Typing goes to the focused field and stays aw
 
 TEST_CASE_METHOD(test::UiFixture, "An entrance plays once, not every time the style changes", "[ui]") {
     auto& document = show(R"(<button id="box">Play</button>)",
-                          "<style>#box { --short: 0.03s; animation: var(--short) linear 1 fade; } "
+                          "<style>#box { --short: 0.03s; animation: var(--short) cubic-out 1 fade; } "
                           "#box.still { animation: none; }</style>");
     auto& box = *document.GetElementById("box");
     const auto finish = [&] {
@@ -74,6 +75,45 @@ TEST_CASE_METHOD(test::UiFixture, "An entrance plays once, not every time the st
     settle();
     CHECK(box.GetComputedValues().opacity() < 1.0f);
     CHECK(finish() == 1.0f);
+}
+
+TEST_CASE_METHOD(test::UiFixture, "A transition runs when its time comes from a variable", "[ui]") {
+    auto& document = show(R"(<div id="box">Play</div>)",
+                          "<style>#box { --short: 0.05s; opacity: 1; transition: opacity var(--short) cubic-out; } "
+                          "#box.away { opacity: 0; }</style>");
+    auto& box = *document.GetElementById("box");
+    settle();
+    box.SetClass("away", true);
+    ui.update();
+    const f32 at_first = box.GetComputedValues().opacity();
+    CHECK(at_first > 0.0f);
+
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (box.GetComputedValues().opacity() > 0.0f && std::chrono::steady_clock::now() < end)
+        ui.update();
+    CHECK(box.GetComputedValues().opacity() == 0.0f);
+}
+
+TEST_CASE_METHOD(test::UiFixture, "A color fades in from nothing without passing through black", "[ui]") {
+    auto& document =
+        show(R"(<div id="box">Play</div>)",
+             "<style>#box { background-color: transparent; transition: background-color 0.05s cubic-out; } "
+             "#box.lit { background-color: #ffffff; }</style>");
+    auto& box = *document.GetElementById("box");
+    settle();
+    box.SetClass("lit", true);
+
+    int darkest = 255;
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    for (int alpha = 0; alpha < 255 && std::chrono::steady_clock::now() < end;) {
+        ui.update();
+        const auto color = box.GetComputedValues().background_color();
+        alpha = color.alpha;
+        if (alpha > 0)
+            darkest = std::min(darkest, static_cast<int>(color.red));
+    }
+    CHECK(box.GetComputedValues().background_color().alpha == 255);
+    CHECK(darkest > 250);
 }
 
 TEST_CASE_METHOD(test::UiFixture, "The screens of a scene open, hide and close with their entities", "[ui][scene]") {

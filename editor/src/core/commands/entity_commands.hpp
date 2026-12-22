@@ -14,6 +14,7 @@
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/entity.hpp"
 #include "star/ecs/world.hpp"
+#include "star/ecs/world_transform.hpp"
 
 namespace star::editor {
     struct TagPresence {};
@@ -289,14 +290,18 @@ namespace star::editor {
       public:
         ReparentCommand(const ecs::Entity& entity, const ecs::Entity& new_parent, std::string label)
             : Command(std::move(label)), m_entity(entity), m_old_parent(entity.parent()), m_new_parent(new_parent),
-              m_name(entity.name()) {}
+              m_name(entity.name()), m_transform(clone_component(entity, typeid(components::Transform))) {}
 
         void execute() override {
+            const auto world = ecs::world_matrix(m_entity);
             m_entity.child_of(m_new_parent, m_name);
+            if (auto* transform = m_entity.get_mut<components::Transform>())
+                *transform = ecs::local_transform(m_entity, world);
         }
 
         void undo() override {
             m_entity.child_of(m_old_parent, m_name);
+            restore_component(m_entity, typeid(components::Transform), m_transform);
         }
 
         [[nodiscard]] bool is_valid() const override {
@@ -308,6 +313,7 @@ namespace star::editor {
         ecs::Entity m_old_parent;
         ecs::Entity m_new_parent;
         std::string m_name;
+        std::any m_transform;
     };
 
     class RenameEntityCommand final : public Command {

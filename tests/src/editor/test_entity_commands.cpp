@@ -4,8 +4,10 @@
 
 #include "core/commands/command_stack.hpp"
 #include "core/commands/entity_commands.hpp"
+#include "helpers/approx.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
+#include "star/ecs/world_transform.hpp"
 
 using namespace star;
 using namespace star::editor;
@@ -485,6 +487,29 @@ TEST_CASE("ReparentCommand survives a name clash and restores the original name"
     command.undo();
     REQUIRE(entity.parent() == first);
     REQUIRE(entity.name() == "Child");
+}
+
+TEST_CASE("ReparentCommand keeps the entity where it is in the world", "[editor][commands]") {
+    ecs::World world;
+    ecs::register_component<components::Transform>();
+
+    const auto parent = world.create("Parent").set<components::Transform>(
+        {.position = {0.0f, 8.0f, 0.0f}, .rotation = Quaternion::from_euler(0.4f, 0.7f, 0.0f), .scale = {2, 2, 2}});
+    auto entity = world.create("Child").set<components::Transform>({.position = {2.5f, 0.0f, -3.0f}});
+
+    ReparentCommand command{entity, parent, "Reparent"};
+
+    command.execute();
+    const auto moved = ecs::world_position(entity);
+    REQUIRE(entity.parent() == parent);
+    CHECK(moved.x == test::approx(2.5f, 1e-4f));
+    CHECK(moved.y == test::approx(0.0f, 1e-4f));
+    CHECK(moved.z == test::approx(-3.0f, 1e-4f));
+    CHECK(entity.get<components::Transform>()->scale.x == test::approx(0.5f, 1e-4f));
+
+    command.undo();
+    CHECK(entity.get<components::Transform>()->position == Vector3{2.5f, 0.0f, -3.0f});
+    CHECK(entity.get<components::Transform>()->scale == Vector3{1.0f, 1.0f, 1.0f});
 }
 
 TEST_CASE("RenameEntityCommand renames and reverts", "[editor][commands]") {

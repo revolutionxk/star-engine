@@ -10,6 +10,7 @@
 #include "star/ecs/components/transform.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
+#include "star/ecs/world_transform.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
@@ -268,8 +269,9 @@ TEST_CASE_METHOD(test::ResourcesFixture, "The sun of an older sky becomes a dire
     const auto* light = sun.get<components::Light>();
     REQUIRE(light);
     CHECK(light->type == components::Light::Type::Directional);
-    CHECK(light->direction.y == Catch::Approx(-std::sin(0.5f)));
-    CHECK(light->direction.z == Catch::Approx(-std::cos(0.5f)));
+    const auto direction = ecs::world_forward(sun);
+    CHECK(direction.y == Catch::Approx(-std::sin(0.5f)));
+    CHECK(direction.z == Catch::Approx(-std::cos(0.5f)));
     CHECK(light->intensity == 1.6f);
 }
 
@@ -281,7 +283,27 @@ TEST_CASE_METHOD(test::ResourcesFixture, "An older sky follows the directional l
     REQUIRE(scene::deserialize_scene(scene, scene_with_sky(lit), resources));
 
     CHECK_FALSE(scene.find_entity("Sun").is_valid());
-    CHECK(scene.find_entity("Rig").children().front().get<components::Light>()->direction.y == -1.0f);
+    CHECK(ecs::world_forward(scene.find_entity("Rig").children().front()).y == Catch::Approx(-1.0f));
+}
+
+TEST_CASE_METHOD(test::ResourcesFixture, "An older light direction becomes the rotation of its entity",
+                 "[scene][serialize]") {
+    const auto document = nlohmann::json::parse(R"({"version": 2, "entities": [
+        {"name": "Lamp", "components": {
+            "Transform": {"position": {"x": 1.0, "y": 2.0, "z": 3.0}},
+            "Light": {"type": "Spot", "direction": {"x": 0.6, "y": -0.8, "z": 0.0}}}},
+        {"name": "Bulb", "components": {
+            "Transform": {"rotation": {"x": 0.0, "y": 1.0, "z": 0.0, "w": 0.0}},
+            "Light": {"type": "Point", "direction": {"x": 0.0, "y": -1.0, "z": 0.0}}}}]})");
+    scene::Scene scene("Lamps");
+    REQUIRE(scene::deserialize_scene(scene, document, resources));
+
+    const auto lamp = scene.find_entity("Lamp");
+    CHECK(lamp.get<components::Transform>()->position.y == 2.0f);
+    const auto direction = ecs::world_forward(lamp);
+    CHECK(direction.x == Catch::Approx(0.6f));
+    CHECK(direction.y == Catch::Approx(-0.8f));
+    CHECK(scene.find_entity("Bulb").get<components::Transform>()->rotation.y == 1.0f);
 }
 
 TEST_CASE_METHOD(test::ResourcesFixture, "Saving a scene keeps the assets that were missing", "[scene][serialize]") {

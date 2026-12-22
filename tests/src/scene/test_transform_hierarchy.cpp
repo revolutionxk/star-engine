@@ -71,7 +71,7 @@ TEST_CASE("SceneRenderExtractor places a parented light and camera in world spac
 
     scene.create_entity("Headlight")
         .set<components::Transform>({.position = Vector3{0.0f, 1.0f, 0.0f}})
-        .set<components::Light>({.type = components::Light::Type::Spot, .direction = Vector3{0.0f, 0.0f, -1.0f}})
+        .set<components::Light>({.type = components::Light::Type::Spot})
         .child_of(car);
     scene.create_entity("Dashcam")
         .set<components::Transform>({.position = Vector3{0.0f, 2.0f, 0.0f}})
@@ -121,7 +121,7 @@ TEST_CASE("SceneRenderExtractor inherits transforms through a parent that has no
 
 TEST_CASE("SceneRenderExtractor extracts a light that has no Transform", "[scene][lights]") {
     scene::Scene scene("Sunny");
-    scene.create_entity("Sun").set<components::Light>({.direction = Vector3{0.0f, -1.0f, 0.0f}, .intensity = 3.0f});
+    scene.create_entity("Sun").set<components::Light>({.intensity = 3.0f});
 
     scene::SceneRenderExtractor extractor;
     rendering::RenderScene render_scene;
@@ -129,5 +129,5 @@ TEST_CASE("SceneRenderExtractor extracts a light that has no Transform", "[scene
 
     REQUIRE(render_scene.lights.size() == 1);
     CHECK(render_scene.lights[0].intensity == 3.0f);
-    CHECK(render_scene.lights[0].direction.y == Catch::Approx(-1.0f));
+    CHECK(render_scene.lights[0].direction.z == Catch::Approx(-1.0f));
 }

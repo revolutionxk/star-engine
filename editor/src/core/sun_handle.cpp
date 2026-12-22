@@ -10,6 +10,7 @@
 #include "commands/entity_commands.hpp"
 #include "light_aim.hpp"
 #include "star/ecs/world.hpp"
+#include "star/ecs/world_transform.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/viewport.hpp"
 
@@ -20,10 +21,11 @@ namespace star::editor {
 
     static ecs::Entity find_sun(const ecs::World& world) {
         ecs::Entity sun;
-        world.each<const components::Light>([&sun](const ecs::Entity& entity, const components::Light& light) {
-            if (!sun.is_valid() && light.type == components::Light::Type::Directional)
-                sun = entity;
-        });
+        world.each<const components::Light, const components::Transform>(
+            [&sun](const ecs::Entity& entity, const components::Light& light, const auto&) {
+                if (!sun.is_valid() && light.type == components::Light::Type::Directional)
+                    sun = entity;
+            });
         return sun;
     }
 
@@ -40,7 +42,7 @@ namespace star::editor {
         const auto& view_projection = viewport.cur_view_proj();
         const auto mouse = ImGui::GetMousePos();
         const auto center_of = [&]() -> std::optional<ImVec2> {
-            const auto place = place_in_view(view_projection, -light_direction(m_sun));
+            const auto place = place_in_view(view_projection, -ecs::world_forward(m_sun));
             if (!place)
                 return std::nullopt;
             return ImVec2{position.x + place->x * size.x, position.y + place->y * size.y};
@@ -49,11 +51,11 @@ namespace star::editor {
         if (is_dragging()) {
             const Vector2 place{(mouse.x + m_grab_offset.x - position.x) / size.x,
                                 (mouse.y + m_grab_offset.y - position.y) / size.y};
-            aim_light(m_sun, -sky_direction_at(view_projection, place));
+            aim(m_sun, -sky_direction_at(view_projection, place));
             if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
                 commands.push(std::make_unique<SetComponentCommand>(
-                    m_sun, typeid(components::Light), std::exchange(m_before, {}),
-                    clone_component(m_sun, typeid(components::Light)), "Move the sun"));
+                    m_sun, typeid(components::Transform), std::exchange(m_before, {}),
+                    clone_component(m_sun, typeid(components::Transform)), "Move the sun"));
         }
 
         const auto center = center_of();
@@ -61,7 +63,7 @@ namespace star::editor {
             return;
         m_is_over = can_interact && std::hypot(mouse.x - center->x, mouse.y - center->y) <= REACH;
         if (m_is_over && !is_dragging() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-            m_before = clone_component(m_sun, typeid(components::Light));
+            m_before = clone_component(m_sun, typeid(components::Transform));
             m_grab_offset = {center->x - mouse.x, center->y - mouse.y};
         }
         draw(*center, ImGui::GetIO().DeltaTime);
@@ -88,8 +90,8 @@ namespace star::editor {
         if (!is_dragging())
             return;
 
-        const auto angles = sky_angles_of(light_direction(m_sun));
-        const auto text = fmt::format("{:.0f}\u00b0 high, {:.0f}\u00b0 around", angles.x, angles.y);
+        const auto angles = ecs::world_rotation(m_sun).to_euler() * math::Constantsf::rad_to_deg;
+        const auto text = fmt::format("{:.0f}\u00b0 high, {:.0f}\u00b0 around", -angles.x, angles.y);
         const auto extent = ImGui::CalcTextSize(text.c_str());
         const ImVec2 corner{center.x - extent.x * 0.5f, center.y + radius + 16.0f};
         canvas.AddRectFilled({corner.x - 7.0f, corner.y - 4.0f},

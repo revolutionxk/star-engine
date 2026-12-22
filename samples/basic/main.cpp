@@ -66,11 +66,9 @@ namespace {
 
             scene.create_entity("Sky").set<components::Atmosphere>({});
 
-            scene.create_entity("Sun").set<components::Light>({
-                .type = components::Light::Type::Directional,
-                .direction = Vector3{-0.4f, -0.8f, -0.45f}.normalized(),
-                .cast_shadows = true,
-            });
+            scene.create_entity("Sun")
+                .set<components::Transform>({.rotation = Quaternion::looking_along({-0.4f, -0.8f, -0.45f})})
+                .set<components::Light>({.type = components::Light::Type::Directional, .cast_shadows = true});
 
             const auto ground_material = make_material("Ground", Vector4{0.32f, 0.33f, 0.36f, 1.0f}, 0.0f, 0.9f);
             scene.create_entity("Ground")

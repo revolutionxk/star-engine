@@ -24,6 +24,10 @@ namespace star::ecs {
         return parent.is_valid() ? world_rotation(parent) * local : local;
     }
 
+    inline Vector3 world_forward(const Entity& entity) {
+        return world_rotation(entity) * Vector3::forward();
+    }
+
     inline Vector3 world_to_local(const Entity& space, const Vector3& position) {
         const Entity parent = space.parent();
         const Vector3 inherited = parent.is_valid() ? world_to_local(parent, position) : position;

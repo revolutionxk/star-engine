@@ -6,7 +6,6 @@
 #include <cstring>
 #include <utility>
 
-#include "../core/light_aim.hpp"
 #include "popups.hpp"
 
 namespace star::editor {
@@ -153,23 +152,6 @@ namespace star::editor {
         return add(std::move(label), make<AssetField>(std::move(icon), std::move(name), std::move(accept)));
     }
 
-    void PropertyList::add_direction(const Binding<Vector3>& binding, const Edit& edit) {
-        const auto angle = [&binding](f32 Vector2::* part) {
-            return Binding<f32>{.get = [binding, part] { return sky_angles_of(binding.get()).*part; },
-                                .set =
-                                    [binding, part](const f32& value) {
-                                        auto angles = sky_angles_of(binding.get());
-                                        angles.*part = value;
-                                        binding.set(light_direction_of(angles));
-                                    }};
-        };
-        const std::string degrees = "\u00b0";
-        add_number("Elevation", angle(&Vector2::x),
-                   {.step = 0.25f, .min = -89.9f, .max = 89.9f, .decimals = 1, .unit = degrees}, edit);
-        add_number("Azimuth", angle(&Vector2::y),
-                   {.step = 0.5f, .min = -180.0f, .max = 180.0f, .decimals = 1, .unit = degrees}, edit);
-    }
-
     void PropertyList::add_button(std::string label, std::function<void()> action) {
         add({}, make<ButtonField>(std::move(label), std::move(action))).is_wide = true;
     }
@@ -204,10 +186,6 @@ namespace star::editor {
         };
 
         MakeField maker;
-        if (type == typeid(Vector3) && field.has_attr<attr::Normalized>()) {
-            add_direction(as_is<Vector3>(field, data), edit);
-            return;
-        }
         if (!field.enum_labels.empty())
             maker = make<ChoiceField>(std::ref(m_popups), field.enum_labels, as_choice(field, data), edit);
         else if (type == typeid(f32))

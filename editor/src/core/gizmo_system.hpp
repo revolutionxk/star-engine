@@ -52,7 +52,6 @@ namespace star::editor {
                         const rendering::Viewport& viewport, CommandStack& stack);
 
       private:
-        static void turn_light(const ecs::Entity& entity, const rendering::Viewport& viewport, ImGuizmo::MODE mode);
         static ImGuizmo::OPERATION to_imguizmo_op(Operation op);
         static ImGuizmo::MODE to_imguizmo_mode(Space s);
 

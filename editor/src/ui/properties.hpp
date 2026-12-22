@@ -39,7 +39,6 @@ namespace star::editor {
         Property& add_color(std::string label, Binding<Vector4> binding, bool has_alpha, Edit edit);
         Property& add_asset(std::string label, std::string icon, std::function<std::string()> name,
                             AssetField::Accept accept);
-        void add_direction(const Binding<Vector3>& binding, const Edit& edit);
         void add_button(std::string label, std::function<void()> action);
 
         [[nodiscard]] std::vector<Property>& all() noexcept {

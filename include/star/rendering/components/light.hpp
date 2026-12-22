@@ -12,7 +12,6 @@ namespace star::components {
         };
 
         Type type = Type::Directional;
-        Vector3 direction{0.0f, -1.0f, 0.0f};
         Color4 color{1.0f, 1.0f, 1.0f, 1.0f};
         f32 intensity{1.0f};
         f32 ambient_intensity{0.03f};
@@ -33,7 +32,6 @@ namespace star {
         static constexpr bool is_component = true;
         static constexpr auto fields = std::make_tuple(
             field("type", "Type", &components::Light::type) | attr::EnumOptions{"Directional", "Point", "Spot"},
-            field("direction", "Direction", &components::Light::direction) | attr::Speed{0.01f} | attr::Normalized{},
             field("color", "Color", &components::Light::color) | attr::Color{},
             field("intensity", "Intensity", &components::Light::intensity) | attr::Speed{0.01f} |
                 attr::Range{0.f, 100.f},

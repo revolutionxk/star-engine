@@ -2,6 +2,7 @@
 #include <cmath>
 #include <string>
 
+#include "star/math/math.hpp"
 #include "star/scene/scene_serializer.hpp"
 
 namespace star::scene {
@@ -141,6 +142,30 @@ namespace star::scene {
             if (!has_directional && !sky.is_null())
                 entities->push_back(sun_entity(sky));
         }
+
+        void turn_lights_with_transforms(nlohmann::json& document) {
+            const auto entities = document.find("entities");
+            if (entities == document.end())
+                return;
+            visit_components(*entities, [](nlohmann::json& components) {
+                const auto light = components.find("Light");
+                if (light == components.end() || !light->is_object() || !light->contains("direction"))
+                    return;
+                const auto direction = std::move((*light)["direction"]);
+                light->erase("direction");
+                if (light->value("type", nlohmann::json{}) == "Point" || !direction.is_object())
+                    return;
+
+                const auto axis = [&direction](const char* key) {
+                    const auto value = direction.find(key);
+                    return value != direction.end() && value->is_number() ? value->get<f32>() : 0.0f;
+                };
+                const Vector3 aim{axis("x"), axis("y"), axis("z")};
+                const auto rotation = Quaternion::looking_along(aim.length() > 1e-3f ? aim : Vector3::down());
+                components["Transform"]["rotation"] = {
+                    {"x", rotation.x}, {"y", rotation.y}, {"z", rotation.z}, {"w", rotation.w}};
+            });
+        }
     } // namespace detail
 
     Result<nlohmann::json, SceneError> upgrade_scene(nlohmann::json document) {
@@ -159,6 +184,8 @@ namespace star::scene {
             detail::upgrade_labels_to_keys(document);
         if (version < 2)
             detail::move_sun_to_light(document);
+        if (version < 3)
+            detail::turn_lights_with_transforms(document);
 
         document["version"] = SCENE_VERSION;
         return document;

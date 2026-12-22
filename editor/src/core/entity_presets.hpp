@@ -37,9 +37,10 @@ namespace star::editor {
     }
 
     inline std::vector<SavedComponent> sky_components() {
-        return {{typeid(components::Atmosphere), components::Atmosphere{}},
-                {typeid(components::Light),
-                 components::Light{.direction = Vector3{-0.4f, -0.8f, -0.45f}.normalized(), .cast_shadows = true}}};
+        return {{typeid(components::Transform),
+                 components::Transform{.rotation = Quaternion::looking_along({-0.4f, -0.8f, -0.45f})}},
+                {typeid(components::Atmosphere), components::Atmosphere{}},
+                {typeid(components::Light), components::Light{.cast_shadows = true}}};
     }
 
     inline std::vector<SavedComponent> mesh_components(const resources::ResourceManager& resources, const Shape shape) {

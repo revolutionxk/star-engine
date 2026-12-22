@@ -17,7 +17,6 @@ namespace star::reflection::attr {
 
     struct Color {};
 
-    struct Normalized {};
 
     struct Tooltip {
         std::string_view text;

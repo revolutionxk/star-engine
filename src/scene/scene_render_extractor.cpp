@@ -133,12 +133,9 @@ namespace star::scene {
         m_cache->lights.each([&](const flecs::entity e, const components::Light& light) {
             rendering::LightSnapshot snap;
             snap.type = detail::to_snapshot(light.type);
-            snap.position = QueryCache::world_pose(e, alpha, poses).position();
-            const f32 dir_len_sq = light.direction.x * light.direction.x + light.direction.y * light.direction.y +
-                                   light.direction.z * light.direction.z;
-            snap.direction = dir_len_sq > 1e-6f ? light.direction.normalized() : Vector3{0.0f, -1.0f, 0.0f};
-            if (const flecs::entity parent = e.parent(); parent.is_valid())
-                snap.direction = QueryCache::world_pose(parent, alpha, poses).rotation * snap.direction;
+            const auto pose = QueryCache::world_pose(e, alpha, poses);
+            snap.position = pose.position();
+            snap.direction = pose.rotation * Vector3::forward();
             snap.color = light.color;
             snap.intensity = light.intensity;
             snap.ambient_intensity = light.ambient_intensity;

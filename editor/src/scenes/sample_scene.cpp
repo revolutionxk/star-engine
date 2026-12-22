@@ -26,10 +26,12 @@ namespace star::editor {
         scene.create_entity("Sky").set<components::Atmosphere>({});
 
         scene.create_entity("Sun")
-            .set<components::Transform>({.position = Vector3{0.0f, 8.0f, 0.0f}})
+            .set<components::Transform>({
+                .position = Vector3{0.0f, 8.0f, 0.0f},
+                .rotation = Quaternion::looking_along({-0.4f, -0.8f, -0.45f}),
+            })
             .set<components::Light>({
                 .type = components::Light::Type::Directional,
-                .direction = Vector3{-0.4f, -0.8f, -0.45f}.normalized(),
                 .cast_shadows = true,
             });
     }

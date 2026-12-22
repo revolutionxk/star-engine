@@ -103,7 +103,9 @@ class UiWindow final : public application::AppWindow {
             .set<components::Camera>({})
             .add<components::PrimaryCamera>();
         scene.create_entity("Sky").set<components::Atmosphere>({});
-        scene.create_entity("Sun").set<components::Light>({.direction = Vector3{0.35f, -0.12f, 1.0f}.normalized()});
+        scene.create_entity("Sun")
+            .set<components::Transform>({.rotation = Quaternion::looking_along({0.35f, -0.12f, 1.0f})})
+            .set<components::Light>({});
         scene.create_entity("Hud").set<components::UiScreen>({.document = "screens/hud.rml"});
     }
 

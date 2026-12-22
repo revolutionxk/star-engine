@@ -3,86 +3,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "helpers/fake_window.hpp"
-#include "helpers/headless_device.hpp"
-#include "helpers/project_folder.hpp"
-#include "platform/sdl/sdl_input.hpp"
-#include "star/core/job_system.hpp"
+#include "helpers/ui_fixture.hpp"
 #include "star/ecs/world.hpp"
-#include "star/rendering/renderer.hpp"
-#include "star/resources/resource_manager.hpp"
 #include "star/ui/components/ui_screen.hpp"
-#include "star/ui/events.hpp"
-#include "star/ui/ui.hpp"
+#include "star/ui/dom.hpp"
 
 using namespace star;
-
-namespace test {
-    class UiFixture {
-      public:
-        UiFixture() {
-            REQUIRE(m_ready);
-            m_resources.set_asset_root(m_project.root());
-        }
-
-      private:
-        bool m_ready{HeadlessBgfx::ready()};
-        HeadlessDevice m_device;
-        resources::ResourceManager m_resources{m_device};
-        JobSystem m_jobs;
-        rendering::Renderer m_renderer{m_device, m_resources, m_jobs};
-
-      protected:
-        void press(const SDL_Keycode key, const SDL_Keymod modifiers = SDL_KMOD_NONE) {
-            SDL_Event event{};
-            event.type = SDL_EVENT_KEY_DOWN;
-            event.key.key = key;
-            event.key.mod = modifiers;
-            m_input.process_event(event);
-            event.type = SDL_EVENT_KEY_UP;
-            m_input.process_event(event);
-        }
-
-        void type(const char* text) {
-            SDL_Event event{};
-            event.type = SDL_EVENT_TEXT_INPUT;
-            event.text.text = text;
-            m_input.process_event(event);
-        }
-
-        void click(const f32 x, const f32 y) {
-            SDL_Event event{};
-            event.type = SDL_EVENT_MOUSE_MOTION;
-            event.motion.x = x;
-            event.motion.y = y;
-            m_input.process_event(event);
-            event = {};
-            event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
-            event.button.button = SDL_BUTTON_LEFT;
-            m_input.process_event(event);
-            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
-            m_input.process_event(event);
-        }
-
-        Rml::ElementDocument& show(const std::string& body) {
-            m_project.add_text(
-                "Assets/UI/Test.rml",
-                R"(<rml><head><link type="text/rcss" href="/engine/controls.rcss"/><style>)"
-                R"(body { font-size: 20dp; } #box { position: absolute; left: 10px; top: 10px; }</style>)"
-                "</head><body>" +
-                    body + "</body></rml>");
-            auto* document = ui.game().open("Assets/UI/Test.rml").value();
-            document->Show();
-            ui.update();
-            return *document;
-        }
-
-        ProjectFolder m_project{"ui"};
-        platform::sdl::SDLInput m_input;
-        FakeWindow m_window;
-        ui::Ui ui{m_device, m_resources, m_renderer, m_input, m_window};
-    };
-} // namespace test
 
 TEST_CASE_METHOD(test::UiFixture, "A click reaches the element under the mouse and nothing else", "[ui]") {
     auto& document = show(R"(<button id="box">Play</button>)");

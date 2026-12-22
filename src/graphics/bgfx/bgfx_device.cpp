@@ -401,6 +401,15 @@ namespace star::graphics {
             return Handle<Framebuffer>{};
         }
 
+        if (descriptor.window) {
+            const auto surface = bgfx::createFrameBuffer(descriptor.window, static_cast<u16>(descriptor.width),
+                                                         static_cast<u16>(descriptor.height));
+            if (bgfx::isValid(surface))
+                return Handle<Framebuffer>{surface.idx, 0};
+            STAR_LOG_ERROR(LogCategory::Graphics, "This device cannot draw on another window");
+            return {};
+        }
+
         std::vector<bgfx::TextureHandle> bgfx_attachments;
         bgfx_attachments.reserve(descriptor.colors.size() + 1);
         for (const auto color : descriptor.colors) {

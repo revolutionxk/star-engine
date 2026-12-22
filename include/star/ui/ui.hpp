@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "star/platform/input/input.hpp"
 #include "star/ui/canvas.hpp"
 
 namespace star::ecs {
@@ -13,6 +12,7 @@ namespace star::ecs {
 } // namespace star::ecs
 
 namespace star::platform {
+    class Input;
     class Window;
 } // namespace star::platform
 
@@ -25,6 +25,7 @@ namespace star::resources {
 } // namespace star::resources
 
 namespace star::ui {
+    class InputRouter;
     class SceneScreens;
     class UiFiles;
     class UiRenderer;
@@ -40,6 +41,7 @@ namespace star::ui {
         Ui& operator=(const Ui&) = delete;
 
         Canvas& create_canvas(const std::string& name);
+        Canvas& create_canvas(const std::string& name, platform::Window& window);
         void destroy_canvas(const Canvas& canvas);
 
         [[nodiscard]] Canvas& game() const noexcept {
@@ -54,18 +56,10 @@ namespace star::ui {
         [[nodiscard]] bool is_using_keyboard() const;
 
       private:
-        void listen(platform::Input& input);
+        friend class ToolWindow;
+
         void fit_to_targets() const;
 
-        bool on_key(const platform::KeyEvent& event) const;
-        bool on_text(const platform::TextEvent& event) const;
-        bool on_mouse_button(const platform::MouseButtonEvent& event);
-        void on_mouse_move(const platform::MouseMoveEvent& event) const;
-        bool on_scroll(const platform::MouseScrollEvent& event) const;
-
-        [[nodiscard]] int modifiers() const;
-
-        platform::Input& m_input;
         platform::Window& m_window;
         rendering::Renderer& m_target_renderer;
 
@@ -75,12 +69,6 @@ namespace star::ui {
         std::vector<std::unique_ptr<Canvas>> m_canvases;
         Canvas* m_game{nullptr};
         std::unique_ptr<SceneScreens> m_screens;
-        Canvas* m_pressed_on{nullptr};
-
-        EventListenerHandle m_key_listener;
-        EventListenerHandle m_text_listener;
-        EventListenerHandle m_mouse_button_listener;
-        EventListenerHandle m_mouse_move_listener;
-        EventListenerHandle m_scroll_listener;
+        std::unique_ptr<InputRouter> m_router;
     };
 } // namespace star::ui

@@ -18,6 +18,7 @@ FetchContent_Declare(
         GIT_REPOSITORY https://github.com/mikke89/RmlUi.git
         GIT_TAG 6.3
         GIT_SHALLOW TRUE
+        PATCH_COMMAND ${CMAKE_COMMAND} -P "${CMAKE_CURRENT_LIST_DIR}/patch_rmlui.cmake"
 )
 
 FetchContent_MakeAvailable(rmlui)

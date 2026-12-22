@@ -40,7 +40,7 @@ namespace star::ui {
 
         const u32 compose = ctx.frame.views.acquire("UiCompose");
         const auto destination =
-            m_stage == Stage::Viewports ? canvas.viewport()->display_framebuffer() : Handle<graphics::Framebuffer>{};
+            m_stage == Stage::Viewports ? canvas.viewport()->display_framebuffer() : canvas.framebuffer();
         rendering::bind_target(gpu, compose, destination, canvas.width(), canvas.height());
         const Vector4 post{rendering::flip_v(ctx.frame.device), 0.0f, 0.0f, 0.0f};
         gpu.set_uniform(m_post_params, &post);

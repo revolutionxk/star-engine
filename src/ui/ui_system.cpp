@@ -41,7 +41,7 @@ namespace star::ui {
         }};
         const auto it =
             std::ranges::find(CURSORS, std::string_view{cursor_name}, &std::pair<std::string_view, Cursor>::first);
-        m_window.set_cursor(it != CURSORS.end() ? it->second : Cursor::Arrow);
+        m_window->set_cursor(it != CURSORS.end() ? it->second : Cursor::Arrow);
     }
 
     void UiSystem::SetClipboardText(const Rml::String& text) {
@@ -53,10 +53,10 @@ namespace star::ui {
     }
 
     void UiSystem::ActivateKeyboard(const Rml::Vector2f caret_position, const float line_height) {
-        m_window.start_text_input({caret_position.x, caret_position.y}, line_height);
+        m_window->start_text_input({caret_position.x, caret_position.y}, line_height);
     }
 
     void UiSystem::DeactivateKeyboard() {
-        m_window.stop_text_input();
+        m_window->stop_text_input();
     }
 } // namespace star::ui

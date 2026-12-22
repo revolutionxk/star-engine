@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <string>
 
 #include <nlohmann/json.hpp>
@@ -10,14 +11,14 @@ namespace test {
     class ProjectFolder {
       public:
         explicit ProjectFolder(const std::string& name)
-            : m_root(std::filesystem::temp_directory_path() / "star_projects" / name) {
-            std::filesystem::remove_all(m_root);
+            : m_home(std::filesystem::temp_directory_path() / "star_projects" / std::to_string(std::random_device{}())),
+              m_root(m_home / name) {
             std::filesystem::create_directories(m_root / "Assets");
         }
 
         ~ProjectFolder() {
             std::error_code ec;
-            std::filesystem::remove_all(m_root, ec);
+            std::filesystem::remove_all(m_home, ec);
         }
 
         ProjectFolder(const ProjectFolder&) = delete;
@@ -70,6 +71,7 @@ namespace test {
             return target;
         }
 
+        std::filesystem::path m_home;
         std::filesystem::path m_root;
     };
 } // namespace test

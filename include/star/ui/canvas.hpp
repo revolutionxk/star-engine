@@ -1,16 +1,22 @@
 #pragma once
 
 #include <map>
+#include <memory>
 #include <string>
 
 #include "star/math/math.hpp"
 #include "star/rendering/render_target.hpp"
+#include "star/ui/model.hpp"
 #include "star/ui/ui_error.hpp"
 
 namespace Rml {
     class Context;
     class ElementDocument;
 } // namespace Rml
+
+namespace star::platform {
+    class Window;
+} // namespace star::platform
 
 namespace star::graphics {
     class Device;
@@ -23,7 +29,7 @@ namespace star::rendering {
 namespace star::ui {
     class Canvas {
       public:
-        Canvas(std::string name, graphics::Device& device);
+        Canvas(std::string name, graphics::Device& device, platform::Window& window);
         ~Canvas();
 
         Canvas(const Canvas&) = delete;
@@ -34,10 +40,21 @@ namespace star::ui {
         [[nodiscard]] Rml::ElementDocument* document(const std::string& file) const;
         void reload();
 
+        [[nodiscard]] Model& create_model(const std::string& name);
+        void remove_model(const std::string& name);
+
         void resize(u32 width, u32 height, f32 scale);
 
         void show_on(rendering::Viewport* viewport) noexcept {
             m_viewport = viewport;
+        }
+
+        void show_on(const Handle<graphics::Framebuffer> framebuffer) noexcept {
+            m_framebuffer = framebuffer;
+        }
+
+        void set_zoom(const f32 zoom) noexcept {
+            m_zoom = zoom;
         }
 
         void place_at(const Vector2& window_position) noexcept {
@@ -50,6 +67,18 @@ namespace star::ui {
 
         [[nodiscard]] Rml::Context& context() const noexcept {
             return *m_context;
+        }
+
+        [[nodiscard]] platform::Window& window() const noexcept {
+            return m_window;
+        }
+
+        [[nodiscard]] Handle<graphics::Framebuffer> framebuffer() const noexcept {
+            return m_framebuffer;
+        }
+
+        [[nodiscard]] f32 zoom() const noexcept {
+            return m_zoom;
         }
 
         [[nodiscard]] rendering::Viewport* viewport() const noexcept {
@@ -81,10 +110,15 @@ namespace star::ui {
       private:
         std::string m_name;
         graphics::Device& m_device;
+        platform::Window& m_window;
         Rml::Context* m_context{nullptr};
         std::map<std::string, Rml::ElementDocument*> m_documents;
+        std::map<std::string, std::unique_ptr<Model>> m_models;
+        KnownTypes m_known_types;
 
         rendering::Viewport* m_viewport{nullptr};
+        Handle<graphics::Framebuffer> m_framebuffer;
+        f32 m_zoom{1.0f};
         rendering::RenderTarget m_target;
         Vector2 m_position{};
         u32 m_width{0};

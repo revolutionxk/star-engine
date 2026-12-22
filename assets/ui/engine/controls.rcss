@@ -1,19 +1,5 @@
 body
 {
-	--font: B612;
-	--text: #e6e8ec;
-	--text-soft: #a3a9b4;
-	--surface: #22252b;
-	--field: #17191d;
-	--field-hover: #1d2025;
-	--raised: #343941;
-	--raised-hover: #414751;
-	--raised-active: #2b2f36;
-	--line: #3b4049;
-	--accent: #ffd27a;
-	--accent-text: #2a2110;
-	--radius: 4dp;
-
 	width: 100%;
 	height: 100%;
 	font-family: var(--font);
@@ -44,13 +30,13 @@ button
 	cursor: pointer;
 	tab-index: auto;
 	focus: auto;
+	transition: background-color var(--quick) cubic-out, transform var(--quick) quartic-out, opacity var(--smooth) cubic-out;
 }
 button:hover { background-color: var(--raised-hover); }
-button:active { background-color: var(--raised-active); }
+button:active { transform: scale(0.97); }
 button:focus-visible { border: 1dp var(--accent); padding: 5dp 13dp; }
 button.primary { color: var(--accent-text); background-color: var(--accent); }
-button.primary:hover { background-color: #ffe0a1; }
-button.primary:active { background-color: #e8b95c; }
+button.primary:hover { background-color: var(--accent-hover); }
 button:disabled, button.disabled { opacity: 0.4; cursor: arrow; }
 
 input.text, input.password, textarea, select
@@ -66,6 +52,7 @@ input.text, input.password, textarea, select
 	border-radius: var(--radius);
 	cursor: text;
 	caret-color: var(--accent);
+	transition: border-color var(--quick) cubic-out, background-color var(--quick) cubic-out;
 }
 textarea { height: 6em; }
 input.text:hover, textarea:hover, select:hover { background-color: var(--field-hover); }
@@ -84,6 +71,7 @@ input.checkbox, input.radio
 	border: 1dp var(--line);
 	border-radius: 3dp;
 	cursor: pointer;
+	transition: background-color var(--quick) cubic-out, border var(--smooth) quartic-out;
 }
 input.radio { border-radius: 8dp; }
 input.checkbox:hover, input.radio:hover { border-color: var(--text-soft); }
@@ -102,9 +90,11 @@ select selectbox
 {
 	margin-top: 2dp;
 	padding: 3dp;
-	background-color: var(--surface);
+	background-color: var(--section);
 	border: 1dp var(--line);
 	border-radius: var(--radius);
+	transform-origin: center top;
+	animation: var(--smooth) quartic-out 1 drop-down;
 }
 select selectbox option { padding: 4dp 8dp; border-radius: 3dp; }
 select selectbox option:hover { background-color: var(--raised); }
@@ -124,3 +114,88 @@ tabset tabs { display: flex; }
 tabset tab { padding: 6dp 12dp; color: var(--text-soft); cursor: pointer; pointer-events: auto; }
 tabset tab:hover { color: var(--text); }
 tabset tab:selected { color: var(--accent); }
+
+number
+{
+	position: relative;
+	display: block;
+	box-sizing: border-box;
+	height: 21dp;
+	padding: 2dp 7dp;
+	line-height: 17dp;
+	background-color: var(--field);
+	border-radius: var(--radius);
+	overflow: hidden;
+	white-space: nowrap;
+	cursor: resize-x;
+	drag: drag;
+	tab-index: auto;
+	pointer-events: auto;
+	transition: background-color var(--quick) cubic-out;
+}
+number:hover { background-color: var(--field-hover); }
+number level { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: var(--raised); opacity: 0.55; transition: opacity var(--quick) cubic-out, background-color var(--smooth) cubic-out; }
+number:hover level { opacity: 0.85; }
+number:scrubbing level { opacity: 1; background-color: var(--accent-soft); }
+number figure { position: relative; display: block; text-align: right; }
+number:scrubbing figure { color: var(--accent); }
+number tick { position: absolute; left: 0; top: 0; bottom: 0; width: 17dp; line-height: 21dp; text-align: center; font-size: 11dp; font-weight: bold; color: var(--axis-text); background-color: var(--text-faint); }
+number[axis] { padding-left: 19dp; padding-right: 5dp; }
+number[axis="x"] tick { background-color: var(--axis-x); }
+number[axis="y"] tick { background-color: var(--axis-y); }
+number[axis="z"] tick { background-color: var(--axis-z); }
+number:typing { padding: 0; cursor: text; overflow: visible; }
+number:typing level, number:typing tick, number:typing figure { visibility: hidden; }
+number input.text { position: absolute; left: 0; top: 0; width: 100%; height: 21dp; padding: 1dp 6dp; line-height: 17dp; font-size: 13dp; text-align: right; }
+
+switch
+{
+	position: relative;
+	display: inline-block;
+	width: 28dp;
+	height: 16dp;
+	border-radius: 8dp;
+	background-color: var(--field);
+	cursor: pointer;
+	tab-index: auto;
+	focus: auto;
+	pointer-events: auto;
+	transition: background-color var(--smooth) cubic-out;
+}
+switch knob
+{
+	position: absolute;
+	left: 3dp;
+	top: 3dp;
+	width: 10dp;
+	height: 10dp;
+	border-radius: 5dp;
+	background-color: var(--text-faint);
+	transition: left var(--smooth) quartic-out, background-color var(--smooth) cubic-out;
+}
+switch:hover knob { background-color: var(--text-soft); }
+switch:checked { background-color: var(--accent-soft); }
+switch:checked knob { left: 15dp; background-color: var(--accent); }
+
+pad { position: relative; display: block; cursor: cross; drag: drag; pointer-events: auto; }
+pad thumb { position: absolute; }
+
+graph { display: block; height: 72dp; background-color: var(--field); color: var(--class-o); border-color: var(--class-m); }
+
+rows { position: relative; display: block; overflow: hidden auto; }
+
+@keyframes drop-down
+{
+	from { opacity: 0; transform: translateY(-4dp) scale(0.98); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes rise
+{
+	from { opacity: 0; transform: translateY(10dp); }
+	to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade
+{
+	from { opacity: 0; }
+	to { opacity: 1; }
+}

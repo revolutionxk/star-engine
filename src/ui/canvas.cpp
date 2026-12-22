@@ -19,11 +19,13 @@ namespace star::ui {
         return "unknown error";
     }
 
-    Canvas::Canvas(std::string name, graphics::Device& device) : m_name(std::move(name)), m_device(device) {
+    Canvas::Canvas(std::string name, graphics::Device& device, platform::Window& window)
+        : m_name(std::move(name)), m_device(device), m_window(window) {
         m_context = Rml::CreateContext(m_name, {1, 1});
     }
 
     Canvas::~Canvas() {
+        m_models.clear();
         Rml::RemoveContext(m_name);
     }
 
@@ -57,6 +59,7 @@ namespace star::ui {
 
     void Canvas::reload() {
         Rml::Factory::ClearStyleSheetCache();
+        Rml::Factory::ClearTemplateCache();
         for (auto& [file, opened] : m_documents) {
             std::string source;
             auto* fresh = Rml::GetFileInterface()->LoadFile(file, source)
@@ -71,6 +74,15 @@ namespace star::ui {
             opened->Close();
             opened = fresh;
         }
+    }
+
+    Model& Canvas::create_model(const std::string& name) {
+        remove_model(name);
+        return *(m_models[name] = std::make_unique<Model>(*m_context, name, m_known_types));
+    }
+
+    void Canvas::remove_model(const std::string& name) {
+        m_models.erase(name);
     }
 
     void Canvas::resize(const u32 width, const u32 height, const f32 scale) {

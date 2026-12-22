@@ -19,9 +19,17 @@ namespace star::ui {
         return *reinterpret_cast<OpenFile*>(handle);
     }
 
+    static void make_tintable(std::string& svg) {
+        constexpr std::string_view placeholder = "currentColor";
+        for (auto at = svg.find(placeholder); at != std::string::npos; at = svg.find(placeholder, at))
+            svg.replace(at, placeholder.size(), "#ffffff");
+    }
+
     bool UiFiles::LoadFile(const Rml::String& path, Rml::String& contents) {
-        const auto take = [&contents](const auto& bytes) {
+        const auto take = [&](const auto& bytes) {
             contents.assign(bytes.begin(), bytes.end());
+            if (path.ends_with(".svg"))
+                make_tintable(contents);
             return true;
         };
 

@@ -97,3 +97,30 @@ TEST_CASE("Quaternion - rotation around Z by 180 degrees flips X", "[math][quate
     REQUIRE(r.x == Catch::Approx(-1.0f).margin(1e-4f));
     REQUIRE(r.y == Catch::Approx(0.0f).margin(1e-4f));
 }
+
+TEST_CASE("Quaternion - looking_along turns forward onto the direction without rolling", "[math][quaternion]") {
+    for (const Vector3 direction : {Vector3{0.0f, 0.0f, -1.0f}, Vector3{-0.4f, -0.8f, -0.45f},
+                                    Vector3{0.0f, -1.0f, 0.0f}, Vector3{2.0f, 1.0f, 3.0f}}) {
+        const auto rotation = Quaternion::looking_along(direction);
+        CHECK((rotation * Vector3::forward()).dot(direction.normalized()) == Catch::Approx(1.0f));
+        CHECK((rotation * Vector3::right()).y == Catch::Approx(0.0f).margin(1e-5));
+    }
+}
+
+TEST_CASE("Quaternion - to_euler gives back the angles of from_euler", "[math][quaternion]") {
+    for (const Vector3 angles : {Vector3{0.3f, 0.5f, 0.7f}, Vector3{-0.1f, 2.9f, 0.0f}, Vector3{1.2f, -2.0f, -1.5f},
+                                 Vector3{0.0f, 0.0f, 3.0f}}) {
+        const auto back = Quaternion::from_euler(angles).to_euler();
+        CHECK(back.x == Catch::Approx(angles.x).margin(1e-4));
+        CHECK(back.y == Catch::Approx(angles.y).margin(1e-4));
+        CHECK(back.z == Catch::Approx(angles.z).margin(1e-4));
+    }
+}
+
+TEST_CASE("Quaternion - to_euler keeps the rotation when it points straight up or down", "[math][quaternion]") {
+    for (const f32 pitch : {radians(90.0f), radians(-90.0f)}) {
+        const auto rotation = Quaternion::from_euler(pitch, 0.8f, 0.3f);
+        const auto back = Quaternion::from_euler(rotation.to_euler());
+        CHECK(std::abs(back.dot(rotation)) == Catch::Approx(1.0f).margin(1e-3));
+    }
+}

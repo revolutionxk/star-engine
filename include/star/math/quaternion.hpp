@@ -42,6 +42,11 @@ namespace star::math {
             };
         }
 
+        static QuaternionT looking_along(const Vector3T<T>& direction) {
+            const auto unit = direction.normalized();
+            return from_euler(std::asin(std::clamp(unit.y, T(-1), T(1))), std::atan2(-unit.x, -unit.z), T(0));
+        }
+
         static QuaternionT from_euler(const Vector3T<T>& euler) {
             return from_euler(euler.x, euler.y, euler.z);
         }
@@ -142,25 +147,12 @@ namespace star::math {
         }
 
         [[nodiscard]] Vector3T<T> to_euler() const {
-            // Roll (x-axis rotation)
-            T sinr_cosp = T(2) * (w * x + y * z);
-            T cosr_cosp = T(1) - T(2) * (x * x + y * y);
-            T roll = std::atan2(sinr_cosp, cosr_cosp);
-
-            // Pitch (y-axis rotation)
-            T sinp = T(2) * (w * y - z * x);
-            T pitch;
-            if (std::abs(sinp) >= T(1))
-                pitch = std::copysign(Constants<T>::half_pi, sinp);
-            else
-                pitch = std::asin(sinp);
-
-            // Yaw (z-axis rotation)
-            T siny_cosp = T(2) * (w * z + x * y);
-            T cosy_cosp = T(1) - T(2) * (y * y + z * z);
-            T yaw = std::atan2(siny_cosp, cosy_cosp);
-
-            return {pitch, yaw, roll};
+            const T sin_pitch = T(2) * (w * x - y * z);
+            if (std::abs(sin_pitch) >= T(1) - Constants<T>::epsilon)
+                return {std::copysign(Constants<T>::half_pi, sin_pitch),
+                        std::atan2(T(2) * (w * y - x * z), T(1) - T(2) * (y * y + z * z)), T(0)};
+            return {std::asin(sin_pitch), std::atan2(T(2) * (x * z + w * y), T(1) - T(2) * (x * x + y * y)),
+                    std::atan2(T(2) * (x * y + w * z), T(1) - T(2) * (x * x + z * z))};
         }
 
         // [[nodiscard]] Matrix4T<T> to_rotation_matrix() const {

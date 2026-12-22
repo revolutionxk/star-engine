@@ -5,6 +5,7 @@
 #include <memory>
 #include <optional>
 #include <ranges>
+#include <set>
 #include <string>
 #include <string_view>
 #include <typeindex>
@@ -87,7 +88,7 @@ namespace star::reflection {
 
     struct RuntimeTypeInfo {
         std::string_view name;
-        std::type_index type{typeid(void)};
+        TypeId id;
         std::vector<RuntimeField> fields;
         std::unordered_map<std::type_index, std::any> extensions;
 
@@ -108,11 +109,11 @@ namespace star::reflection {
 
         template<Reflected T>
         void register_type() {
-            const std::type_index id{typeid(T)};
-            if (m_by_id.contains(id))
+            constexpr TypeId id = id_of<T>();
+            if (m_types.contains(id))
                 return;
 
-            RuntimeTypeInfo info{.name = type_name<T>(), .type = id};
+            RuntimeTypeInfo info{.name = type_name<T>(), .id = id};
 
             for_each_field_desc<T>([&info]<typename T0>(const T0& field_desc) {
                 using FD = std::decay_t<T0>;
@@ -165,42 +166,52 @@ namespace star::reflection {
                 return true;
             };
 
-            const std::string name_key{info.name};
-            RuntimeTypeInfo& stored = (m_by_id[id] = std::move(info));
-            m_by_name[name_key] = &stored;
+            register_type(std::move(info));
+        }
+
+        const RuntimeTypeInfo& register_type(RuntimeTypeInfo info) {
+            const TypeId id = info.id;
+            return m_types[id] = std::move(info);
+        }
+
+        void remove(const TypeId id) {
+            m_types.erase(id);
+        }
+
+        [[nodiscard]] const RuntimeTypeInfo* find(const TypeId id) const noexcept {
+            const auto it = m_types.find(id);
+            return it != m_types.end() ? &it->second : nullptr;
         }
 
         [[nodiscard]] const RuntimeTypeInfo* find(const std::string_view name) const noexcept {
-            const auto it = m_by_name.find(std::string{name});
-            return it != m_by_name.end() ? it->second : nullptr;
-        }
-
-        [[nodiscard]] const RuntimeTypeInfo* find(const std::type_index id) const noexcept {
-            const auto it = m_by_id.find(id);
-            return it != m_by_id.end() ? &it->second : nullptr;
+            return find(TypeId{name});
         }
 
         template<Reflected T>
         [[nodiscard]] const RuntimeTypeInfo* find() const noexcept {
-            return find(typeid(T));
+            return find(id_of<T>());
         }
 
         [[nodiscard]] auto all_types() const noexcept {
-            return m_by_id | std::views::values;
+            return m_types | std::views::values;
+        }
+
+        [[nodiscard]] std::string_view keep(const std::string_view text) {
+            return *m_texts.emplace(text).first;
         }
 
         template<typename Ext>
-        void extend(const std::type_index id, Ext ext) {
-            auto it = m_by_id.find(id);
-            if (it == m_by_id.end())
+        void extend(const TypeId id, Ext ext) {
+            const auto it = m_types.find(id);
+            if (it == m_types.end())
                 return;
             it->second.extensions[typeid(Ext)] = std::move(ext);
         }
 
         template<typename Ext>
-        [[nodiscard]] const Ext* extension(std::type_index id) const noexcept {
-            auto it = m_by_id.find(id);
-            if (it == m_by_id.end())
+        [[nodiscard]] const Ext* extension(const TypeId id) const noexcept {
+            const auto it = m_types.find(id);
+            if (it == m_types.end())
                 return nullptr;
             auto ext_it = it->second.extensions.find(typeid(Ext));
             if (ext_it == it->second.extensions.end())
@@ -210,14 +221,14 @@ namespace star::reflection {
 
         template<typename Ext, Reflected T>
         [[nodiscard]] const Ext* extension() const noexcept {
-            return extension<Ext>(typeid(T));
+            return extension<Ext>(id_of<T>());
         }
 
       private:
         TypeRegistry() = default;
 
-        std::unordered_map<std::type_index, RuntimeTypeInfo> m_by_id;
-        std::unordered_map<std::string, const RuntimeTypeInfo*> m_by_name;
+        std::unordered_map<TypeId, RuntimeTypeInfo> m_types;
+        std::set<std::string, std::less<>> m_texts;
     };
 } // namespace star::reflection
 

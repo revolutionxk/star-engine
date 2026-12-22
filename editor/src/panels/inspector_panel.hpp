@@ -2,7 +2,6 @@
 
 #include <any>
 #include <string>
-#include <typeindex>
 #include <vector>
 
 #include "../ui/panel.hpp"
@@ -34,7 +33,7 @@ namespace star::editor {
         struct Subject {
             u64 entity{0};
             std::string material;
-            std::vector<std::type_index> components;
+            std::vector<reflection::TypeId> components;
             Handle<resources::Shader> shader;
             u32 shader_revision{0};
 
@@ -42,7 +41,7 @@ namespace star::editor {
         };
 
         struct EditSession {
-            std::type_index type{typeid(void)};
+            reflection::TypeId type;
             std::any before;
         };
 
@@ -55,7 +54,7 @@ namespace star::editor {
         void add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;
         void save_material() const;
-        [[nodiscard]] Edit edit_of(const ecs::Entity& entity, std::type_index type);
+        [[nodiscard]] Edit edit_of(const ecs::Entity& entity, reflection::TypeId type);
 
         EditorWindow& m_editor;
         Popups& m_popups;

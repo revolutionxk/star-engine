@@ -1,9 +1,9 @@
 #pragma once
 
 #include <string_view>
-#include <typeindex>
 
 #include "field_info.hpp"
+#include "type_id.hpp"
 
 namespace star::reflection {
     template<typename T>
@@ -18,6 +18,11 @@ namespace star::reflection {
     template<Reflected T>
     [[nodiscard]] constexpr std::string_view type_name() noexcept {
         return TypeInfo<T>::name;
+    }
+
+    template<Reflected T>
+    [[nodiscard]] constexpr TypeId id_of() noexcept {
+        return TypeId{TypeInfo<T>::name};
     }
 
     template<Reflected T>

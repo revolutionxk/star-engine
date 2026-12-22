@@ -99,7 +99,7 @@ TEST_CASE("Undo still works after a play session", "[editor][snapshot]") {
     crate.set<Transform>({.position = {0.0f, 10.0f, 0.0f}})
         .set<components::RigidBody>({.motion = physics::MotionType::Dynamic})
         .set<components::Collider>({.shape = physics::ColliderShape::Box});
-    stack.push(std::make_unique<SetComponentCommand>(crate, typeid(Transform),
+    stack.push(std::make_unique<SetComponentCommand>(crate, reflection::id_of<Transform>(),
                                                      Transform{.position = {0.0f, 10.0f, 0.0f}},
                                                      Transform{.position = {0.0f, 20.0f, 0.0f}}, "Move"));
 

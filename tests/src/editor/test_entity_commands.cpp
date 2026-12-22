@@ -24,8 +24,8 @@ TEST_CASE("SetComponentCommand applies and reverts a component", "[editor][comma
     components::Transform after;
     after.position = {7.0f, 8.0f, 9.0f};
 
-    SetComponentCommand command{entity, std::type_index{typeid(components::Transform)}, std::any{before},
-                                std::any{after}, "Move"};
+    SetComponentCommand command{entity, reflection::id_of<components::Transform>(), std::any{before}, std::any{after},
+                                "Move"};
 
     command.execute();
     REQUIRE(entity.get<components::Transform>()->position.x == 7.0f);
@@ -44,8 +44,8 @@ TEST_CASE("SetComponentCommand is invalid once the entity dies", "[editor][comma
     auto entity = world.create();
     entity.set<components::Transform>({});
 
-    SetComponentCommand command{entity, std::type_index{typeid(components::Transform)},
-                                std::any{components::Transform{}}, std::any{components::Transform{}}, "Move"};
+    SetComponentCommand command{entity, reflection::id_of<components::Transform>(), std::any{components::Transform{}},
+                                std::any{components::Transform{}}, "Move"};
 
     entity.destroy();
     REQUIRE_FALSE(command.is_valid());
@@ -61,8 +61,8 @@ TEST_CASE("SetComponentCommand adds the component when the entity lacks it", "[e
     components::Transform after;
     after.position = {1.0f, 2.0f, 3.0f};
 
-    SetComponentCommand command{entity, std::type_index{typeid(components::Transform)}, std::any{before},
-                                std::any{after}, "Add"};
+    SetComponentCommand command{entity, reflection::id_of<components::Transform>(), std::any{before}, std::any{after},
+                                "Add"};
 
     command.execute();
 
@@ -77,7 +77,7 @@ TEST_CASE("clone_component returns an empty box for a missing component", "[edit
     ecs::register_component<components::Transform>();
 
     const auto entity = world.create();
-    const std::any boxed = clone_component(entity, std::type_index{typeid(components::Transform)});
+    const std::any boxed = clone_component(entity, reflection::id_of<components::Transform>());
     REQUIRE_FALSE(boxed.has_value());
 }
 
@@ -86,7 +86,7 @@ TEST_CASE("AddComponentCommand adds and removes", "[editor][commands]") {
     ecs::register_component<components::Transform>();
 
     auto entity = world.create();
-    const std::type_index type{typeid(components::Transform)};
+    const auto type = reflection::id_of<components::Transform>();
 
     AddComponentCommand command{entity, type, "Add Transform"};
 
@@ -106,7 +106,7 @@ TEST_CASE("RemoveComponentCommand restores the component values", "[editor][comm
     transform.position = {3.0f, 0.0f, 0.0f};
     entity.set<components::Transform>(transform);
 
-    const std::type_index type{typeid(components::Transform)};
+    const auto type = reflection::id_of<components::Transform>();
     RemoveComponentCommand command{entity, type, "Remove Transform"};
 
     command.execute();
@@ -332,7 +332,7 @@ TEST_CASE("RemoveComponentCommand restores a tag without wiping the stack", "[ed
     auto entity = world.create("Camera");
     entity.add<components::PrimaryCamera>();
 
-    const std::type_index type{typeid(components::PrimaryCamera)};
+    const auto type = reflection::id_of<components::PrimaryCamera>();
     CommandStack stack;
     stack.push(std::make_unique<RemoveComponentCommand>(entity, type, "PrimaryCamera"));
     REQUIRE_FALSE(entity.has<components::PrimaryCamera>());
@@ -532,12 +532,12 @@ TEST_CASE("CreateEntityCommand gives the entity its initial components on every 
 
     components::Transform transform;
     transform.position = {0.0f, 2.0f, 5.0f};
-    CreateEntityCommand command{
-        world,
-        "Camera",
-        ecs::Entity{},
-        "Create Camera",
-        {{typeid(components::Transform), transform}, {typeid(components::Camera), components::Camera{.fov_y = 70.0f}}}};
+    CreateEntityCommand command{world,
+                                "Camera",
+                                ecs::Entity{},
+                                "Create Camera",
+                                {{reflection::id_of<components::Transform>(), transform},
+                                 {reflection::id_of<components::Camera>(), components::Camera{.fov_y = 70.0f}}}};
 
     for (int i = 0; i < 2; ++i) {
         command.execute();

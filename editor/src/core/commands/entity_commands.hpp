@@ -4,7 +4,6 @@
 #include <any>
 #include <string>
 #include <string_view>
-#include <typeindex>
 #include <utility>
 #include <vector>
 
@@ -19,15 +18,15 @@
 namespace star::editor {
     struct TagPresence {};
 
-    inline const reflection::RuntimeTypeInfo* runtime_type(const std::type_index type) {
+    inline const reflection::RuntimeTypeInfo* runtime_type(const reflection::TypeId type) {
         return reflection::TypeRegistry::instance().find(type);
     }
 
-    inline const ecs::EcsComponentInfo* component_info(const std::type_index type) {
+    inline const ecs::EcsComponentInfo* component_info(const reflection::TypeId type) {
         return reflection::TypeRegistry::instance().extension<ecs::EcsComponentInfo>(type);
     }
 
-    inline std::any clone_component(const ecs::Entity& entity, const std::type_index type) {
+    inline std::any clone_component(const ecs::Entity& entity, const reflection::TypeId type) {
         const auto* info = runtime_type(type);
         const auto* ecs_info = component_info(type);
         if (!info || !ecs_info || !ecs_info->has(entity))
@@ -39,7 +38,7 @@ namespace star::editor {
         return data ? info->clone(data) : std::any{};
     }
 
-    inline bool restore_component(const ecs::Entity& entity, const std::type_index type, const std::any& boxed) {
+    inline bool restore_component(const ecs::Entity& entity, const reflection::TypeId type, const std::any& boxed) {
         const auto* info = runtime_type(type);
         const auto* ecs_info = component_info(type);
         if (!info || !ecs_info || !boxed.has_value())
@@ -56,7 +55,7 @@ namespace star::editor {
 
     class SetComponentCommand final : public Command {
       public:
-        SetComponentCommand(const ecs::Entity& entity, const std::type_index type, std::any before, std::any after,
+        SetComponentCommand(const ecs::Entity& entity, const reflection::TypeId type, std::any before, std::any after,
                             std::string label)
             : Command(std::move(label)), m_entity(entity), m_type(type), m_before(std::move(before)),
               m_after(std::move(after)) {}
@@ -76,14 +75,14 @@ namespace star::editor {
 
       private:
         ecs::Entity m_entity;
-        std::type_index m_type;
+        reflection::TypeId m_type;
         std::any m_before;
         std::any m_after;
     };
 
     class AddComponentCommand final : public Command {
       public:
-        AddComponentCommand(const ecs::Entity& entity, const std::type_index type, std::string label)
+        AddComponentCommand(const ecs::Entity& entity, const reflection::TypeId type, std::string label)
             : Command(std::move(label)), m_entity(entity), m_type(type) {}
 
         void execute() override {
@@ -102,12 +101,12 @@ namespace star::editor {
 
       private:
         ecs::Entity m_entity;
-        std::type_index m_type;
+        reflection::TypeId m_type;
     };
 
     class RemoveComponentCommand final : public Command {
       public:
-        RemoveComponentCommand(const ecs::Entity& entity, const std::type_index type, std::string label)
+        RemoveComponentCommand(const ecs::Entity& entity, const reflection::TypeId type, std::string label)
             : Command(std::move(label)), m_entity(entity), m_type(type), m_saved(clone_component(entity, type)) {}
 
         void execute() override {
@@ -125,20 +124,20 @@ namespace star::editor {
 
       private:
         ecs::Entity m_entity;
-        std::type_index m_type;
+        reflection::TypeId m_type;
         std::any m_saved;
     };
 
     struct SavedComponent {
-        std::type_index type;
+        reflection::TypeId type;
         std::any value;
     };
 
     inline std::vector<SavedComponent> clone_all_components(const ecs::Entity& entity) {
         std::vector<SavedComponent> saved;
         for (const auto& type_info : reflection::TypeRegistry::instance().all_types())
-            if (auto boxed = clone_component(entity, type_info.type); boxed.has_value())
-                saved.push_back({type_info.type, std::move(boxed)});
+            if (auto boxed = clone_component(entity, type_info.id); boxed.has_value())
+                saved.push_back({type_info.id, std::move(boxed)});
         return saved;
     }
 
@@ -234,7 +233,7 @@ namespace star::editor {
             save_subtree(entity, m_saved);
             for (auto& [id, name, parent, components] : m_saved)
                 std::erase_if(components, [](const SavedComponent& component) {
-                    return component.type == typeid(components::PrimaryCamera);
+                    return component.type == reflection::id_of<components::PrimaryCamera>();
                 });
             m_ids.resize(m_saved.size());
         }
@@ -321,7 +320,7 @@ namespace star::editor {
       public:
         ReparentCommand(const ecs::Entity& entity, const ecs::Entity& new_parent, std::string label)
             : Command(std::move(label)), m_entity(entity), m_old_parent(entity.parent()), m_new_parent(new_parent),
-              m_name(entity.name()), m_transform(clone_component(entity, typeid(components::Transform))) {}
+              m_name(entity.name()), m_transform(clone_component(entity, reflection::id_of<components::Transform>())) {}
 
         void execute() override {
             const auto world = ecs::world_matrix(m_entity);
@@ -332,7 +331,7 @@ namespace star::editor {
 
         void undo() override {
             m_entity.child_of(m_old_parent, m_name);
-            restore_component(m_entity, typeid(components::Transform), m_transform);
+            restore_component(m_entity, reflection::id_of<components::Transform>(), m_transform);
         }
 
         [[nodiscard]] bool is_valid() const override {

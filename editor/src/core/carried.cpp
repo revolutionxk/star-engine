@@ -93,11 +93,11 @@ namespace star::editor {
         const auto& before = *entity.get<components::MeshRenderer>();
         auto after = before;
         after.material = material;
-        steps.push_back(std::make_unique<SetComponentCommand>(entity, typeid(components::MeshRenderer), before,
-                                                              std::move(after), ""));
+        steps.push_back(std::make_unique<SetComponentCommand>(entity, reflection::id_of<components::MeshRenderer>(),
+                                                              before, std::move(after), ""));
         if (const auto* own = entity.get<components::MaterialInstance>())
-            steps.push_back(std::make_unique<SetComponentCommand>(entity, typeid(components::MaterialInstance), *own,
-                                                                  components::MaterialInstance{}, ""));
+            steps.push_back(std::make_unique<SetComponentCommand>(
+                entity, reflection::id_of<components::MaterialInstance>(), *own, components::MaterialInstance{}, ""));
         return std::make_unique<GroupCommand>(std::move(steps), "Material of " + std::string{entity.name()});
     }
 } // namespace star::editor

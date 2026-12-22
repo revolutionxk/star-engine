@@ -76,50 +76,12 @@ namespace star::ecs {
         };
         info.register_world = [](flecs::world& w, std::string_view name) { w.component<T>(name.data()); };
 
-        reflection::TypeRegistry::instance().extend<EcsComponentInfo>(typeid(T), std::move(info));
+        reflection::TypeRegistry::instance().extend<EcsComponentInfo>(reflection::id_of<T>(), std::move(info));
     }
 
-    [[nodiscard]] inline nlohmann::json serialize_components(const Entity& entity, const WriteContext& context) {
-        const auto& registry = reflection::TypeRegistry::instance();
-        nlohmann::json j = nlohmann::json::object();
-        for (const auto& type : registry.all_types()) {
-            const auto* ecs = registry.extension<EcsComponentInfo>(type.type);
-            if (ecs && ecs->has(entity))
-                j[std::string{type.name}] = ecs->serialize(entity, context);
-        }
-        return j;
-    }
-
-    inline void deserialize_components(const Entity& entity, const nlohmann::json& components, ReadContext& context) {
-        const auto& registry = reflection::TypeRegistry::instance();
-        const std::string owner = context.place;
-        for (const auto& [name, fields] : components.items()) {
-            context.place = owner.empty() ? name : owner + "/" + name;
-
-            const auto* type = registry.find(name);
-            const auto* ecs = type ? registry.extension<EcsComponentInfo>(type->type) : nullptr;
-            if (!ecs) {
-                context.report("this component does not exist and was left out");
-                continue;
-            }
-
-            try {
-                ecs->deserialize(entity, fields, context);
-            } catch (const nlohmann::json::exception& error) {
-                context.report(error.what());
-            }
-        }
-        context.place = owner;
-    }
-
-    inline void register_world_components(flecs::world& world) {
-        for (const auto& type_info : reflection::TypeRegistry::instance().all_types()) {
-            const auto* ecs = reflection::TypeRegistry::instance().extension<EcsComponentInfo>(type_info.type);
-            if (!ecs)
-                continue;
-            ecs->register_world(world, type_info.name);
-        }
-    }
+    [[nodiscard]] nlohmann::json serialize_components(const Entity& entity, const WriteContext& context);
+    void deserialize_components(const Entity& entity, const nlohmann::json& components, ReadContext& context);
+    void register_world_components(flecs::world& world);
 } // namespace star::ecs
 
 #define STAR_REGISTER_COMPONENT(T, ...)                                                                                \

@@ -23,7 +23,7 @@ namespace star::editor {
 
     template<typename... Components>
     static std::vector<SavedComponent> saved(Components... components) {
-        return {{typeid(Components), std::move(components)}...};
+        return {{reflection::id_of<Components>(), std::move(components)}...};
     }
 
     static components::MeshRenderer renderer_of(const PresetSource& source, const MeshOf mesh) {
@@ -61,7 +61,7 @@ namespace star::editor {
     static std::vector<SavedComponent> camera(const PresetSource& source) {
         auto camera = saved(Transform{}, components::Camera{});
         if (source.world.count<components::PrimaryCamera>() == 0)
-            camera.push_back({typeid(components::PrimaryCamera), TagPresence{}});
+            camera.push_back({reflection::id_of<components::PrimaryCamera>(), TagPresence{}});
         return camera;
     }
 
@@ -150,7 +150,7 @@ namespace star::editor {
     static std::unique_ptr<Command> change(const ecs::Entity& entity, const Change& change) {
         auto after = *entity.get<Component>();
         change(after);
-        return std::make_unique<SetComponentCommand>(entity, typeid(Component), *entity.get<Component>(),
+        return std::make_unique<SetComponentCommand>(entity, reflection::id_of<Component>(), *entity.get<Component>(),
                                                      std::move(after), "");
     }
 

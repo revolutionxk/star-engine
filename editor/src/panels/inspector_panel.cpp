@@ -20,7 +20,7 @@ namespace star::editor {
     static std::vector<const reflection::RuntimeTypeInfo*> component_types() {
         std::vector<const reflection::RuntimeTypeInfo*> types;
         for (const auto& type : reflection::TypeRegistry::instance().all_types())
-            if (component_info(type.type))
+            if (component_info(type.id))
                 types.push_back(&type);
         std::ranges::sort(types, [](const auto* a, const auto* b) {
             const auto rank = [](const auto* type) { return type->name == "Transform" ? 0 : 1; };
@@ -59,8 +59,8 @@ namespace star::editor {
             return {};
         Subject subject{.entity = entity.id()};
         for (const auto* type : component_types())
-            if (component_info(type->type)->has(entity))
-                subject.components.emplace_back(type->type);
+            if (component_info(type->id)->has(entity))
+                subject.components.emplace_back(type->id);
         return subject;
     }
 
@@ -91,7 +91,7 @@ namespace star::editor {
         m_hint = std::move(hint);
     }
 
-    Edit InspectorPanel::edit_of(const ecs::Entity& entity, const std::type_index type) {
+    Edit InspectorPanel::edit_of(const ecs::Entity& entity, const reflection::TypeId type) {
         return {.begin = [this, entity, type] { m_session = {type, clone_component(entity, type)}; },
                 .commit =
                     [this, entity, type] {
@@ -124,12 +124,12 @@ namespace star::editor {
         });
 
         for (const auto* type : component_types())
-            if (component_info(type->type)->has(entity))
+            if (component_info(type->id)->has(entity))
                 add_component(entity, *type);
     }
 
     void InspectorPanel::add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type) {
-        const auto* info = component_info(type.type);
+        const auto* info = component_info(type.id);
         const auto visual = visual_of_component(type.name);
         std::function<void(const Vector2&)> open_menu;
         if (!ecs::has_flag(info->flags, ecs::RegistrationFlags::Required))
@@ -138,7 +138,7 @@ namespace star::editor {
                                          .action =
                                              [this, entity, &type] {
                                                  m_editor.commands().push(std::make_unique<RemoveComponentCommand>(
-                                                     entity, type.type, "Remove " + readable_name(type.name)));
+                                                     entity, type.id, "Remove " + readable_name(type.name)));
                                              },
                                          .icon = "trash-2"}});
             };
@@ -147,11 +147,11 @@ namespace star::editor {
             m_sheet.add_section(readable_name(type.name), visual.icon, visual.star_class, std::move(open_menu));
         if (info->is_empty)
             return;
-        const auto edit = edit_of(entity, type.type);
-        if (type.type == typeid(components::MeshRenderer))
+        const auto edit = edit_of(entity, type.id);
+        if (type.id == reflection::id_of<components::MeshRenderer>())
             add_mesh_slots(section.properties, entity, edit);
         m_sheet.add_type(section, type, [info, entity] { return info->data(entity); }, edit);
-        if (type.type == typeid(components::MaterialInstance))
+        if (type.id == reflection::id_of<components::MaterialInstance>())
             add_overrides(section.properties, entity, edit);
     }
 
@@ -233,7 +233,7 @@ namespace star::editor {
         for (const char* category : {"Rendering", "Physics", "Interface", "Game"}) {
             MenuItem group{.label = category};
             for (const auto* type : component_types()) {
-                const auto* info = component_info(type->type);
+                const auto* info = component_info(type->id);
                 if (ecs::has_flag(info->flags, ecs::RegistrationFlags::Hidden) || info->has(entity) ||
                     category_of_component(type->name) != category)
                     continue;
@@ -241,7 +241,7 @@ namespace star::editor {
                                        .action =
                                            [this, entity, type] {
                                                m_editor.commands().push(std::make_unique<AddComponentCommand>(
-                                                   entity, type->type, "Add " + readable_name(type->name)));
+                                                   entity, type->id, "Add " + readable_name(type->name)));
                                            },
                                        .icon = visual_of_component(type->name).icon});
             }

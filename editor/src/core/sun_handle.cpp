@@ -54,8 +54,8 @@ namespace star::editor {
             aim(m_sun, -sky_direction_at(view_projection, place));
             if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
                 commands.push(std::make_unique<SetComponentCommand>(
-                    m_sun, typeid(components::Transform), std::exchange(m_before, {}),
-                    clone_component(m_sun, typeid(components::Transform)), "Move the sun"));
+                    m_sun, reflection::id_of<components::Transform>(), std::exchange(m_before, {}),
+                    clone_component(m_sun, reflection::id_of<components::Transform>()), "Move the sun"));
         }
 
         const auto center = center_of();
@@ -63,7 +63,7 @@ namespace star::editor {
             return;
         m_is_over = can_interact && std::hypot(mouse.x - center->x, mouse.y - center->y) <= REACH;
         if (m_is_over && !is_dragging() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-            m_before = clone_component(m_sun, typeid(components::Transform));
+            m_before = clone_component(m_sun, reflection::id_of<components::Transform>());
             m_grab_offset = {center->x - mouse.x, center->y - mouse.y};
         }
         draw(*center, ImGui::GetIO().DeltaTime);

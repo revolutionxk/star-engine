@@ -1,7 +1,6 @@
 #include "gizmo_system.hpp"
 
 #include <memory>
-#include <typeindex>
 #include <utility>
 
 #include "commands/entity_commands.hpp"
@@ -25,7 +24,7 @@ namespace star::editor {
         ImGuizmo::SetDrawlist(ImGui::GetWindowDrawList());
         ImGuizmo::SetRect(image_pos.x, image_pos.y, image_size.x, image_size.y);
 
-        const std::type_index type{typeid(components::Transform)};
+        const auto type = reflection::id_of<components::Transform>();
         const components::Transform untouched = *transform;
 
         Matrix4 model = ecs::world_matrix(entity);

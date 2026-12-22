@@ -144,17 +144,20 @@ namespace star::editor {
         return add(std::move(label), make<NumberField>(std::move(binding), std::move(style), std::move(edit)));
     }
 
-    Property& PropertyList::add_vector(std::string label, const Binding<Vector4>& binding, NumberStyle style,
-                                       const Edit& edit) {
+    Property& PropertyList::add_vector(std::string label, const Binding<Vector4>& binding, const std::size_t numbers,
+                                       NumberStyle style, const Edit& edit) {
         std::vector<Binding<f32>> parts;
         for (f32 Vector4::* part : {&Vector4::x, &Vector4::y, &Vector4::z, &Vector4::w})
-            parts.push_back({.get = [binding, part] { return binding.get().*part; },
-                             .set =
-                                 [binding, part](const f32& value) {
-                                     auto whole = binding.get();
-                                     whole.*part = value;
-                                     binding.set(whole);
-                                 }});
+            if (parts.size() < numbers)
+                parts.push_back({.get = [binding, part] { return binding.get().*part; },
+                                 .set =
+                                     [binding, part](const f32& value) {
+                                         auto whole = binding.get();
+                                         whole.*part = value;
+                                         binding.set(whole);
+                                     }});
+        if (parts.size() == 1)
+            return add_number(std::move(label), std::move(parts.front()), std::move(style), edit);
         auto& property = add(std::move(label), make_axes(std::move(parts), std::move(style), edit));
         property.is_vector = true;
         return property;

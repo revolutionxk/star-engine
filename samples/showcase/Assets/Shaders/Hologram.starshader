@@ -1,5 +1,5 @@
 uniform vec4 u_glow;  // color 0.15, 0.75, 1.0, 1
-uniform vec4 u_lines; // 60.0, 2.0, 1.4, 0
+uniform vec4 u_lines; // 60.0, 2.0, 1.4
 
 void surface(inout Material material, Pixel pixel)
 {

@@ -1,4 +1,4 @@
-uniform vec4 u_wobble; // 0.06, 5.0, 3.0, 0
+uniform vec4 u_wobble; // 0.06, 5.0, 3.0
 
 float swell(vec3 at, float time)
 {

@@ -24,7 +24,7 @@ function(compile_shaders TYPE)
             _bgfx_shaderc_parse(
                     CLI
                     BIN2C ${NAME}_${LANGUAGE}
-                    ${TYPE} ${PLATFORM} WERROR
+                    ${TYPE} ${PLATFORM}
                     FILE "${PROJECT_SOURCE_DIR}/${SHADER}"
                     OUTPUT "${HEADER}"
                     PROFILE ${PROFILE}

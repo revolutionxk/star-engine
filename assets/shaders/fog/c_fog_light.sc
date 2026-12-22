@@ -80,12 +80,12 @@ void main()
     for (int i = 0; i < directional; ++i)
         light += lampReaching(position, way, i * LIGHT_TEXELS);
     int span = int(gridTexel(gridCell(ndc, viewDepth)));
-    int first = GRID_CELLS + span / 256;
-    int count = span % 256;
+    int first = GRID_CELLS + (span >> 8);
+    int count = span & 255;
     for (int j = 0; j < count; ++j)
         light += lampReaching(position, way, int(gridTexel(first + j)) * LIGHT_TEXELS);
 
-    light += (irradianceFrom(vec3(0.0, 1.0, 0.0)) + irradianceFrom(vec3(0.0, -1.0, 0.0))) * (0.5 * u_fogNoise.w);
+    light += (irradianceFrom(vec3(0.001, 1.0, 0.0)) + irradianceFrom(vec3(0.001, -1.0, 0.0))) * (0.5 * u_fogNoise.w);
     vec4 lit = vec4(light * u_fogColor.rgb * density, density);
 
     vec3 middle = (vec3(cell) + 0.5) / size;

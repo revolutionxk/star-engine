@@ -85,6 +85,7 @@ namespace star::resources {
             out.write_string(parameter.name);
             out.write(parameter.kind);
             out.write(parameter.initial);
+            out.write(parameter.numbers);
             out.write(parameter.stage);
         }
         out.write(static_cast<u32>(shader.variants.size()));
@@ -109,7 +110,7 @@ namespace star::resources {
         for (u32 i = 0; i < count; ++i) {
             auto& parameter = shader.parameters.emplace_back();
             if (!in.read_string(parameter.name) || !in.read(parameter.kind) || !in.read(parameter.initial) ||
-                !in.read(parameter.stage))
+                !in.read(parameter.numbers) || !in.read(parameter.stage))
                 return std::nullopt;
         }
         if (!in.read(count))

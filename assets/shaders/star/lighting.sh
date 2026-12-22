@@ -139,8 +139,8 @@ Light lightReaching(Surface s, vec4 clip, vec2 pixel, float receivesShadow)
 
     int cell = gridCell(clip.xy / clip.w, viewDepth);
     int span = int(gridTexel(cell));
-    int first = GRID_CELLS + span / 256;
-    int count = span % 256;
+    int first = GRID_CELLS + (span >> 8);
+    int count = span & 255;
     for (int j = 0; j < count; ++j)
         addTableLight(sum, s, int(gridTexel(first + j)) * LIGHT_TEXELS, receivesShadow, noise.y * 6.2831853);
     return sum;

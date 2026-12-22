@@ -57,9 +57,9 @@ namespace star::editor {
                                                  if (auto* taken = inputs())
                                                      taken->set(parameter.name, wanted);
                                              }};
-            auto& property = parameter.kind == Kind::Color
-                                 ? list.add_color(label, value, true, edit)
-                                 : list.add_vector(label, value, {.step = 0.01f, .decimals = 2}, edit);
+            auto& property = parameter.kind == Kind::Color ? list.add_color(label, value, true, edit)
+                                                           : list.add_vector(label, value, parameter.numbers,
+                                                                             {.step = 0.01f, .decimals = 2}, edit);
             property.is_changed = [value, parameter] { return value.get() != parameter.initial; };
             property.reset = [value, parameter, edit] {
                 edit.begin();

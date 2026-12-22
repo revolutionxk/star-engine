@@ -46,8 +46,8 @@ void main()
     vec2 reach = min(vec2_splat(radius * 0.5 / away) / u_lens.xy, vec2_splat(0.16));
     vec2 smallest = u_screen.zw * 2.6;
     ivec2 tile = ivec2(gl_FragCoord.xy);
-    float turn = fract((float((tile.x + tile.y) % 4) * 4.0 + float(tile.x % 4)) / 16.0 + u_eye.w * 0.61803399);
-    float shift = fract(float((tile.y - tile.x + 4096) % 4) / 4.0 + 0.125 + u_eye.w * 0.75487767);
+    float turn = fract((float((tile.x + tile.y) & 3) * 4.0 + float(tile.x & 3)) / 16.0 + u_eye.w * 0.61803399);
+    float shift = fract(float((tile.y - tile.x) & 3) / 4.0 + 0.125 + u_eye.w * 0.75487767);
 
     float seen = 0.0;
     for (int slice = 0; slice < SLICES; ++slice)

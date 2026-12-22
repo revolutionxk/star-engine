@@ -99,8 +99,12 @@ namespace star::resources {
                 parameter.kind = ShaderParameter::Kind::Color;
             auto numbers = (*it)[3].str();
             std::ranges::replace(numbers, ',', ' ');
-            std::istringstream{numbers} >> parameter.initial.x >> parameter.initial.y >> parameter.initial.z >>
-                parameter.initial.w;
+            std::istringstream stream{numbers};
+            u8 count = 0;
+            for (f32 Vector4::* part : {&Vector4::x, &Vector4::y, &Vector4::z, &Vector4::w})
+                if (stream >> parameter.initial.*part)
+                    ++count;
+            parameter.numbers = count > 0 ? count : u8{4};
             parameters.push_back(std::move(parameter));
         }
         for (std::sregex_iterator it{source.begin(), source.end(), IMAGE}, end; it != end; ++it)

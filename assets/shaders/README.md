@@ -31,7 +31,7 @@ final image. Drop those on Image shaders, in the Rendering panel.
 
 ```glsl
 uniform vec4 u_glow;  // color 1.0, 0.4, 0.1, 1
-uniform vec4 u_speed; // 2.0, 0, 0, 0
+uniform vec4 u_speed; // 2.0
 SAMPLER2D(s_noise, 15);
 
 void surface(inout Material material, Pixel pixel)
@@ -41,8 +41,8 @@ void surface(inout Material material, Pixel pixel)
 }
 ```
 
-Uniforms and samplers become fields in the editor. The numbers in the comment are the starting
-values, and `color` shows a color picker. Saving the file reloads it.
+Uniforms and samplers become fields in the editor. The comment holds the starting values, one field
+for each number, and `color` shows a color picker. Saving the file reloads it.
 
 ### Vertex
 

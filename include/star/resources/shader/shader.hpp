@@ -42,6 +42,7 @@ namespace star::resources {
         std::string name;
         Kind kind{Kind::Value};
         Vector4 initial{0.0f, 0.0f, 0.0f, 0.0f};
+        u8 numbers{4};
         u8 stage{0};
 
         [[nodiscard]] bool is_texture() const noexcept {

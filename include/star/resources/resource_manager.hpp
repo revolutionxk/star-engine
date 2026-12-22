@@ -2,6 +2,7 @@
 
 #include <array>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -28,6 +29,8 @@ namespace star::resources {
     concept Asset = std::is_same_v<T, Mesh> || std::is_same_v<T, Texture> || std::is_same_v<T, Material> ||
                     std::is_same_v<T, Shader>;
 
+    class TextureStore;
+
     class ResourceManager {
       public:
         explicit ResourceManager(graphics::Device& device);
@@ -39,6 +42,8 @@ namespace star::resources {
         void set_asset_root(std::filesystem::path root);
         void set_asset_source(std::unique_ptr<AssetSource> source);
         void release_asset_cache() const;
+        void set_largest_texture(u32 side);
+        [[nodiscard]] TextureStore texture_store() const;
 
         [[nodiscard]] Result<Handle<Mesh>, AssetError> load_mesh(const AssetId& id);
         [[nodiscard]] Result<Handle<Texture>, AssetError> load_texture(const AssetId& id, TextureUse use);
@@ -173,6 +178,7 @@ namespace star::resources {
         Handle<Material> m_default_material;
         Handle<Shader> m_default_shader;
 
+        u32 m_largest_texture{std::numeric_limits<u32>::max()};
         std::filesystem::path m_asset_root;
         std::unique_ptr<AssetSource> m_asset_source;
     };

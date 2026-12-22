@@ -6,6 +6,7 @@
 
 #include "star/resources/import/shader_compiler.hpp"
 #include "star/resources/source/asset_source.hpp"
+#include "star/resources/texture/texture_store.hpp"
 
 namespace star::resources {
     class ProjectAssetSource final : public AssetSource {
@@ -29,6 +30,7 @@ namespace star::resources {
         [[nodiscard]] const Result<RawModel, AssetError>& model(const std::string& file);
 
         std::filesystem::path m_root;
+        TextureStore m_textures;
         ShaderCompiler m_shader_compiler;
         std::unordered_map<UUID, std::string> m_names;
         std::unordered_map<std::string, Result<RawModel, AssetError>> m_models;

@@ -12,6 +12,7 @@ namespace star::rendering {
                         .reflections = Detail::Off,
                         .indirect_light = Detail::Low,
                         .fog = Detail::Low,
+                        .textures = level,
                         .shaders = level};
             case QualityLevel::Medium:
                 return {.render_scale = 0.8f,
@@ -20,6 +21,7 @@ namespace star::rendering {
                         .reflections = Detail::Low,
                         .indirect_light = Detail::Medium,
                         .fog = Detail::Medium,
+                        .textures = level,
                         .shaders = level};
             case QualityLevel::High:
                 return {};
@@ -29,6 +31,7 @@ namespace star::rendering {
                         .reflections = Detail::Ultra,
                         .indirect_light = Detail::Ultra,
                         .fog = Detail::Ultra,
+                        .textures = level,
                         .shaders = level};
         }
         return {};

@@ -213,15 +213,15 @@ TEST_CASE("An environment is loaded with its mip levels", "[resources][source]")
     const auto handle = resources.load_texture({.name = "Assets/sky.hdr"}, TextureUse::Environment).value();
     const auto* texture = resources.get(handle);
     REQUIRE(texture);
-    CHECK(texture->format == graphics::TextureFormat::RGBA32F);
+    CHECK(texture->format == graphics::TextureFormat::RGBA16F);
     CHECK(texture->mip_levels == 3);
     CHECK(device.last_texture().mip_levels == 3);
-    CHECK(device.last_texture().bytes.size() == (4 * 2 + 2 * 1 + 1) * 16);
+    CHECK(device.last_texture().bytes.size() == (4 * 2 + 2 * 1 + 1) * 8);
     CHECK(texture->pixels.empty());
     CHECK(resources.id_of(handle).name == "Assets/sky.hdr");
 
-    const auto* first = reinterpret_cast<const f32*>(device.last_texture().bytes.data());
-    const auto* last = reinterpret_cast<const f32*>(device.last_texture().bytes.data()) + 10 * 4;
+    const auto* first = reinterpret_cast<const u16*>(device.last_texture().bytes.data());
+    const auto* last = first + 10 * 4;
     CHECK(first[0] > first[1]);
     CHECK(last[0] == first[0]);
 }

@@ -1,6 +1,8 @@
 #include "star/rendering/renderer.hpp"
 
 #include <algorithm>
+#include <array>
+#include <limits>
 
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -25,8 +27,11 @@
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/render_system.hpp"
 #include "star/rendering/viewport.hpp"
+#include "star/resources/resource_manager.hpp"
 
 namespace star::rendering {
+    constexpr std::array<u32, 4> LARGEST_TEXTURES{1024, 2048, 4096, std::numeric_limits<u32>::max()};
+
     Renderer::Renderer(graphics::Device& device, resources::ResourceManager& resources, JobSystem& jobs)
         : m_device(device), m_resources(resources),
           m_view_allocator(std::make_unique<ViewAllocator>(*device.context())),
@@ -179,6 +184,7 @@ namespace star::rendering {
             return;
         m_quality = quality;
         m_render_system->set_quality(quality);
+        m_resources.set_largest_texture(LARGEST_TEXTURES[static_cast<std::size_t>(quality.textures)]);
         for (const auto& [id, view] : m_views)
             if (view.viewport)
                 view.viewport->forget_history();

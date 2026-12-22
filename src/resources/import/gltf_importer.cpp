@@ -4,7 +4,6 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#include <map>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -13,6 +12,7 @@
 
 #include "star/core/file.hpp"
 #include "star/core/logger.hpp"
+#include "star/core/parallel.hpp"
 #include "star/graphics/vertex.hpp"
 #include "star/resources/asset_meta.hpp"
 #include "star/resources/material/material.hpp"
@@ -21,6 +21,7 @@
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/texture/image.hpp"
 #include "star/resources/texture/texture.hpp"
+#include "star/resources/texture/texture_store.hpp"
 
 namespace star::resources {
     static Vector3 read_vec3(const cgltf_accessor* acc, const cgltf_size i) {
@@ -129,8 +130,6 @@ namespace star::resources {
         return fail(code, path.string(), code == AssetError::NotFound ? "" : std::string{reason(result)});
     }
 
-    using TextureCache = std::map<std::pair<cgltf_size, TextureUse>, i32>;
-
     static std::optional<std::filesystem::path> external_file(const char* uri) {
         if (!uri || std::strncmp(uri, "data:", 5) == 0)
             return std::nullopt;
@@ -140,12 +139,14 @@ namespace star::resources {
         return file.c_str();
     }
 
-    static Result<RawTexture, AssetError> decode_image(const cgltf_image* image, const std::filesystem::path& dir,
-                                                       const TextureUse use) {
+    static Result<RawTexture, AssetError> load_image(const cgltf_image* image, const std::filesystem::path& dir,
+                                                     const TextureUse use, const TextureStore* store) {
+        const auto decode = [use, store](const std::span<const u8> bytes) {
+            return store ? store->load(bytes, use) : decode_image(bytes, use);
+        };
         if (image->buffer_view) {
             const cgltf_buffer_view* view = image->buffer_view;
-            return resources::decode_image({static_cast<const u8*>(view->buffer->data) + view->offset, view->size},
-                                           use);
+            return decode({static_cast<const u8*>(view->buffer->data) + view->offset, view->size});
         }
         if (!image->uri)
             return fail(AssetError::Malformed, {}, "the image has no source");
@@ -154,7 +155,7 @@ namespace star::resources {
             const auto bytes = read_file(dir / *file);
             if (!bytes)
                 return fail(AssetError::NotFound, (dir / *file).string());
-            return resources::decode_image(*bytes, use);
+            return decode(*bytes);
         }
 
         const char* comma = std::strchr(image->uri, ',');
@@ -171,36 +172,68 @@ namespace star::resources {
         void* decoded = nullptr;
         if (cgltf_load_buffer_base64(&opt, size, b64, &decoded) != cgltf_result_success || !decoded)
             return fail(AssetError::Malformed, {}, "the embedded image is not base64");
-        auto texture = resources::decode_image({static_cast<const u8*>(decoded), size}, use);
+        auto texture = decode({static_cast<const u8*>(decoded), size});
         std::free(decoded);
         return texture;
     }
 
-    static i32 texture_index(const cgltf_texture_view& view, const cgltf_data* data, const std::filesystem::path& dir,
-                             const std::string& base, const char* slot, const TextureUse use,
-                             std::vector<RawTexture>& textures, TextureCache& cache) {
-        if (!view.texture || !view.texture->image)
-            return -1;
+    class ImageList {
+      public:
+        ImageList(const cgltf_data& data, std::filesystem::path dir, std::string base)
+            : m_data(data), m_dir(std::move(dir)), m_base(std::move(base)) {}
 
-        const auto img = static_cast<cgltf_size>(view.texture->image - data->images);
-        const std::pair key{img, use};
-        if (const auto it = cache.find(key); it != cache.end())
-            return it->second;
+        i32 index_of(const cgltf_texture_view& view, const char* slot, const TextureUse use) {
+            if (!view.texture || !view.texture->image)
+                return -1;
+            const auto* image = view.texture->image;
+            const auto known = std::ranges::find_if(
+                m_requests, [&](const Request& request) { return request.image == image && request.use == use; });
+            if (known != m_requests.end())
+                return static_cast<i32>(known - m_requests.begin());
 
-        const std::string name = base + "#img" + std::to_string(img) + "_" + slot;
-        auto raw = decode_image(view.texture->image, dir, use);
-        if (!raw) {
-            STAR_LOG_WARN(LogCategory::Resources, "Skipped the image '{}'. {}", name, describe(raw.error()));
-            cache.emplace(key, -1);
-            return -1;
+            const std::string number = std::to_string(image - m_data.images);
+            m_requests.push_back({image, use, m_base + "#img" + number + "_" + slot});
+            return static_cast<i32>(m_requests.size() - 1);
         }
 
-        const auto index = static_cast<i32>(textures.size());
-        raw->name = name;
-        textures.push_back(std::move(*raw));
-        cache.emplace(key, index);
-        return index;
-    }
+        void load_into(RawModel& model, const TextureStore* store) const {
+            std::vector<std::optional<Result<RawTexture, AssetError>>> loaded(m_requests.size());
+            parallel_for(m_requests.size(), [&](const std::size_t i) {
+                loaded[i] = load_image(m_requests[i].image, m_dir, m_requests[i].use, store);
+            });
+
+            std::vector<i32> places(m_requests.size(), -1);
+            for (std::size_t i = 0; i < m_requests.size(); ++i) {
+                auto& texture = *loaded[i];
+                if (!texture) {
+                    STAR_LOG_WARN(LogCategory::Resources, "Skipped the image '{}'. {}", m_requests[i].name,
+                                  describe(texture.error()));
+                    continue;
+                }
+                places[i] = static_cast<i32>(model.textures.size());
+                texture->name = m_requests[i].name;
+                model.textures.push_back(std::move(*texture));
+            }
+            for (auto& material : model.materials)
+                for (i32* index :
+                     {&material.albedo_texture, &material.normal_texture, &material.metallic_roughness_texture,
+                      &material.occlusion_texture, &material.emissive_texture})
+                    if (*index >= 0)
+                        *index = places[static_cast<std::size_t>(*index)];
+        }
+
+      private:
+        struct Request {
+            const cgltf_image* image;
+            TextureUse use;
+            std::string name;
+        };
+
+        const cgltf_data& m_data;
+        std::filesystem::path m_dir;
+        std::string m_base;
+        std::vector<Request> m_requests;
+    };
 
     static AlphaMode alpha_mode_of(const cgltf_alpha_mode mode) {
         switch (mode) {
@@ -214,8 +247,7 @@ namespace star::resources {
     }
 
     static RawMaterial parse_material(const cgltf_data* data, const cgltf_material* gm, const std::string& base,
-                                      const std::filesystem::path& dir, std::vector<RawTexture>& textures,
-                                      TextureCache& cache) {
+                                      ImageList& images) {
         RawMaterial m;
         const auto idx = static_cast<cgltf_size>(gm - data->materials);
         m.name = base + "#mat" + std::to_string(idx) + (gm->name ? std::string{"_"} + gm->name : std::string{});
@@ -226,16 +258,12 @@ namespace star::resources {
                               p.base_color_factor[3]};
             m.metallic = p.metallic_factor;
             m.roughness = p.roughness_factor;
-            m.albedo_texture =
-                texture_index(p.base_color_texture, data, dir, base, "albedo", TextureUse::Color, textures, cache);
-            m.metallic_roughness_texture =
-                texture_index(p.metallic_roughness_texture, data, dir, base, "mr", TextureUse::Data, textures, cache);
+            m.albedo_texture = images.index_of(p.base_color_texture, "albedo", TextureUse::Color);
+            m.metallic_roughness_texture = images.index_of(p.metallic_roughness_texture, "mr", TextureUse::Data);
         }
-        m.normal_texture =
-            texture_index(gm->normal_texture, data, dir, base, "normal", TextureUse::Data, textures, cache);
+        m.normal_texture = images.index_of(gm->normal_texture, "normal", TextureUse::Normal);
         m.normal_scale = m.normal_texture >= 0 ? gm->normal_texture.scale : 1.0f;
-        m.occlusion_texture =
-            texture_index(gm->occlusion_texture, data, dir, base, "occlusion", TextureUse::Data, textures, cache);
+        m.occlusion_texture = images.index_of(gm->occlusion_texture, "occlusion", TextureUse::Data);
         m.occlusion_strength = m.occlusion_texture >= 0 ? gm->occlusion_texture.scale : 1.0f;
         m.emissive_color = {gm->emissive_factor[0], gm->emissive_factor[1], gm->emissive_factor[2], 1.0f};
         if (gm->has_emissive_strength)
@@ -247,8 +275,7 @@ namespace star::resources {
         m.alpha_mode = alpha_mode_of(gm->alpha_mode);
         m.alpha_cutoff = gm->alpha_cutoff;
         m.double_sided = gm->double_sided != 0;
-        m.emissive_texture =
-            texture_index(gm->emissive_texture, data, dir, base, "emissive", TextureUse::Color, textures, cache);
+        m.emissive_texture = images.index_of(gm->emissive_texture, "emissive", TextureUse::Color);
         return m;
     }
 
@@ -282,7 +309,8 @@ namespace star::resources {
         return files;
     }
 
-    Result<RawModel, AssetError> parse_gltf(const std::filesystem::path& path, const std::string& asset_name) {
+    Result<RawModel, AssetError> parse_gltf(const std::filesystem::path& path, const std::string& asset_name,
+                                            const TextureStore* textures) {
         const auto document = open(path);
         if (!document)
             return std::unexpected(document.error());
@@ -297,16 +325,14 @@ namespace star::resources {
 
         RawModel model;
         const std::string base = asset_name.empty() ? path.filename().string() : asset_name;
-        const std::filesystem::path dir = path.parent_path();
         model.name = path.filename().string();
         model.source_path = path;
 
-        TextureCache texture_cache;
+        ImageList images{*data, path.parent_path(), base};
         model.materials.reserve(data->materials_count);
-        for (cgltf_size m = 0; m < data->materials_count; ++m) {
-            model.materials.push_back(
-                parse_material(data, &data->materials[m], base, dir, model.textures, texture_cache));
-        }
+        for (cgltf_size m = 0; m < data->materials_count; ++m)
+            model.materials.push_back(parse_material(data, &data->materials[m], base, images));
+        images.load_into(model, textures);
 
         std::vector<std::vector<ModelPrimitive>> mesh_prims(data->meshes_count);
         for (cgltf_size mi = 0; mi < data->meshes_count; ++mi) {
@@ -464,7 +490,8 @@ namespace star::resources {
 
     Result<ImportedModel, AssetError> import_gltf(ResourceManager& resources, const std::filesystem::path& path,
                                                   const std::string& asset_name) {
-        return parse_gltf(path, asset_name).transform([&resources](const RawModel& raw) {
+        const auto textures = resources.texture_store();
+        return parse_gltf(path, asset_name, &textures).transform([&resources](const RawModel& raw) {
             return upload_gltf(resources, raw);
         });
     }

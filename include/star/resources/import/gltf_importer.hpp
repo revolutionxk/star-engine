@@ -11,6 +11,7 @@
 
 namespace star::resources {
     class ResourceManager;
+    class TextureStore;
     struct Mesh;
     struct Material;
 
@@ -28,7 +29,8 @@ namespace star::resources {
     gltf_dependencies(const std::filesystem::path& path);
 
     [[nodiscard]] Result<RawModel, AssetError> parse_gltf(const std::filesystem::path& path,
-                                                          const std::string& asset_name = {});
+                                                          const std::string& asset_name = {},
+                                                          const TextureStore* textures = nullptr);
 
     [[nodiscard]] ImportedModel upload_gltf(ResourceManager& resources, const RawModel& raw);
 

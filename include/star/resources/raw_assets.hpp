@@ -23,6 +23,7 @@ namespace star::resources {
         graphics::TextureFormat format{graphics::TextureFormat::RGBA8};
         TextureUse use{TextureUse::Color};
         std::vector<u8> pixels;
+        Vector4 average{1.0f, 1.0f, 1.0f, 1.0f};
     };
 
     struct RawMaterial {

@@ -1,6 +1,7 @@
 #include "star/resources/resource_manager.hpp"
 
 #include <algorithm>
+#include <utility>
 
 #include "shader/builtin_shader_registry.hpp"
 #include "star/core/common.hpp"
@@ -12,18 +13,26 @@
 #include "star/resources/import/shader_compiler.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/resources/source/project_asset_source.hpp"
+#include "star/resources/texture/mipmaps.hpp"
+#include "star/resources/texture/texture_store.hpp"
 
 namespace star::resources {
     static std::string_view variant_of(const TextureUse use) {
         switch (use) {
             case TextureUse::Data:
                 return "data";
+            case TextureUse::Normal:
+                return "normal";
             case TextureUse::Environment:
                 return "environment";
             case TextureUse::Color:
                 break;
         }
         return {};
+    }
+
+    static bool can_shrink(const Texture& texture) {
+        return texture.use != TextureUse::Environment && texture.mip_levels > 1;
     }
 
     static UUID uuid_for(const std::string& name, const UUID& uuid) {
@@ -69,6 +78,31 @@ namespace star::resources {
 
     Result<std::vector<u8>, AssetError> ResourceManager::read_file(const std::string& name) const {
         return m_asset_source->read_file(name);
+    }
+
+    TextureStore ResourceManager::texture_store() const {
+        return TextureStore::of_project(m_asset_root);
+    }
+
+    void ResourceManager::set_largest_texture(const u32 side) {
+        const u32 smallest_change = std::min(side, m_largest_texture);
+        if (side == std::exchange(m_largest_texture, side))
+            return;
+        for (const auto handle : m_textures.all()) {
+            auto& texture = *m_textures.get(handle);
+            const auto name = m_textures.id_of(handle).name;
+            if (is_builtin(name) || !can_shrink(texture) || std::max(texture.width, texture.height) <= smallest_change)
+                continue;
+            auto raw = m_asset_source->load_texture(name, texture.use);
+            if (!raw)
+                continue;
+            auto resized = to_texture(std::move(*raw));
+            if (!upload(resized))
+                continue;
+            resized.pixels = {};
+            release(std::exchange(texture, std::move(resized)));
+        }
+        release_asset_cache();
     }
 
     void ResourceManager::release_asset_cache() const {
@@ -269,13 +303,24 @@ namespace star::resources {
     bool ResourceManager::upload(Texture& texture) const {
         if (texture.pixels.empty())
             return false;
+        u32 width = texture.width;
+        u32 height = texture.height;
+        u32 levels = texture.mip_levels;
+        std::size_t skipped = 0;
+        while (can_shrink(texture) && std::max(width, height) > m_largest_texture && width % 8 == 0 &&
+               height % 8 == 0) {
+            skipped += level_size(width, height, texture.format);
+            width /= 2;
+            height /= 2;
+            --levels;
+        }
         texture.handle = m_device.create_texture({
-            .width = texture.width,
-            .height = texture.height,
-            .mip_levels = texture.mip_levels,
+            .width = width,
+            .height = height,
+            .mip_levels = levels,
             .format = texture.format,
-            .initial_data = texture.pixels.data(),
-            .size_in_bytes = texture.pixels.size(),
+            .initial_data = texture.pixels.data() + skipped,
+            .size_in_bytes = texture.pixels.size() - skipped,
             .wrap = texture.use == TextureUse::Environment ? graphics::TextureWrap::Panorama
                                                            : graphics::TextureWrap::Repeat,
             .is_srgb = texture.use == TextureUse::Color,

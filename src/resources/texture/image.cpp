@@ -1,11 +1,13 @@
 #include "star/resources/texture/image.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <memory>
 
 #include <stb_image.h>
 
+#include "star/math/half.hpp"
 #include "star/resources/texture/mipmaps.hpp"
 
 namespace star::resources {
@@ -55,16 +57,30 @@ namespace star::resources {
 
         RawTexture texture{.width = static_cast<u32>(width),
                            .height = static_cast<u32>(height),
-                           .format = graphics::TextureFormat::RGBA32F,
+                           .format = graphics::TextureFormat::RGBA16F,
                            .use = TextureUse::Environment};
-        texture.pixels.reserve(mip_chain_size(texture.width, texture.height, CHANNELS * sizeof(f32)));
+        texture.pixels.reserve(mip_chain_size(texture.width, texture.height, texture.format));
+        std::vector<u16> halves;
         while (true) {
-            const auto* first = reinterpret_cast<const u8*>(level.data());
-            texture.pixels.insert(texture.pixels.end(), first, first + level.size() * sizeof(f32));
+            halves.resize(level.size());
+            std::ranges::transform(level, halves.begin(), math::to_half);
+            const auto* first = reinterpret_cast<const u8*>(halves.data());
+            texture.pixels.insert(texture.pixels.end(), first, first + halves.size() * sizeof(u16));
             if (width == 1 && height == 1)
                 return texture;
             shrink();
         }
+    }
+
+    static Vector4 average_of(const RawTexture& texture) {
+        const auto last = std::span{texture.pixels}.last<CHANNELS>();
+        const auto channel = [&](const std::size_t index) {
+            const f32 value = static_cast<f32>(last[index]) / 255.0f;
+            if (texture.use != TextureUse::Color)
+                return value;
+            return value <= 0.04045f ? value / 12.92f : std::pow((value + 0.055f) / 1.055f, 2.4f);
+        };
+        return {channel(0), channel(1), channel(2), static_cast<f32>(last[3]) / 255.0f};
     }
 
     Result<RawTexture, AssetError> decode_image(const std::span<const u8> bytes, const TextureUse use) {
@@ -83,6 +99,7 @@ namespace star::resources {
         RawTexture texture{.width = static_cast<u32>(width), .height = static_cast<u32>(height), .use = use};
         texture.pixels = build_mip_chain({pixels.get(), static_cast<std::size_t>(width) * height * CHANNELS},
                                          texture.width, texture.height, use == TextureUse::Color);
+        texture.average = average_of(texture);
         return texture;
     }
 } // namespace star::resources

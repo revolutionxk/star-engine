@@ -81,9 +81,9 @@ Material standardMaterial(Pixel pixel)
     material.normal = pixel.normal;
     if (factors.z > 0.0)
     {
-        vec3 bump = texture2DBias(s_normal, pixel.uv, u_detail.x).xyz * 2.0 - 1.0;
-        bump.xy *= factors.z;
-        material.normal = bumped(pixel.normal, pixel.tangent, bump);
+        vec2 bump = texture2DBias(s_normal, pixel.uv, u_detail.x).xy * 2.0 - 1.0;
+        float up = sqrt(saturate(1.0 - dot(bump, bump)));
+        material.normal = bumped(pixel.normal, pixel.tangent, vec3(bump * factors.z, up));
     }
     return material;
 }

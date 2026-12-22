@@ -56,19 +56,35 @@ namespace star::resources {
         return static_cast<u32>(std::bit_width(std::max(width, height)));
     }
 
-    std::size_t mip_chain_size(u32 width, u32 height, const std::size_t texel_size) {
-        std::size_t texels = static_cast<std::size_t>(width) * height;
+    std::size_t level_size(const u32 width, const u32 height, const graphics::TextureFormat format) {
+        using graphics::TextureFormat;
+        const std::size_t texels = static_cast<std::size_t>(width) * height;
+        switch (format) {
+            case TextureFormat::BC5:
+            case TextureFormat::BC7:
+                return static_cast<std::size_t>((width + 3) / 4) * ((height + 3) / 4) * 16;
+            case TextureFormat::RGBA16F:
+                return texels * 8;
+            case TextureFormat::RGBA32F:
+                return texels * 16;
+            default:
+                return texels * 4;
+        }
+    }
+
+    std::size_t mip_chain_size(u32 width, u32 height, const graphics::TextureFormat format) {
+        std::size_t bytes = level_size(width, height, format);
         while (width > 1 || height > 1) {
             width = std::max(1u, width / 2);
             height = std::max(1u, height / 2);
-            texels += static_cast<std::size_t>(width) * height;
+            bytes += level_size(width, height, format);
         }
-        return texels * texel_size;
+        return bytes;
     }
 
     std::vector<u8> build_mip_chain(const std::span<const u8> rgba, u32 width, u32 height, const bool srgb) {
         std::vector chain(rgba.begin(), rgba.end());
-        chain.reserve(mip_chain_size(width, height, CHANNELS));
+        chain.reserve(mip_chain_size(width, height, graphics::TextureFormat::RGBA8));
 
         const auto& gamma = gamma_tables();
         const auto is_encoded = [srgb](const u32 channel) { return srgb && channel != ALPHA; };

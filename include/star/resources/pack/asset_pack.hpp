@@ -25,7 +25,8 @@ namespace star::resources {
         DataTexture,
         Environment,
         File,
-        Shader
+        Shader,
+        NormalTexture
     };
 
     [[nodiscard]] AssetKind kind_of(TextureUse use);

@@ -40,6 +40,7 @@ include(scripts/imguizmo.cmake)
 include(scripts/nlohmann.cmake)
 include(scripts/jolt.cmake)
 include(scripts/stb.cmake)
+include(scripts/bc7enc.cmake)
 include(scripts/zstd.cmake)
 include(scripts/cgltf.cmake)
 include(scripts/lunasvg.cmake)
@@ -198,7 +199,7 @@ star_add_module(star_ecs
 
 star_add_module(star_resources
         SOURCES ${STAR_RESOURCES_SRC}
-        DEPS star_core star_graphics nlohmann_json::nlohmann_json stb cgltf libzstd_static
+        DEPS star_core star_graphics nlohmann_json::nlohmann_json stb cgltf libzstd_static bc7enc
 )
 
 star_add_module(star_rendering

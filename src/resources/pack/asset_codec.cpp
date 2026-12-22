@@ -13,12 +13,12 @@ namespace star::resources {
     struct PackedFormat {
         u32 code;
         TextureFormat format;
-        std::size_t texel_size;
     };
 
     constexpr std::array PACKED_FORMATS{
-        PackedFormat{3, TextureFormat::RGBA8, 4},
-        PackedFormat{5, TextureFormat::RGBA32F, 16},
+        PackedFormat{3, TextureFormat::RGBA8},   PackedFormat{5, TextureFormat::RGBA32F},
+        PackedFormat{6, TextureFormat::RGBA16F}, PackedFormat{7, TextureFormat::BC5},
+        PackedFormat{8, TextureFormat::BC7},
     };
 
     std::vector<u8> encode_mesh(const RawMesh& mesh) {
@@ -55,6 +55,7 @@ namespace star::resources {
         out.write(texture.width);
         out.write(texture.height);
         out.write(packed != PACKED_FORMATS.end() ? packed->code : 0u);
+        out.write(texture.average);
         out.write_array(texture.pixels);
         return out.take();
     }
@@ -63,7 +64,7 @@ namespace star::resources {
         ByteReader in{bytes};
         RawTexture texture;
         u32 format = 0;
-        if (!in.read(texture.width) || !in.read(texture.height) || !in.read(format))
+        if (!in.read(texture.width) || !in.read(texture.height) || !in.read(format) || !in.read(texture.average))
             return std::nullopt;
 
         const auto packed = std::ranges::find(PACKED_FORMATS, format, &PackedFormat::code);
@@ -71,7 +72,7 @@ namespace star::resources {
             return std::nullopt;
 
         texture.format = packed->format;
-        const std::size_t size = mip_chain_size(texture.width, texture.height, packed->texel_size);
+        const std::size_t size = mip_chain_size(texture.width, texture.height, packed->format);
         if (!in.read_array(texture.pixels, size) || !in.at_end())
             return std::nullopt;
         return texture;

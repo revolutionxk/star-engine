@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstring>
 #include <thread>
 
+#include "star/core/hash.hpp"
 #include "star/core/job_system.hpp"
 #include "star/graphics/device.hpp"
 #include "star/graphics/device_context.hpp"
@@ -30,31 +30,6 @@ namespace star::rendering {
     constexpr std::size_t MOST_INDICES_COPIED = 60000;
     constexpr f32 BRIGHTEST_ALBEDO = 0.92f;
     constexpr std::array SPACINGS{0.0f, 1.6f, 1.25f, 1.0f, 0.8f};
-
-    class Hash {
-      public:
-        void add(const void* data, const std::size_t size) {
-            const auto* bytes = static_cast<const u8*>(data);
-            for (std::size_t i = 0; i < size; i += sizeof(u64)) {
-                u64 word = 0;
-                std::memcpy(&word, bytes + i, std::min(sizeof(word), size - i));
-                m_value = (m_value ^ word) * 0x9e3779b97f4a7c15ull;
-                m_value ^= m_value >> 29;
-            }
-        }
-
-        template<typename T>
-        void add(const T& value) {
-            add(&value, sizeof(T));
-        }
-
-        [[nodiscard]] u64 value() const noexcept {
-            return m_value;
-        }
-
-      private:
-        u64 m_value{0xcbf29ce484222325ull};
-    };
 
     struct Shade {
         Vector3 albedo;
@@ -173,8 +148,8 @@ namespace star::rendering {
     }
 
     IndirectLight::Fingerprint IndirectLight::fingerprint_of(const RenderScene& scene, const SkyMap* sky) const {
-        Hash shapes;
-        Hash light;
+        Hasher shapes;
+        Hasher light;
         for (const auto& renderable : scene.renderables) {
             const auto shade = shade_of(renderable, m_resources);
             if (!shade.is_solid)

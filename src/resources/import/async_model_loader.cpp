@@ -3,6 +3,7 @@
 #include "star/core/job_system.hpp"
 #include "star/core/logger.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/resources/texture/texture_store.hpp"
 
 namespace star::resources {
     AsyncModelLoader::AsyncModelLoader(JobSystem& jobs, ResourceManager& resources)
@@ -26,8 +27,8 @@ namespace star::resources {
 
         STAR_LOG_INFO(LogCategory::Resources, "Queued model import: {}", request->display_name);
 
-        m_jobs.dispatch([request] {
-            request->raw = parse_gltf(request->path, request->asset_name);
+        m_jobs.dispatch([request, textures = m_resources.texture_store()] {
+            request->raw = parse_gltf(request->path, request->asset_name, &textures);
             request->parsed.store(true, std::memory_order_release);
         });
 

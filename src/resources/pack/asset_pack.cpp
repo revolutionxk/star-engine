@@ -54,13 +54,15 @@ namespace star::resources {
             !table.read(entry.offset) || !table.read(entry.stored_size) || !table.read(entry.size))
             return false;
         entry.uuid = UUID{high, low};
-        return entry.kind <= AssetKind::Shader;
+        return entry.kind <= AssetKind::NormalTexture;
     }
 
     AssetKind kind_of(const TextureUse use) {
         switch (use) {
             case TextureUse::Data:
                 return AssetKind::DataTexture;
+            case TextureUse::Normal:
+                return AssetKind::NormalTexture;
             case TextureUse::Environment:
                 return AssetKind::Environment;
             case TextureUse::Color:

@@ -31,6 +31,7 @@ namespace star::rendering {
         Detail reflections = Detail::High;
         Detail indirect_light = Detail::High;
         Detail fog = Detail::High;
+        QualityLevel textures = QualityLevel::High;
         QualityLevel shaders = QualityLevel::High;
 
         [[nodiscard]] static RenderQuality of(QualityLevel level);
@@ -58,6 +59,8 @@ namespace star {
                 attr::Tooltip{"Light that surfaces pass to each other inside indirect light volumes"},
             field("fog", "Fog", &rendering::RenderQuality::fog) | rendering::DETAILS |
                 attr::Tooltip{"Light crossing the air"},
+            field("textures", "Textures", &rendering::RenderQuality::textures) | rendering::QUALITY_LEVELS |
+                attr::Tooltip{"The largest size of a texture: 1024, 2048, 4096 or no limit"},
             field("shaders", "Project shaders", &rendering::RenderQuality::shaders) | rendering::QUALITY_LEVELS |
                 attr::Tooltip{"What quality() answers in the shaders of the project"});
     };

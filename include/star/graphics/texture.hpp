@@ -30,6 +30,8 @@ namespace star::graphics {
         R32F,
         RG32F,
         RGBA32F,
+        BC5,
+        BC7,
         D16,
         D24S8,
         D32F

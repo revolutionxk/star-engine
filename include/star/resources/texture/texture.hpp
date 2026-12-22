@@ -11,6 +11,7 @@ namespace star::resources {
     enum class TextureUse : u8 {
         Color,
         Data,
+        Normal,
         Environment
     };
 

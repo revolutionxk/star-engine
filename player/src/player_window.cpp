@@ -17,6 +17,7 @@ namespace star::player {
         m_viewport = std::make_unique<rendering::Viewport>(device());
         m_view = renderer().add_view({.viewport = m_viewport.get(), .draw_debug = true});
         m_scene = &scenes().create_scene("Game");
+        use(m_settings);
         m_graphics = std::make_unique<application::GraphicsMenu>(ui().game(), m_settings);
         application::Application::instance().game_loop().set_fixed_rate(m_game.physics_rate());
 

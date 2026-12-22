@@ -5,7 +5,7 @@ reproduced at the end of this file.
 
 Unreal Engine Sky Atmosphere
 https://github.com/sebh/UnrealEngineSkyAtmosphere
-Used in: assets/shaders/atmosphere.sh, assets/shaders/sky_scattering.sh, assets/shaders/f_sky_*.sc
+Used in: assets/shaders/sky
 
 Copyright (c) 2020 Epic Games, Inc.
 
@@ -13,7 +13,7 @@ Copyright (c) 2020 Epic Games, Inc.
 
 Baking Lab, ACES fit by Stephen Hill
 https://github.com/TheRealMJP/BakingLab
-Used in: assets/shaders/f_tonemap.sc
+Used in: assets/shaders/post/f_tonemap.sc
 
 Copyright (c) 2016 MJP
 
@@ -21,9 +21,17 @@ Copyright (c) 2016 MJP
 
 Hash without Sine
 https://www.shadertoy.com/view/4djSRW
-Used in: assets/shaders/f_sky.sc
+Used in: assets/shaders/sky/f_sky.sc
 
 Copyright (c) 2014 David Hoskins
+
+--------------------------------------------------------------------------------
+
+bc7enc_rdo
+https://github.com/richgel999/bc7enc_rdo
+Used in: src/resources/texture/block_compression.cpp
+
+Copyright (c) 2020-2021 Richard Geldreich, Jr.
 
 --------------------------------------------------------------------------------
 

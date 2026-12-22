@@ -7,7 +7,6 @@
 #include "star/resources/asset_meta.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/material_asset.hpp"
-#include "star/resources/texture/image.hpp"
 
 namespace star::resources {
     static std::string file_of(const std::string& name) {
@@ -30,7 +29,8 @@ namespace star::resources {
     }
 
     ProjectAssetSource::ProjectAssetSource(std::filesystem::path root)
-        : m_root(std::move(root)), m_shader_compiler(ShaderCompiler::beside_the_program()) {
+        : m_root(std::move(root)), m_textures(TextureStore::of_project(m_root)),
+          m_shader_compiler(ShaderCompiler::beside_the_program()) {
         if (!m_root.empty())
             index_metas();
     }
@@ -81,7 +81,7 @@ namespace star::resources {
         if (!bytes)
             return std::unexpected(bytes.error());
 
-        auto texture = decode_image(*bytes, use);
+        auto texture = m_textures.load(*bytes, use);
         if (texture)
             texture->name = name;
         else
@@ -126,7 +126,7 @@ namespace star::resources {
         if (const auto it = m_models.find(file); it != m_models.end())
             return it->second;
 
-        const auto& raw = m_models.emplace(file, parse_gltf(m_root / file, file)).first->second;
+        const auto& raw = m_models.emplace(file, parse_gltf(m_root / file, file, &m_textures)).first->second;
         if (raw)
             (void)ensure_asset_uuid(m_root / file, part_names(*raw));
         return raw;

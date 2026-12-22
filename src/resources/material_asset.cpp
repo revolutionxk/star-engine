@@ -21,7 +21,7 @@ namespace star::resources {
 
     constexpr std::array TEXTURE_SLOTS{
         TextureSlot{"albedo_texture", &Material::albedo_texture, &RawMaterial::albedo_texture, TextureUse::Color},
-        TextureSlot{"normal_texture", &Material::normal_texture, &RawMaterial::normal_texture, TextureUse::Data},
+        TextureSlot{"normal_texture", &Material::normal_texture, &RawMaterial::normal_texture, TextureUse::Normal},
         TextureSlot{"metallic_roughness_texture", &Material::metallic_roughness_texture,
                     &RawMaterial::metallic_roughness_texture, TextureUse::Data},
         TextureSlot{"occlusion_texture", &Material::occlusion_texture, &RawMaterial::occlusion_texture,

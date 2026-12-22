@@ -86,4 +86,4 @@ texture sharp there.
 ### Samplers
 
 Material shaders can use 15. The five standard textures (0 to 4) can hold anything the shader
-wants. Image shaders can use 3 to 15.
+wants, but `s_normal` keeps only red and green. Image shaders can use 3 to 15.

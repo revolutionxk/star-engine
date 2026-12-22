@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -15,6 +16,7 @@
 #include "star/resources/texture/mipmaps.hpp"
 
 using namespace star;
+using star::resources::TextureUse;
 
 static std::vector<u8> checkerboard(const u32 width, const u32 height) {
     std::vector<u8> pixels;
@@ -34,6 +36,8 @@ static std::filesystem::path write_checker_tga(const std::filesystem::path& file
     out.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
     return file;
 }
+
+static const auto HALF_LIT = Catch::Approx(0.5).margin(0.005);
 
 static u8 last_level_red(const std::vector<u8>& chain) {
     return chain[chain.size() - 4];
@@ -101,13 +105,15 @@ TEST_CASE("Material textures loaded from disk get mipmaps", "[resources][mipmaps
 
     const auto file = write_checker_tga(std::filesystem::temp_directory_path() / "star_mipmap_checker.tga");
 
-    const auto [slot, expected] =
-        GENERATE(std::pair{"albedo_texture", 188}, std::pair{"emissive_texture", 188}, std::pair{"normal_texture", 128},
-                 std::pair{"metallic_roughness_texture", 128});
+    const auto [slot, use] = GENERATE(
+        std::pair{"albedo_texture", TextureUse::Color}, std::pair{"emissive_texture", TextureUse::Color},
+        std::pair{"normal_texture", TextureUse::Normal}, std::pair{"metallic_roughness_texture", TextureUse::Data});
     const auto material = resources::material_from_json({{slot, file.string()}}, resources);
 
     CHECK(device.last_texture().mip_levels == 3);
-    CHECK(last_level_red(device.last_texture().bytes) == expected);
+    const auto* texture = resources.get(resources.find_texture(file.string(), use));
+    REQUIRE(texture);
+    CHECK(texture->average.x == HALF_LIT);
 
     std::filesystem::remove(file);
 }
@@ -129,8 +135,8 @@ TEST_CASE("One image used as colour and as data gets a mip chain for each", "[re
         CHECK(material.albedo_texture != material.normal_texture);
         const auto& uploads = device.uploaded_textures();
         REQUIRE(uploads.size() >= 2);
-        CHECK(last_level_red(uploads[uploads.size() - 2].bytes) == 188);
-        CHECK(last_level_red(uploads.back().bytes) == 128);
+        CHECK(resources.get(material.albedo_texture)->average.x == HALF_LIT);
+        CHECK(resources.get(material.normal_texture)->average.x == HALF_LIT);
         CHECK(resources.id_of(material.albedo_texture).name == file.string());
         CHECK(resources.id_of(material.normal_texture).name == file.string());
     }

@@ -7,6 +7,7 @@
 #include <lunasvg.h>
 
 #include "star/core/logger.hpp"
+#include "star/platform/system.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/texture/texture.hpp"
 
@@ -17,7 +18,7 @@ namespace star::editor {
 
         m_cache[name] = 0;
 
-        const std::filesystem::path path = std::filesystem::path("assets/icons/lucide") / (name + ".svg");
+        const std::filesystem::path path = platform::base_path() / "assets/icons/lucide" / (name + ".svg");
         std::ifstream file(path, std::ios::binary);
         if (!file) {
             STAR_LOG_WARN(LogCategory::Editor, "Icon SVG not found: {}", path.string());

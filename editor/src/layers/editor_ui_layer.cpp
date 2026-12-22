@@ -24,6 +24,7 @@
 #include "../theme/editor_theme.hpp"
 #include "star/application/application.hpp"
 #include "star/imgui/imgui_font_config.hpp"
+#include "star/platform/system.hpp"
 #include "star/rendering/debug_renderer.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
 #include "star/rendering/renderer.hpp"
@@ -471,7 +472,7 @@ namespace star::editor {
     }
 
     void EditorUILayer::on_imgui_init() {
-        const std::filesystem::path font_path = "assets/fonts/Roboto-Medium.ttf";
+        const auto font_path = platform::base_path() / "assets/fonts/Roboto-Medium.ttf";
 
         if (!std::filesystem::exists(font_path)) {
             STAR_LOG_WARN(LogCategory::Editor, "Roboto font not found, using default font");

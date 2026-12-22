@@ -14,7 +14,8 @@ internal sealed class StateTransfer(Assembly from, Assembly to, IReadOnlyDiction
 
     private readonly Dictionary<object, object?> _moved = new(ReferenceEqualityComparer.Instance);
 
-    public IReadOnlyDictionary<Script, Script> MoveAll(IReadOnlyList<Script> scripts)
+    public (IReadOnlyDictionary<Script, Script> Scripts, IReadOnlyList<GameSystem> Systems)
+        Move(IReadOnlyList<Script> scripts, IReadOnlyList<GameSystem> systems, IReadOnlyList<Type> systemTypes)
     {
         var replaced = new Dictionary<Script, Script>(ReferenceEqualityComparer.Instance);
         foreach (var script in scripts)
@@ -27,18 +28,29 @@ internal sealed class StateTransfer(Assembly from, Assembly to, IReadOnlyDiction
                 _moved[script] = fresh;
             }
 
+        var freshSystems = systemTypes.Select(ScriptWorld.Create).ToArray();
+        var kept = new List<(GameSystem Old, GameSystem Fresh)>();
+        foreach (var fresh in freshSystems)
+            if (systems.FirstOrDefault(system => system.GetType().FullName == fresh.GetType().FullName) is { } old)
+            {
+                fresh.HasStarted = old.HasStarted;
+                _moved[old] = fresh;
+                kept.Add((old, fresh));
+            }
+
         foreach (var (old, fresh) in replaced)
-            CopyScript(old, fresh);
+            CopyChanges(old, fresh, old.Description.Create(), typeof(Script));
+        foreach (var (old, fresh) in kept)
+            CopyChanges(old, fresh, ScriptWorld.Create(old.GetType()), typeof(GameSystem));
         foreach (var type in from.GetTypes())
             if (!IsGenerated(type) && !type.ContainsGenericParameters && to.GetType(type.FullName!) is { } same)
                 CopyShared(type, same);
-        return replaced;
+        return (replaced, freshSystems);
     }
 
-    private void CopyScript(Script old, Script fresh)
+    private void CopyChanges(object old, object fresh, object initial, Type root)
     {
-        var initial = old.Description.Create();
-        for (var type = old.GetType(); type != null && type != typeof(Script); type = type.BaseType)
+        for (var type = old.GetType(); type != null && type != root; type = type.BaseType)
             foreach (var field in type.GetFields(Declared))
             {
                 var value = field.GetValue(old);

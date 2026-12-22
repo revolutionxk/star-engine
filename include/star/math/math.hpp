@@ -19,6 +19,7 @@ namespace star {
     using math::degrees;
     using math::lerp;
     using math::Matrix4;
+    using math::PackedVector4;
     using math::Quaternion;
     using math::radians;
     using math::Ray;

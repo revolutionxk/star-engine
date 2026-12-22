@@ -1,8 +1,10 @@
 #include "star/ecs/dynamic_component.hpp"
 
 #include <algorithm>
+#include <cstring>
 #include <memory>
 #include <new>
+#include <span>
 #include <utility>
 
 #include "star/ecs/component_registry.hpp"
@@ -17,17 +19,27 @@ namespace star::ecs {
     class DynamicLayout {
       public:
         DynamicLayout(const DynamicComponent& component, DynamicEvents events)
-            : m_id(component.name), m_path("scripts." + component.name), m_events(std::move(events)) {
+            : m_id(component.name), m_path("scripts." + component.name), m_events(std::move(events)),
+              m_is_plain(component.memory.has_value()) {
             for (const auto& field : component.fields) {
                 const std::size_t offset =
-                    (m_size + field.type->alignment - 1) / field.type->alignment * field.type->alignment;
-                m_slots.push_back({field.key, field.type, offset, field.options});
+                    m_is_plain ? field.offset
+                               : (m_size + field.type->alignment - 1) / field.type->alignment * field.type->alignment;
+                m_slots.push_back({field.key, field.type, offset, field.options, field.is_saved});
                 m_size = offset + field.type->size;
                 m_alignment = std::max(m_alignment, field.type->alignment);
+            }
+            if (m_is_plain) {
+                m_size = component.memory->initial.size();
+                m_alignment = component.memory->alignment;
             }
             m_size = std::max<std::size_t>((m_size + m_alignment - 1) / m_alignment * m_alignment, 1);
 
             m_initial = allocate();
+            if (m_is_plain) {
+                std::ranges::copy(std::as_bytes(std::span{component.memory->initial}), m_initial.get());
+                return;
+            }
             for (std::size_t i = 0; i < m_slots.size(); ++i) {
                 void* place = m_initial.get() + m_slots[i].offset;
                 m_slots[i].type->construct(place);
@@ -43,6 +55,10 @@ namespace star::ecs {
         DynamicLayout& operator=(const DynamicLayout&) = delete;
 
         void construct(void* object) const {
+            if (m_is_plain) {
+                std::memcpy(object, m_initial.get(), m_size);
+                return;
+            }
             for (const auto& slot : m_slots) {
                 slot.type->construct(at(object, slot));
                 slot.type->copy(at(object, slot), m_initial.get() + slot.offset);
@@ -55,6 +71,10 @@ namespace star::ecs {
         }
 
         void copy(void* to, const void* from) const {
+            if (m_is_plain) {
+                std::memmove(to, from, m_size);
+                return;
+            }
             for (const auto& slot : m_slots)
                 slot.type->copy(at(to, slot), static_cast<const std::byte*>(from) + slot.offset);
         }
@@ -66,10 +86,11 @@ namespace star::ecs {
             return json;
         }
 
-        [[nodiscard]] nlohmann::json write_changes(const void* object) const {
+        [[nodiscard]] nlohmann::json write_changes(const void* object, const bool is_for_file) const {
             auto json = nlohmann::json::object();
             for (const auto& slot : m_slots)
-                if (!slot.type->is_same(static_cast<const std::byte*>(object) + slot.offset,
+                if ((slot.is_saved || !is_for_file) &&
+                    !slot.type->is_same(static_cast<const std::byte*>(object) + slot.offset,
                                         m_initial.get() + slot.offset))
                     json[slot.key] = write_slot(slot, object);
             return json;
@@ -123,6 +144,7 @@ namespace star::ecs {
             const ValueType* type;
             std::size_t offset;
             std::vector<std::string> options;
+            bool is_saved;
         };
 
         struct Free {
@@ -174,6 +196,7 @@ namespace star::ecs {
         std::vector<Slot> m_slots;
         std::size_t m_size{0};
         std::size_t m_alignment{1};
+        bool m_is_plain{false};
         Memory m_initial{nullptr, Free{1}};
     };
 
@@ -281,7 +304,7 @@ namespace star::ecs {
         info.data = [layout, data_of](const Entity& entity) { return layout->is_empty() ? nullptr : data_of(entity); };
         info.serialize = [layout, data_of](const Entity& entity, const WriteContext&) {
             const void* object = data_of(entity);
-            return object ? layout->write_changes(object) : nlohmann::json::object();
+            return object ? layout->write_changes(object, true) : nlohmann::json::object();
         };
         info.deserialize = [layout, data_of, add = info.add](const Entity& entity, const nlohmann::json& json,
                                                              ReadContext& context) {
@@ -292,6 +315,7 @@ namespace star::ecs {
         info.register_world = [layout](flecs::world& world, std::string_view) {
             (void)layout->ensure_in(world.c_ptr(), layout);
         };
+        info.id_in = [layout](flecs::world& world) { return layout->ensure_in(world.c_ptr(), layout); };
         return info;
     }
 
@@ -302,6 +326,8 @@ namespace star::ecs {
         reflection::RuntimeTypeInfo type;
         type.name = registry.keep(component.name);
         type.id = layout->id();
+        type.size = layout->size();
+        type.is_plain = component.memory.has_value();
         for (std::size_t i = 0; i < component.fields.size(); ++i)
             type.fields.push_back(describe_field(component.fields[i], layout->offset_of(i)));
         type.defaults = std::shared_ptr<const void>{layout, layout->initial()};
@@ -316,19 +342,21 @@ namespace star::ecs {
         };
         registry.register_type(std::move(type));
         registry.extend<EcsComponentInfo>(layout->id(), describe_storage(layout));
+        registry.extend<SharedLayout>(layout->id(), layout);
     }
 
     void unregister_dynamic_component(const TypeId type) {
         TypeRegistry::instance().remove(type);
     }
 
-    void keep_as_unknown(World& world, const TypeId type, const WriteContext& context) {
+    void keep_as_unknown(World& world, const TypeId type) {
         const auto& registry = TypeRegistry::instance();
         const auto* info = registry.find(type);
         const auto* storage = registry.extension<EcsComponentInfo>(type);
+        const auto* layout = registry.extension<SharedLayout>(type);
         const auto component =
             info ? ecs_lookup(world.native(), ("scripts." + std::string{info->name}).c_str()) : flecs::entity_t{0};
-        if (!storage || !component)
+        if (!storage || !layout || !component)
             return;
 
         std::vector<Entity> owners;
@@ -337,7 +365,8 @@ namespace star::ecs {
         for (const auto& owner : owners) {
             if (!owner.has<UnknownComponents>())
                 owner.add<UnknownComponents>();
-            owner.get_mut<UnknownComponents>()->saved[std::string{info->name}] = storage->serialize(owner, context);
+            owner.get_mut<UnknownComponents>()->saved[std::string{info->name}] =
+                (*layout)->write_changes(ecs_get_id(world.native(), owner.id(), component), false);
             storage->remove(owner);
         }
         ecs_delete(world.native(), component);

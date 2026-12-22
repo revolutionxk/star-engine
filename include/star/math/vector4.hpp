@@ -184,4 +184,20 @@ namespace star::math {
     using Color3 = Vector3T<f32>;
     using Color4 = Vector4T<f32>;
 
+    struct PackedVector4 {
+        f32 x{0.0f};
+        f32 y{0.0f};
+        f32 z{0.0f};
+        f32 w{0.0f};
+
+        PackedVector4() = default;
+
+        PackedVector4(const Vector4T<f32>& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+
+        operator Vector4T<f32>() const {
+            return {x, y, z, w};
+        }
+
+        bool operator==(const PackedVector4& other) const = default;
+    };
 } // namespace star::math

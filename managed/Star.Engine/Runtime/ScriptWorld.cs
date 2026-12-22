@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 
 namespace Star.Runtime;
@@ -8,14 +7,17 @@ internal static unsafe class ScriptWorld
     private static readonly Dictionary<ulong, List<Script>> ByEntity = [];
     private static readonly List<Entity> Doomed = [];
     private static List<Script> _scripts = [];
+    private static List<GameSystem> _systems = [];
     private static bool _isRunning;
 
     public static IReadOnlyList<Script> Scripts => _scripts;
+    public static IReadOnlyList<GameSystem> Systems => _systems;
 
     public static void Begin()
     {
         Clear();
         _isRunning = true;
+        _systems = GameCode.Systems.Select(Create).ToList();
     }
 
     public static void End()
@@ -23,11 +25,17 @@ internal static unsafe class ScriptWorld
         _isRunning = false;
         foreach (var script in _scripts.ToArray())
             Retire(script);
+        foreach (var system in _systems)
+            if (system.HasStarted)
+                Run(system, s => s.OnDestroy(), nameof(GameSystem.OnDestroy));
         Clear();
     }
 
-    public static void Replace(IReadOnlyDictionary<Script, Script> replaced)
+    public static void Replace(IReadOnlyDictionary<Script, Script> replaced, IReadOnlyList<GameSystem> systems)
     {
+        ++QueryShape.Revision;
+        if (_isRunning)
+            _systems = [.. systems];
         _scripts = _scripts.Where(replaced.ContainsKey).Select(script => replaced[script]).ToList();
         ByEntity.Clear();
         foreach (var script in _scripts)
@@ -37,10 +45,14 @@ internal static unsafe class ScriptWorld
     public static T? Find<T>(ulong entity) where T : class =>
         ByEntity.TryGetValue(entity, out var scripts) ? scripts.OfType<T>().FirstOrDefault() : null;
 
+    public static Script? Find(ulong entity, Type type) =>
+        ByEntity.TryGetValue(entity, out var scripts) ? scripts.Find(type.IsInstanceOfType) : null;
+
     public static IEnumerable<T> All<T>() where T : class => _scripts.Where(script => script.IsAlive).OfType<T>().ToArray();
 
     public static Script Add(Entity entity, Type type)
     {
+        Structure.Change();
         var description = GameCode.Find(type) ??
                           throw new InvalidOperationException($"{type.Name} is not a script that can be added");
         if (Native.Functions.ComponentAdd(entity.Id, description.Id) == 0)
@@ -88,7 +100,9 @@ internal static unsafe class ScriptWorld
     public static void Update()
     {
         Start();
+        Each(system => system.OnUpdate(), nameof(GameSystem.OnUpdate));
         Each(type => type.HasUpdate, script => script.OnUpdate(), nameof(Script.OnUpdate));
+        Each(system => system.OnLateUpdate(), nameof(GameSystem.OnLateUpdate));
         Each(type => type.HasLateUpdate, script => script.OnLateUpdate(), nameof(Script.OnLateUpdate));
         Finish();
     }
@@ -96,6 +110,7 @@ internal static unsafe class ScriptWorld
     public static void FixedUpdate()
     {
         Start();
+        Each(system => system.OnFixedUpdate(), nameof(GameSystem.OnFixedUpdate));
         Each(type => type.HasFixedUpdate, script => script.OnFixedUpdate(), nameof(Script.OnFixedUpdate));
         Finish();
     }
@@ -131,6 +146,12 @@ internal static unsafe class ScriptWorld
 
     private static void Start()
     {
+        foreach (var system in _systems)
+            if (!system.HasStarted)
+            {
+                system.HasStarted = true;
+                Run(system, s => s.OnStart(), nameof(GameSystem.OnStart));
+            }
         for (var i = 0; i < _scripts.Count; ++i)
             if (!_scripts[i].HasStarted)
             {
@@ -147,6 +168,24 @@ internal static unsafe class ScriptWorld
                 Run(_scripts[i], work, method);
     }
 
+    private static void Each(Action<GameSystem> work, string method)
+    {
+        foreach (var system in _systems)
+            Run(system, work, method);
+    }
+
+    private static void Run(GameSystem system, Action<GameSystem> work, string method)
+    {
+        try
+        {
+            work(system);
+        }
+        catch (Exception exception)
+        {
+            system.Problems.Write($"{system.GetType().Name}.{method}", exception);
+        }
+    }
+
     private static void Run(Script script, Action<Script> work, string method)
     {
         if (!script.IsAlive)
@@ -157,19 +196,8 @@ internal static unsafe class ScriptWorld
         }
         catch (Exception exception)
         {
-            Report(script, method, exception);
+            script.Problems.Write($"{script.GetType().Name}.{method} on {script.Entity}", exception);
         }
-    }
-
-    private static void Report(Script script, string method, Exception exception)
-    {
-        var place = new StackTrace(exception, true).GetFrames().FirstOrDefault(frame => frame.GetFileName() != null);
-        var where = place != null ? $" at {GameCode.NameOf(place.GetFileName()!)}:{place.GetFileLineNumber()}" : "";
-        var problem = $"{script.GetType().Name}.{method} on {script.Entity}: {exception.GetType().Name}: {exception.Message}{where}";
-        if (problem == script.LastProblem)
-            return;
-        script.LastProblem = problem;
-        Log.Error(problem);
     }
 
     private static void Finish()
@@ -189,6 +217,8 @@ internal static unsafe class ScriptWorld
         script.IsAlive = false;
     }
 
+    public static GameSystem Create(Type type) => (GameSystem)Activator.CreateInstance(type, nonPublic: true)!;
+
     private static List<Script> Of(ulong entity)
     {
         if (!ByEntity.TryGetValue(entity, out var scripts))
@@ -198,6 +228,8 @@ internal static unsafe class ScriptWorld
 
     private static void Clear()
     {
+        ++QueryShape.Revision;
+        _systems = [];
         _scripts = [];
         ByEntity.Clear();
         Doomed.Clear();

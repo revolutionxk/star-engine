@@ -17,13 +17,14 @@ endif ()
 
 set(GENERATED_DIR "${CMAKE_BINARY_DIR}/managed/generated")
 set(MANAGED_DIR "${CMAKE_BINARY_DIR}/managed/output")
+set(GENERATED "${GENERATED_DIR}/Functions.g.cs" "${GENERATED_DIR}/Components.g.cs" "${GENERATED_DIR}/Queries.g.cs")
 file(GLOB_RECURSE MANAGED_SOURCES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/Star.Engine/*.cs"
         "${CMAKE_CURRENT_SOURCE_DIR}/Star.Compiler/*.cs"
 )
 
 add_custom_command(
-        OUTPUT "${GENERATED_DIR}/Functions.g.cs" "${GENERATED_DIR}/Components.g.cs"
+        OUTPUT ${GENERATED}
         COMMAND star_bindings "${GENERATED_DIR}"
         DEPENDS star_bindings
         VERBATIM
@@ -40,7 +41,7 @@ foreach (assembly IN ITEMS Star.Engine Star.Compiler)
                     "-p:StarGenerated=${GENERATED_DIR}"
                     "-p:BaseIntermediateOutputPath=${CMAKE_BINARY_DIR}/managed/obj/${assembly}/"
             DEPENDS ${MANAGED_SOURCES} "${project}" "${CMAKE_CURRENT_SOURCE_DIR}/Directory.Build.props"
-                    "${GENERATED_DIR}/Functions.g.cs" "${GENERATED_DIR}/Components.g.cs"
+                    ${GENERATED}
             COMMENT "Building ${assembly}"
             VERBATIM
     )

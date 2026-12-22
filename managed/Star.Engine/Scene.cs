@@ -2,7 +2,7 @@ using Star.Runtime;
 
 namespace Star;
 
-public static unsafe class Scene
+public static unsafe partial class Scene
 {
     public static IReadOnlyList<Entity> Roots => Entity.ChildrenOf(0);
 
@@ -13,6 +13,9 @@ public static unsafe class Scene
             : Native.ReadIds((ids, capacity) =>
                                  Native.Functions.EntitiesWith(EngineComponent<T>.Id, (ulong*)ids, capacity))
                     .Select(EngineComponent<T>.Of);
+
+    /// <summary>Runs the work now, or when the current Each ends.</summary>
+    public static void Later(Action work) => Structure.Later(work);
 
     /// <summary>Opens another scene when this frame ends, such as "Assets/Scenes/Level 2.starscene".</summary>
     public static void Load(string name) =>

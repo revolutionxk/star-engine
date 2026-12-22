@@ -2,6 +2,7 @@
 
 #include <any>
 #include <functional>
+#include <optional>
 #include <string>
 #include <typeindex>
 #include <vector>
@@ -49,11 +50,19 @@ namespace star::ecs {
         nlohmann::json initial;
         std::vector<reflection::AnyAttr> attributes;
         std::vector<std::string> options;
+        std::size_t offset{0};
+        bool is_saved{true};
+    };
+
+    struct PlainMemory {
+        std::vector<u8> initial;
+        std::size_t alignment{1};
     };
 
     struct DynamicComponent {
         std::string name;
         std::vector<DynamicField> fields;
+        std::optional<PlainMemory> memory;
     };
 
     struct DynamicValues {
@@ -71,7 +80,7 @@ namespace star::ecs {
     void register_dynamic_component(const DynamicComponent& component, DynamicEvents events = {});
     void unregister_dynamic_component(reflection::TypeId type);
 
-    void keep_as_unknown(World& world, reflection::TypeId type, const WriteContext& context);
+    void keep_as_unknown(World& world, reflection::TypeId type);
     bool keep_as_unknown(const Entity& entity, const std::any& saved);
     void bring_back_known(World& world, ReadContext& context);
 } // namespace star::ecs

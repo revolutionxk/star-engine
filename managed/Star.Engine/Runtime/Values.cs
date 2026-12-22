@@ -16,9 +16,18 @@ internal static class Values
         [typeof(Color)] = "color",
         [typeof(Quaternion)] = "rotation",
         [typeof(Entity)] = "entity",
+        [typeof(Vector2)] = "vector2",
+        [typeof(Vector4)] = "vector4",
+        [typeof(long)] = "long",
+        [typeof(ulong)] = "ulong",
+        [typeof(short)] = "short",
+        [typeof(ushort)] = "ushort",
+        [typeof(byte)] = "byte",
+        [typeof(sbyte)] = "sbyte",
+        [typeof(EntityId)] = "ulong",
     };
 
-    public static string? KindOf(Type type) => type.IsEnum ? "enum" : Kinds.GetValueOrDefault(type);
+    public static string? KindOf(Type type) => type.IsEnum ? type.GetEnumUnderlyingType() == typeof(int) ? "enum" : null : Kinds.GetValueOrDefault(type);
 
     public static void Write(Utf8JsonWriter json, object? value)
     {
@@ -29,7 +38,11 @@ internal static class Values
             case uint number: json.WriteNumberValue(number); break;
             case float number: json.WriteNumberValue(float.IsFinite(number) ? number : 0); break;
             case double number: json.WriteNumberValue(double.IsFinite(number) ? number : 0); break;
+            case long or ulong or short or ushort or byte or sbyte: json.WriteRawValue($"{value}"); break;
+            case EntityId id: json.WriteNumberValue(id.Value); break;
+            case Vector2 v: WriteParts(json, v.X, v.Y); break;
             case Vector3 v: WriteParts(json, v.X, v.Y, v.Z); break;
+            case Vector4 v: WriteParts(json, v.X, v.Y, v.Z, v.W); break;
             case Color c: WriteParts(json, c.R, c.G, c.B, c.A); break;
             case Quaternion q: WriteParts(json, q.X, q.Y, q.Z, q.W); break;
             case Entity entity: json.WriteStringValue(PathOf(entity)); break;
@@ -47,6 +60,10 @@ internal static class Values
         if (type == typeof(float)) return json.GetSingle();
         if (type == typeof(double)) return json.GetDouble();
         if (type == typeof(string)) return json.GetString() ?? "";
+        if (type == typeof(Vector2)) return new Vector2(Part(json, "x"), Part(json, "y"));
+        if (type == typeof(Vector4))
+            return new Vector4(Part(json, "x"), Part(json, "y"), Part(json, "z"), Part(json, "w"));
+        if (Kinds.ContainsKey(type) && type.IsPrimitive) return json.Deserialize(type);
         if (type == typeof(Vector3)) return new Vector3(Part(json, "x"), Part(json, "y"), Part(json, "z"));
         if (type == typeof(Color))
             return new Color(Part(json, "x"), Part(json, "y"), Part(json, "z"), Part(json, "w"));

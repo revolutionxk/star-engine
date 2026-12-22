@@ -37,6 +37,7 @@ namespace star::ecs {
         std::function<nlohmann::json(const Entity&, const WriteContext&)> serialize;
         std::function<void(const Entity&, const nlohmann::json&, ReadContext&)> deserialize;
         std::function<void(flecs::world&, std::string_view)> register_world;
+        std::function<flecs::entity_t(flecs::world&)> id_in;
     };
 
     template<reflection::EcsComponent T>
@@ -75,6 +76,7 @@ namespace star::ecs {
                 from_json(j, *e.get_mut<T>(), context);
         };
         info.register_world = [](flecs::world& w, std::string_view name) { w.component<T>(name.data()); };
+        info.id_in = [](flecs::world& w) { return w.component<T>().id(); };
 
         reflection::TypeRegistry::instance().extend<EcsComponentInfo>(reflection::id_of<T>(), std::move(info));
     }

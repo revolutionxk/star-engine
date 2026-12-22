@@ -23,6 +23,14 @@ internal struct RawContact
     public byte IsTrigger;
 }
 
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct RawChunk
+{
+    public ulong* Entities;
+    public int Count;
+    public fixed ulong Columns[6];
+}
+
 internal static unsafe class Native
 {
     public static NativeFunctions Functions;

@@ -89,6 +89,8 @@ namespace star::reflection {
     struct RuntimeTypeInfo {
         std::string_view name;
         TypeId id;
+        std::size_t size{0};
+        bool is_plain{false};
         std::vector<RuntimeField> fields;
         std::unordered_map<std::type_index, std::any> extensions;
 
@@ -113,7 +115,8 @@ namespace star::reflection {
             if (m_types.contains(id))
                 return;
 
-            RuntimeTypeInfo info{.name = type_name<T>(), .id = id};
+            RuntimeTypeInfo info{
+                .name = type_name<T>(), .id = id, .size = sizeof(T), .is_plain = std::is_trivially_copyable_v<T>};
 
             for_each_field_desc<T>([&info]<typename T0>(const T0& field_desc) {
                 using FD = std::decay_t<T0>;

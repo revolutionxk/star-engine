@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include "star/core/logger.hpp"
 #include "star/ecs/clone.hpp"
@@ -21,6 +23,12 @@ namespace star::scripting {
 
     static ScriptServices s_services;
     static ScriptRequests* s_requests{nullptr};
+    static std::vector<ecs_query_t*> s_queries;
+
+    void forget_queries() {
+        for (auto* query : std::exchange(s_queries, {}))
+            ecs_query_fini(query);
+    }
 
     void set_native_context(const ScriptServices& services, ScriptRequests& requests) {
         s_services = services;
@@ -158,6 +166,49 @@ namespace star::scripting {
         };
         if (storage)
             visit(visit, s_services.scene->root());
+        return count;
+    }
+
+    static u64 query_find(const u64* with, const i32 with_count, const u64* without, const i32 without_count) {
+        ecs_query_desc_t wanted{};
+        i32 term = 0;
+        const auto add = [&](const u64 type, const i16 kind) {
+            const auto* storage = storage_of(type);
+            if (!storage || term == FLECS_TERM_COUNT_MAX)
+                return false;
+            wanted.terms[term].id = storage->id_in(world().native());
+            wanted.terms[term].oper = kind;
+            ++term;
+            return true;
+        };
+        for (i32 i = 0; i < with_count; ++i)
+            if (!add(with[i], EcsAnd))
+                return 0;
+        for (i32 i = 0; i < without_count; ++i)
+            if (!add(without[i], EcsNot))
+                return 0;
+        wanted.cache_kind = EcsQueryCacheAuto;
+        auto* query = ecs_query_init(world().native(), &wanted);
+        if (query)
+            s_queries.push_back(query);
+        return reinterpret_cast<u64>(query);
+    }
+
+    static i32 query_chunks(const u64 id, const i32 columns, QueryChunk* chunks, const i32 capacity) {
+        const auto* query = reinterpret_cast<const ecs_query_t*>(id);
+        auto it = ecs_query_iter(world().native(), query);
+        i32 count = 0;
+        while (ecs_query_next(&it)) {
+            if (it.count == 0)
+                continue;
+            if (count < capacity) {
+                QueryChunk chunk{.entities = it.entities, .count = it.count};
+                for (i8 i = 0; i < std::min(columns, QUERY_COLUMNS); ++i)
+                    chunk.columns[i] = ecs_field_w_size(&it, ecs_field_size(&it, i), i);
+                chunks[count] = chunk;
+            }
+            ++count;
+        }
         return count;
     }
 

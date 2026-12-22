@@ -23,6 +23,35 @@ internal sealed class ScriptProperty
     public Type Type => _field?.FieldType ?? _property!.PropertyType;
     public bool IsUsable => Kind.Length > 0 && (_field is { IsInitOnly: false } || _property is { CanRead: true, CanWrite: true });
 
+    public void Describe(Utf8JsonWriter json, object owner)
+    {
+        json.WriteString("name", Name);
+        json.WriteString("label", Member.GetCustomAttribute<PropertyAttribute>()?.Title ?? Words(Name));
+        json.WriteString("kind", Kind);
+        json.WritePropertyName("value");
+        Values.Write(json, Get(owner));
+        if (Member.GetCustomAttribute<TipAttribute>() is { } tip)
+            json.WriteString("tip", tip.Text);
+        if (Member.GetCustomAttribute<GroupAttribute>() is { } group)
+            json.WriteString("group", group.Name);
+        if (Member.GetCustomAttribute<RangeAttribute>() is { } range)
+        {
+            json.WriteStartArray("range");
+            json.WriteNumberValue(range.Min);
+            json.WriteNumberValue(range.Max);
+            json.WriteEndArray();
+            if (range.Step > 0)
+                json.WriteNumber("step", range.Step);
+        }
+        if (Type.IsEnum)
+        {
+            json.WriteStartArray("options");
+            foreach (var option in Enum.GetNames(Type))
+                json.WriteStringValue(option);
+            json.WriteEndArray();
+        }
+    }
+
     public object? Get(object script) => _field != null ? _field.GetValue(script) : _property!.GetValue(script);
 
     public void Set(object script, object? value)
@@ -31,6 +60,19 @@ internal sealed class ScriptProperty
             _field.SetValue(script, value);
         else
             _property!.SetValue(script, value);
+    }
+
+    private static string Words(string name)
+    {
+        var words = new StringBuilder();
+        foreach (var letter in name.TrimStart('_'))
+        {
+            var starts = char.IsUpper(letter) && words.Length > 0 && !char.IsUpper(words[^1]) && words[^1] != ' ';
+            if (starts)
+                words.Append(' ');
+            words.Append(words.Length == 0 ? char.ToUpperInvariant(letter) : starts ? char.ToLowerInvariant(letter) : letter);
+        }
+        return words.ToString();
     }
 }
 
@@ -43,7 +85,7 @@ internal sealed class ScriptType
     {
         Type = type;
         Name = type.FullName!;
-        Id = Hash(Name);
+        Id = ComponentIds.Hash(Name);
         Properties = PropertiesOf(type).ToArray();
         HasUpdate = Overrides(nameof(Script.OnUpdate));
         HasLateUpdate = Overrides(nameof(Script.OnLateUpdate));
@@ -76,31 +118,7 @@ internal sealed class ScriptType
         foreach (var property in Properties)
         {
             json.WriteStartObject();
-            json.WriteString("name", property.Name);
-            json.WriteString("label", property.Member.GetCustomAttribute<PropertyAttribute>()?.Title ?? Words(property.Name));
-            json.WriteString("kind", property.Kind);
-            json.WritePropertyName("value");
-            Values.Write(json, property.Get(initial));
-            if (property.Member.GetCustomAttribute<TipAttribute>() is { } tip)
-                json.WriteString("tip", tip.Text);
-            if (property.Member.GetCustomAttribute<GroupAttribute>() is { } group)
-                json.WriteString("group", group.Name);
-            if (property.Member.GetCustomAttribute<RangeAttribute>() is { } range)
-            {
-                json.WriteStartArray("range");
-                json.WriteNumberValue(range.Min);
-                json.WriteNumberValue(range.Max);
-                json.WriteEndArray();
-                if (range.Step > 0)
-                    json.WriteNumber("step", range.Step);
-            }
-            if (property.Type.IsEnum)
-            {
-                json.WriteStartArray("options");
-                foreach (var option in Enum.GetNames(property.Type))
-                    json.WriteStringValue(option);
-                json.WriteEndArray();
-            }
+            property.Describe(json, initial);
             json.WriteEndObject();
         }
         json.WriteEndArray();
@@ -154,26 +172,5 @@ internal sealed class ScriptType
                             Log.Warning($"{type.Name}.{property.Name} cannot be a [Property]. It needs a type such as float, string, Vector3 or an enum, and a setter");
                         return property.IsUsable;
                     });
-    }
-
-    private static string Words(string name)
-    {
-        var words = new StringBuilder();
-        foreach (var letter in name.TrimStart('_'))
-        {
-            var starts = char.IsUpper(letter) && words.Length > 0 && !char.IsUpper(words[^1]) && words[^1] != ' ';
-            if (starts)
-                words.Append(' ');
-            words.Append(words.Length == 0 ? char.ToUpperInvariant(letter) : starts ? char.ToLowerInvariant(letter) : letter);
-        }
-        return words.ToString();
-    }
-
-    private static ulong Hash(string name)
-    {
-        var hash = 0xcbf29ce484222325;
-        foreach (var letter in Encoding.UTF8.GetBytes(name))
-            hash = (hash ^ letter) * 0x100000001b3;
-        return hash;
     }
 }

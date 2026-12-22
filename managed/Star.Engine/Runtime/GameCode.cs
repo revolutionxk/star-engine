@@ -10,6 +10,8 @@ internal static class GameCode
     private static CodeContext? _context;
     private static Dictionary<ulong, ScriptType> _types = [];
 
+    public static IReadOnlyList<Type> Systems { get; private set; } = [];
+
     public static string NameOf(string file)
     {
         var root = _context?.Code?.GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -31,6 +33,8 @@ internal static class GameCode
             json.WriteStartArray();
             foreach (var type in _types.Values.OrderBy(type => type.Name, StringComparer.Ordinal))
                 type.Describe(json);
+            foreach (var type in (_context?.Code?.GetTypes() ?? []).Where(DataType.IsData).OrderBy(type => type.FullName, StringComparer.Ordinal))
+                new DataType(type).Describe(json);
             json.WriteEndArray();
         }
         return text.ToArray();
@@ -48,8 +52,16 @@ internal static class GameCode
                             .Select(type => new ScriptType(type))
                             .ToDictionary(type => type.Id);
 
+        Systems = assembly.GetTypes()
+                          .Where(type => type.IsAssignableTo(typeof(GameSystem)) && !type.IsAbstract && !type.IsGenericTypeDefinition)
+                          .OrderBy(type => type.GetCustomAttribute<OrderAttribute>()?.Number ?? 0)
+                          .ThenBy(type => type.FullName, StringComparer.Ordinal)
+                          .ToArray();
         if (_context is { Code: { } old })
-            ScriptWorld.Replace(new StateTransfer(old, assembly, types).MoveAll(ScriptWorld.Scripts));
+        {
+            var (scripts, systems) = new StateTransfer(old, assembly, types).Move(ScriptWorld.Scripts, ScriptWorld.Systems, Systems);
+            ScriptWorld.Replace(scripts, systems);
+        }
         context.Code = assembly;
         return Use(context, types);
     }
@@ -58,6 +70,7 @@ internal static class GameCode
     private static WeakReference? Drop()
     {
         ScriptWorld.End();
+        Systems = [];
         return Use(null, []);
     }
 

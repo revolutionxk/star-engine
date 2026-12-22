@@ -41,6 +41,14 @@ namespace star::math {
         v.w = j.value("w", v.w);
     }
 
+    inline void to_json(nlohmann::json& j, const PackedVector4& v) {
+        j = {{"x", v.x}, {"y", v.y}, {"z", v.z}, {"w", v.w}};
+    }
+
+    inline void from_json(const nlohmann::json& j, PackedVector4& v) {
+        v = j.get<Vector4T<f32>>();
+    }
+
     template<std::floating_point T>
     void to_json(nlohmann::json& j, const QuaternionT<T>& q) {
         j = {{"x", q.x}, {"y", q.y}, {"z", q.z}, {"w", q.w}};

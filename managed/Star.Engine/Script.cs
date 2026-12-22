@@ -8,7 +8,7 @@ public abstract class Script : Component
     internal ScriptType Description { get; set; } = null!;
     internal bool HasStarted { get; set; }
     internal bool IsAlive { get; set; } = true;
-    internal string LastProblem { get; set; } = "";
+    internal ProblemLog Problems { get; } = new();
 
     internal override ulong TypeId => Description.Id;
 

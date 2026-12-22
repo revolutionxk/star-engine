@@ -33,6 +33,12 @@ namespace star::editor {
         return {.step = step, .min = range.min, .max = range.max, .decimals = decimals_for(step)};
     }
 
+    static NumberStyle axis_style(const RuntimeField& field) {
+        auto style = style_of(field, 0.05f);
+        style.decimals = std::min(style.decimals, 2);
+        return style;
+    }
+
     static MakeField make_axes(std::vector<Binding<f32>> parts, NumberStyle style, const Edit& edit) {
         return [parts = std::move(parts), style = std::move(style), edit](Rml::Element& parent) {
             constexpr std::array NAMES{"x", "y", "z", "w"};
@@ -93,17 +99,28 @@ namespace star::editor {
                 .set = [rgb](const Vector4& color) { rgb.set({color.x, color.y, color.z}); }};
     }
 
-    static std::vector<Binding<f32>> parts_of(const Binding<Vector3>& whole) {
+    static Binding<Vector4> as_aligned(const Binding<PackedVector4>& packed) {
+        return {.get = [packed] { return Vector4{packed.get()}; },
+                .set = [packed](const Vector4& value) { packed.set(value); }};
+    }
+
+    template<typename Vector>
+    static std::vector<Binding<f32>> parts_of(const Binding<Vector>& whole,
+                                              const std::initializer_list<f32 Vector::*> members) {
         std::vector<Binding<f32>> parts;
-        for (const std::size_t i : {0u, 1u, 2u})
-            parts.push_back({.get = [whole, i] { return whole.get().data[i]; },
+        for (const auto member : members)
+            parts.push_back({.get = [whole, member] { return whole.get().*member; },
                              .set =
-                                 [whole, i](const f32& value) {
+                                 [whole, member](const f32& value) {
                                      auto changed = whole.get();
-                                     changed.data[i] = value;
+                                     changed.*member = value;
                                      whole.set(changed);
                                  }});
         return parts;
+    }
+
+    static std::vector<Binding<f32>> parts_of(const Binding<Vector3>& whole) {
+        return parts_of<Vector3>(whole, {&Vector3::x, &Vector3::y, &Vector3::z});
     }
 
     static Binding<Vector3> as_degrees(const Binding<Quaternion>& rotation) {
@@ -246,18 +263,28 @@ namespace star::editor {
             maker = make<ColorField>(std::ref(m_colors), as_opaque(as_is<Vector3>(field, data)), false, edit);
         else if (kind == typeid(Vector4) && field.has_attr<attr::Color>())
             maker = make<ColorField>(std::ref(m_colors), as_is<Vector4>(field, data), true, edit);
-        else if (kind == typeid(Vector3)) {
-            auto style = style_of(field, 0.05f);
-            style.decimals = std::min(style.decimals, 2);
-            maker = make_axes(parts_of(as_is<Vector3>(field, data)), std::move(style), edit);
-        } else if (kind == typeid(Quaternion))
+        else if (kind == typeid(PackedVector4) && field.has_attr<attr::Color>())
+            maker = make<ColorField>(std::ref(m_colors), as_aligned(as_is<PackedVector4>(field, data)), true, edit);
+        else if (kind == typeid(Vector2))
+            maker = make_axes(parts_of<Vector2>(as_is<Vector2>(field, data), {&Vector2::x, &Vector2::y}),
+                              axis_style(field), edit);
+        else if (kind == typeid(Vector3))
+            maker = make_axes(parts_of(as_is<Vector3>(field, data)), axis_style(field), edit);
+        else if (kind == typeid(PackedVector4))
+            maker = make_axes(
+                parts_of<PackedVector4>(as_is<PackedVector4>(field, data),
+                                        {&PackedVector4::x, &PackedVector4::y, &PackedVector4::z, &PackedVector4::w}),
+                axis_style(field), edit);
+        else if (kind == typeid(Quaternion))
             maker =
                 make_axes(parts_of(as_degrees(as_is<Quaternion>(field, data))), {.step = 0.5f, .decimals = 1}, edit);
         else
             return;
         auto& property = add(label, std::move(maker));
         property.tip = field.find_attr<attr::Tooltip>().value_or(attr::Tooltip{}).text;
-        property.is_vector = kind == typeid(Quaternion) || (kind == typeid(Vector3) && !field.has_attr<attr::Color>());
+        property.is_vector = kind == typeid(Quaternion) ||
+                             ((kind == typeid(Vector2) || kind == typeid(Vector3) || kind == typeid(PackedVector4)) &&
+                              !field.has_attr<attr::Color>());
 
         if (const auto owner = field.find_attr<attr::EnabledBy>())
             if (const auto toggle = std::ranges::find(type.fields, owner->key, &RuntimeField::key);

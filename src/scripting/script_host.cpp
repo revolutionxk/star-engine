@@ -33,6 +33,7 @@ namespace star::scripting {
         ScriptServices services;
         ScriptRequests requests;
         std::vector<TypeId> types;
+        std::vector<TypeId> scripts;
         std::vector<WaitingScript> waiting;
         std::unordered_map<TypeId, nlohmann::json> mirrored;
         u64 mirrored_entity{0};
@@ -77,12 +78,25 @@ namespace star::scripting {
     static const ecs::ValueType* value_type_of(const std::string& kind) {
         using ecs::ValueType;
         static const std::unordered_map<std::string, const ValueType*> types{
-            {"bool", &ValueType::of<bool>()},          {"int", &ValueType::of<i32>()},
-            {"uint", &ValueType::of<u32>()},           {"float", &ValueType::of<f32>()},
-            {"double", &ValueType::of<f64>()},         {"text", &ValueType::of<std::string>()},
-            {"entity", &ValueType::of<std::string>()}, {"vector3", &ValueType::of<Vector3>()},
-            {"color", &ValueType::of<Vector4>()},      {"rotation", &ValueType::of<Quaternion>()},
+            {"bool", &ValueType::of<bool>()},
+            {"int", &ValueType::of<i32>()},
+            {"uint", &ValueType::of<u32>()},
+            {"float", &ValueType::of<f32>()},
+            {"double", &ValueType::of<f64>()},
+            {"text", &ValueType::of<std::string>()},
+            {"entity", &ValueType::of<std::string>()},
+            {"vector3", &ValueType::of<Vector3>()},
+            {"color", &ValueType::of<PackedVector4>()},
+            {"rotation", &ValueType::of<Quaternion>()},
             {"enum", &ValueType::of<i32>()},
+            {"vector2", &ValueType::of<Vector2>()},
+            {"vector4", &ValueType::of<PackedVector4>()},
+            {"long", &ValueType::of<i64>()},
+            {"ulong", &ValueType::of<u64>()},
+            {"short", &ValueType::of<i16>()},
+            {"ushort", &ValueType::of<u16>()},
+            {"byte", &ValueType::of<u8>()},
+            {"sbyte", &ValueType::of<i8>()},
         };
         const auto it = types.find(kind);
         return it != types.end() ? it->second : nullptr;
@@ -98,7 +112,11 @@ namespace star::scripting {
             .type = value_type_of(kind),
             .initial = described.at("value"),
             .options = described.value("options", std::vector<std::string>{}),
+            .offset = described.value("offset", std::size_t{0}),
+            .is_saved = described.value("is_saved", true),
         };
+        if (!field.is_saved)
+            field.attributes.push_back(reflection::AnyAttr::from(attr::HideInEditor{}));
         if (kind == "color")
             field.attributes.push_back(reflection::AnyAttr::from(attr::Color{}));
         if (kind == "entity")
@@ -143,8 +161,14 @@ namespace star::scripting {
             }
             for (const auto& field : script.at("fields"))
                 component.fields.push_back(field_from(field));
-            ecs::register_dynamic_component(component, events());
             types.push_back(id);
+            if (const auto memory = script.find("memory"); memory != script.end()) {
+                component.memory = {.initial = memory->get<std::vector<u8>>(), .alignment = script.at("alignment")};
+                ecs::register_dynamic_component(component);
+            } else {
+                ecs::register_dynamic_component(component, events());
+                scripts.push_back(id);
+            }
         }
     }
 
@@ -229,13 +253,14 @@ namespace star::scripting {
 
         m_impl->is_reloading = true;
         m_impl->mirrored.clear();
-        const ecs::WriteContext saving{resources};
+        forget_queries();
         for (const auto type : m_impl->types) {
             for (auto* scene : scenes)
-                ecs::keep_as_unknown(scene->world(), type, saving);
+                ecs::keep_as_unknown(scene->world(), type);
             ecs::unregister_dynamic_component(type);
         }
         m_impl->types.clear();
+        m_impl->scripts.clear();
         m_impl->register_types(nlohmann::json::parse(answer));
         ecs::ReadContext reading{resources};
         for (auto* scene : scenes)
@@ -259,7 +284,7 @@ namespace star::scripting {
         const auto& registry = reflection::TypeRegistry::instance();
         const auto visit = [&](const auto& self, const ecs::Entity& parent) -> void {
             for (const auto& child : parent.children()) {
-                for (const auto type : m_impl->types)
+                for (const auto type : m_impl->scripts)
                     if (registry.extension<ecs::EcsComponentInfo>(type)->has(child))
                         m_impl->waiting.push_back({child.id(), type});
                 self(self, child);
@@ -273,6 +298,7 @@ namespace star::scripting {
         if (!m_impl->is_running)
             return;
         m_impl->managed.end();
+        forget_queries();
         m_impl->is_running = false;
         m_impl->waiting.clear();
         m_impl->mirrored.clear();
@@ -355,7 +381,7 @@ namespace star::scripting {
             return;
         if (std::exchange(m_impl->mirrored_entity, entity.id()) != entity.id())
             m_impl->mirrored.clear();
-        for (const auto type : m_impl->types)
+        for (const auto type : m_impl->scripts)
             m_impl->mirror(entity, type);
     }
 

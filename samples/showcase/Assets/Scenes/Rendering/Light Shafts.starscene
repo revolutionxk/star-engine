@@ -1662,6 +1662,39 @@
         }
       },
       "name": "Fog"
+    },
+    {
+      "components": {
+        "IndirectLightVolume": {
+          "brightness": 1.0,
+          "enabled": true,
+          "size": {
+            "x": 12.6,
+            "y": 8.4,
+            "z": 33.0
+          },
+          "spacing": 1.4
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.2999999999999998,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Indirect light"
     }
   ],
   "render": {

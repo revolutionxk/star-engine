@@ -4254,6 +4254,39 @@
         }
       },
       "name": "Main Camera"
+    },
+    {
+      "components": {
+        "IndirectLightVolume": {
+          "brightness": 1.0,
+          "enabled": true,
+          "size": {
+            "x": 28.0,
+            "y": 11.5,
+            "z": 16.0
+          },
+          "spacing": 1.4
+        },
+        "Transform": {
+          "position": {
+            "x": -0.5,
+            "y": 0.25,
+            "z": -0.3
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Indirect light"
     }
   ],
   "render": {

@@ -12,15 +12,15 @@ cmake -P samples/showcase/fetch_models.cmake
 |---|---|
 | Rendering/Materials | Metallic by roughness, and measured metals |
 | Rendering/Textures | Full PBR models, mirrored normal maps, transparency modes |
-| Rendering/Sponza | Sun shadows, occlusion and exposure in a large model |
+| Rendering/Sponza | Sun shadows, bounced light and exposure in a large model |
 | Rendering/Lights | 16 lights, each with its shadow |
 | Rendering/Shadows | Cascades over 150 m, thin rails, soft edges far from the object |
 | Rendering/Sky | A low sun. Drag it in the sky |
 | Rendering/Night | Lamps in mist, stars, bloom and exposure in the dark |
 | Rendering/Environment | Light from an HDR image only |
 | Rendering/Reflections | Screen space reflections on polished metal |
-| Rendering/Cornell Box | Direct light and its shadow. The set for bounced light |
-| Rendering/Light Shafts | Sunlight and a spot crossing the air |
+| Rendering/Cornell Box | Light bounced between the walls and the boxes |
+| Rendering/Light Shafts | Sunlight and a spot crossing the air, in a hall lit by what bounces off the floor |
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |
 | Physics/Playground | Press play: a wall, dominoes, bounciness and friction |
 | Performance/Crowd | 1600 objects in a handful of draws |
@@ -30,7 +30,6 @@ cmake -P samples/showcase/fetch_models.cmake
 
 What each set still needs:
 
-- **Cornell Box**: global illumination
 - **Course**: skeletal animation and a character controller
 - **Level**: scripts, and triggers in the physics
 

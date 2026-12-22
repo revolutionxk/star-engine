@@ -1,0 +1,62 @@
+{
+  "prefab": {
+    "children": [],
+    "components": {
+      "Bullet": {},
+      "Collider": {
+        "half_extents": {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.5
+        },
+        "half_height": 0.5,
+        "radius": 0.12,
+        "shape": "Sphere",
+        "trigger": true
+      },
+      "Light": {
+        "ambient": 0.0,
+        "color": {
+          "w": 1.0,
+          "x": 1.0,
+          "y": 0.35,
+          "z": 0.1
+        },
+        "inner_angle_deg": 30.0,
+        "intensity": 4.0,
+        "outer_angle_deg": 45.0,
+        "range": 2.5,
+        "shadows": false,
+        "type": "Point"
+      },
+      "MeshRenderer": {
+        "cast_shadow": true,
+        "layer": 0,
+        "material": {
+          "name": "Assets/Materials/Red.starmat",
+          "uuid": "502b7f4cb62defe66cc6800225dfc761"
+        },
+        "mesh": {
+          "name": "__default_sphere"
+        },
+        "receive_shadow": true,
+        "visible": true
+      },
+      "RigidBody": {
+        "friction": 0.5,
+        "lock_rotation": false,
+        "motion": "Kinematic",
+        "restitution": 0.0
+      },
+      "Transform": {
+        "scale": {
+          "x": 0.12,
+          "y": 0.12,
+          "z": 0.12
+        }
+      }
+    },
+    "name": "Bullet"
+  },
+  "version": 1
+}

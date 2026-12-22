@@ -9,12 +9,15 @@
 #include "star/math/math.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
+#include "star/rendering/components/reflection_probe.hpp"
 #include "star/rendering/debug_renderer.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::editor {
     constexpr f32 DEG2RAD = 0.01745329252f;
     constexpr Color4 VOLUME_COLOR{1.0f, 0.8f, 0.35f, 1.0f};
+    constexpr Color4 PROBE_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
+    constexpr f32 EYE_RADIUS = 0.15f;
 
     static void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
         const Vector3 seed = std::abs(n.y) < 0.99f ? Vector3::up() : Vector3::right();
@@ -122,5 +125,11 @@ namespace star::editor {
         if (const auto* volume = selected.is_valid() ? selected.get<components::IndirectLightVolume>() : nullptr)
             debug.draw_box(ecs::world_position(selected) + Vector3{0.0f, volume->size.y * 0.5f, 0.0f},
                            volume->size * 0.5f, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, VOLUME_COLOR);
+        if (const auto* probe = selected.is_valid() ? selected.get<components::ReflectionProbe>() : nullptr) {
+            const Vector3 floor = ecs::world_position(selected);
+            debug.draw_box(floor + Vector3{0.0f, probe->size.y * 0.5f, 0.0f}, probe->size * 0.5f,
+                           Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, PROBE_COLOR);
+            debug.draw_sphere(floor + Vector3{0.0f, probe->height, 0.0f}, EYE_RADIUS, PROBE_COLOR);
+        }
     }
 } // namespace star::editor

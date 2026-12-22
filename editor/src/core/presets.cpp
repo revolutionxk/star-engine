@@ -10,6 +10,7 @@
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/ui/components/ui_screen.hpp"
 
@@ -90,6 +91,8 @@ namespace star::editor {
               lamp("Stage light", Light::Type::Spot, 3200.0f, 20.0f, 18.0f, 28.0f),
               {"Indirect light", "grid-3x3",
                [](const PresetSource&) { return saved(Transform{}, components::IndirectLightVolume{}); }},
+              {"Reflection probe", "aperture",
+               [](const PresetSource&) { return saved(Transform{}, components::ReflectionProbe{}); }},
               {"Fog", "cloud-fog", [](const PresetSource&) { return saved(components::Fog{}); }, false}}},
             {"Physics",
              "weight",

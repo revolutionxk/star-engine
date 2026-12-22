@@ -17,6 +17,7 @@
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/ui/components/ui_screen.hpp"
 #include "star/ui/dom.hpp"
@@ -46,6 +47,8 @@ namespace star::editor {
             return {"cloud-fog", "a"};
         if (entity.has<components::IndirectLightVolume>())
             return {"grid-3x3", "g"};
+        if (entity.has<components::ReflectionProbe>())
+            return {"aperture", "b"};
         if (entity.has<components::UiScreen>())
             return {"monitor", "b"};
         if (entity.has<components::MeshRenderer>())
@@ -68,6 +71,8 @@ namespace star::editor {
             return {"cloud-fog", "a"};
         if (name == "IndirectLightVolume")
             return {"grid-3x3", "g"};
+        if (name == "ReflectionProbe")
+            return {"aperture", "b"};
         if (name == "UiScreen")
             return {"monitor", "b"};
         if (name == "MeshRenderer")
@@ -87,7 +92,7 @@ namespace star::editor {
         if (name == "UiScreen")
             return "Interface";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
-            name == "Fog" || name == "IndirectLightVolume" || name == "Camera")
+            name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera")
             return "Rendering";
         return "Game";
     }

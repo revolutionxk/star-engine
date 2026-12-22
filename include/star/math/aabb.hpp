@@ -149,19 +149,13 @@ namespace star::math {
             return Vector3T<T>{(index & 1) ? max.x : min.x, (index & 2) ? max.y : min.y, (index & 4) ? max.z : min.z};
         }
 
-        template<typename Matrix4T>
-        AABBT transformed(const Matrix4T& matrix) const {
-            if (!is_valid()) {
+        template<typename Matrix>
+        [[nodiscard]] AABBT transformed(const Matrix& matrix) const {
+            if (!is_valid())
                 return *this;
-            }
-
-            AABBT result = from_point(matrix * Vector4T<T>(min, T(1)));
-
-            for (size_t i = 1; i < 8; ++i) {
-                const auto transformed_corner = matrix * Vector4T<T>(corner(i), T(1));
-                result.expand(Vector3T<T>(transformed_corner.x, transformed_corner.y, transformed_corner.z));
-            }
-
+            AABBT result;
+            for (size_t i = 0; i < 8; ++i)
+                result.expand(matrix.transform_point(corner(i)));
             return result;
         }
 

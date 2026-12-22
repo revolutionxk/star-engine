@@ -118,3 +118,12 @@ TEST_CASE("AABB - expand by point grows the box", "[math][aabb]") {
     REQUIRE(box.max.z == Catch::Approx(5.0f));
     REQUIRE(box.contains({1.0f, 2.0f, 3.0f}));
 }
+
+TEST_CASE("AABB - a transformed box holds every moved corner", "[math][aabb]") {
+    const AABB box{{-1.0f, -1.0f, -1.0f}, {1.0f, 1.0f, 1.0f}};
+    const auto turned = box.transformed(Matrix4::translate({5.0f, 0.0f, 0.0f}) *
+                                        Matrix4::from_quaternion(Quaternion::from_euler(0.0f, radians(45.0f), 0.0f)));
+    CHECK(turned.center().x == Catch::Approx(5.0f));
+    CHECK(turned.half_extents().x == Catch::Approx(std::sqrt(2.0f)));
+    CHECK(turned.half_extents().y == Catch::Approx(1.0f));
+}

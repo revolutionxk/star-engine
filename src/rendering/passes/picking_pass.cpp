@@ -16,6 +16,8 @@ namespace star::rendering {
         : m_device(device), m_resources(resources) {}
 
     PickingPass::~PickingPass() {
+        if (m_awaiting_readback)
+            m_device.context()->finish_read(m_ready_frame);
         m_target.destroy();
         if (m_readback.is_valid()) {
             m_device.destroy_texture(m_readback);

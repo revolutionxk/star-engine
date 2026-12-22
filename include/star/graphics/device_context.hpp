@@ -133,6 +133,11 @@ namespace star::graphics {
         virtual u32 read_texture(Handle<Texture> texture, void* data) = 0;
         [[nodiscard]] virtual u32 current_frame() const = 0;
 
+        void finish_read(const u32 ready_frame) {
+            while (current_frame() < ready_frame)
+                end_frame();
+        }
+
         [[nodiscard]] virtual FrameStats frame_stats() const = 0;
         virtual void collect_view_stats(std::vector<ViewStats>& out) const = 0;
 

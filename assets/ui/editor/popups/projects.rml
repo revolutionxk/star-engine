@@ -1,0 +1,20 @@
+<div class="side">
+	<svg src="/editor/mark.svg"/>
+	<h2>Star Engine</h2>
+	<p class="soft">Start something new</p>
+	<label>Name</label>
+	<input type="text" class="text" placeholder="My game" data-value="name"/>
+	<label>Folder</label>
+	<div class="picked"><input type="text" class="text" data-value="folder"/><button data-event-click="choose_folder()">Choose</button></div>
+	<div class="foot"><button class="primary" data-class-disabled="name == ''" data-event-click="create()">Create project</button></div>
+</div>
+<div class="main">
+	<h3>Recent projects</h3>
+	<div class="scroll">
+		<div class="hint" data-if="recent.size == 0">Projects you open show up here.</div>
+		<div class="recent" data-for="project, i : recent" data-style-animation="0.18 + i * 0.05 + 's quartic-out 1 rise'" data-event-click="open(i)">
+			<div>{{project.name}}</div><div class="where">{{project.where}}</div>
+		</div>
+	</div>
+	<div class="foot"><button data-event-click="browse()">Open another project...</button></div>
+</div>

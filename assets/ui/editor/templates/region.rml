@@ -1,0 +1,12 @@
+<template name="region">
+<head></head>
+<body>
+	<div class="tabs" data-class-target="drop_region == region.id" data-event-dragover="tab_over(region.id)" data-event-dragout="tab_over('')" data-event-dragdrop="tab_dropped(region.id)">
+		<div class="tab" data-for="tab : region.tabs" data-class-active="tab.is_active" data-attr-panel="tab.title" data-event-mousedown="tab_pressed(tab.title, ev.button)">
+			<svg data-attr-src="tab.icon"/><span>{{tab.title}}</span>
+		</div>
+		<tab-line/>
+	</div>
+	<div class="content"/>
+</body>
+</template>

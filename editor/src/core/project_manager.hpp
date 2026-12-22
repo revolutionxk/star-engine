@@ -27,12 +27,13 @@ namespace star::editor {
 
         [[nodiscard]] static std::filesystem::path default_projects_dir();
 
+        [[nodiscard]] static std::filesystem::path config_dir();
+
       private:
         void activate(project::Project project);
         void remember(const std::filesystem::path& root);
         void load_recent();
         void save_recent() const;
-        static std::filesystem::path config_dir();
         static std::filesystem::path recent_file();
 
         std::optional<project::Project> m_active;

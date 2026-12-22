@@ -23,7 +23,7 @@ namespace star {
                 attr::EnumOptions("Static", "Kinematic", "Dynamic"),
             field("friction", "Friction", &components::RigidBody::friction) | attr::Speed{0.01f} |
                 attr::Range{0.0f, 1.0f},
-            field("restitution", "Restitution", &components::RigidBody::restitution) | attr::Speed{0.01f} |
+            field("restitution", "Bounciness", &components::RigidBody::restitution) | attr::Speed{0.01f} |
                 attr::Range{0.0f, 1.0f},
             field("body", "Body", &components::RigidBody::body) | attr::HideInEditor{} | attr::Transient{});
     };

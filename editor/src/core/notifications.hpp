@@ -14,6 +14,7 @@ namespace star::editor {
     };
 
     struct Notification {
+        u64 id{0};
         Severity severity{Severity::Info};
         std::string title;
         std::vector<std::string> details;
@@ -26,7 +27,7 @@ namespace star::editor {
         void warn(std::string title, std::vector<std::string> details);
         void error(std::string title, std::string reason);
 
-        void dismiss(std::size_t index);
+        void dismiss(u64 id);
         void update(f32 delta_time);
 
         [[nodiscard]] const std::vector<Notification>& visible() const noexcept {
@@ -40,5 +41,6 @@ namespace star::editor {
         void show(Notification notification);
 
         std::vector<Notification> m_visible;
+        u64 m_next_id{1};
     };
 } // namespace star::editor

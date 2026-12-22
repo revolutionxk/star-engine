@@ -18,12 +18,12 @@ namespace star {
         static constexpr std::string_view name = "Camera";
         static constexpr bool is_component = true;
         static constexpr auto fields = std::make_tuple(
-            field("fov_y", "FOV (Y)", &components::Camera::fov_y) | attr::Speed{0.5f} | attr::Range{1.f, 179.f},
-            field("near_plane", "Near Plane", &components::Camera::near_plane) | attr::Speed{0.01f} |
+            field("fov_y", "Field of view", &components::Camera::fov_y) | attr::Speed{0.5f} | attr::Range{1.f, 179.f},
+            field("near_plane", "Near plane", &components::Camera::near_plane) | attr::Speed{0.01f} |
                 attr::Range{0.001f, 10.f},
-            field("far_plane", "Far Plane", &components::Camera::far_plane) | attr::Speed{1.f} |
+            field("far_plane", "Far plane", &components::Camera::far_plane) | attr::Speed{1.f} |
                 attr::Range{1.f, 100000.f},
-            field("aspect_ratio", "Aspect Ratio", &components::Camera::aspect_ratio) | attr::Speed{0.01f} |
+            field("aspect_ratio", "Aspect ratio", &components::Camera::aspect_ratio) | attr::Speed{0.01f} |
                 attr::Range{0.1f, 4.f});
     };
 } // namespace star

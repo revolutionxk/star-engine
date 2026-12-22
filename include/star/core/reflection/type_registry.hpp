@@ -63,6 +63,7 @@ namespace star::reflection {
         std::string_view key;
         std::string_view label;
         std::type_index value_type{typeid(void)};
+        std::size_t size{0};
         std::vector<AnyAttr> attributes;
         std::vector<std::string_view> enum_labels;
 
@@ -118,6 +119,7 @@ namespace star::reflection {
                 rf.label = field_desc.label;
 
                 rf.value_type = typeid(ValueT);
+                rf.size = sizeof(ValueT);
 
                 rf.get_mut = [ptr = field_desc.ptr](void* obj) -> AnyRef {
                     auto& val = static_cast<T*>(obj)->*ptr;

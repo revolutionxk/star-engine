@@ -1,0 +1,8 @@
+<div class="frame" data-class-playing="state == 'playing'" data-class-paused="state == 'paused'"/>
+<div class="viewport-tools">
+	<div class="tool" tip="Move  W" data-class-on="tool == 0" data-event-click="use(0)"><svg src="/icons/move.svg"/></div>
+	<div class="tool" tip="Rotate  E" data-class-on="tool == 1" data-event-click="use(1)"><svg src="/icons/rotate-3d.svg"/></div>
+	<div class="tool" tip="Scale  R" data-class-on="tool == 2" data-event-click="use(2)"><svg src="/icons/scale-3d.svg"/></div>
+	<div class="viewport-gap"/>
+	<div class="tool" data-attr-tip="uses_world ? 'Moving along the world axes' : 'Moving along the axes of the entity'" data-event-click="toggle_space()"><svg data-attr-src="uses_world ? '/icons/globe.svg' : '/icons/box.svg'"/></div>
+</div>

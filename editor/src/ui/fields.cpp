@@ -1,0 +1,192 @@
+#include "fields.hpp"
+
+#include <filesystem>
+
+#include <RmlUi/Core/Input.h>
+#include <spdlog/fmt/fmt.h>
+
+#include "color_picker.hpp"
+#include "popups.hpp"
+
+namespace star::editor {
+    static Vector2 below(Rml::Element& element) {
+        const auto origin = ui::origin_of(element);
+        return {origin.x, origin.y + ui::size_of(element).y + 3.0f * ui::scale_of(element)};
+    }
+
+    NumberField::NumberField(Rml::Element& parent, Binding<f32> binding, const NumberStyle& style, Edit edit)
+        : m_binding(std::move(binding)), m_edit(std::move(edit)), m_root(ui::append(parent, "number")) {
+        m_root.SetAttribute("step", style.step);
+        m_root.SetAttribute("decimals", style.decimals);
+        if (style.max > style.min) {
+            m_root.SetAttribute("min", style.min);
+            m_root.SetAttribute("max", style.max);
+        }
+        if (!style.unit.empty())
+            m_root.SetAttribute("unit", style.unit);
+        if (!style.axis.empty())
+            m_root.SetAttribute("axis", style.axis);
+        ui::on(m_root, "begin", [this](Rml::Event&) { m_edit.begin(); });
+        ui::on(m_root, "commit", [this](Rml::Event&) { m_edit.commit(); });
+        ui::on(m_root, "change", [this](Rml::Event& event) {
+            if (event.GetTargetElement() == &m_root)
+                m_binding.set(event.GetParameter("value", 0.0f));
+        });
+        refresh();
+    }
+
+    void NumberField::refresh() {
+        const f32 value = m_binding.get();
+        if (m_shown == value)
+            return;
+        m_shown = value;
+        m_root.SetAttribute("value", value);
+    }
+
+    SwitchField::SwitchField(Rml::Element& parent, Binding<bool> binding, Edit edit)
+        : m_binding(std::move(binding)), m_edit(std::move(edit)), m_root(ui::append(parent, "switch")) {
+        ui::on(m_root, "change", [this](Rml::Event& event) {
+            m_edit.begin();
+            m_binding.set(event.GetParameter("value", false));
+            m_edit.commit();
+        });
+        refresh();
+    }
+
+    void SwitchField::refresh() {
+        const bool value = m_binding.get();
+        if (m_root.HasAttribute("checked") == value)
+            return;
+        if (value)
+            m_root.SetAttribute("checked", "");
+        else
+            m_root.RemoveAttribute("checked");
+    }
+
+    TextField::TextField(Rml::Element& parent, Binding<std::string> binding, Edit edit)
+        : m_binding(std::move(binding)), m_edit(std::move(edit)), m_input(ui::append(parent, "input", "text plain")) {
+        m_input.SetAttribute("type", "text");
+        ui::on(m_input, "focus", [this](Rml::Event&) { m_is_focused = true; });
+        ui::on(m_input, "blur", [this](Rml::Event&) {
+            m_is_focused = false;
+            apply();
+        });
+        ui::on(m_input, "keydown", [this](Rml::Event& event) {
+            const int key = event.GetParameter("key_identifier", 0);
+            if (key == Rml::Input::KI_ESCAPE)
+                m_input.SetAttribute("value", m_binding.get());
+            if (key == Rml::Input::KI_ESCAPE || key == Rml::Input::KI_RETURN)
+                m_input.Blur();
+        });
+        refresh();
+    }
+
+    void TextField::apply() {
+        const auto text = m_input.GetAttribute<Rml::String>("value", {});
+        if (text == m_binding.get())
+            return;
+        m_edit.begin();
+        m_binding.set(text);
+        m_edit.commit();
+        m_shown.reset();
+    }
+
+    void TextField::refresh() {
+        if (m_is_focused)
+            return;
+        auto value = m_binding.get();
+        if (m_shown == value)
+            return;
+        m_input.SetAttribute("value", value);
+        m_shown = std::move(value);
+    }
+
+    ChoiceField::ChoiceField(Rml::Element& parent, Popups& popups, std::vector<std::string_view> options,
+                             Binding<int> binding, Edit edit)
+        : m_binding(std::move(binding)), m_edit(std::move(edit)), m_options(std::move(options)),
+          m_root(ui::append(parent, "choice")), m_label(ui::append(m_root, "div")) {
+        ui::append(m_root, "svg").SetAttribute("src", "/icons/chevron-down.svg");
+        ui::on(m_root, "click", [this, &popups](Rml::Event&) { open(popups); });
+        refresh();
+    }
+
+    void ChoiceField::open(Popups& popups) {
+        std::vector<MenuItem> items;
+        for (int i = 0; i < static_cast<int>(m_options.size()); ++i)
+            items.push_back({.label = std::string{m_options[static_cast<std::size_t>(i)]},
+                             .action =
+                                 [this, i] {
+                                     if (i == m_binding.get())
+                                         return;
+                                     m_edit.begin();
+                                     m_binding.set(i);
+                                     m_edit.commit();
+                                 },
+                             .checked = i == m_binding.get()});
+        m_root.SetClass("open", true);
+        popups.open_menu(below(m_root), items, [&root = m_root] { root.SetClass("open", false); });
+    }
+
+    void ChoiceField::refresh() {
+        const int value = m_binding.get();
+        if (m_shown == value)
+            return;
+        m_shown = value;
+        const bool is_known = value >= 0 && value < static_cast<int>(m_options.size());
+        ui::set_text(m_label, is_known ? std::string{m_options[static_cast<std::size_t>(value)]} : "Unknown");
+    }
+
+    ColorField::ColorField(Rml::Element& parent, ColorPicker& picker, Binding<Vector4> binding, const bool has_alpha,
+                           Edit edit)
+        : m_binding(std::move(binding)), m_root(ui::append(parent, "swatch")),
+          m_paint(ui::append(m_root, "div", "paint")), m_code(ui::append(m_root, "div", "code")) {
+        ui::on(m_root, "click", [this, &picker, has_alpha, edit = std::move(edit)](Rml::Event&) {
+            edit.begin();
+            picker.open(below(m_root), m_binding, has_alpha, edit.commit);
+        });
+        refresh();
+    }
+
+    void ColorField::refresh() {
+        const auto value = m_binding.get();
+        if (m_shown == value)
+            return;
+        m_shown = value;
+        m_paint.SetProperty("background-color", ui::css_color({value.x, value.y, value.z, 1.0f}));
+        ui::set_text(m_code, ui::css_color(value).substr(0, 7));
+    }
+
+    AssetField::AssetField(Rml::Element& parent, const std::string& icon, std::function<std::string()> name,
+                           Accept accept)
+        : m_name(std::move(name)), m_root(ui::append(parent, "asset-slot")),
+          m_label((ui::append(m_root, "svg").SetAttribute("src", "/icons/" + icon + ".svg"),
+                   ui::append(m_root, "div", "grow"))) {
+        if (accept) {
+            ui::on(m_root, "dragover", [this](Rml::Event&) { m_root.SetClass("drop", true); });
+            ui::on(m_root, "dragout", [this](Rml::Event&) { m_root.SetClass("drop", false); });
+            ui::on(m_root, "dragdrop", [this, accept = std::move(accept)](Rml::Event& event) {
+                m_root.SetClass("drop", false);
+                if (const auto asset = ui::dragged(event, "asset"); !asset.empty())
+                    accept(asset);
+            });
+        }
+        refresh();
+    }
+
+    void AssetField::refresh() {
+        constexpr std::string_view BUILT_IN = "__default_";
+        auto name = m_name();
+        if (m_shown == name)
+            return;
+        ui::set_text(m_label, name.empty()                 ? "None"
+                              : name.starts_with(BUILT_IN) ? name.substr(BUILT_IN.size())
+                                                           : std::filesystem::path{name}.filename().string());
+        m_root.SetAttribute("tip", name);
+        m_shown = std::move(name);
+    }
+
+    ButtonField::ButtonField(Rml::Element& parent, const std::string& label, std::function<void()> action) {
+        ui::on(ui::append(parent, "button", {}, label), "click",
+               [action = std::move(action)](Rml::Event&) { action(); });
+    }
+} // namespace star::editor

@@ -23,6 +23,14 @@ namespace star::reflection::attr {
         std::string_view text;
     };
 
+    struct Group {
+        std::string_view name;
+    };
+
+    struct EnabledBy {
+        std::string_view key;
+    };
+
     struct ReadOnly {};
 
     struct HideInEditor {};

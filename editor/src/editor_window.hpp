@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "core/commands/command_stack.hpp"
@@ -27,6 +28,8 @@ namespace star::editor {
         Playing,
         Paused
     };
+
+    [[nodiscard]] const char* name_of(PlayState state);
 
     class EditorWindow final : public application::AppWindow {
       public:
@@ -75,6 +78,22 @@ namespace star::editor {
         void new_scene();
         bool save_scene();
         bool open_scene(const std::filesystem::path& path);
+        void import_file(const std::filesystem::path& path);
+
+        [[nodiscard]] std::string scene_title() const;
+        [[nodiscard]] bool can_leave_scene();
+
+        void mark_changed() noexcept {
+            m_commands.mark_changed();
+        }
+
+        [[nodiscard]] bool has_unsaved_changes() const noexcept {
+            return m_commands.has_unsaved_changes();
+        }
+
+        [[nodiscard]] std::optional<std::filesystem::path> take_project_folder() {
+            return std::exchange(m_project_folder, std::nullopt);
+        }
 
       protected:
         bool on_initialize() override;
@@ -87,6 +106,7 @@ namespace star::editor {
         void leave_scene();
         void enter_scene(std::filesystem::path path);
         void reset_scene();
+        void start_empty_scene();
         bool load_scene(const std::filesystem::path& path);
         void remember_scene(const std::filesystem::path& path);
         void collect_file_requests();
@@ -103,6 +123,7 @@ namespace star::editor {
 
         ProjectManager m_projects;
         std::filesystem::path m_scene_path;
+        std::optional<std::filesystem::path> m_project_folder;
 
         Selection m_selection;
         CommandStack m_commands;

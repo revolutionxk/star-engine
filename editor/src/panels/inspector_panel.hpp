@@ -1,26 +1,67 @@
 #pragma once
 
+#include <any>
 #include <string>
+#include <typeindex>
+#include <vector>
 
-#include "component_inspector.hpp"
-#include "panel.hpp"
+#include "../ui/panel.hpp"
+#include "../ui/properties.hpp"
+#include "star/ecs/entity.hpp"
 
 namespace star::editor {
     class EditorWindow;
 
     class InspectorPanel final : public Panel {
       public:
-        explicit InspectorPanel(EditorWindow& editor) : Panel("Inspector"), m_editor(editor), m_components(editor) {}
+        InspectorPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors)
+            : Panel("Inspector", "sliders-horizontal", Region::Right), m_editor(editor), m_popups(popups),
+              m_sheet(instancer, popups, colors) {}
 
-        void on_imgui_render() override;
+        [[nodiscard]] std::string view() const override {
+            return "inspector";
+        }
+
+        void show_in(ui::Model& model) override;
+        void update(f32 delta_time) override;
 
       private:
-        void render_entity(const ecs::Entity& entity);
-        void render_entity_header(const ecs::Entity& entity) const;
-        void render_material(const std::string& name) const;
-        static void render_empty_state();
+        struct Subject {
+            u64 entity{0};
+            std::string material;
+            std::vector<std::type_index> components;
+
+            bool operator==(const Subject&) const = default;
+        };
+
+        struct EditSession {
+            std::type_index type{typeid(void)};
+            std::any before;
+        };
+
+        [[nodiscard]] Subject current_subject() const;
+        void show_nothing(std::string hint);
+        void show_entity(const ecs::Entity& entity);
+        void show_material(const std::string& name);
+        void add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type);
+        void add_mesh_slots(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
+        void add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
+        void open_add_menu(const Vector2& at) const;
+        void save_material() const;
+        [[nodiscard]] Edit edit_of(const ecs::Entity& entity, std::type_index type);
 
         EditorWindow& m_editor;
-        ComponentInspector m_components;
+        Popups& m_popups;
+        PropertySheet m_sheet;
+        Subject m_subject;
+        EditSession m_session;
+        bool m_is_shown{false};
+
+        ui::Value<std::string> m_kind;
+        ui::Value<std::string> m_hint;
+        ui::Value<std::string> m_name;
+        ui::Value<std::string> m_icon;
+        ui::Value<std::string> m_color;
+        ui::Value<int> m_name_key{0};
     };
 } // namespace star::editor

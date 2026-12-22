@@ -1,0 +1,10 @@
+<div class="bar">
+	<input type="text" class="search" placeholder="Search messages" data-value="search"/>
+	<div class="filter" data-for="filter, i : filters" data-class-on="filter.is_on" data-event-click="toggle(i)">{{filter.label}}</div>
+	<div class="tool" tip="Clear the messages" data-event-click="clear()"><svg src="/icons/trash-2.svg"/></div>
+</div>
+<rows class="list log" row="20" stick="end" data-attr-count="rows_count" data-event-range="rows_scrolled(ev.first, ev.visible)">
+	<div class="item" data-for="row, i : rows" data-style-top="(rows_first + i) * 20 + 'dp'" data-attr-tip="row.text" data-class-warn="row.level == 'warning'" data-class-error="row.level == 'error'" data-event-dblclick="copy(row.text)">
+		<div class="time">{{row.time}}</div><div class="from">{{row.from}}</div><div class="label">{{row.text}}</div>
+	</div>
+</rows>

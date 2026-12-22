@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "light_aim.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
@@ -60,11 +61,7 @@ namespace star::editor::detail {
     void draw_light(const ecs::Entity& entity, const components::Light& light, rendering::DebugRenderer& debug,
                     const bool selected) {
         const Vector3 position = ecs::world_position(entity);
-        Vector3 dir = light.direction;
-        const f32 len_sq = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
-        dir = len_sq > 1e-6f ? dir.normalized() : Vector3{0.0f, -1.0f, 0.0f};
-        if (const auto parent = entity.parent(); parent.is_valid())
-            dir = ecs::world_rotation(parent) * dir;
+        const Vector3 dir = light_direction(entity);
 
         const Color4 color = selected ? Color4{1.0f, 0.9f, 0.35f, 1.0f}
                                       : Color4{std::max(light.color.r, 0.45f), std::max(light.color.g, 0.4f),

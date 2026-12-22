@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../core/editor_input_manager.hpp"
 #include "../core/gizmo_system.hpp"
-#include "panel.hpp"
-#include "star/rendering/viewport.hpp"
+#include "../core/sun_handle.hpp"
+#include "star/ui/model.hpp"
+#include "viewport_panel.hpp"
 
 namespace star::rendering {
     class PickingPass;
@@ -12,30 +12,36 @@ namespace star::rendering {
 namespace star::editor {
     class EditorWindow;
 
-    class ScenePanel final : public Panel {
+    class ScenePanel final : public ViewportPanel {
       public:
-        ScenePanel(EditorWindow& editor, EditorInputManager& input, rendering::Viewport& viewport,
-                   rendering::PickingPass& picking)
-            : Panel("Scene"), m_editor(editor), m_input(input), m_viewport(viewport), m_picking(picking) {}
+        ScenePanel(EditorWindow& editor, rendering::PickingPass& picking);
 
-        void on_imgui_render() override;
+        [[nodiscard]] std::string view() const override {
+            return "scene";
+        }
+
+        void show_in(ui::Model& model) override;
+        void update(f32 delta_time) override;
+        void draw(bool can_interact);
+
+        [[nodiscard]] bool is_editing_with_mouse() const noexcept {
+            return m_sun.is_dragging() || GizmoSystem::is_using();
+        }
+
+        [[nodiscard]] GizmoSystem& gizmo() noexcept {
+            return m_gizmo;
+        }
 
       private:
-        void update_focus_state(bool gizmo_consuming);
-        void handle_viewport_resize() const;
-        void render_scene_texture();
-        void render_entity_icons();
-        void render_gizmo_toolbar();
-        void handle_click_pick() const;
+        [[nodiscard]] ecs::Entity draw_markers() const;
+        void pick_under_mouse() const;
 
         EditorWindow& m_editor;
-        EditorInputManager& m_input;
-        rendering::Viewport& m_viewport;
         rendering::PickingPass& m_picking;
         GizmoSystem m_gizmo;
-        ImVec2 m_image_pos{};
-        ImVec2 m_image_size{};
-        bool m_hovered = false;
-        bool m_icon_click_consumed = false;
+        SunHandle m_sun;
+        ui::Value<std::string> m_state;
+        ui::Value<int> m_tool{0};
+        ui::Value<bool> m_uses_world{true};
     };
 } // namespace star::editor

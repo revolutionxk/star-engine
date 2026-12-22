@@ -194,3 +194,53 @@ TEST_CASE("resuming without a suspended history changes nothing", "[editor][comm
 
     REQUIRE(stack.undo_label() == "Before");
 }
+
+TEST_CASE("Unsaved changes follow the history back to the saved point", "[editor][commands]") {
+    int value = 0;
+    const auto add = [&value] { return std::make_unique<CounterCommand>(value, 1); };
+    CommandStack stack{2};
+    CHECK_FALSE(stack.has_unsaved_changes());
+
+    stack.push(add());
+    CHECK(stack.has_unsaved_changes());
+    stack.mark_saved();
+    stack.push(add());
+    CHECK(stack.has_unsaved_changes());
+    stack.undo();
+    CHECK_FALSE(stack.has_unsaved_changes());
+    stack.undo();
+    CHECK(stack.has_unsaved_changes());
+
+    stack.redo();
+    stack.push(add());
+    stack.push(add());
+    stack.undo();
+    stack.undo();
+    CHECK_FALSE(stack.has_unsaved_changes());
+}
+
+TEST_CASE("A play session does not count as a change", "[editor][commands]") {
+    int value = 0;
+    CommandStack stack;
+    stack.push(std::make_unique<CounterCommand>(value, 1));
+    stack.mark_saved();
+
+    stack.suspend();
+    stack.push(std::make_unique<CounterCommand>(value, 1));
+    stack.mark_changed();
+    CHECK_FALSE(stack.has_unsaved_changes());
+    stack.resume();
+    CHECK_FALSE(stack.has_unsaved_changes());
+}
+
+TEST_CASE("A change outside the history stays unsaved until the next save", "[editor][commands]") {
+    int value = 0;
+    CommandStack stack;
+    stack.mark_changed();
+    CHECK(stack.has_unsaved_changes());
+    stack.push(std::make_unique<CounterCommand>(value, 1));
+    stack.undo();
+    CHECK(stack.has_unsaved_changes());
+    stack.mark_saved();
+    CHECK_FALSE(stack.has_unsaved_changes());
+}

@@ -1,0 +1,457 @@
+#include "editor_ui.hpp"
+
+#include <algorithm>
+
+// clang-format off
+#include <imgui.h>
+#include <ImGuizmo.h>
+// clang-format on
+#include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/ElementInstancer.h>
+#include <RmlUi/Core/Factory.h>
+#include <spdlog/fmt/fmt.h>
+
+#include "../core/commands/entity_commands.hpp"
+#include "../core/entity_gizmos.hpp"
+#include "../editor_window.hpp"
+#include "../panels/console_panel.hpp"
+#include "../panels/content_panel.hpp"
+#include "../panels/game_panel.hpp"
+#include "../panels/hierarchy_panel.hpp"
+#include "../panels/inspector_panel.hpp"
+#include "../panels/metrics_panel.hpp"
+#include "../panels/rendering_panel.hpp"
+#include "../panels/scene_panel.hpp"
+#include "star/application/application.hpp"
+#include "star/platform/system.hpp"
+#include "star/rendering/debug_renderer.hpp"
+#include "star/rendering/passes/picking_pass.hpp"
+#include "star/rendering/renderer.hpp"
+#include "star/scene/scene.hpp"
+#include "star/ui/ui.hpp"
+#include "tab_line.hpp"
+#include "themes.hpp"
+
+namespace star::editor {
+    constexpr i32 SHORTCUT_PRIORITY = 10;
+    constexpr f32 SECONDS_BETWEEN_SCREEN_CHECKS = 0.5f;
+
+    static platform::Input& input() {
+        return application::Application::instance().input();
+    }
+
+    EditorUi::EditorUi(EditorWindow& editor)
+        : Layer("EditorUi"), m_editor(editor), m_preferences(Preferences::load(Preferences::file())) {}
+
+    EditorUi::~EditorUi() = default;
+
+    bool EditorUi::initialize() {
+        auto& ui = m_editor.ui();
+        const auto assets = platform::base_path() / "assets";
+        ui.mount("editor", assets / "ui/editor");
+        ui.mount("icons", assets / "icons/lucide");
+        static Rml::ElementInstancerGeneric<TabLine> tab_lines;
+        Rml::Factory::RegisterElementInstancer("tab-line", &tab_lines);
+        Rml::Factory::RegisterElementInstancer("property", &m_properties);
+
+        m_canvas = &ui.create_canvas("editor");
+        apply_preferences();
+        m_popups = std::make_unique<Popups>(m_editor.window());
+        create_models();
+        add_panels();
+        m_dock->restore(m_preferences.layout);
+
+        const auto shell = m_canvas->open("editor/shell.rml");
+        if (!shell) {
+            STAR_LOG_ERROR(LogCategory::Editor, "{}", describe(shell.error()));
+            return false;
+        }
+        auto& document = **shell;
+        document.Show();
+        m_popups->attach(*document.GetElementById("popups"));
+        m_tooltips = std::make_unique<Tooltips>(document, *document.GetElementById("tooltip"));
+        m_dock->attach(document);
+        listen();
+        return true;
+    }
+
+    void EditorUi::create_models() {
+        const auto model = [this](const char* name) -> ui::Model& { return m_canvas->create_model(name); };
+        m_colors = std::make_unique<ColorPicker>(*m_canvas, *m_popups);
+        m_top_bar = std::make_unique<TopBar>(model("shell"), m_editor, *m_popups, menus());
+        m_toasts = std::make_unique<Toasts>(model("toasts"), m_editor.notifications());
+        m_projects = std::make_unique<ProjectSheet>(model("projects"), m_editor, *m_popups);
+        m_build = std::make_unique<BuildSheet>(model("build"), m_editor, *m_popups);
+        m_dock = std::make_unique<Dock>(*m_canvas);
+    }
+
+    void EditorUi::add_panels() {
+        auto& device = m_editor.device();
+        auto& renderer = m_editor.renderer();
+        m_picking = renderer.pass<rendering::PickingPass>();
+
+        m_dock->add<HierarchyPanel>(m_editor, *m_popups);
+        m_scene = &m_dock->add<ScenePanel>(m_editor, *m_picking);
+        m_game = &m_dock->add<GamePanel>(device);
+        m_dock->add<ContentPanel>(m_editor, *m_popups);
+        m_dock->add<ConsolePanel>();
+        m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors);
+        m_dock->add<RenderingPanel>(m_editor, m_properties, *m_popups, *m_colors);
+        m_dock->add<MetricsPanel>(device);
+
+        m_scene_view = renderer.add_view({.viewport = &m_scene->viewport(),
+                                          .camera = &m_camera,
+                                          .camera_transform = &m_camera_transform,
+                                          .draw_debug = true});
+        m_game_view = renderer.add_view({.viewport = &m_game->viewport()});
+        m_editor.ui().game().show_on(&m_game->viewport());
+    }
+
+    void EditorUi::listen() {
+        auto& events = m_editor.events();
+        auto& commands = m_editor.commands();
+        events.subscribe<SceneLoaded>([&commands](const SceneLoaded&) {
+            commands.clear();
+            commands.mark_saved();
+        });
+        events.subscribe<PlayStarted>([&commands](const PlayStarted&) { commands.suspend(); });
+        events.subscribe<PlayStopped>([&commands](const PlayStopped&) { commands.resume(); });
+
+        m_shortcut_listener = input().add_key_listener(
+            [this](const platform::KeyEvent& event) { return on_shortcut(event); }, SHORTCUT_PRIORITY);
+        m_click_listener = input().add_mouse_button_listener(
+            [this](const platform::MouseButtonEvent& event) {
+                if (event.action == platform::InputAction::Press)
+                    m_is_scene_focused = can_use_viewport(mouse_pixel()) && m_scene->contains(mouse_pixel());
+                return false;
+            },
+            SHORTCUT_PRIORITY);
+
+        m_editor.window().set_drag_test([this](const Vector2& point) {
+            return !m_popups->is_open() &&
+                   TopBar::is_drag_area(m_canvas->context().GetElementAtPoint({point.x, point.y}));
+        });
+
+        m_input.initialize(input());
+        m_camera_transform.position = Vector3{6.0f, 4.0f, 9.0f};
+        m_camera_system.initialize(m_camera_transform);
+        m_camera_system.attach(m_input, &m_editor.window());
+    }
+
+    void EditorUi::shutdown() {
+        m_editor.window().set_drag_test({});
+        m_settings.reset();
+        if (m_dock) {
+            m_preferences.layout = m_dock->layout();
+            m_preferences.save(Preferences::file());
+        }
+        m_camera_system.detach();
+        input().remove_key_listener(m_shortcut_listener);
+        input().remove_mouse_button_listener(m_click_listener);
+        m_input.shutdown();
+
+        m_editor.renderer().remove_view(m_scene_view);
+        m_editor.renderer().remove_view(m_game_view);
+        auto& ui = m_editor.ui();
+        ui.game().show_on(nullptr);
+        if (m_canvas)
+            ui.destroy_canvas(*std::exchange(m_canvas, nullptr));
+        m_dock.reset();
+    }
+
+    Vector2 EditorUi::mouse_pixel() const {
+        return input().mouse_position() * m_editor.window().pixel_density();
+    }
+
+    bool EditorUi::can_use_viewport(const Vector2& mouse) const {
+        return !m_popups->is_open() && !m_canvas->context().IsMouseInteracting() &&
+               (m_scene->contains(mouse) || m_game->contains(mouse));
+    }
+
+    void EditorUi::follow_focus() {
+        const auto mouse = mouse_pixel();
+        const bool over_scene = m_scene->contains(mouse) && can_use_viewport(mouse);
+        m_input.set_viewport_hovered(over_scene && !GizmoSystem::is_over());
+        m_input.set_viewport_focused(m_scene->is_visible() && (m_is_scene_focused || m_input.is_mouse_captured()) &&
+                                     !m_scene->is_editing_with_mouse() && !m_editor.ui().is_using_keyboard());
+        m_canvas->accept_input(!m_input.is_mouse_captured());
+    }
+
+    void EditorUi::update(const f32 delta_time) {
+        if (m_settings && !m_settings->is_open()) {
+            m_settings.reset();
+            m_preferences.save(Preferences::file());
+        }
+        apply_preferences();
+        follow_focus();
+        m_popups->update();
+        m_tooltips->update(delta_time);
+        m_projects->update();
+        m_build->update();
+        if (const auto folder = m_editor.take_project_folder())
+            m_projects->set_folder(*folder);
+        const auto importing = m_editor.imports_in_flight().size();
+        m_top_bar->set_task(importing > 0
+                                ? fmt::format("Importing {} {}", importing, importing == 1 ? "model" : "models")
+                                : m_build->status());
+        m_top_bar->update(delta_time);
+        m_toasts->update(delta_time);
+        m_dock->update(delta_time);
+        update_game_screens(delta_time);
+
+        m_camera_system.update(delta_time, m_camera_transform);
+        if (const auto picked = m_picking->poll())
+            m_editor.selection().select(m_editor.scene().world().entity(*picked));
+
+        auto& renderer = m_editor.renderer();
+        renderer.view(m_scene_view)->enabled = m_scene->is_visible();
+        renderer.view(m_game_view)->enabled = m_game->is_visible();
+    }
+
+    void EditorUi::update_game_screens(const f32 delta_time) {
+        auto& game = m_editor.ui().game();
+        game.place_at(m_game->position());
+        game.accept_input(m_editor.play_state() == PlayState::Playing && can_use_viewport(mouse_pixel()));
+
+        m_since_screens_checked += delta_time;
+        const auto* project = m_editor.projects().active();
+        if (!project || m_since_screens_checked < SECONDS_BETWEEN_SCREEN_CHECKS)
+            return;
+        m_since_screens_checked = 0.0f;
+
+        std::filesystem::file_time_type newest{};
+        std::error_code ec;
+        for (std::filesystem::recursive_directory_iterator it{project->root() / project::layout::UI, ec}, end;
+             !ec && it != end; it.increment(ec))
+            newest = std::max(newest, it->last_write_time(ec));
+        if (newest == m_screens_changed)
+            return;
+        m_screens_changed = newest;
+        game.reload();
+    }
+
+    void EditorUi::pre_render(const f32) {
+        auto& debug = m_editor.renderer().debug();
+        if (m_preferences.show_grid)
+            debug.draw_grid({0.0f, 0.0f, 0.0f}, 100, 1.0f, {0.5f, 0.5f, 0.5f, 0.25f});
+        draw_entity_gizmos(m_editor.scene(), debug, m_editor.selection().entity());
+    }
+
+    void EditorUi::on_imgui_init() {
+        auto& io = ImGui::GetIO();
+        io.IniFilename = nullptr;
+        io.ConfigFlags = ImGuiConfigFlags_NoMouseCursorChange;
+    }
+
+    void EditorUi::on_imgui_render() {
+        ImGuizmo::BeginFrame();
+        const f32 density = m_editor.window().pixel_density();
+        const auto show = [&](const ViewportPanel& panel, const auto& draw) {
+            if (!panel.is_visible() || panel.size().x <= 0.0f)
+                return;
+            ImGui::SetNextWindowPos({panel.position().x / density, panel.position().y / density});
+            ImGui::SetNextWindowSize({panel.size().x / density, panel.size().y / density});
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+            ImGui::Begin(panel.title().c_str(), nullptr,
+                         ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                             ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav);
+            draw();
+            ImGui::End();
+            ImGui::PopStyleVar(2);
+        };
+        show(*m_scene, [this] { m_scene->draw(can_use_viewport(mouse_pixel())); });
+        show(*m_game, [this] { m_game->draw(); });
+    }
+
+    bool EditorUi::on_shortcut(const platform::KeyEvent& event) {
+        using platform::KeyCode;
+        if (event.action != platform::InputAction::Press)
+            return false;
+        if (event.key == KeyCode::Escape && m_popups->is_open()) {
+            if (m_popups->can_dismiss_top())
+                m_popups->close_top();
+            return true;
+        }
+        if (m_scene->is_editing_with_mouse() || m_input.is_mouse_captured() || m_popups->is_open())
+            return false;
+        if (m_top_bar->run_shortcut(event))
+            return true;
+
+        switch (event.command_pressed ? KeyCode::Unknown : event.key) {
+            case KeyCode::W:
+                m_scene->gizmo().set_operation(GizmoSystem::Operation::Translate);
+                break;
+            case KeyCode::E:
+                m_scene->gizmo().set_operation(GizmoSystem::Operation::Rotate);
+                break;
+            case KeyCode::R:
+                m_scene->gizmo().set_operation(GizmoSystem::Operation::Scale);
+                break;
+            case KeyCode::Backspace:
+                delete_selection();
+                break;
+            default:
+                break;
+        }
+        return false;
+    }
+
+    void EditorUi::delete_selection() {
+        const auto selected = m_editor.selection().entity();
+        if (selected.is_valid())
+            m_editor.commands().push(std::make_unique<DestroyEntityCommand>(m_editor.scene().world(), selected,
+                                                                            "Delete " + std::string{selected.name()}));
+    }
+
+    void EditorUi::reload() {
+        m_canvas->context().GetDocument(0)->ReloadStyleSheet();
+        m_dock->reload();
+    }
+
+    void EditorUi::open_settings() {
+        if (!m_settings)
+            m_settings = std::make_unique<SettingsWindow>(m_editor.ui(), m_preferences);
+        m_settings->focus();
+    }
+
+    void EditorUi::apply_preferences() {
+        m_canvas->set_zoom(m_preferences.zoom);
+        m_camera_system.move_speed = m_preferences.fly_speed;
+        m_camera.fov_y = m_preferences.field_of_view;
+
+        const bool follows_system = m_preferences.theme == SYSTEM_THEME;
+        const std::string theme = !follows_system                    ? m_preferences.theme
+                                  : platform::prefers_light_colors() ? LIGHT_THEME
+                                                                     : DARK_THEME;
+        const bool is_still = m_preferences.reduce_motion || platform::prefers_reduced_motion();
+        const auto dress = [&](const ui::Canvas& canvas) {
+            for (const auto& [id, label] : THEMES)
+                canvas.context().ActivateTheme(id, id == theme);
+            canvas.context().ActivateTheme(STILL_THEME, is_still);
+        };
+        dress(*m_canvas);
+        if (m_settings)
+            dress(m_settings->canvas());
+        platform::set_appearance(follows_system         ? platform::Appearance::System
+                                 : theme == LIGHT_THEME ? platform::Appearance::Light
+                                                        : platform::Appearance::Dark);
+    }
+
+    std::vector<platform::Menu> EditorUi::menus() {
+        return {
+            {.title = "Star Engine", .items = [this] { return application_menu(); }, .is_application = true},
+            {.title = "File", .items = [this] { return file_menu(); }},
+            {.title = "Edit", .items = [this] { return edit_menu(); }},
+            {.title = "View", .items = [this] { return view_menu(); }},
+            {.title = "Help", .items = [this] { return help_menu(); }},
+        };
+    }
+
+    std::vector<MenuItem> EditorUi::application_menu() {
+        return {{.label = "Settings...",
+                 .action = [this] { open_settings(); },
+                 .shortcut = {.key = platform::KeyCode::Comma, .command = true},
+                 .icon = "settings"}};
+    }
+
+    std::vector<MenuItem> EditorUi::file_menu() {
+        using platform::KeyCode;
+        const bool has_project = m_editor.projects().active() != nullptr;
+        const bool is_editing = has_project && m_editor.play_state() == PlayState::Editing;
+        std::vector<MenuItem> recent;
+        for (const auto& root : m_editor.projects().recent())
+            recent.push_back(
+                {.label = root.filename().string(), .action = [this, root] { m_editor.open_project(root); }});
+
+        std::vector<MenuItem> items{
+            {.label = "New scene",
+             .action = [this] { m_editor.new_scene(); },
+             .shortcut = {.key = KeyCode::N, .command = true},
+             .icon = "file",
+             .enabled = has_project},
+            {.label = "Open scene...",
+             .action = [this] { m_editor.open_file_dialog(FileRequest::Scene); },
+             .shortcut = {.key = KeyCode::O, .command = true},
+             .icon = "clapperboard",
+             .enabled = has_project},
+            {.label = "Save scene",
+             .action = [this] { m_editor.save_scene(); },
+             .shortcut = {.key = KeyCode::S, .command = true},
+             .icon = "save",
+             .enabled = is_editing},
+            {},
+            {.label = "Projects...", .action = [this] { m_projects->open(); }, .icon = "folder-open"},
+            {.label = "Open recent", .enabled = !recent.empty(), .items = std::move(recent)},
+            {},
+            {.label = "Import a model...",
+             .action = [this] { m_editor.open_file_dialog(FileRequest::Model); },
+             .shortcut = {.key = KeyCode::I, .command = true},
+             .icon = "download",
+             .enabled = has_project},
+            {.label = "Build the game...",
+             .action = [this] { m_build->open(); },
+             .shortcut = {.key = KeyCode::B, .command = true},
+             .icon = "package",
+             .enabled = is_editing},
+        };
+        if (!m_editor.window().has_system_menus()) {
+            items.emplace_back();
+            items.push_back({.label = "Quit",
+                             .action = [this] { m_editor.window().request_close(); },
+                             .shortcut = {.key = KeyCode::Q, .command = true},
+                             .icon = "x"});
+        }
+        return items;
+    }
+
+    std::vector<MenuItem> EditorUi::edit_menu() {
+        using platform::KeyCode;
+        auto& commands = m_editor.commands();
+        return {
+            {.label = commands.can_undo() ? "Undo " + std::string{commands.undo_label()} : "Undo",
+             .action = [&commands] { commands.undo(); },
+             .shortcut = {.key = KeyCode::Z, .command = true},
+             .icon = "undo-2",
+             .enabled = commands.can_undo()},
+            {.label = commands.can_redo() ? "Redo " + std::string{commands.redo_label()} : "Redo",
+             .action = [&commands] { commands.redo(); },
+             .shortcut = {.key = KeyCode::Z, .command = true, .shift = true},
+             .icon = "redo-2",
+             .enabled = commands.can_redo()},
+            {},
+            {.label = "Delete",
+             .action = [this] { delete_selection(); },
+             .shortcut = {.key = KeyCode::Delete},
+             .icon = "trash-2",
+             .enabled = m_editor.selection().entity().is_valid()},
+        };
+    }
+
+    std::vector<MenuItem> EditorUi::view_menu() {
+        std::vector<MenuItem> items;
+        for (const auto* panel : m_dock->panels()) {
+            const bool is_open = m_dock->is_open(*panel);
+            items.push_back(
+                {.label = panel->title(),
+                 .action = [this, panel, is_open] { is_open ? m_dock->close(*panel) : m_dock->show(*panel); },
+                 .checked = is_open});
+        }
+        items.emplace_back();
+        items.push_back({.label = "Reset the layout", .action = [this] { m_dock->reset(); }});
+        items.push_back({.label = "Reload the interface",
+                         .action = [this] { reload(); },
+                         .shortcut = {.key = platform::KeyCode::F5}});
+        return items;
+    }
+
+    std::vector<MenuItem> EditorUi::help_menu() {
+        return {
+            {.label = "Hold the right button and use W A S D Q E to fly", .enabled = false},
+            {.label = "Hold Alt and drag to orbit", .enabled = false},
+            {.label = "Drag a number sideways to change it, or click it to type", .enabled = false},
+            {.label = "Drag a tab to another tab bar to move a panel", .enabled = false},
+        };
+    }
+} // namespace star::editor

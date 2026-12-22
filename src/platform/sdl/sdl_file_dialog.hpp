@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -13,6 +14,7 @@ namespace star::platform::sdl {
         ~SDLFileDialog() override;
 
         void open(u32 tag, std::span<const FileFilter> filters, const Window* owner) override;
+        void open_folder(u32 tag, const Window* owner) override;
 
         [[nodiscard]] std::vector<Result> poll() override;
 
@@ -25,6 +27,8 @@ namespace star::platform::sdl {
             std::vector<std::string> labels;
             std::vector<std::string> extensions;
         };
+
+        std::unique_ptr<Request> begin(u32 tag);
 
         static void on_selected(void* userdata, const char* const* filelist, int filter);
 

@@ -1,25 +1,22 @@
 #pragma once
 
-#include "panel.hpp"
-
-namespace star::rendering {
-    class Viewport;
-} // namespace star::rendering
+#include "star/ui/model.hpp"
+#include "viewport_panel.hpp"
 
 namespace star::editor {
-    class GamePanel final : public Panel {
+    class GamePanel final : public ViewportPanel {
       public:
-        GamePanel() : Panel("Game") {}
+        explicit GamePanel(graphics::Device& device) : ViewportPanel("Game", "gamepad-2", device) {}
 
-        void set_viewport(rendering::Viewport* viewport) noexcept {
-            m_viewport = viewport;
+        [[nodiscard]] std::string view() const override {
+            return "game";
         }
 
-        void on_imgui_render() override;
+        void show_in(ui::Model& model) override;
+        void update(f32 delta_time) override;
+        void draw() const;
 
       private:
-        void handle_viewport_resize() const;
-
-        rendering::Viewport* m_viewport = nullptr;
+        ui::Value<bool> m_has_camera{true};
     };
 } // namespace star::editor

@@ -12,6 +12,8 @@ namespace star::editor {
         Model,
         Environment,
         Scene,
+        Project,
+        NewProjectFolder,
     };
 
     class EditorFileDialogs {

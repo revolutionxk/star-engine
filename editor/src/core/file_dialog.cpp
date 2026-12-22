@@ -16,11 +16,11 @@ namespace star::editor {
     };
 
     constexpr std::array SCENE_FILTERS{
-        platform::FileFilter{"Star scenes", "scene;json"},
+        platform::FileFilter{"Star scenes", "starscene"},
         platform::FileFilter{"All files", "*"},
     };
 
-    std::span<const platform::FileFilter> filters_for(const FileRequest request) {
+    static std::span<const platform::FileFilter> filters_for(const FileRequest request) {
         switch (request) {
             case FileRequest::Environment:
                 return ENVIRONMENT_FILTERS;
@@ -41,7 +41,11 @@ namespace star::editor {
             STAR_LOG_ERROR(LogCategory::Editor, "No file dialog implementation available");
             return;
         }
-        m_dialog->open(static_cast<u32>(request), filters_for(request), owner);
+        const auto tag = static_cast<u32>(request);
+        if (request == FileRequest::Project || request == FileRequest::NewProjectFolder)
+            m_dialog->open_folder(tag, owner);
+        else
+            m_dialog->open(tag, filters_for(request), owner);
     }
 
     std::vector<EditorFileDialogs::Result> EditorFileDialogs::poll() const {

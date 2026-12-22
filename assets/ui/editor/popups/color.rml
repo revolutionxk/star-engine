@@ -1,0 +1,6 @@
+<pad class="field" data-attr-x="shade_x" data-attr-y="shade_y" data-style-background-color="pure" data-event-change="pick_shade(ev.x, ev.y)"><div class="layer to-white"/><div class="layer to-black"/></pad>
+<pad class="strip hue" data-attr-x="hue" data-event-change="pick_hue(ev.x)"/>
+<pad class="strip alpha" data-if="has_alpha" data-attr-x="alpha" data-event-change="pick_alpha(ev.x)"/>
+<div class="caption"><div class="grow">Temperature</div><div>{{kelvin}}</div></div>
+<pad class="strip heat" data-attr-x="heat" data-event-change="pick_heat(ev.x)"/>
+<div class="code-line"><input type="text" class="text plain" data-attr-value="code" data-event-change="type_code(ev.value)"/><div class="tool" tip="Take a color from the screen" data-if="has_dropper" data-event-click="use_dropper()"><svg src="/icons/pipette.svg"/></div></div>

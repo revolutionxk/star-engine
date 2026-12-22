@@ -1,142 +1,175 @@
 #include "hierarchy_panel.hpp"
 
-#include <memory>
-
-#include <imgui.h>
+#include <algorithm>
+#include <cctype>
 
 #include "../core/commands/entity_commands.hpp"
 #include "../core/entity_presets.hpp"
-#include "../core/icon_registry.hpp"
 #include "../editor_window.hpp"
-#include "star/ecs/components/camera.hpp"
-#include "star/rendering/components/light.hpp"
-#include "star/rendering/components/mesh_renderer.hpp"
+#include "../ui/popups.hpp"
+#include "star/scene/scene.hpp"
 
 namespace star::editor {
-    struct EntityVisual {
-        const char* icon;
-        ImVec4 tint;
-    };
+    constexpr int RIGHT_BUTTON = 1;
 
-    EntityVisual visual_for_entity(const ecs::Entity& entity) {
-        if (entity.has<components::Camera>())
-            return {"camera", ImVec4(0.45f, 0.78f, 0.95f, 1.0f)};
-        if (entity.has<components::Light>())
-            return {"lightbulb", ImVec4(0.98f, 0.82f, 0.4f, 1.0f)};
-        if (entity.has<components::MeshRenderer>())
-            return {"box", ImVec4(0.72f, 0.62f, 1.0f, 1.0f)};
-        return {"circle-dashed", ImVec4(0.62f, 0.62f, 0.66f, 1.0f)};
+    static bool contains_ignoring_case(const std::string_view text, const std::string_view part) {
+        return !std::ranges::search(text, part, [](const unsigned char a, const unsigned char b) {
+                    return std::tolower(a) == std::tolower(b);
+                }).empty();
     }
 
-    void HierarchyPanel::on_imgui_render() {
-        if (!m_is_open)
-            return;
+    void HierarchyPanel::show_in(ui::Model& model) {
+        model.show("search", m_search);
+        model.show("hint", m_hint);
+        model.show("over", m_over);
+        m_rows.show_in(model, "rows");
 
-        ImGui::Begin(m_name.c_str(), &m_is_open);
-
-        render_search_bar();
-        ImGui::Separator();
-
-        render_entity_list();
-        render_context_menu();
-
-        ImGui::End();
+        model.on("create", [this](Rml::Event& event) {
+            auto& button = *event.GetCurrentElement();
+            const auto origin = ui::origin_of(button);
+            open_menu({origin.x, origin.y + ui::size_of(button).y}, {});
+        });
+        model.on("toggle", [this](Rml::Event& event, const u64 id) {
+            event.StopPropagation();
+            toggle(id);
+        });
+        model.on("press", [this](Rml::Event& event, const u64 id, const int button) {
+            m_editor.selection().select(entity_of(id));
+            if (button == RIGHT_BUTTON)
+                open_menu(ui::mouse_of(event), entity_of(id));
+        });
+        model.on("press_empty", [this](Rml::Event& event, const int button) {
+            if (event.GetTargetElement() != event.GetCurrentElement())
+                return;
+            if (button == RIGHT_BUTTON)
+                open_menu(ui::mouse_of(event), {});
+            else
+                m_editor.selection().clear();
+        });
+        model.on("hover", [this](const u64 id) { m_over = id; });
+        model.on("drop", [this](Rml::Event& event, const u64 target) {
+            event.StopPropagation();
+            m_over = 0;
+            if (const auto entity = ui::dragged(event, "entity"); !entity.empty())
+                reparent(std::stoull(entity), target);
+        });
     }
 
-    void HierarchyPanel::render_search_bar() {
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::InputTextWithHint("##Search", "Search entities...", m_filter.InputBuf, sizeof(m_filter.InputBuf)))
-            m_filter.Build();
+    void HierarchyPanel::toggle(const u64 id) {
+        if (entity_of(id).has_children() && !m_expanded.erase(id))
+            m_expanded.insert(id);
     }
 
-    void HierarchyPanel::render_entity_list() {
-        ImGui::BeginChild("EntityList", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
-
-        const auto root = m_editor.scene().root();
-        if (m_filter.IsActive())
-            render_matches(root);
-        else
-            for (const auto& entity : root.children())
-                render_entity_node(entity);
-
-        ImGui::EndChild();
-    }
-
-    void HierarchyPanel::render_matches(const ecs::Entity& parent) {
+    void HierarchyPanel::collect(const ecs::Entity& parent, const u32 depth, std::vector<Row>& rows) const {
+        const auto selected = m_editor.selection().entity();
+        const bool is_searching = !m_search->empty();
         for (const auto& entity : parent.children()) {
-            if (m_filter.PassFilter(std::string{entity.name()}.c_str()) &&
-                render_entity_row(entity, ImGuiTreeNodeFlags_Leaf))
-                ImGui::TreePop();
-            if (entity.is_valid())
-                render_matches(entity);
+            const std::string name{entity.name()};
+            const bool has_children = entity.has_children();
+            const bool is_expanded = !is_searching && m_expanded.contains(entity.id());
+            const auto visual = visual_of(entity);
+            if (!is_searching || contains_ignoring_case(name, *m_search))
+                rows.push_back({.id = entity.id(),
+                                .name = name.empty() ? "Unnamed" : name,
+                                .icon = std::string{"/icons/"} + visual.icon + ".svg",
+                                .color = visual.star_class,
+                                .depth = is_searching ? 0 : depth,
+                                .has_children = has_children && !is_searching,
+                                .is_expanded = is_expanded,
+                                .is_selected = entity == selected});
+            if (has_children && (is_expanded || is_searching))
+                collect(entity, depth + 1, rows);
         }
     }
 
-    void HierarchyPanel::render_entity_node(const ecs::Entity& entity) {
-        const auto shape = entity.has_children() ? ImGuiTreeNodeFlags_OpenOnArrow : ImGuiTreeNodeFlags_Leaf;
-        if (!render_entity_row(entity, shape))
+    void HierarchyPanel::update(const f32) {
+        const auto selected = m_editor.selection().entity();
+        const bool is_new = selected.is_valid() && selected.id() != m_last_selected;
+        m_last_selected = selected.is_valid() ? selected.id() : 0;
+        if (is_new)
+            for (auto parent = selected.parent(); parent.is_valid(); parent = parent.parent())
+                m_expanded.insert(parent.id());
+        if (!is_visible())
             return;
 
-        if (entity.is_valid())
-            for (const auto& child : entity.children())
-                render_entity_node(child);
-        ImGui::TreePop();
+        std::vector<Row> rows;
+        collect(m_editor.scene().root(), 0, rows);
+        m_hint = !rows.empty()       ? ""
+                 : m_search->empty() ? "This scene is empty. Use + to create the first entity."
+                                     : "No entity has this name.";
+        m_rows.set(std::move(rows));
+        if (is_new)
+            if (const auto it = std::ranges::find(m_rows.all(), selected.id(), &Row::id); it != m_rows.all().end())
+                m_rows.scroll_to(static_cast<int>(it - m_rows.all().begin()));
     }
 
-    bool HierarchyPanel::render_entity_row(const ecs::Entity& entity, const ImGuiTreeNodeFlags shape) {
-        ImGuiTreeNodeFlags node_flags = shape | ImGuiTreeNodeFlags_SpanAvailWidth;
-        if (entity == m_editor.selection().entity())
-            node_flags |= ImGuiTreeNodeFlags_Selected;
+    ecs::Entity HierarchyPanel::entity_of(const u64 id) const {
+        return m_editor.scene().world().entity(id);
+    }
 
-        const bool node_open = ImGui::TreeNodeEx(reinterpret_cast<void*>(static_cast<intptr_t>(entity.id())),
-                                                 node_flags, "         %s", std::string{entity.name()}.c_str());
+    void HierarchyPanel::reparent(const u64 child, const u64 parent) {
+        const auto entity = entity_of(child);
+        const auto target = parent != 0 ? entity_of(parent) : m_editor.scene().root();
+        if (!entity.is_valid() || entity.parent() == target)
+            return;
+        for (auto above = target; above.is_valid(); above = above.parent())
+            if (above == entity)
+                return;
+        m_editor.commands().push(
+            std::make_unique<ReparentCommand>(entity, target, "Move " + std::string{entity.name()}));
+        if (parent != 0)
+            m_expanded.insert(parent);
+    }
 
-        const auto [icon, tint] = visual_for_entity(entity);
-        const ImVec2 rect_min = ImGui::GetItemRectMin();
-        const float row_h = ImGui::GetItemRectSize().y;
-        const float icon_sz = ImGui::GetTextLineHeight();
-        const float icon_x = rect_min.x + ImGui::GetTreeNodeToLabelSpacing();
-        const float icon_y = rect_min.y + (row_h - icon_sz) * 0.5f;
-        ImGui::GetWindowDrawList()->AddImage(m_editor.icons().icon(icon), {icon_x, icon_y},
-                                             {icon_x + icon_sz, icon_y + icon_sz}, {0, 0}, {1, 1},
-                                             ImGui::ColorConvertFloat4ToU32(tint));
+    void HierarchyPanel::open_menu(const Vector2& at, const ecs::Entity& entity) {
+        const auto parent = entity.is_valid() ? entity : m_editor.scene().root();
+        const auto create = [this, parent](const char* name, std::vector<SavedComponent> components) {
+            auto command = std::make_unique<CreateEntityCommand>(m_editor.scene().world(), name, parent,
+                                                                 std::string{"Create "} + name, std::move(components));
+            const auto* created = command.get();
+            m_editor.commands().push(std::move(command));
+            m_editor.selection().select(created->created());
+        };
 
-        if (ImGui::IsItemClicked())
-            m_editor.selection().select(entity);
-
-        if (ImGui::BeginPopupContextItem()) {
-            if (ImGui::MenuItem("Delete Entity"))
-                m_editor.commands().push(
-                    std::make_unique<DestroyEntityCommand>(m_editor.scene().world(), entity, "Delete Entity"));
-            ImGui::EndPopup();
+        std::vector<MenuItem> items{
+            {.label = "Entity",
+             .action = [create] { create("Entity", empty_entity_components()); },
+             .icon = "circle-dashed"},
+            {.label = "Camera",
+             .action = [this, create] { create("Camera", camera_components(m_editor.scene().world())); },
+             .icon = "camera"},
+            {.label = "Light", .action = [create] { create("Light", point_light_components()); }, .icon = "lightbulb"},
+            {.label = "Sky and sun", .action = [create] { create("Sky", sky_components()); }, .icon = "sun"},
+            {.label = "Cube",
+             .action = [this, create] { create("Cube", mesh_components(m_editor.resources(), Shape::Cube)); },
+             .icon = "box"},
+            {.label = "Sphere",
+             .action = [this, create] { create("Sphere", mesh_components(m_editor.resources(), Shape::Sphere)); },
+             .icon = "box"},
+            {.label = "Plane",
+             .action = [this, create] { create("Plane", mesh_components(m_editor.resources(), Shape::Plane)); },
+             .icon = "box"},
+            {.label = "Screen", .action = [create] { create("Screen", screen_components()); }, .icon = "monitor"},
+            {},
+            {.label = "Import a model...",
+             .action = [this] { m_editor.open_file_dialog(FileRequest::Model); },
+             .icon = "download"},
+        };
+        if (entity.is_valid()) {
+            std::vector<MenuItem> own{
+                {.label = "Add inside", .items = std::move(items)},
+                {},
+                {.label = "Delete",
+                 .action =
+                     [this, entity] {
+                         m_editor.commands().push(std::make_unique<DestroyEntityCommand>(
+                             m_editor.scene().world(), entity, "Delete " + std::string{entity.name()}));
+                     },
+                 .shortcut = {.key = platform::KeyCode::Delete},
+                 .icon = "trash-2"},
+            };
+            items = std::move(own);
         }
-
-        return node_open;
-    }
-
-    void HierarchyPanel::render_context_menu() {
-        if (ImGui::BeginPopupContextWindow("HierarchyContextMenu",
-                                           ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
-            if (ImGui::MenuItem("Create Empty Entity"))
-                create_empty_entity();
-            if (ImGui::MenuItem("Create Camera"))
-                create_camera_entity();
-            ImGui::Separator();
-            if (ImGui::MenuItem("Import glTF..."))
-                m_editor.open_file_dialog(FileRequest::Model);
-            ImGui::EndPopup();
-        }
-    }
-
-    void HierarchyPanel::create_empty_entity() {
-        auto& scene = m_editor.scene();
-        m_editor.commands().push(std::make_unique<CreateEntityCommand>(scene.world(), "Entity", scene.root(),
-                                                                       "Create Entity", empty_entity_components()));
-    }
-
-    void HierarchyPanel::create_camera_entity() {
-        auto& scene = m_editor.scene();
-        m_editor.commands().push(std::make_unique<CreateEntityCommand>(
-            scene.world(), "Camera", scene.root(), "Create Camera", camera_components(scene.world())));
+        m_popups.open_menu(at, items);
     }
 } // namespace star::editor

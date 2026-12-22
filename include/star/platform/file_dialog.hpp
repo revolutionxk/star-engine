@@ -29,6 +29,7 @@ namespace star::platform {
         FileDialog& operator=(const FileDialog&) = delete;
 
         virtual void open(u32 tag, std::span<const FileFilter> filters, const Window* owner) = 0;
+        virtual void open_folder(u32 tag, const Window* owner) = 0;
 
         [[nodiscard]] virtual std::vector<Result> poll() = 0;
 

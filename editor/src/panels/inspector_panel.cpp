@@ -1,97 +1,304 @@
 #include "inspector_panel.hpp"
 
+#include <algorithm>
 #include <filesystem>
-#include <memory>
-
-#include <imgui.h>
+#include <utility>
 
 #include "../core/commands/entity_commands.hpp"
+#include "../core/visuals.hpp"
 #include "../editor_window.hpp"
-#include "star/resources/material/material.hpp"
+#include "../ui/popups.hpp"
+#include "star/rendering/components/material_instance.hpp"
+#include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/shader_uniforms.hpp"
 #include "star/resources/resource_manager.hpp"
 
 namespace star::editor {
-    void InspectorPanel::on_imgui_render() {
-        if (!m_is_open)
+    static const NumberStyle UNIT_STYLE{.step = 0.005f, .min = 0.0f, .max = 1.0f, .decimals = 2};
+
+    static std::vector<const reflection::RuntimeTypeInfo*> component_types() {
+        std::vector<const reflection::RuntimeTypeInfo*> types;
+        for (const auto& type : reflection::TypeRegistry::instance().all_types())
+            if (component_info(type.type))
+                types.push_back(&type);
+        std::ranges::sort(types, [](const auto* a, const auto* b) {
+            const auto rank = [](const auto* type) { return type->name == "Transform" ? 0 : 1; };
+            return std::pair{rank(a), a->name} < std::pair{rank(b), b->name};
+        });
+        return types;
+    }
+
+    void InspectorPanel::show_in(ui::Model& model) {
+        model.show("kind", m_kind);
+        model.show("hint", m_hint);
+        model.show("name", m_name);
+        model.show("icon", m_icon);
+        model.show("color", m_color);
+        model.show("name_key", m_name_key);
+        m_sheet.show_in(model);
+        model.on("add_component", [this](Rml::Event& event) {
+            auto& button = *event.GetCurrentElement();
+            const auto origin = ui::origin_of(button);
+            open_add_menu({origin.x, origin.y + ui::size_of(button).y + 3.0f * ui::scale_of(button)});
+        });
+        model.on("save_material", [this] { save_material(); });
+    }
+
+    InspectorPanel::Subject InspectorPanel::current_subject() const {
+        const auto& selection = m_editor.selection();
+        if (const auto* material = selection.material())
+            return {.material = *material};
+        const auto entity = selection.entity();
+        if (!entity.is_valid())
+            return {};
+        Subject subject{.entity = entity.id()};
+        for (const auto* type : component_types())
+            if (component_info(type->type)->has(entity))
+                subject.components.emplace_back(type->type);
+        return subject;
+    }
+
+    void InspectorPanel::update(const f32) {
+        if (!is_visible())
             return;
-
-        ImGui::Begin(m_name.c_str(), &m_is_open);
-
-        if (const auto* material = m_editor.selection().material())
-            render_material(*material);
-        else if (const auto entity = m_editor.selection().entity(); entity.is_valid())
-            render_entity(entity);
+        auto subject = current_subject();
+        if (m_is_shown && subject == m_subject) {
+            m_sheet.refresh();
+            return;
+        }
+        m_is_shown = true;
+        m_subject = std::move(subject);
+        m_sheet.clear();
+        if (!m_subject.material.empty())
+            show_material(m_subject.material);
+        else if (m_subject.entity != 0)
+            show_entity(m_editor.selection().entity());
         else
-            render_empty_state();
-
-        ImGui::End();
+            show_nothing("Select an entity or a material to edit it here.");
+        m_sheet.publish();
     }
 
-    void InspectorPanel::render_entity(const ecs::Entity& entity) {
-        render_entity_header(entity);
-
-        ImGui::Separator();
-        ImGui::Spacing();
-
-        m_components.draw_components(entity);
-
-        ImGui::Spacing();
-        m_components.draw_add_popup(entity);
+    void InspectorPanel::show_nothing(std::string hint) {
+        m_kind = std::string{};
+        m_hint = std::move(hint);
     }
 
-    void InspectorPanel::render_material(const std::string& name) const {
+    Edit InspectorPanel::edit_of(const ecs::Entity& entity, const std::type_index type) {
+        return {.begin = [this, entity, type] { m_session = {type, clone_component(entity, type)}; },
+                .commit =
+                    [this, entity, type] {
+                        if (!m_session.before.has_value() || m_session.type != type)
+                            return;
+                        auto after = clone_component(entity, type);
+                        if (after.has_value())
+                            m_editor.commands().push(std::make_unique<SetComponentCommand>(
+                                entity, type, std::exchange(m_session.before, {}), std::move(after),
+                                "change to " + readable_name(runtime_type(type)->name)));
+                    }};
+    }
+
+    void InspectorPanel::show_entity(const ecs::Entity& entity) {
+        const auto visual = visual_of(entity);
+        m_kind = "entity";
+        m_hint = std::string{};
+        m_icon = std::string{"/icons/"} + visual.icon + ".svg";
+        m_color = visual.star_class;
+        const Binding<std::string> name{.get = [entity] { return std::string{entity.name()}; },
+                                        .set =
+                                            [this, entity](const std::string& name) {
+                                                m_editor.commands().push(
+                                                    std::make_unique<RenameEntityCommand>(entity, name, "Rename"));
+                                            }};
+        m_name_key = m_sheet.keep([name](Rml::Element& parent) {
+            std::vector<std::unique_ptr<Field>> fields;
+            fields.push_back(std::make_unique<TextField>(parent, name, Edit::untracked()));
+            return fields;
+        });
+
+        for (const auto* type : component_types())
+            if (component_info(type->type)->has(entity))
+                add_component(entity, *type);
+    }
+
+    void InspectorPanel::add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type) {
+        const auto* info = component_info(type.type);
+        const auto visual = visual_of_component(type.name);
+        std::function<void(const Vector2&)> open_menu;
+        if (!ecs::has_flag(info->flags, ecs::RegistrationFlags::Required))
+            open_menu = [this, entity, &type](const Vector2& at) {
+                m_popups.open_menu(at, {{.label = "Remove " + readable_name(type.name),
+                                         .action =
+                                             [this, entity, &type] {
+                                                 m_editor.commands().push(std::make_unique<RemoveComponentCommand>(
+                                                     entity, type.type, "Remove " + readable_name(type.name)));
+                                             },
+                                         .icon = "trash-2"}});
+            };
+
+        auto& list =
+            m_sheet.add_section(readable_name(type.name), visual.icon, visual.star_class, std::move(open_menu));
+        if (info->is_empty)
+            return;
+        const auto edit = edit_of(entity, type.type);
+        if (type.type == typeid(components::MeshRenderer))
+            add_mesh_slots(list, entity, edit);
+        list.add_fields(type, [info, entity] { return info->data(entity); }, edit);
+        if (type.type == typeid(components::MaterialInstance))
+            add_overrides(list, entity, edit);
+    }
+
+    void InspectorPanel::add_mesh_slots(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+        const auto& resources = m_editor.resources();
+        list.add_asset(
+            "Mesh", "box",
+            [&resources, entity] { return resources.id_of(entity.get<components::MeshRenderer>()->mesh).name; },
+            nullptr);
+        auto& material = list.add_asset(
+            "Material", "palette",
+            [&resources, entity] { return resources.id_of(entity.get<components::MeshRenderer>()->material).name; },
+            [this, entity, edit](const std::string& asset) {
+                const auto loaded = m_editor.resources().load_material({.name = asset});
+                if (!loaded) {
+                    m_editor.notifications().error("The material was not applied", describe(loaded.error()));
+                    return;
+                }
+                edit.begin();
+                entity.get_mut<components::MeshRenderer>()->material = *loaded;
+                edit.commit();
+            });
+        material.tip = "Drop a material from the content panel here";
+    }
+
+    void InspectorPanel::add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+        const auto find = [entity](const std::string_view name) -> Vector4* {
+            for (auto& property : entity.get_mut<components::MaterialInstance>()->parameters)
+                if (property.name == name)
+                    return std::get_if<Vector4>(&property.value);
+            return nullptr;
+        };
+        const auto base = [this, entity]() -> const resources::Material* {
+            const auto& resources = m_editor.resources();
+            const auto own = entity.get<components::MaterialInstance>()->material;
+            const auto* renderer = entity.get<components::MeshRenderer>();
+            return resources.get(own.is_valid() || !renderer ? own : renderer->material);
+        };
+        const auto value_of = [find](const std::string_view name, const Vector4& fallback) {
+            const auto* value = find(name);
+            return value ? *value : fallback;
+        };
+        const auto set = [entity, find](const std::string_view name, const Vector4& value) {
+            if (auto* existing = find(name))
+                *existing = value;
+            else
+                entity.get_mut<components::MaterialInstance>()->parameters.push_back({std::string{name}, value});
+        };
+
+        list.add_color("Albedo",
+                       {.get =
+                            [value_of, base] {
+                                const auto* material = base();
+                                return value_of(rendering::uniforms::BASE_COLOR,
+                                                material ? material->albedo_color : Vector4{1.0f, 1.0f, 1.0f, 1.0f});
+                            },
+                        .set = [set](const Vector4& color) { set(rendering::uniforms::BASE_COLOR, color); }},
+                       true, edit);
+
+        const auto surface = [value_of, base] {
+            const auto* material = base();
+            return value_of(rendering::uniforms::MATERIAL_PARAMS,
+                            material ? Vector4{material->metallic, material->roughness, 0.0f, 0.0f}
+                                     : Vector4{0.0f, 0.5f, 0.0f, 0.0f});
+        };
+        const auto part = [surface, set](f32 Vector4::* member) {
+            return Binding<f32>{.get = [surface, member] { return surface().*member; },
+                                .set =
+                                    [surface, set, member](const f32& value) {
+                                        auto whole = surface();
+                                        whole.*member = value;
+                                        set(rendering::uniforms::MATERIAL_PARAMS, whole);
+                                    }};
+        };
+        list.add_number("Metallic", part(&Vector4::x), UNIT_STYLE, edit);
+        list.add_number("Roughness", part(&Vector4::y), UNIT_STYLE, edit);
+
+        list.add_button("Use the material as it is", [entity, edit] {
+            edit.begin();
+            entity.get_mut<components::MaterialInstance>()->parameters.clear();
+            edit.commit();
+        });
+    }
+
+    void InspectorPanel::open_add_menu(const Vector2& at) const {
+        const auto entity = m_editor.selection().entity();
+        std::vector<MenuItem> items;
+        for (const auto* type : component_types()) {
+            const auto* info = component_info(type->type);
+            if (ecs::has_flag(info->flags, ecs::RegistrationFlags::Hidden) || info->has(entity))
+                continue;
+            items.push_back({.label = readable_name(type->name),
+                             .action =
+                                 [this, entity, type] {
+                                     m_editor.commands().push(std::make_unique<AddComponentCommand>(
+                                         entity, type->type, "Add " + readable_name(type->name)));
+                                 },
+                             .icon = visual_of_component(type->name).icon});
+        }
+        if (items.empty())
+            items.push_back({.label = "This entity has every component", .enabled = false});
+        m_popups.open_menu(at, items);
+    }
+
+    void InspectorPanel::show_material(const std::string& name) {
         auto& resources = m_editor.resources();
-
-        ImGui::TextDisabled("Material  ");
-        ImGui::SameLine();
-        ImGui::TextUnformatted(std::filesystem::path{name}.stem().string().c_str());
-        ImGui::Separator();
-        ImGui::Spacing();
-
         const auto handle = resources.load_material({.name = name});
         if (!handle) {
-            ImGui::TextWrapped("%s", describe(handle.error()).c_str());
+            show_nothing(describe(handle.error()));
             return;
         }
-        auto* material = resources.get(*handle);
+        m_kind = "material";
+        m_hint = std::string{};
+        m_name = std::filesystem::path{name}.stem().string();
+        m_icon = "/icons/palette.svg";
+        m_color = "k";
 
-        ImGui::ColorEdit4("Albedo", &material->albedo_color.x);
-        ImGui::SliderFloat("Metallic", &material->metallic, 0.0f, 1.0f);
-        ImGui::SliderFloat("Roughness", &material->roughness, 0.0f, 1.0f);
-        ImGui::ColorEdit4("Emissive", &material->emissive_color.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+        const auto material = [&resources, handle = *handle]() -> resources::Material& {
+            return *resources.get(handle);
+        };
+        const auto color = [material](Vector4 resources::Material::* member) {
+            return Binding<Vector4>{.get = [material, member] { return material().*member; },
+                                    .set = [material, member](const Vector4& value) { material().*member = value; }};
+        };
+        const auto number = [material](f32 resources::Material::* member) {
+            return Binding<f32>{.get = [material, member] { return material().*member; },
+                                .set = [material, member](const f32& value) { material().*member = value; }};
+        };
+        const auto edit = Edit::untracked();
+        auto& surface = m_sheet.add_section("Surface", "palette", "k");
+        surface.add_color("Albedo", color(&resources::Material::albedo_color), true, edit);
+        surface.add_number("Metallic", number(&resources::Material::metallic), UNIT_STYLE, edit);
+        surface.add_number("Roughness", number(&resources::Material::roughness), UNIT_STYLE, edit);
+        surface.add_color("Emissive", color(&resources::Material::emissive_color), false, edit);
 
-        const std::string texture = resources.id_of(material->albedo_texture).name;
-        ImGui::Spacing();
-        ImGui::TextDisabled("Albedo Texture: %s", texture.empty() ? "(none)" : texture.c_str());
-
-        ImGui::Spacing();
-        ImGui::Separator();
-        if (ImGui::Button("Save", ImVec2(120.0f, 0.0f))) {
-            if (const auto saved = resources.save_material(*handle, name))
-                m_editor.notifications().info("Material saved");
-            else
-                m_editor.notifications().error("The material was not saved", describe(saved.error()));
-        }
+        auto& maps = m_sheet.add_section("Textures", "image", "g");
+        const auto texture = [&](const char* label, Handle<resources::Texture> resources::Material::* member) {
+            maps.add_asset(
+                label, "image", [&resources, material, member] { return resources.id_of(material().*member).name; },
+                nullptr);
+        };
+        texture("Albedo", &resources::Material::albedo_texture);
+        texture("Normal", &resources::Material::normal_texture);
+        texture("Metal, rough", &resources::Material::metallic_roughness_texture);
+        texture("Emissive", &resources::Material::emissive_texture);
     }
 
-    void InspectorPanel::render_entity_header(const ecs::Entity& entity) const {
-        ImGui::TextDisabled("Entity  ");
-        ImGui::SameLine();
-
-        static char name_buf[256]{};
-        std::snprintf(name_buf, sizeof(name_buf), "%s", std::string{entity.name()}.c_str());
-        ImGui::SetNextItemWidth(-1.0f);
-        if (ImGui::InputText("##name", name_buf, sizeof(name_buf), ImGuiInputTextFlags_EnterReturnsTrue)) {
-            m_editor.commands().push(std::make_unique<RenameEntityCommand>(entity, name_buf, "Rename Entity"));
-        }
-    }
-
-    void InspectorPanel::render_empty_state() {
-        const float w = ImGui::GetWindowWidth();
-        const float h = ImGui::GetWindowHeight();
-        constexpr auto msg = "Nothing selected";
-        const float tw = ImGui::CalcTextSize(msg).x;
-        ImGui::SetCursorPos({(w - tw) * 0.5f, h * 0.5f});
-        ImGui::TextDisabled("%s", msg);
+    void InspectorPanel::save_material() const {
+        auto& resources = m_editor.resources();
+        const auto material = resources.load_material({.name = m_subject.material});
+        if (!material)
+            return;
+        if (const auto saved = resources.save_material(*material, m_subject.material))
+            m_editor.notifications().info("Material saved");
+        else
+            m_editor.notifications().error("The material was not saved", describe(saved.error()));
     }
 } // namespace star::editor

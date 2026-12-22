@@ -57,30 +57,56 @@ namespace star {
     template<>
     struct reflection::TypeInfo<rendering::PostProcessSettings> {
         static constexpr std::string_view name = "PostProcessSettings";
-        static constexpr auto fields =
-            std::make_tuple(field("enabled", &rendering::PostProcessSettings::enabled),
-                            field("exposure", &rendering::PostProcessSettings::exposure),
-                            field("tonemap", &rendering::PostProcessSettings::tonemap) | rendering::TONEMAPS,
-                            field("auto_exposure", &rendering::PostProcessSettings::auto_exposure_enabled),
-                            field("exposure_min_ev", &rendering::PostProcessSettings::exposure_min_ev),
-                            field("exposure_max_ev", &rendering::PostProcessSettings::exposure_max_ev),
-                            field("exposure_speed", &rendering::PostProcessSettings::exposure_speed),
-                            field("bloom", &rendering::PostProcessSettings::bloom_enabled),
-                            field("bloom_threshold", &rendering::PostProcessSettings::bloom_threshold),
-                            field("bloom_knee", &rendering::PostProcessSettings::bloom_knee),
-                            field("bloom_intensity", &rendering::PostProcessSettings::bloom_intensity),
-                            field("bloom_radius", &rendering::PostProcessSettings::bloom_radius),
-                            field("fxaa", &rendering::PostProcessSettings::fxaa_enabled),
-                            field("ssao", &rendering::PostProcessSettings::ssao_enabled),
-                            field("ssao_radius", &rendering::PostProcessSettings::ssao_radius),
-                            field("ssao_power", &rendering::PostProcessSettings::ssao_power),
-                            field("ssao_strength", &rendering::PostProcessSettings::ssao_strength),
-                            field("ssao_fade", &rendering::PostProcessSettings::ssao_fade),
-                            field("ssr", &rendering::PostProcessSettings::ssr_enabled),
-                            field("ssr_intensity", &rendering::PostProcessSettings::ssr_intensity),
-                            field("ssr_max_distance", &rendering::PostProcessSettings::ssr_max_distance),
-                            field("ssr_thickness", &rendering::PostProcessSettings::ssr_thickness),
-                            field("taa", &rendering::PostProcessSettings::taa_enabled),
-                            field("taa_blend", &rendering::PostProcessSettings::taa_blend));
+        static constexpr auto fields = std::make_tuple(
+            field("enabled", "Image effects", &rendering::PostProcessSettings::enabled) | attr::Group{"Image"},
+            field("exposure", "Exposure", &rendering::PostProcessSettings::exposure) | attr::EnabledBy{"enabled"} |
+                attr::Speed{0.01f} | attr::Range{0.05f, 8.0f} |
+                attr::Tooltip{"Brightness before tone mapping. It multiplies automatic exposure"},
+            field("tonemap", "Tone mapping", &rendering::PostProcessSettings::tonemap) | attr::EnabledBy{"enabled"} |
+                rendering::TONEMAPS |
+                attr::Tooltip{
+                    "ACES is punchy, AgX keeps the hue of highlights, Reinhard is flat and GT7 looks like film"},
+            field("auto_exposure", "Automatic exposure", &rendering::PostProcessSettings::auto_exposure_enabled) |
+                attr::EnabledBy{"enabled"} | attr::Tooltip{"Adapts to the brightness of the scene, like an eye"},
+            field("exposure_min_ev", "Darkest EV", &rendering::PostProcessSettings::exposure_min_ev) |
+                attr::EnabledBy{"auto_exposure"} | attr::Speed{0.1f} | attr::Range{-16.0f, 24.0f},
+            field("exposure_max_ev", "Brightest EV", &rendering::PostProcessSettings::exposure_max_ev) |
+                attr::EnabledBy{"auto_exposure"} | attr::Speed{0.1f} | attr::Range{-16.0f, 24.0f},
+            field("exposure_speed", "Adaptation speed", &rendering::PostProcessSettings::exposure_speed) |
+                attr::EnabledBy{"auto_exposure"} | attr::Speed{0.05f} | attr::Range{0.1f, 16.0f},
+            field("bloom", "Bloom", &rendering::PostProcessSettings::bloom_enabled) | attr::Group{"Bloom"},
+            field("bloom_threshold", "Threshold", &rendering::PostProcessSettings::bloom_threshold) |
+                attr::EnabledBy{"bloom"} | attr::Speed{0.01f} | attr::Range{0.0f, 10.0f} |
+                attr::Tooltip{"Brightness from which pixels glow"},
+            field("bloom_knee", "Softness", &rendering::PostProcessSettings::bloom_knee) | attr::EnabledBy{"bloom"} |
+                attr::Speed{0.01f} | attr::Range{0.0f, 2.0f},
+            field("bloom_intensity", "Intensity", &rendering::PostProcessSettings::bloom_intensity) |
+                attr::EnabledBy{"bloom"} | attr::Speed{0.01f} | attr::Range{0.0f, 4.0f},
+            field("bloom_radius", "Radius", &rendering::PostProcessSettings::bloom_radius) | attr::EnabledBy{"bloom"} |
+                attr::Speed{0.02f} | attr::Range{0.2f, 4.0f},
+            field("taa", "Temporal smoothing", &rendering::PostProcessSettings::taa_enabled) | attr::Group{"Edges"} |
+                attr::Tooltip{"Blends frames over time. Cleaner than FXAA, which is used when this is off"},
+            field("taa_blend", "History weight", &rendering::PostProcessSettings::taa_blend) | attr::EnabledBy{"taa"} |
+                attr::Speed{0.005f} | attr::Range{0.0f, 0.98f} |
+                attr::Tooltip{"Higher is steadier and leaves more ghosting in motion"},
+            field("fxaa", "FXAA", &rendering::PostProcessSettings::fxaa_enabled),
+            field("ssao", "Ambient occlusion", &rendering::PostProcessSettings::ssao_enabled) |
+                attr::Group{"Contact shadows"} | attr::Tooltip{"Darkens creases and places where surfaces touch"},
+            field("ssao_strength", "Strength", &rendering::PostProcessSettings::ssao_strength) |
+                attr::EnabledBy{"ssao"} | attr::Speed{0.02f} | attr::Range{0.0f, 2.0f},
+            field("ssao_radius", "Radius", &rendering::PostProcessSettings::ssao_radius) | attr::EnabledBy{"ssao"} |
+                attr::Speed{0.01f} | attr::Range{0.05f, 4.0f},
+            field("ssao_power", "Contrast", &rendering::PostProcessSettings::ssao_power) | attr::EnabledBy{"ssao"} |
+                attr::Speed{0.05f} | attr::Range{0.1f, 6.0f},
+            field("ssao_fade", "Fade distance", &rendering::PostProcessSettings::ssao_fade) | attr::EnabledBy{"ssao"} |
+                attr::Speed{0.5f} | attr::Range{2.0f, 200.0f},
+            field("ssr", "Reflections", &rendering::PostProcessSettings::ssr_enabled) | attr::Group{"Reflections"} |
+                attr::Tooltip{"Metal reflects what is on the screen"},
+            field("ssr_intensity", "Intensity", &rendering::PostProcessSettings::ssr_intensity) |
+                attr::EnabledBy{"ssr"} | attr::Speed{0.02f} | attr::Range{0.0f, 2.0f},
+            field("ssr_max_distance", "Distance", &rendering::PostProcessSettings::ssr_max_distance) |
+                attr::EnabledBy{"ssr"} | attr::Speed{0.1f} | attr::Range{0.5f, 50.0f},
+            field("ssr_thickness", "Thickness", &rendering::PostProcessSettings::ssr_thickness) |
+                attr::EnabledBy{"ssr"} | attr::Speed{0.01f} | attr::Range{0.05f, 4.0f});
     };
 } // namespace star

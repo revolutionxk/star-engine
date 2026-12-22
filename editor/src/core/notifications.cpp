@@ -20,9 +20,8 @@ namespace star::editor {
         show({.severity = Severity::Error, .title = std::move(title), .details = {std::move(reason)}});
     }
 
-    void Notifications::dismiss(const std::size_t index) {
-        if (index < m_visible.size())
-            m_visible.erase(m_visible.begin() + static_cast<std::ptrdiff_t>(index));
+    void Notifications::dismiss(const u64 id) {
+        std::erase_if(m_visible, [id](const Notification& notification) { return notification.id == id; });
     }
 
     void Notifications::update(const f32 delta_time) {
@@ -37,6 +36,7 @@ namespace star::editor {
     void Notifications::show(Notification notification) {
         if (m_visible.size() == MAX_VISIBLE)
             m_visible.erase(m_visible.begin());
+        notification.id = m_next_id++;
         m_visible.push_back(std::move(notification));
     }
 } // namespace star::editor

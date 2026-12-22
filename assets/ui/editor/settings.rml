@@ -1,0 +1,25 @@
+<rml>
+<head>
+	<title>Settings</title>
+	<link type="text/rcss" href="/engine/themes.rcss"/>
+	<link type="text/rcss" href="/engine/controls.rcss"/>
+	<link type="text/rcss" href="settings.rcss"/>
+</head>
+<body data-model="settings">
+	<h3>Appearance</h3>
+	<div class="themes">
+		<div class="theme" data-for="theme : themes" data-class-on="theme.id == preferences.theme" data-event-click="preferences.theme = theme.id">
+			<div data-attr-class="'preview ' + theme.id"><div class="bar"/><div class="side"/><div class="line"/><div class="line short"/><div class="dot"/></div>
+			<div>{{theme.label}}</div>
+		</div>
+	</div>
+	<div class="setting"><div class="name">Interface size</div><number min="0.8" max="1.5" step="0.01" data-value="preferences.zoom"/></div>
+	<div class="setting"><div class="name">Reduce motion</div><switch data-checked="preferences.reduce_motion"/></div>
+	<h3>Scene view</h3>
+	<div class="setting"><div class="name">Show the grid</div><switch data-checked="preferences.show_grid"/></div>
+	<div class="setting"><div class="name">Flying speed</div><number min="0.5" max="50" step="0.1" decimals="1" unit=" m/s" data-value="preferences.fly_speed"/></div>
+	<div class="setting"><div class="name">Field of view</div><number min="20" max="110" step="0.5" decimals="0" unit="°" data-value="preferences.field_of_view"/></div>
+	<h3>Start</h3>
+	<div class="setting"><div class="name">Open the last project</div><switch data-checked="preferences.reopen_project"/></div>
+</body>
+</rml>

@@ -40,11 +40,11 @@ namespace star {
             field("ambient", "Ambient", &components::Light::ambient_intensity) | attr::Speed{0.001f} |
                 attr::Range{0.f, 1.f},
             field("range", "Range", &components::Light::range) | attr::Speed{0.05f} | attr::Range{0.1f, 1000.f},
-            field("inner_angle_deg", "InnerAngleDeg", &components::Light::inner_cone_angle_deg) | attr::Speed{0.25f} |
+            field("inner_angle_deg", "Inner angle", &components::Light::inner_cone_angle_deg) | attr::Speed{0.25f} |
                 attr::Range{0.f, 89.f},
-            field("outer_angle_deg", "OuterAngleDeg", &components::Light::outer_cone_angle_deg) | attr::Speed{0.25f} |
+            field("outer_angle_deg", "Outer angle", &components::Light::outer_cone_angle_deg) | attr::Speed{0.25f} |
                 attr::Range{0.1f, 89.9f},
-            field("shadows", "Shadows", &components::Light::cast_shadows));
+            field("shadows", "Casts shadows", &components::Light::cast_shadows));
     };
 } // namespace star
 

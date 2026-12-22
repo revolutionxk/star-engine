@@ -1,0 +1,21 @@
+<template name="sections">
+<head></head>
+<body>
+	<div class="component" data-for="section, index : sections">
+		<div class="head" data-event-click="fold(section.title)">
+			<svg data-attr-src="section.icon" data-attr-class="section.color"/>
+			<div class="title">{{section.title}}</div>
+			<div class="tool more" data-if="section.has_menu" data-event-click="section_menu(index)"><svg src="/icons/ellipsis.svg"/></div>
+		</div>
+		<div class="body" data-if="!section.is_folded && section.rows.size > 0">
+			<div class="property" data-for="row : section.rows">
+				<div class="group" data-if="row.group != ''">{{row.group}}</div>
+				<div class="row" data-class-wide="row.is_wide" data-class-vector="row.is_vector" data-class-off="!row.is_enabled">
+					<div class="name" data-if="!row.is_wide" data-attr-tip="row.tip">{{row.label}}</div>
+					<property data-attr-key="row.key"/>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</template>

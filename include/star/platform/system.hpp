@@ -1,15 +1,38 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
+#include <span>
 #include <string>
 #include <vector>
 
+#include "star/core/common.hpp"
+
 namespace star::platform {
+    class Window;
+
+    enum class Appearance : u8 {
+        System,
+        Light,
+        Dark
+    };
+
     [[nodiscard]] std::filesystem::path base_path();
     [[nodiscard]] std::filesystem::path user_data_path(const std::string& application);
 
-    void show_folder(const std::filesystem::path& folder);
+    void show_file(const std::filesystem::path& file);
+    [[nodiscard]] bool move_to_trash(const std::filesystem::path& file);
+
     void show_error(const std::string& title, const std::string& message);
+    [[nodiscard]] std::size_t ask(const Window& owner, const std::string& title, const std::string& message,
+                                  std::span<const char* const> answers);
+
+    void set_appearance(Appearance appearance);
+    [[nodiscard]] bool prefers_light_colors();
+    [[nodiscard]] bool prefers_reduced_motion();
+
+    [[nodiscard]] bool can_pick_screen_color();
+    void pick_screen_color(std::function<void(const Vector3&)> picked);
 
     [[nodiscard]] std::string clipboard_text();
     void set_clipboard_text(const std::string& text);

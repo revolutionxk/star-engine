@@ -1,0 +1,51 @@
+.row { display: flex; align-items: center; min-height: 26dp; padding: 0 12dp 0 14dp; transition: opacity var(--smooth) cubic-out; }
+.row.off { opacity: 0.35; pointer-events: none; }
+.row > .name { flex: 0 0 45%; color: var(--text-soft); white-space: nowrap; overflow: hidden; }
+.row > property { display: flex; flex: 1 1 0; align-items: center; }
+.row.wide > property { display: block; }
+.row.wide button { width: 100%; margin: 4dp 0; }
+.row.vector > .name { flex: 0 0 29%; }
+.row.over { background-color: var(--accent-soft); }
+
+.row number, choice, asset-slot, swatch { flex: 1 1 0; }
+number + number { margin-left: 4dp; }
+
+choice, asset-slot, swatch
+{
+	position: relative;
+	display: block;
+	box-sizing: border-box;
+	height: 21dp;
+	padding: 2dp 7dp;
+	line-height: 17dp;
+	background-color: var(--field);
+	border-radius: var(--radius);
+	overflow: hidden;
+	white-space: nowrap;
+	pointer-events: auto;
+	transition: background-color var(--quick) cubic-out;
+}
+choice:hover, asset-slot:hover { background-color: var(--field-hover); }
+.plain
+{
+	box-sizing: border-box;
+	width: 100%;
+	height: 21dp;
+	padding: 1dp 6dp;
+	line-height: 17dp;
+	font-size: 13dp;
+	border-radius: var(--radius);
+}
+
+choice { padding-right: 22dp; cursor: pointer; }
+choice svg { position: absolute; right: 6dp; top: 5dp; width: 11dp; height: 11dp; transition: transform var(--smooth) quartic-out; }
+choice.open svg { transform: rotate(180deg); }
+
+swatch { padding: 0; cursor: pointer; background-color: var(--field); }
+swatch .paint { position: absolute; left: 0; top: 0; bottom: 0; width: 40dp; border-radius: var(--radius); }
+swatch .code { margin-left: 48dp; line-height: 21dp; color: var(--text-soft); }
+swatch:hover .code { color: var(--text); }
+
+asset-slot { display: flex; align-items: center; cursor: arrow; }
+asset-slot svg { width: 13dp; height: 13dp; margin-right: 6dp; }
+asset-slot.drop { background-color: var(--accent-soft); }

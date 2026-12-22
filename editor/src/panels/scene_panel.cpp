@@ -1,202 +1,117 @@
-#define IMGUI_DEFINE_MATH_OPERATORS
 #include "scene_panel.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <limits>
 
 #include <imgui.h>
 
 #include "../core/icon_registry.hpp"
+#include "../core/visuals.hpp"
 #include "../editor_window.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
-#include "star/rendering/viewport.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::editor {
-    constexpr float FIRST_USE_WIDTH = 960.0f;
-    constexpr float FIRST_USE_HEIGHT = 640.0f;
-    constexpr u32 MIN_VIEWPORT_WIDTH = 128;
-    constexpr u32 MIN_VIEWPORT_HEIGHT = 96;
-    constexpr float ICON_HALF = 13.0f;
+    constexpr f32 MARKER_HALF = 11.0f;
+    constexpr ImVec4 CAMERA_COLOR{0.56f, 0.69f, 1.0f, 1.0f};
+    constexpr ImVec4 LIGHT_COLOR{1.0f, 0.88f, 0.56f, 1.0f};
+    constexpr ImVec4 SELECTED_COLOR{1.0f, 0.70f, 0.25f, 1.0f};
+    constexpr std::array TOOLS{GizmoSystem::Operation::Translate, GizmoSystem::Operation::Rotate,
+                               GizmoSystem::Operation::Scale};
 
-    void ScenePanel::on_imgui_render() {
-        if (!m_is_open)
-            return;
+    ScenePanel::ScenePanel(EditorWindow& editor, rendering::PickingPass& picking)
+        : ViewportPanel("Scene", "axis-3d", editor.device()), m_editor(editor), m_picking(picking) {}
 
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-        ImGui::SetNextWindowSize(ImVec2(FIRST_USE_WIDTH, FIRST_USE_HEIGHT), ImGuiCond_FirstUseEver);
-        m_is_visible = ImGui::Begin(m_name.c_str(), &m_is_open);
-
-        handle_viewport_resize();
-        render_scene_texture();
-
-        const bool gizmo_used = m_gizmo.manipulate(m_editor.selection().entity(), m_image_pos, m_image_size, m_viewport,
-                                                   m_editor.commands());
-        update_focus_state(gizmo_used);
-
-        render_entity_icons();
-        handle_click_pick();
-        render_gizmo_toolbar();
-
-        ImGui::End();
-        ImGui::PopStyleVar();
+    void ScenePanel::show_in(ui::Model& model) {
+        model.show("state", m_state);
+        model.show("tool", m_tool);
+        model.show("uses_world", m_uses_world);
+        model.on("use", [this](const int tool) { m_gizmo.set_operation(TOOLS[static_cast<std::size_t>(tool)]); });
+        model.on("toggle_space",
+                 [this] { m_gizmo.set_space(*m_uses_world ? GizmoSystem::Space::Local : GizmoSystem::Space::World); });
     }
 
-    void ScenePanel::update_focus_state(const bool gizmo_consuming) {
-        m_hovered = ImGui::IsWindowHovered() && !GizmoSystem::is_over();
-        m_input.set_viewport_focused(ImGui::IsWindowFocused() && !gizmo_consuming);
-        m_input.set_viewport_hovered(m_hovered);
+    void ScenePanel::update(const f32 delta_time) {
+        ViewportPanel::update(delta_time);
+        m_state = name_of(m_editor.play_state());
+        m_tool = static_cast<int>(std::ranges::find(TOOLS, m_gizmo.operation()) - TOOLS.begin());
+        m_uses_world = m_gizmo.space() == GizmoSystem::Space::World;
     }
 
-    void ScenePanel::handle_viewport_resize() const {
-        const ImVec2 avail = ImGui::GetContentRegionAvail();
-        if (avail.x <= 0 || avail.y <= 0)
-            return;
-        const ImVec2 fb_scale = ImGui::GetIO().DisplayFramebufferScale;
-        const auto nw = static_cast<u32>(avail.x * fb_scale.x);
-        const auto nh = static_cast<u32>(avail.y * fb_scale.y);
-        if (nw < MIN_VIEWPORT_WIDTH || nh < MIN_VIEWPORT_HEIGHT)
-            return;
-        if (nw != m_viewport.width() || nh != m_viewport.height())
-            m_viewport.resize(nw, nh);
-    }
+    void ScenePanel::draw(const bool can_interact) {
+        draw_image();
+        const ImVec2 position = ImGui::GetItemRectMin();
+        const ImVec2 size = ImGui::GetItemRectSize();
+        m_sun.update(m_editor.scene().world(), viewport(), position, size,
+                     can_interact && !GizmoSystem::is_over() && !GizmoSystem::is_using(), m_editor.commands());
+        ImGui::BeginDisabled((!can_interact && !GizmoSystem::is_using()) || m_sun.is_dragging());
+        m_gizmo.manipulate(m_editor.selection().entity(), position, size, viewport(), m_editor.commands());
+        ImGui::EndDisabled();
 
-    void ScenePanel::render_scene_texture() {
-        m_image_pos = {};
-        m_image_size = {};
-
-        const auto color_texture = m_viewport.color_texture();
-        if (!color_texture.is_valid()) {
-            ImGui::TextColored({1.0f, 0.3f, 0.3f, 1.0f}, "Texture not available");
+        const auto marker = draw_markers();
+        if (m_sun.is_over() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            m_editor.selection().select(m_sun.sun());
             return;
         }
-
-        const ImVec2 avail = ImGui::GetContentRegionAvail();
-        const bool y_flip = m_viewport.needs_uv_y_flip();
-        const ImVec2 uv0 = y_flip ? ImVec2(0.0f, 1.0f) : ImVec2(0.0f, 0.0f);
-        const ImVec2 uv1 = y_flip ? ImVec2(1.0f, 0.0f) : ImVec2(1.0f, 1.0f);
-        ImGui::Image(color_texture.id, avail, uv0, uv1);
-        m_image_pos = ImGui::GetItemRectMin();
-        m_image_size = ImGui::GetItemRectSize();
+        if (!can_interact || GizmoSystem::is_over() || GizmoSystem::is_using() || ImGui::GetIO().KeyAlt ||
+            !ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+            return;
+        if (marker.is_valid())
+            m_editor.selection().select(marker);
+        else
+            pick_under_mouse();
     }
 
-    void ScenePanel::render_entity_icons() {
-        m_icon_click_consumed = false;
-        if (m_image_size.x <= 0.0f || m_image_size.y <= 0.0f)
-            return;
-
-        const Matrix4 view_proj = m_viewport.cur_view_proj();
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        IconRegistry& icons = m_editor.icons();
-        const auto selected_entity = m_editor.selection().entity();
-
-        const bool can_click = m_hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::GetIO().KeyAlt &&
-                               !GizmoSystem::is_over() && !GizmoSystem::is_using();
+    ecs::Entity ScenePanel::draw_markers() const {
+        const ImVec2 origin = ImGui::GetItemRectMin();
+        const ImVec2 size = ImGui::GetItemRectSize();
         const ImVec2 mouse = ImGui::GetMousePos();
-        ecs::Entity clicked;
-        f32 best_dist = 1e30f;
+        const Matrix4 view_proj = viewport().cur_view_proj();
+        const auto selected = m_editor.selection().entity();
+        ecs::Entity under_mouse;
+        f32 nearest = std::numeric_limits<f32>::max();
 
-        const auto draw_icon = [&](const ecs::Entity& e, const char* icon_name, const ImVec4& tint) {
-            const Vector3 pos = ecs::world_position(e);
-            const Vector4 clip = view_proj * Vector4{pos.x, pos.y, pos.z, 1.0f};
-            if (clip.w <= 1e-4f)
+        const auto draw = [&](const ecs::Entity& entity, const ImVec4& color) {
+            const Vector3 place = ecs::world_position(entity);
+            const Vector4 clip = view_proj * Vector4{place.x, place.y, place.z, 1.0f};
+            if (clip.w <= 1e-4f || std::abs(clip.x) > clip.w * 1.1f || std::abs(clip.y) > clip.w * 1.1f)
                 return;
-            const f32 ndc_x = clip.x / clip.w;
-            const f32 ndc_y = clip.y / clip.w;
-            if (ndc_x < -1.2f || ndc_x > 1.2f || ndc_y < -1.2f || ndc_y > 1.2f)
-                return;
+            const f32 x = origin.x + (clip.x / clip.w * 0.5f + 0.5f) * size.x;
+            const f32 y = origin.y + (0.5f - clip.y / clip.w * 0.5f) * size.y;
+            ImGui::GetWindowDrawList()->AddImage(
+                m_editor.icons().icon(visual_of(entity).icon), {x - MARKER_HALF, y - MARKER_HALF},
+                {x + MARKER_HALF, y + MARKER_HALF}, {0, 0}, {1, 1},
+                ImGui::ColorConvertFloat4ToU32(entity == selected ? SELECTED_COLOR : color));
 
-            const f32 sx = m_image_pos.x + (ndc_x * 0.5f + 0.5f) * m_image_size.x;
-            const f32 sy = m_image_pos.y + (1.0f - (ndc_y * 0.5f + 0.5f)) * m_image_size.y;
-
-            const bool selected = e == selected_entity;
-            const ImVec4 col = selected ? ImVec4{1.0f, 0.85f, 0.25f, 1.0f} : tint;
-            dl->AddImage(icons.icon(icon_name), {sx - ICON_HALF, sy - ICON_HALF}, {sx + ICON_HALF, sy + ICON_HALF},
-                         {0, 0}, {1, 1}, ImGui::ColorConvertFloat4ToU32(col));
-
-            if (can_click && std::abs(mouse.x - sx) <= ICON_HALF && std::abs(mouse.y - sy) <= ICON_HALF) {
-                const f32 d = (mouse.x - sx) * (mouse.x - sx) + (mouse.y - sy) * (mouse.y - sy);
-                if (d < best_dist) {
-                    best_dist = d;
-                    clicked = e;
-                }
+            const f32 away = std::max(std::abs(mouse.x - x), std::abs(mouse.y - y));
+            if (away <= MARKER_HALF && away < nearest) {
+                nearest = away;
+                under_mouse = entity;
             }
         };
 
         const auto& world = m_editor.scene().world();
         world.each<const components::Camera, const components::Transform>(
-            [&](const ecs::Entity& e, const components::Camera&, const components::Transform&) {
-                draw_icon(e, "camera", ImVec4{0.6f, 0.85f, 1.0f, 1.0f});
-            });
+            [&](const ecs::Entity& entity, const auto&, const auto&) { draw(entity, CAMERA_COLOR); });
         world.each<const components::Light, const components::Transform>(
-            [&](const ecs::Entity& e, const components::Light& light, const components::Transform&) {
-                const char* icon = light.type == components::Light::Type::Directional ? "sun" : "lightbulb";
-                draw_icon(e, icon, ImVec4{1.0f, 0.9f, 0.55f, 1.0f});
-            });
-
-        if (can_click && clicked.is_valid()) {
-            m_icon_click_consumed = true;
-            m_editor.selection().select(clicked);
-        }
+            [&](const ecs::Entity& entity, const auto&, const auto&) { draw(entity, LIGHT_COLOR); });
+        return under_mouse;
     }
 
-    void ScenePanel::handle_click_pick() const {
-        if (m_icon_click_consumed)
-            return;
-        if (!m_hovered)
-            return;
-        if (m_image_size.x <= 0.0f || m_image_size.y <= 0.0f)
-            return;
-        if (GizmoSystem::is_over() || GizmoSystem::is_using())
-            return;
-
-        if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::GetIO().KeyAlt)
-            return;
-
+    void ScenePanel::pick_under_mouse() const {
+        const ImVec2 origin = ImGui::GetItemRectMin();
+        const ImVec2 size = ImGui::GetItemRectSize();
         const ImVec2 mouse = ImGui::GetMousePos();
-        const f32 u = (mouse.x - m_image_pos.x) / m_image_size.x;
-        const f32 v = (mouse.y - m_image_pos.y) / m_image_size.y;
-        if (u < 0.0f || u > 1.0f || v < 0.0f || v > 1.0f)
-            return;
-
-        m_picking.request(static_cast<u32>(u * static_cast<f32>(m_viewport.width())),
-                          static_cast<u32>(v * static_cast<f32>(m_viewport.height())));
-    }
-
-    void ScenePanel::render_gizmo_toolbar() {
-        IconRegistry& icons = m_editor.icons();
-        const ImGuiStyle& style = ImGui::GetStyle();
-        constexpr float img = 18.0f;
-        constexpr float gap = 4.0f;
-        const float bw = img + style.FramePadding.x * 2.0f;
-
-        const ImVec2 pos(ImGui::GetWindowContentRegionMax().x - (bw * 4 + gap * 3 + 10.0f),
-                         ImGui::GetWindowContentRegionMin().y + 10.0f);
-        ImGui::SetCursorPos(pos);
-
-        const ImVec4 active_tint{0.45f, 0.72f, 1.0f, 1.0f};
-        const ImVec4 idle_tint{0.82f, 0.82f, 0.86f, 1.0f};
-
-        auto op_button = [&](const char* id, const char* icon, GizmoSystem::Operation op, const char* tip) {
-            const bool active = m_gizmo.operation() == op;
-            if (ImGui::ImageButton(id, icons.icon(icon), ImVec2(img, img), {0, 0}, {1, 1}, {0, 0, 0, 0},
-                                   active ? active_tint : idle_tint))
-                m_gizmo.set_operation(op);
-            ImGui::SetItemTooltip("%s", tip);
-            ImGui::SameLine(0.0f, gap);
-        };
-
-        op_button("##gizmo_t", "move", GizmoSystem::Operation::Translate, "Translate");
-        op_button("##gizmo_r", "rotate-3d", GizmoSystem::Operation::Rotate, "Rotate");
-        op_button("##gizmo_s", "scale-3d", GizmoSystem::Operation::Scale, "Scale");
-
-        const bool world = m_gizmo.space() == GizmoSystem::Space::World;
-        if (ImGui::ImageButton("##gizmo_space", icons.icon(world ? "globe" : "axis-3d"), ImVec2(img, img), {0, 0},
-                               {1, 1}, {0, 0, 0, 0}, idle_tint))
-            m_gizmo.set_space(world ? GizmoSystem::Space::Local : GizmoSystem::Space::World);
-        ImGui::SetItemTooltip(world ? "World space" : "Local space");
+        const f32 u = (mouse.x - origin.x) / size.x;
+        const f32 v = (mouse.y - origin.y) / size.y;
+        if (u >= 0.0f && u < 1.0f && v >= 0.0f && v < 1.0f)
+            m_picking.request(static_cast<u32>(u * static_cast<f32>(viewport().width())),
+                              static_cast<u32>(v * static_cast<f32>(viewport().height())));
     }
 } // namespace star::editor

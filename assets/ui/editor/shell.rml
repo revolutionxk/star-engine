@@ -1,0 +1,57 @@
+<rml>
+<head>
+	<title>Star Engine</title>
+	<link type="text/rcss" href="/engine/themes.rcss"/>
+	<link type="text/rcss" href="/engine/controls.rcss"/>
+	<link type="text/rcss" href="shell.rcss"/>
+	<link type="text/rcss" href="fields.rcss"/>
+	<link type="text/rcss" href="panels.rcss"/>
+	<link type="text/rcss" href="popups.rcss"/>
+	<link type="text/template" href="templates/region.rml"/>
+	<link type="text/template" href="templates/sections.rml"/>
+</head>
+<body>
+	<div id="topbar" data-model="shell">
+		<div id="leading">
+			<div id="system-buttons" data-if="buttons_width > 0" data-style-width="buttons_width + 'px'"/>
+			<div class="menu" data-for="menu, index : menus" data-class-open="menu.is_open" data-event-mousedown="press_menu(index)" data-event-mouseover="slide_to_menu(index)">
+				<svg id="mark" src="/editor/mark.svg" data-if="menu.is_application"/><span data-if="!menu.is_application">{{menu.title}}</span>
+			</div>
+			<div id="title"><span class="project">{{project}}</span><span class="scene">{{scene}}</span><div class="edited" data-class-shown="is_edited" tip="There are changes to save"/></div>
+		</div>
+		<div id="transport">
+			<div class="tool" tip="Play the scene" data-class-on="state == 'playing'" data-event-click="play()"><svg src="/icons/play.svg"/></div>
+			<div class="tool" tip="Pause" data-class-on="state == 'paused'" data-class-off="state == 'editing'" data-event-click="pause()"><svg src="/icons/pause.svg"/></div>
+			<div class="tool stop" tip="Stop and go back to editing" data-class-off="state == 'editing'" data-event-click="stop()"><svg src="/icons/square.svg"/></div>
+		</div>
+		<div id="trailing">
+			<div>{{rate}}</div>
+			<div class="figure" data-class-slow="pace == 'slow'" data-class-late="pace == 'late'">{{frame}}</div>
+			<div class="window-button" data-if="has_own_buttons" data-event-click="minimize()"><svg src="/icons/minus.svg"/></div>
+			<div class="window-button" data-if="has_own_buttons" data-event-click="toggle_maximized()"><svg data-attr-src="is_maximized ? '/icons/copy.svg' : '/icons/square.svg'"/></div>
+			<div class="window-button close" data-if="has_own_buttons" data-event-click="close()"><svg src="/icons/x.svg"/></div>
+		</div>
+	</div>
+	<div id="workspace" data-model="dock">
+		<div id="left" class="region" data-alias-region="left" data-class-empty="left.tabs.size == 0" data-style-flex-basis="left.size + 'dp'"><template src="region"/></div>
+		<div class="splitter vertical" data-class-empty="left.tabs.size == 0" data-event-dragstart="grab('left', ev.mouse_x)" data-event-drag="pull('left', ev.mouse_x)" data-event-dblclick="restore_size('left')"/>
+		<div id="middle">
+			<div id="center" class="region" data-alias-region="center"><template src="region"/></div>
+			<div class="splitter horizontal" data-class-empty="bottom.tabs.size == 0" data-event-dragstart="grab('bottom', ev.mouse_y)" data-event-drag="pull('bottom', ev.mouse_y)" data-event-dblclick="restore_size('bottom')"/>
+			<div id="bottom" class="region" data-alias-region="bottom" data-class-empty="bottom.tabs.size == 0" data-style-flex-basis="bottom.size + 'dp'"><template src="region"/></div>
+		</div>
+		<div class="splitter vertical" data-class-empty="right.tabs.size == 0" data-event-dragstart="grab('right', ev.mouse_x)" data-event-drag="pull('right', ev.mouse_x)" data-event-dblclick="restore_size('right')"/>
+		<div id="right" class="region" data-alias-region="right" data-class-empty="right.tabs.size == 0" data-style-flex-basis="right.size + 'dp'"><template src="region"/></div>
+	</div>
+	<div id="statusbar" data-model="shell"><div id="status-path">{{path}}</div><div id="status-task">{{task}}</div></div>
+	<div id="toasts" data-model="toasts">
+		<div class="toast" data-for="toast : toasts" data-if="toast.is_shown" data-class-warn="toast.kind == 'warning'" data-class-error="toast.kind == 'error'" data-class-leaving="toast.is_leaving">
+			<div>{{toast.title}}</div>
+			<div class="detail" data-for="detail : toast.details">{{detail}}</div>
+			<div class="tool close" data-event-click="dismiss(toast.id)"><svg src="/icons/x.svg"/></div>
+		</div>
+	</div>
+	<div id="popups"/>
+	<div id="tooltip"/>
+</body>
+</rml>

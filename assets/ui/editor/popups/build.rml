@@ -1,0 +1,10 @@
+<h2>Build the game</h2>
+<p class="soft">It starts with {{first_scene}}</p>
+<div class="systems"><div class="system" data-for="system, i : systems" data-class-on="i == chosen" data-event-click="choose(i)">{{system}}</div></div>
+<p class="soft" data-if="is_building">{{progress}}</p>
+<p data-for="line : result" data-class-bad="line.is_problem">{{line.text}}</p>
+<div class="foot">
+	<button data-event-click="close()">{{is_building ? 'Keep working' : 'Close'}}</button>
+	<button data-if="has_game" data-event-click="show_game()">Show in folder</button>
+	<button class="primary" data-class-disabled="!can_build" data-event-click="build()">{{is_building ? 'Building' : 'Save and build'}}</button>
+</div>

@@ -1,32 +1,39 @@
+#ifdef STAR_PLATFORM_WINDOWS
+    #include <shellapi.h>
+
+    #include "star/core/platform_win32.hpp"
+#endif
+
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_misc.h>
 #include <SDL3/SDL_process.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_video.h>
 #include <spdlog/fmt/fmt.h>
 
 #include "star/platform/system.hpp"
+#include "star/platform/window.hpp"
 
 namespace star::platform {
-    namespace detail {
-        std::filesystem::path from_utf8(const char* path) {
-            return path ? std::filesystem::path{reinterpret_cast<const char8_t*>(path)} : std::filesystem::path{};
-        }
-    } // namespace detail
+    static std::filesystem::path from_utf8(const char* path) {
+        return path ? std::filesystem::path{reinterpret_cast<const char8_t*>(path)} : std::filesystem::path{};
+    }
 
     std::filesystem::path base_path() {
-        return detail::from_utf8(SDL_GetBasePath());
+        return from_utf8(SDL_GetBasePath());
     }
 
     std::filesystem::path user_data_path(const std::string& application) {
         char* folder = SDL_GetPrefPath(nullptr, application.c_str());
-        auto path = detail::from_utf8(folder);
+        auto path = from_utf8(folder);
         SDL_free(folder);
         return path;
     }
 
-    void show_folder(const std::filesystem::path& folder) {
+#ifndef STAR_PLATFORM_MACOS
+    static void open_folder(const std::filesystem::path& folder) {
         const auto path = folder.generic_u8string();
         std::string url = "file://";
         if (!path.starts_with(u8'/'))
@@ -41,8 +48,82 @@ namespace star::platform {
         SDL_OpenURL(url.c_str());
     }
 
+    #ifdef STAR_PLATFORM_WINDOWS
+    void show_file(const std::filesystem::path& file) {
+        auto path = file;
+        const auto arguments = L"/select,\"" + path.make_preferred().wstring() + L"\"";
+        if (reinterpret_cast<INT_PTR>(
+                ShellExecuteW(nullptr, L"open", L"explorer.exe", arguments.c_str(), nullptr, SW_SHOWNORMAL)) <= 32)
+            open_folder(file.parent_path());
+    }
+
+    bool move_to_trash(const std::filesystem::path& file) {
+        auto path = std::filesystem::absolute(file).make_preferred().wstring();
+        path.push_back(L'\0');
+        SHFILEOPSTRUCTW operation{};
+        operation.wFunc = FO_DELETE;
+        operation.pFrom = path.c_str();
+        operation.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+        return SHFileOperationW(&operation) == 0 && !operation.fAnyOperationsAborted;
+    }
+
+    bool prefers_reduced_motion() {
+        BOOL animates = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animates, 0);
+        return !animates;
+    }
+    #else
+    void show_file(const std::filesystem::path& file) {
+        open_folder(file.parent_path());
+    }
+
+    bool move_to_trash(const std::filesystem::path& file) {
+        return run_process({"gio", "trash", file.string()});
+    }
+
+    bool prefers_reduced_motion() {
+        return false;
+    }
+    #endif
+
+    void set_appearance(Appearance) {}
+
+    bool can_pick_screen_color() {
+        return false;
+    }
+
+    void pick_screen_color(std::function<void(const Vector3&)>) {}
+#endif
+
     void show_error(const std::string& title, const std::string& message) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title.c_str(), message.c_str(), nullptr);
+    }
+
+    std::size_t ask(const Window& owner, const std::string& title, const std::string& message,
+                    const std::span<const char* const> answers) {
+        std::vector<SDL_MessageBoxButtonData> buttons;
+        for (std::size_t i = 0; i < answers.size(); ++i)
+            buttons.push_back({.flags = i == 0                    ? SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT
+                                        : i + 1 == answers.size() ? SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT
+                                                                  : 0u,
+                               .buttonID = static_cast<int>(i),
+                               .text = answers[i]});
+        const SDL_MessageBoxData data{
+            .flags = SDL_MESSAGEBOX_WARNING | SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT,
+            .window = static_cast<SDL_Window*>(owner.handle()),
+            .title = title.c_str(),
+            .message = message.c_str(),
+            .numbuttons = static_cast<int>(buttons.size()),
+            .buttons = buttons.data(),
+            .colorScheme = nullptr,
+        };
+        int chosen = -1;
+        const bool is_answered = SDL_ShowMessageBox(&data, &chosen) && chosen >= 0;
+        return is_answered ? static_cast<std::size_t>(chosen) : answers.size() - 1;
+    }
+
+    bool prefers_light_colors() {
+        return SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT;
     }
 
     std::string clipboard_text() {

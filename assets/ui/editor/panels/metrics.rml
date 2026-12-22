@@ -1,0 +1,10 @@
+<div class="scroll">
+	<div id="big-figure">{{frame}} <span>ms, {{rate}} frames per second</span></div>
+	<graph max="33.4" limit="16.7" data-attr-value="last_frame"/>
+	<div class="metrics" data-for="group : groups">
+		<div class="group" data-if="group.name != ''">{{group.name}}</div>
+		<div class="metric" data-for="figure : group.figures"><div class="name">{{figure.name}}</div><div class="figure">{{figure.value}}</div></div>
+	</div>
+	<div class="metric heading"><div class="name">Passes</div><div class="second">CPU</div><div class="second">GPU</div></div>
+	<div class="metric" data-for="pass : passes"><div class="name">{{pass.name}}</div><div class="second">{{pass.cpu}}</div><div class="second">{{pass.gpu}}</div></div>
+</div>

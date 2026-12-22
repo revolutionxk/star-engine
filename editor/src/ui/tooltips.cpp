@@ -1,0 +1,57 @@
+#include "tooltips.hpp"
+
+#include <algorithm>
+
+#include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/ElementDocument.h>
+
+namespace star::editor {
+    Tooltips::Tooltips(Rml::Element& document, Rml::Element& bubble) : m_bubble(bubble) {
+        ui::on(document, "mouseover", [this](Rml::Event& event) {
+            auto* element = event.GetTargetElement();
+            while (element && !element->HasAttribute("tip"))
+                element = element->GetParentNode();
+            point_at(element);
+        });
+        ui::on(document, "mousedown", [this](Rml::Event&) { point_at(nullptr); });
+    }
+
+    void Tooltips::point_at(Rml::Element* element) {
+        if (element == m_target)
+            return;
+        m_target = element;
+        m_text = element ? element->GetAttribute<Rml::String>("tip", {}) : std::string{};
+        m_waited = m_cooling > 0.0f ? DELAY : 0.0f;
+        if (m_shown) {
+            m_bubble.SetClass("shown", false);
+            m_shown = false;
+            m_cooling = WARM_TIME;
+        }
+        if (!m_target || m_text.empty())
+            return;
+
+        const auto origin = ui::origin_of(*element);
+        const auto size = ui::size_of(*element);
+        const f32 gap = 6.0f * ui::scale_of(m_bubble);
+        ui::set_text(m_bubble, m_text);
+        m_bubble.GetOwnerDocument()->UpdateDocument();
+        const auto bubble = ui::size_of(m_bubble);
+        const auto window = m_bubble.GetContext()->GetDimensions();
+        const f32 left = std::min(origin.x, static_cast<f32>(window.x) - bubble.x - gap);
+        const f32 below = origin.y + size.y + gap;
+        const bool fits = below + bubble.y < static_cast<f32>(window.y);
+        m_bubble.SetProperty("left", std::to_string(static_cast<int>(left)) + "px");
+        m_bubble.SetProperty("top", std::to_string(static_cast<int>(fits ? below : origin.y - bubble.y - gap)) + "px");
+    }
+
+    void Tooltips::update(const f32 delta_time) {
+        m_cooling = std::max(m_cooling - delta_time, 0.0f);
+        if (!m_target || m_text.empty() || m_shown)
+            return;
+        m_waited += delta_time;
+        if (m_waited >= DELAY) {
+            m_bubble.SetClass("shown", true);
+            m_shown = true;
+        }
+    }
+} // namespace star::editor

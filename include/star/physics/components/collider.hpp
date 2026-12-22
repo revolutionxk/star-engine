@@ -20,9 +20,9 @@ namespace star {
         static constexpr bool is_component = true;
         static constexpr auto fields = std::make_tuple(
             field("shape", "Shape", &components::Collider::shape) | attr::EnumOptions("Box", "Sphere", "Capsule"),
-            field("half_extents", "Half Extents", &components::Collider::half_extents) | attr::Speed{0.05f},
+            field("half_extents", "Half size", &components::Collider::half_extents) | attr::Speed{0.05f},
             field("radius", "Radius", &components::Collider::radius) | attr::Speed{0.05f} | attr::Range{0.01f, 1000.0f},
-            field("half_height", "Half Height", &components::Collider::half_height) | attr::Speed{0.05f} |
+            field("half_height", "Half height", &components::Collider::half_height) | attr::Speed{0.05f} |
                 attr::Range{0.01f, 1000.0f});
     };
 } // namespace star

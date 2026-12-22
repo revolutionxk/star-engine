@@ -1,0 +1,49 @@
+body { box-sizing: border-box; padding: 18dp 26dp; font-size: 13dp; background-color: var(--panel); pointer-events: auto; }
+h3 { margin: 16dp 0 8dp 0; font-size: 14dp; }
+h3:first-child { margin-top: 0; }
+
+.setting { display: flex; align-items: center; height: 32dp; }
+.setting .name { flex: 1 1 0; color: var(--text-soft); }
+.setting number { flex: 0 0 150dp; }
+
+.themes { display: flex; margin-bottom: 10dp; }
+.theme { flex: 1 1 0; margin-right: 12dp; text-align: center; color: var(--text-soft); cursor: pointer; transition: color var(--quick) cubic-out; }
+.theme:last-child { margin-right: 0; }
+.theme:hover, .theme.on { color: var(--text); }
+.preview
+{
+	position: relative;
+	height: 72dp;
+	margin-bottom: 6dp;
+	border-radius: 7dp;
+	border: 2dp transparent;
+	overflow: hidden;
+	transition: border-color var(--smooth) cubic-out, transform var(--quick) quartic-out;
+}
+.theme:active .preview { transform: scale(0.97); }
+.theme.on .preview { border-color: var(--accent); }
+.preview div { position: absolute; }
+.preview .bar { left: 0; right: 0; top: 0; height: 13dp; }
+.preview .side { left: 0; top: 13dp; bottom: 0; width: 34dp; }
+.preview .line { left: 44dp; top: 26dp; width: 50dp; height: 5dp; border-radius: 2.5dp; }
+.preview .line.short { top: 38dp; width: 32dp; }
+.preview .dot { right: 10dp; bottom: 9dp; width: 10dp; height: 10dp; border-radius: 5dp; }
+
+.graphite, .system { background-color: #232427; }
+.graphite .bar, .system .bar { background-color: #17181a; }
+.graphite .side, .system .side { background-color: #2b2c30; }
+.graphite .line, .system .line { background-color: #a2a5ad; }
+.graphite .dot, .system .dot { background-color: #ffcf70; }
+.daylight { background-color: #f1f2f4; }
+.daylight .bar { background-color: #c3c7cd; }
+.daylight .side { background-color: #e4e7eb; }
+.daylight .line { background-color: #565d68; }
+.daylight .dot { background-color: #a85f00; }
+.nebula { background-color: #1c1930; }
+.nebula .bar { background-color: #110f1d; }
+.nebula .side { background-color: #26223f; }
+.nebula .line { background-color: #aca5cf; }
+.nebula .dot { background-color: #ff92c6; }
+.system { decorator: linear-gradient(105deg, #232427 50%, #f1f2f4 50%); }
+.system .bar { decorator: linear-gradient(105deg, #17181a 50%, #c3c7cd 50%); background-color: transparent; }
+.system .line { background-color: #8a8d95; }

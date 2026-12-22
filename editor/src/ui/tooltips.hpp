@@ -1,0 +1,27 @@
+#pragma once
+
+#include <string>
+
+#include "star/ui/dom.hpp"
+
+namespace star::editor {
+    class Tooltips {
+      public:
+        Tooltips(Rml::Element& document, Rml::Element& bubble);
+
+        void update(f32 delta_time);
+
+      private:
+        static constexpr f32 DELAY = 0.45f;
+        static constexpr f32 WARM_TIME = 0.4f;
+
+        void point_at(Rml::Element* element);
+
+        Rml::Element& m_bubble;
+        Rml::Element* m_target{nullptr};
+        std::string m_text;
+        f32 m_waited{0.0f};
+        f32 m_cooling{0.0f};
+        bool m_shown{false};
+    };
+} // namespace star::editor

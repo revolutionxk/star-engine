@@ -1,0 +1,11 @@
+<div class="scroll">
+	<div class="hint" data-if="hint != ''">{{hint}}</div>
+	<div id="inspector-name" data-if="kind != ''">
+		<svg data-attr-src="icon" data-attr-class="color"/>
+		<property data-if="kind == 'entity'" data-attr-key="name_key"/>
+		<div data-if="kind == 'material'">{{name}}</div>
+	</div>
+	<template src="sections"/>
+	<button class="wide" data-if="kind == 'entity'" data-event-click="add_component()">Add component</button>
+	<button class="wide primary" data-if="kind == 'material'" data-event-click="save_material()">Save material</button>
+</div>

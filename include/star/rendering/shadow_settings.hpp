@@ -22,12 +22,21 @@ namespace star {
     struct reflection::TypeInfo<rendering::ShadowSettings> {
         static constexpr std::string_view name = "ShadowSettings";
         static constexpr auto fields = std::make_tuple(
-            field("enabled", &rendering::ShadowSettings::enabled),
-            field("depth_bias", &rendering::ShadowSettings::depth_bias),
-            field("normal_bias", &rendering::ShadowSettings::normal_bias),
-            field("max_distance", &rendering::ShadowSettings::max_distance),
-            field("split_lambda", &rendering::ShadowSettings::split_lambda),
-            field("cascade_count", &rendering::ShadowSettings::cascade_count),
-            field("visualize_cascades", &rendering::ShadowSettings::visualize_cascades) | attr::Transient{});
+            field("enabled", "Sun shadows", &rendering::ShadowSettings::enabled) | attr::Group{"Shadows"},
+            field("depth_bias", "Depth bias", &rendering::ShadowSettings::depth_bias) | attr::EnabledBy{"enabled"} |
+                attr::Speed{0.001f} | attr::Range{0.0f, 0.5f} |
+                attr::Tooltip{"Raise it if stripes appear, lower it if shadows detach"},
+            field("normal_bias", "Normal bias", &rendering::ShadowSettings::normal_bias) | attr::EnabledBy{"enabled"} |
+                attr::Speed{0.01f} | attr::Range{0.0f, 4.0f},
+            field("max_distance", "Distance", &rendering::ShadowSettings::max_distance) | attr::EnabledBy{"enabled"} |
+                attr::Speed{1.0f} | attr::Range{10.0f, 1000.0f} | attr::Tooltip{"Nothing beyond this receives shadows"},
+            field("split_lambda", "Near detail", &rendering::ShadowSettings::split_lambda) |
+                attr::EnabledBy{"enabled"} | attr::Speed{0.01f} | attr::Range{0.0f, 1.0f} |
+                attr::Tooltip{"Higher spends more resolution close to the camera"},
+            field("cascade_count", "Cascades", &rendering::ShadowSettings::cascade_count) | attr::EnabledBy{"enabled"} |
+                attr::Speed{0.05f} | attr::Range{1.0f, 4.0f} |
+                attr::Tooltip{"More cascades keep distant shadows sharp and cost one pass each"},
+            field("visualize_cascades", "Show cascades", &rendering::ShadowSettings::visualize_cascades) |
+                attr::EnabledBy{"enabled"} | attr::Transient{});
     };
 } // namespace star

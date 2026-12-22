@@ -16,10 +16,25 @@ namespace star::platform::sdl {
         }
     }
 
-    void SDLFileDialog::open(const u32 tag, const std::span<const FileFilter> filters, const Window* owner) {
+    static SDL_Window* sdl_window(const Window* owner) {
+        return owner ? static_cast<SDL_Window*>(owner->handle()) : nullptr;
+    }
+
+    std::unique_ptr<SDLFileDialog::Request> SDLFileDialog::begin(const u32 tag) {
         auto request = std::make_unique<Request>();
         request->dialog = this;
         request->tag = tag;
+        const std::lock_guard lock(m_mutex);
+        ++m_open_count;
+        return request;
+    }
+
+    void SDLFileDialog::open_folder(const u32 tag, const Window* owner) {
+        SDL_ShowOpenFolderDialog(&SDLFileDialog::on_selected, begin(tag).release(), sdl_window(owner), nullptr, false);
+    }
+
+    void SDLFileDialog::open(const u32 tag, const std::span<const FileFilter> filters, const Window* owner) {
+        auto request = begin(tag);
         request->labels.reserve(filters.size());
         request->extensions.reserve(filters.size());
 
@@ -34,13 +49,7 @@ namespace star::platform::sdl {
             sdl_filters.push_back({request->labels[i].c_str(), request->extensions[i].c_str()});
         }
 
-        {
-            std::lock_guard lock(m_mutex);
-            ++m_open_count;
-        }
-
-        auto* window = owner ? static_cast<SDL_Window*>(owner->handle()) : nullptr;
-        SDL_ShowOpenFileDialog(&SDLFileDialog::on_selected, request.release(), window, sdl_filters.data(),
+        SDL_ShowOpenFileDialog(&SDLFileDialog::on_selected, request.release(), sdl_window(owner), sdl_filters.data(),
                                static_cast<int>(sdl_filters.size()), nullptr, false);
     }
 

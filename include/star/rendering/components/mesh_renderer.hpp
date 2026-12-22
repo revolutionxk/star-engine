@@ -27,8 +27,8 @@ namespace star {
         static constexpr auto fields =
             std::make_tuple(field("visible", "Visible", &components::MeshRenderer::visible),
                             field("layer", "Layer", &components::MeshRenderer::layer),
-                            field("cast_shadow", "Cast Shadow", &components::MeshRenderer::cast_shadow),
-                            field("receive_shadow", "Receive Shadow", &components::MeshRenderer::receive_shadow));
+                            field("cast_shadow", "Casts shadows", &components::MeshRenderer::cast_shadow),
+                            field("receive_shadow", "Receives shadows", &components::MeshRenderer::receive_shadow));
     };
 } // namespace star
 

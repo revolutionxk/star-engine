@@ -16,8 +16,9 @@ TEST_CASE("Information goes away on its own and problems stay", "[editor][notifi
     CHECK(notifications.visible().front().severity == Severity::Error);
     CHECK(notifications.visible().front().details == std::vector<std::string>{"The disk is full"});
 
-    notifications.dismiss(3);
-    notifications.dismiss(0);
+    notifications.dismiss(999);
+    CHECK(notifications.visible().size() == 1);
+    notifications.dismiss(notifications.visible().front().id);
     CHECK(notifications.visible().empty());
 }
 

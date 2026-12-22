@@ -1,18 +1,38 @@
 #include "editor_window.hpp"
 
+#include <algorithm>
+#include <array>
+#include <cctype>
+
 #include "core/asset_importer.hpp"
 #include "core/gltf_import.hpp"
 #include "core/icon_registry.hpp"
-#include "layers/editor_ui_layer.hpp"
+#include "core/preferences.hpp"
 #include "scenes/sample_scene.hpp"
 #include "star/application/application.hpp"
+#include "star/platform/system.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_manager.hpp"
+#include "ui/editor_ui.hpp"
 
 namespace star::editor {
-    EditorWindow::EditorWindow() : AppWindow("Star Engine Editor") {}
+    constexpr std::array<std::string_view, 4> TEXTURE_EXTENSIONS{".png", ".jpg", ".jpeg", ".tga"};
+
+    const char* name_of(const PlayState state) {
+        switch (state) {
+            case PlayState::Playing:
+                return "playing";
+            case PlayState::Paused:
+                return "paused";
+            case PlayState::Editing:
+                break;
+        }
+        return "editing";
+    }
+
+    EditorWindow::EditorWindow() : AppWindow({.title = "Star Engine", .title_bar = platform::TitleBar::Custom}) {}
 
     EditorWindow::~EditorWindow() = default;
 
@@ -32,9 +52,12 @@ namespace star::editor {
         m_icons = std::make_unique<IconRegistry>(resources());
         m_model_loader =
             std::make_unique<resources::AsyncModelLoader>(application::Application::instance().jobs(), resources());
-        push_overlay(std::make_unique<EditorUILayer>(*this));
+        push_overlay(std::make_unique<EditorUi>(*this));
+        window().set_close_callback([this] { return can_leave_scene(); });
+        window().set_drop_callback([this](const std::filesystem::path& path) { import_file(path); });
 
-        if (const auto& recent = m_projects.recent(); !recent.empty())
+        const auto& recent = m_projects.recent();
+        if (!recent.empty() && Preferences::load(Preferences::file()).reopen_project)
             open_project(std::filesystem::path{recent.front()});
         update_window_title();
         return true;
@@ -49,6 +72,7 @@ namespace star::editor {
     void EditorWindow::on_update(const f32 delta_time) {
         set_render_interpolation(m_play_state == PlayState::Playing);
         m_notifications.update(delta_time);
+        window().set_edited(has_unsaved_changes());
         collect_file_requests();
         collect_imported_models();
     }
@@ -70,15 +94,22 @@ namespace star::editor {
                 case FileRequest::Scene:
                     open_scene(path);
                     break;
+                case FileRequest::Project:
+                    open_project(path);
+                    break;
+                case FileRequest::NewProjectFolder:
+                    m_project_folder = path;
+                    break;
             }
         }
     }
 
     void EditorWindow::collect_imported_models() {
         for (const auto& [id, path, model] : m_model_loader->poll()) {
-            if (model)
+            if (model) {
                 instantiate_model(scene(), *model);
-            else
+                mark_changed();
+            } else
                 m_notifications.error("The model was not imported", describe(model.error()));
         }
     }
@@ -104,6 +135,7 @@ namespace star::editor {
             return;
         }
         scene().render_settings().environment = *environment;
+        mark_changed();
     }
 
     void EditorWindow::import_model(const std::filesystem::path& path) {
@@ -123,6 +155,48 @@ namespace star::editor {
             return;
         }
         m_model_loader->enqueue(project->resolve(*name), *name);
+    }
+
+    void EditorWindow::import_file(const std::filesystem::path& path) {
+        auto extension = path.extension().string();
+        std::ranges::transform(extension, extension.begin(),
+                               [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        const auto* project = m_projects.active();
+        if (extension == ".glb" || extension == ".gltf")
+            import_model(path);
+        else if (extension == ".hdr")
+            load_environment(path);
+        else if (project && std::ranges::contains(TEXTURE_EXTENSIONS, extension)) {
+            if (const auto name = import_asset(*project, path, project::layout::TEXTURES))
+                m_notifications.info("Imported " + *name);
+            else
+                m_notifications.error("The picture was not imported", describe(name.error()));
+        } else
+            m_notifications.error("This file was not imported",
+                                  "Drop a .glb or .gltf model, an .hdr environment or a picture");
+    }
+
+    bool EditorWindow::can_leave_scene() {
+        if (!has_unsaved_changes() || !m_projects.active())
+            return true;
+        static constexpr std::array ANSWERS{"Save", "Don't Save", "Cancel"};
+
+        enum : std::size_t {
+            SAVE,
+            DISCARD
+        };
+
+        const auto answer = platform::ask(window(), "Save the changes to " + scene_title() + "?",
+                                          "Your changes are lost if you don't save them.", ANSWERS);
+        if (answer == SAVE) {
+            stop();
+            return save_scene();
+        }
+        return answer == DISCARD;
+    }
+
+    std::string EditorWindow::scene_title() const {
+        return m_scene_path.empty() ? "New scene" : m_scene_path.stem().string();
     }
 
     std::vector<std::string> EditorWindow::imports_in_flight() const {
@@ -157,6 +231,8 @@ namespace star::editor {
     }
 
     bool EditorWindow::create_project(const std::filesystem::path& parent_dir, const std::string_view name) {
+        if (!can_leave_scene())
+            return false;
         if (const auto created = m_projects.create(parent_dir, name); !created) {
             m_notifications.error("The project was not created", describe(created.error()));
             return false;
@@ -171,6 +247,8 @@ namespace star::editor {
     }
 
     bool EditorWindow::open_project(const std::filesystem::path& path) {
+        if (!can_leave_scene())
+            return false;
         if (const auto opened = m_projects.open(path); !opened) {
             m_notifications.error("The project was not opened", describe(opened.error()));
             return false;
@@ -179,7 +257,7 @@ namespace star::editor {
         const auto& project = *m_projects.active();
         enter_project(project);
         if (project.default_scene().empty() || !load_scene(project.resolve(project.default_scene())))
-            new_scene();
+            start_empty_scene();
         return true;
     }
 
@@ -207,6 +285,11 @@ namespace star::editor {
     }
 
     void EditorWindow::new_scene() {
+        if (can_leave_scene())
+            start_empty_scene();
+    }
+
+    void EditorWindow::start_empty_scene() {
         reset_scene();
         build_empty_scene(scene());
         enter_scene({});
@@ -227,7 +310,7 @@ namespace star::editor {
     }
 
     bool EditorWindow::open_scene(const std::filesystem::path& path) {
-        if (!load_scene(path))
+        if (!can_leave_scene() || !load_scene(path))
             return false;
         remember_scene(path);
         return true;
@@ -249,6 +332,7 @@ namespace star::editor {
         }
 
         m_scene_path = path;
+        m_commands.mark_saved();
         update_window_title();
         remember_scene(path);
         m_notifications.info("Scene saved");
@@ -262,8 +346,6 @@ namespace star::editor {
 
     void EditorWindow::update_window_title() const {
         const auto* project = m_projects.active();
-        std::string title = project ? project->name() + "  —  Star Engine" : "Star Engine Editor";
-        title += "  —  " + (m_scene_path.empty() ? scene().name() : m_scene_path.stem().string());
-        window().set_title(title);
+        window().set_title((project ? project->name() + " - " : "") + scene_title());
     }
 } // namespace star::editor

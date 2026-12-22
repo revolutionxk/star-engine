@@ -1,10 +1,11 @@
 #pragma once
 
-#include <array>
+#include <string>
 #include <vector>
 
-#include "panel.hpp"
+#include "../ui/panel.hpp"
 #include "star/graphics/device_context.hpp"
+#include "star/ui/model.hpp"
 
 namespace star::graphics {
     class Device;
@@ -13,26 +14,68 @@ namespace star::graphics {
 namespace star::editor {
     class MetricsPanel final : public Panel {
       public:
-        explicit MetricsPanel(graphics::Device& device);
+        explicit MetricsPanel(graphics::Device& device)
+            : Panel("Metrics", "activity", Region::Right), m_device(device) {}
 
-        void on_update(f32 dt) override;
-        void on_imgui_render() override;
+        [[nodiscard]] std::string view() const override {
+            return "metrics";
+        }
+
+        void show_in(ui::Model& model) override;
+        void update(f32 delta_time) override;
 
       private:
-        void update_frame_history(f32 dt);
-        void render_timing_section() const;
-        void render_gpu_section() const;
-        void render_pass_table() const;
-        void render_memory_section() const;
-        void render_frame_graph() const;
+        struct Figure {
+            std::string name;
+            std::string value;
 
-        static constexpr size_t FRAME_HISTORY_SIZE = 120;
+            bool operator==(const Figure&) const = default;
+
+            static void describe(auto&& member) {
+                member("name", &Figure::name);
+                member("value", &Figure::value);
+            }
+        };
+
+        struct Group {
+            std::string name;
+            std::vector<Figure> figures;
+
+            bool operator==(const Group&) const = default;
+
+            static void describe(auto&& member) {
+                member("name", &Group::name);
+                member("figures", &Group::figures);
+            }
+        };
+
+        struct Pass {
+            std::string name;
+            std::string cpu;
+            std::string gpu;
+
+            bool operator==(const Pass&) const = default;
+
+            static void describe(auto&& member) {
+                member("name", &Pass::name);
+                member("cpu", &Pass::cpu);
+                member("gpu", &Pass::gpu);
+            }
+        };
+
+        [[nodiscard]] std::vector<Group> read_stats() const;
+        [[nodiscard]] std::vector<Pass> read_passes();
 
         graphics::Device& m_device;
-        graphics::FrameStats m_stats{};
         std::vector<graphics::ViewStats> m_views;
+        f32 m_since_shown{1.0f};
+        f32 m_time{0.0f};
+        u32 m_frames{0};
 
-        std::array<float, FRAME_HISTORY_SIZE> m_frame_times{};
-        size_t m_current_index = 0;
+        ui::Value<f32> m_last_frame{0.0f};
+        ui::Value<std::string> m_frame;
+        ui::Value<std::string> m_rate;
+        ui::Value<std::vector<Group>> m_groups;
+        ui::Value<std::vector<Pass>> m_passes;
     };
 } // namespace star::editor

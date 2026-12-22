@@ -44,7 +44,7 @@ namespace star::math {
         static constexpr Vector3T down() {
             return {0, -1, 0};
         }
-        
+
         static constexpr Vector3T forward() {
             return {0, 0, -1};
         }
@@ -87,14 +87,6 @@ namespace star::math {
 
         constexpr Vector3T operator-() const {
             return {-x, -y, -z};
-        }
-
-        constexpr Vector3T& operator=(const float* other) {
-            x = other[0];
-            y = other[1];
-            z = other[2];
-
-            return *this;
         }
 
         constexpr Vector3T& operator+=(const Vector3T& other) {

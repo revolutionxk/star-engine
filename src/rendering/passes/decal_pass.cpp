@@ -45,23 +45,20 @@ namespace star::rendering {
     void DecalPass::write(const DecalSnapshot& decal, const resources::Material& material) {
         const auto& look = decal.look;
         const Vector3 size{std::max(look.size.x, 1e-3f), std::max(look.size.y, 1e-3f), std::max(look.size.z, 1e-3f)};
-        const std::array axes{decal.rotation * Vector3{1.0f, 0.0f, 0.0f}, decal.rotation * Vector3{0.0f, 1.0f, 0.0f},
-                              decal.rotation * Vector3{0.0f, 0.0f, 1.0f}};
-        const Vector3 center = decal.position;
-        const std::array x{axes[0].x, axes[1].x, axes[2].x};
-        const std::array y{axes[0].y, axes[1].y, axes[2].y};
-        const std::array z{axes[0].z, axes[1].z, axes[2].z};
-
+        const auto x = decal.rotation * Vector3{1.0f, 0.0f, 0.0f};
+        const auto y = decal.rotation * Vector3{0.0f, 1.0f, 0.0f};
+        const auto z = decal.rotation * Vector3{0.0f, 0.0f, 1.0f};
+        const auto& center = decal.position;
         m_items.push_back({.material = &material,
-                           .rows = {Vector4{x[0] * size.x, x[1] * size.y, x[2] * size.z, center.x},
-                                    Vector4{y[0] * size.x, y[1] * size.y, y[2] * size.z, center.y},
-                                    Vector4{z[0] * size.x, z[1] * size.y, z[2] * size.z, center.z}},
+                           .rows = {Vector4{x.x * size.x, y.x * size.y, z.x * size.z, center.x},
+                                    Vector4{x.y * size.x, y.y * size.y, z.y * size.z, center.y},
+                                    Vector4{x.z * size.x, y.z * size.y, z.z * size.z, center.z}},
                            .center = center,
                            .radius = size.length() * 0.5f,
                            .seen_from = look.seen_from,
                            .index = static_cast<u32>(m_items.size())});
 
-        for (const auto& [axis, length] : {std::pair{axes[0], size.x}, {axes[1], size.y}, {axes[2], size.z}})
+        for (const auto& [axis, length] : {std::pair{x, size.x}, {y, size.y}, {z, size.z}})
             m_data.emplace_back(axis.x / length, axis.y / length, axis.z / length, -axis.dot(center) / length);
         const auto& tint = material.albedo_color;
         const bool has_relief = material.normal_texture.is_valid();

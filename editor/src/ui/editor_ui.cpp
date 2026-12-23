@@ -42,6 +42,7 @@ namespace star::editor {
     constexpr const char* SHELL = "editor/shell.rml";
     constexpr i32 SHORTCUT_PRIORITY = 10;
     constexpr f32 SECONDS_BETWEEN_SCREEN_CHECKS = 0.5f;
+    constexpr f32 COLLIDER_FILL = 0.25f;
 
     static platform::Input& input() {
         return application::Application::instance().input();
@@ -326,6 +327,7 @@ namespace star::editor {
         if (!is_shown)
             return;
         auto& debug = m_editor.renderer().overlays();
+        debug.use_layer(rendering::DebugLayer::InScene);
         if (is_editing) {
             m_navigation_view.follow(m_editor.scene().world(), m_editor.resources(), delta_time);
             m_navigation_view.draw(debug);
@@ -354,7 +356,9 @@ namespace star::editor {
         m_editor.simulation().overlay().draw(overlays);
         if (m_preferences.show_colliders) {
             overlays.use_layer(rendering::DebugLayer::SeenThrough);
+            overlays.use_fill(COLLIDER_FILL);
             m_collider_view.draw_all(m_editor.scene().world(), m_editor.resources(), overlays);
+            overlays.use_fill(0.0f);
         } else {
             debug.use_layer(rendering::DebugLayer::SeenThrough);
             for (const auto& entity : selection.entities())

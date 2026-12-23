@@ -6,6 +6,7 @@
 #include "star/core/handle.hpp"
 #include "star/ecs/entity.hpp"
 #include "star/math/math.hpp"
+#include "star/resources/mesh/mesh.hpp"
 
 namespace star::ecs {
     class World;
@@ -20,7 +21,6 @@ namespace star::rendering {
 } // namespace star::rendering
 
 namespace star::resources {
-    struct Mesh;
     class ResourceManager;
 } // namespace star::resources
 
@@ -33,9 +33,14 @@ namespace star::runtime {
                   rendering::DebugRenderer& debug);
 
       private:
+        struct Hull {
+            resources::Mesh shape;
+            std::vector<u32> outline;
+        };
+
         void draw_part(const physics::ColliderDesc& part, const Matrix4& body, bool is_exact, const Color4& color,
                        const resources::ResourceManager& resources, rendering::DebugRenderer& debug);
 
-        std::unordered_map<Handle<resources::Mesh>, std::vector<Vector3>> m_hulls;
+        std::unordered_map<Handle<resources::Mesh>, Hull> m_hulls;
     };
 } // namespace star::runtime

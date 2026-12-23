@@ -3,24 +3,20 @@
 #include "jolt_world.hpp"
 
 namespace star::physics {
-    std::vector<math::Vector3> edges_of_hull(const resources::Mesh& mesh) {
+    resources::Mesh hull_of(const resources::Mesh& mesh) {
         const JoltInitGuard guard;
         const auto hull = hull_around(mesh);
-        std::vector<math::Vector3> ends;
+        resources::Mesh shape;
         if (!hull)
-            return ends;
-        const auto corner = [&hull](const uint index) {
-            return from_jolt(hull->GetPoint(index) + hull->GetCenterOfMass());
-        };
+            return shape;
+        for (uint i = 0; i < hull->GetNumPoints(); ++i)
+            shape.vertices.push_back({.position = from_jolt(hull->GetPoint(i) + hull->GetCenterOfMass())});
         std::vector<uint> corners(hull->GetNumPoints());
         for (uint face = 0; face < hull->GetNumFaces(); ++face) {
             const uint count = hull->GetFaceVertices(face, static_cast<uint>(corners.size()), corners.data());
-            for (uint i = 0; i < count; ++i)
-                if (const uint from = corners[i], to = corners[(i + 1) % count]; from < to) {
-                    ends.push_back(corner(from));
-                    ends.push_back(corner(to));
-                }
+            for (uint i = 2; i < count; ++i)
+                shape.indices.insert(shape.indices.end(), {corners[0], corners[i - 1], corners[i]});
         }
-        return ends;
+        return shape;
     }
 } // namespace star::physics

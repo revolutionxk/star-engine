@@ -195,10 +195,10 @@ namespace star::navigation {
         return area ? area->mesh->random_around(center, radius) : std::nullopt;
     }
 
-    std::vector<std::pair<Vector3, Vector3>> NavigationSystem::edges() const {
-        std::vector<std::pair<Vector3, Vector3>> all;
+    NavSurface NavigationSystem::surface() const {
+        NavSurface all;
         for (const auto& area : m_areas)
-            std::ranges::copy(area->mesh->edges(), std::back_inserter(all));
+            area->mesh->add_to(all);
         return all;
     }
 

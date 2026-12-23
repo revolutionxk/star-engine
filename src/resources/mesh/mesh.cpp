@@ -1,9 +1,14 @@
 #include "star/resources/mesh/mesh.hpp"
 
 #include <algorithm>
+#include <array>
+#include <numeric>
+#include <tuple>
 #include <utility>
 
 namespace star::resources {
+    constexpr f32 SMOOTH_TURN = 0.906f;
+
     std::vector<u32> Mesh::edges() const {
         std::vector<std::pair<u32, u32>> pairs;
         pairs.reserve(indices.size());
@@ -20,6 +25,51 @@ namespace star::resources {
         ends.reserve(pairs.size() * 2);
         for (const auto& [from, to] : pairs)
             ends.insert(ends.end(), {from, to});
+        return ends;
+    }
+
+    static std::vector<u32> joined_corners(const std::vector<graphics::Vertex>& vertices) {
+        const auto place = [&vertices](const u32 index) {
+            const auto& position = vertices[index].position;
+            return std::tuple{position.x, position.y, position.z};
+        };
+        std::vector<u32> order(vertices.size());
+        std::iota(order.begin(), order.end(), 0u);
+        std::ranges::sort(order, {}, place);
+        std::vector<u32> joined(vertices.size());
+        for (std::size_t i = 0; i < order.size(); ++i)
+            joined[order[i]] = i > 0 && place(order[i]) == place(order[i - 1]) ? joined[order[i - 1]] : order[i];
+        return joined;
+    }
+
+    std::vector<u32> Mesh::outline() const {
+        struct Side {
+            std::pair<u32, u32> ends;
+            Vector3 normal;
+        };
+
+        const auto joined = joined_corners(vertices);
+        std::vector<Side> sides;
+        sides.reserve(indices.size());
+        for (std::size_t i = 0; i + 2 < indices.size(); i += 3) {
+            const std::array corners{joined[indices[i]], joined[indices[i + 1]], joined[indices[i + 2]]};
+            const auto& origin = vertices[corners[0]].position;
+            const auto normal =
+                (vertices[corners[1]].position - origin).cross(vertices[corners[2]].position - origin).normalized();
+            for (std::size_t side = 0; side < corners.size(); ++side)
+                sides.push_back({std::minmax({corners[side], corners[(side + 1) % corners.size()]}), normal});
+        }
+        std::ranges::sort(sides, {}, &Side::ends);
+
+        std::vector<u32> ends;
+        for (auto first = sides.begin(); first != sides.end();) {
+            const auto last =
+                std::find_if(first, sides.end(), [&](const Side& side) { return side.ends != first->ends; });
+            const bool is_smooth = last - first == 2 && first->normal.dot((first + 1)->normal) > SMOOTH_TURN;
+            if (!is_smooth)
+                ends.insert(ends.end(), {first->ends.first, first->ends.second});
+            first = last;
+        }
         return ends;
     }
 

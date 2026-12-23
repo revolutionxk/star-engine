@@ -4,7 +4,8 @@
 #include "star/runtime/collision_meshes.hpp"
 
 namespace star::runtime {
-    constexpr Color4 EDGE_COLOR{0.3f, 0.85f, 1.0f, 1.0f};
+    constexpr Color4 SURFACE_COLOR{0.1f, 0.55f, 1.0f, 1.0f};
+    constexpr f32 SURFACE_FILL = 0.32f;
     constexpr f32 ABOVE_GROUND = 0.04f;
 
     void NavigationView::follow(ecs::World& world, const resources::ResourceManager& resources, const f32 delta_time) {
@@ -23,16 +24,21 @@ namespace star::runtime {
             return;
         m_navigation.reset();
         m_physics.reset();
-        m_edges.clear();
+        m_surface = {};
         m_drawn = nullptr;
     }
 
     void NavigationView::draw(const navigation::NavigationSystem& navigation, rendering::DebugRenderer& debug) {
         if (std::exchange(m_drawn, &navigation) != &navigation ||
             std::exchange(m_drawn_revision, navigation.revision()) != navigation.revision())
-            m_edges = navigation.edges();
+            m_surface = navigation.surface();
         const Vector3 lift{0.0f, ABOVE_GROUND, 0.0f};
-        for (const auto& [from, to] : m_edges)
-            debug.draw_line(from + lift, to + lift, EDGE_COLOR);
+        const auto& [triangles, borders] = m_surface;
+        debug.use_fill(SURFACE_FILL);
+        for (std::size_t i = 0; i + 2 < triangles.size(); i += 3)
+            debug.draw_face(triangles[i] + lift, triangles[i + 1] + lift, triangles[i + 2] + lift, SURFACE_COLOR);
+        debug.use_fill(0.0f);
+        for (const auto& [from, to] : borders)
+            debug.draw_line(from + lift, to + lift, SURFACE_COLOR);
     }
 } // namespace star::runtime

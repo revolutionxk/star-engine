@@ -34,6 +34,11 @@ namespace star::navigation {
         bool is_lost{false};
     };
 
+    struct NavSurface {
+        std::vector<Vector3> triangles;
+        std::vector<std::pair<Vector3, Vector3>> borders;
+    };
+
     using AgentHandle = i32;
     inline constexpr AgentHandle NO_AGENT = -1;
 
@@ -89,7 +94,7 @@ namespace star::navigation {
         [[nodiscard]] std::optional<Vector3> closest(const Vector3& place, f32 reach) const;
         [[nodiscard]] std::optional<Vector3> random_around(const Vector3& center, f32 radius) const;
         [[nodiscard]] std::vector<Vector3> find_path(const Vector3& from, const Vector3& to) const;
-        [[nodiscard]] std::vector<std::pair<Vector3, Vector3>> edges() const;
+        void add_to(NavSurface& surface) const;
 
         [[nodiscard]] AgentHandle add_agent(const Vector3& position, const AgentSettings& settings);
         void remove_agent(AgentHandle agent);

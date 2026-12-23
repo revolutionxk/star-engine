@@ -26,7 +26,7 @@ namespace star::navigation {
         [[nodiscard]] std::vector<Vector3> find_path(const Vector3& from, const Vector3& to) const;
         [[nodiscard]] std::optional<Vector3> closest(const Vector3& place, f32 reach) const;
         [[nodiscard]] std::optional<Vector3> random_around(const Vector3& center, f32 radius) const;
-        [[nodiscard]] std::vector<std::pair<Vector3, Vector3>> edges() const;
+        [[nodiscard]] NavSurface surface() const;
 
         [[nodiscard]] u32 revision() const noexcept {
             return m_revision;

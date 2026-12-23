@@ -377,17 +377,32 @@ namespace star::resources {
 
     Handle<graphics::Buffer> ResourceManager::edges_of(const Handle<Mesh> handle) {
         auto* mesh = get(handle);
-        if (!mesh || mesh->edge_buffer.is_valid())
-            return mesh ? mesh->edge_buffer : Handle<graphics::Buffer>{};
-        const auto ends = mesh->edges();
-        if (!ends.empty())
-            mesh->edge_buffer = m_device.create_buffer({
-                .size_in_bytes = ends.size() * sizeof(u32),
-                .type = graphics::BufferDescriptor::Type::Index32,
-                .initial_data = ends.data(),
-                .name = id_of(handle).name,
-            });
+        if (!mesh)
+            return {};
+        if (!mesh->edge_buffer.is_valid())
+            mesh->edge_buffer = upload_lines(mesh->edges(), id_of(handle).name);
         return mesh->edge_buffer;
+    }
+
+    Handle<graphics::Buffer> ResourceManager::outline_of(const Handle<Mesh> handle) {
+        auto* mesh = get(handle);
+        if (!mesh)
+            return {};
+        if (!mesh->outline_buffer)
+            mesh->outline_buffer = upload_lines(mesh->outline(), id_of(handle).name);
+        return *mesh->outline_buffer;
+    }
+
+    Handle<graphics::Buffer> ResourceManager::upload_lines(const std::vector<u32>& ends,
+                                                           const std::string& name) const {
+        if (ends.empty())
+            return {};
+        return m_device.create_buffer({
+            .size_in_bytes = ends.size() * sizeof(u32),
+            .type = graphics::BufferDescriptor::Type::Index32,
+            .initial_data = ends.data(),
+            .name = name,
+        });
     }
 
     bool ResourceManager::upload(Mesh& mesh, const std::string& name) const {
@@ -451,7 +466,7 @@ namespace star::resources {
     void ResourceManager::release(const Mesh& mesh) const {
         m_device.destroy_buffer(mesh.vertex_buffer);
         m_device.destroy_buffer(mesh.index_buffer);
-        for (const auto optional : {mesh.skin_buffer, mesh.edge_buffer})
+        for (const auto optional : {mesh.skin_buffer, mesh.edge_buffer, mesh.outline_buffer.value_or({})})
             if (optional.is_valid())
                 m_device.destroy_buffer(optional);
     }

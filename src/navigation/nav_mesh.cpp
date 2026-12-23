@@ -283,8 +283,18 @@ namespace star::navigation {
         return corners;
     }
 
-    std::vector<std::pair<Vector3, Vector3>> NavMesh::edges() const {
-        std::vector<std::pair<Vector3, Vector3>> lines;
+    static bool is_border(const dtMeshTile& tile, const dtPoly& polygon, const int side) {
+        if (polygon.neis[side] == 0)
+            return true;
+        if ((polygon.neis[side] & DT_EXT_LINK) == 0)
+            return false;
+        for (auto link = polygon.firstLink; link != DT_NULL_LINK; link = tile.links[link].next)
+            if (tile.links[link].edge == side)
+                return false;
+        return true;
+    }
+
+    void NavMesh::add_to(NavSurface& surface) const {
         const dtNavMesh& mesh = *m_impl->mesh;
         for (int t = 0; t < mesh.getMaxTiles(); ++t) {
             const auto* tile = mesh.getTile(t);
@@ -292,15 +302,23 @@ namespace star::navigation {
                 continue;
             for (int p = 0; p < tile->header->polyCount; ++p) {
                 const auto& polygon = tile->polys[p];
-                for (int i = 0; i < polygon.vertCount; ++i) {
-                    const int j = (i + 1) % polygon.vertCount;
-                    if (polygon.neis[i] == 0 || polygon.verts[i] < polygon.verts[j])
-                        lines.emplace_back(to_vector(&tile->verts[polygon.verts[i] * 3]),
-                                           to_vector(&tile->verts[polygon.verts[j] * 3]));
+                const auto& detail = tile->detailMeshes[p];
+                for (u32 i = 0; i < detail.triCount * 4u; ++i) {
+                    if (i % 4 == 3)
+                        continue;
+                    const u32 corner = tile->detailTris[detail.triBase * 4 + i];
+                    surface.triangles.push_back(
+                        to_vector(corner < polygon.vertCount
+                                      ? &tile->verts[polygon.verts[corner] * 3]
+                                      : &tile->detailVerts[(detail.vertBase + corner - polygon.vertCount) * 3]));
                 }
+                for (int i = 0; i < polygon.vertCount; ++i)
+                    if (is_border(*tile, polygon, i))
+                        surface.borders.emplace_back(
+                            to_vector(&tile->verts[polygon.verts[i] * 3]),
+                            to_vector(&tile->verts[polygon.verts[(i + 1) % polygon.vertCount] * 3]));
             }
         }
-        return lines;
     }
 
     AgentHandle NavMesh::add_agent(const Vector3& position, const AgentSettings& settings) {

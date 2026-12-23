@@ -113,6 +113,7 @@ namespace star::resources {
         [[nodiscard]] Handle<graphics::Shader> program(BuiltinShader shader);
 
         [[nodiscard]] Handle<graphics::Buffer> edges_of(Handle<Mesh> handle);
+        [[nodiscard]] Handle<graphics::Buffer> outline_of(Handle<Mesh> handle);
 
         [[nodiscard]] Handle<Mesh> cube_mesh() const noexcept {
             return m_cube_mesh;
@@ -176,6 +177,8 @@ namespace star::resources {
                                                                   const Error<AssetError>& error) const;
 
         [[nodiscard]] bool upload(Mesh& mesh, const std::string& name) const;
+        [[nodiscard]] Handle<graphics::Buffer> upload_lines(const std::vector<u32>& ends,
+                                                            const std::string& name) const;
         [[nodiscard]] bool upload(Texture& texture, const std::string& name) const;
 
         void release(const Mesh& mesh) const;

@@ -50,18 +50,24 @@ namespace star::runtime {
         }
         const auto sized = place * Matrix4::scale(part.mesh_scale);
         if (is_exact) {
-            debug.draw_edges(part.mesh, sized, color);
+            debug.draw_mesh(part.mesh, sized, color);
             return;
         }
         const auto* mesh = resources.get(part.mesh);
         if (!mesh)
             return;
         auto [known, is_new] = m_hulls.try_emplace(part.mesh);
-        if (is_new)
-            known->second = physics::edges_of_hull(*mesh);
-        const auto& ends = known->second;
-        for (std::size_t i = 0; i + 1 < ends.size(); i += 2)
-            debug.draw_line(sized.transform_point(ends[i]), sized.transform_point(ends[i + 1]), color);
+        auto& [shape, outline] = known->second;
+        if (is_new) {
+            shape = physics::hull_of(*mesh);
+            outline = shape.outline();
+        }
+        const auto corner = [&](const u32 index) { return sized.transform_point(shape.vertices[index].position); };
+        for (std::size_t i = 0; i + 2 < shape.indices.size(); i += 3)
+            debug.draw_face(corner(shape.indices[i]), corner(shape.indices[i + 1]), corner(shape.indices[i + 2]),
+                            color);
+        for (std::size_t i = 0; i + 1 < outline.size(); i += 2)
+            debug.draw_line(corner(outline[i]), corner(outline[i + 1]), color);
     }
 
     void ColliderView::draw(const ecs::Entity& entity, const resources::ResourceManager& resources,

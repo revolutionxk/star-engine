@@ -24,7 +24,7 @@ namespace star::runtime {
       private:
         physics::PhysicsSystem m_physics;
         navigation::NavigationSystem m_navigation;
-        std::vector<std::pair<Vector3, Vector3>> m_edges;
+        navigation::NavSurface m_surface;
         const navigation::NavigationSystem* m_drawn{nullptr};
         u32 m_drawn_revision{0};
         bool m_is_following{false};

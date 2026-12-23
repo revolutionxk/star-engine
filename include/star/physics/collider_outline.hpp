@@ -1,13 +1,7 @@
 #pragma once
 
-#include <vector>
-
-#include "star/math/math.hpp"
-
-namespace star::resources {
-    struct Mesh;
-} // namespace star::resources
+#include "star/resources/mesh/mesh.hpp"
 
 namespace star::physics {
-    [[nodiscard]] std::vector<Vector3> edges_of_hull(const resources::Mesh& mesh);
+    [[nodiscard]] resources::Mesh hull_of(const resources::Mesh& mesh);
 } // namespace star::physics

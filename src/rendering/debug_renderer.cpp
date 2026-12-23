@@ -1,5 +1,7 @@
 #include "star/rendering/debug_renderer.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <utility>
@@ -14,10 +16,13 @@
 namespace star::rendering {
 
     constexpr f32 SEEN_THROUGH = 0.16f;
+    constexpr std::size_t MOST_FACE_VERTICES = 180'000;
+    constexpr u32 ROUND_SIDES = 24;
+    constexpr u32 ROUND_BANDS = 6;
 
     DebugRenderer::DebugRenderer(resources::ResourceManager& resources)
         : m_resources(resources), m_shader(resources.program(resources::BuiltinShader::Debug)) {
-        m_in_scene.reserve(4096);
+        m_in_scene.lines.reserve(4096);
     }
 
     u32 DebugRenderer::pack_rgba(const Color4 c) noexcept {
@@ -35,15 +40,25 @@ namespace star::rendering {
             lines.push_back({b.x, b.y, b.z, tint});
         };
         if (m_layer != DebugLayer::OnTop)
-            add(m_in_scene, color);
+            add(m_in_scene.lines, color);
         if (m_layer == DebugLayer::OnTop)
-            add(m_on_top, color);
+            add(m_on_top.lines, color);
         else if (m_layer == DebugLayer::SeenThrough)
-            add(m_on_top, (color & 0x00ffffffu) | static_cast<u32>(SEEN_THROUGH * 255.0f) << 24);
+            add(m_on_top.lines, (color & 0x00ffffffu) | static_cast<u32>(SEEN_THROUGH * 255.0f) << 24);
     }
 
     void DebugRenderer::draw_line(const Vector3 from, const Vector3 to, const Color4 color) {
         push_line(from, to, pack_rgba(color));
+    }
+
+    void DebugRenderer::draw_face(const Vector3 a, const Vector3 b, const Vector3 c, Color4 color) {
+        auto& faces = (m_layer == DebugLayer::OnTop ? m_on_top : m_in_scene).faces;
+        if (m_fill <= 0.0f || faces.size() >= MOST_FACE_VERTICES)
+            return;
+        color.a *= m_fill;
+        const u32 tint = pack_rgba(color);
+        for (const auto& corner : {a, b, c})
+            faces.push_back({corner.x, corner.y, corner.z, tint});
     }
 
     void DebugRenderer::draw_ray(const Vector3 origin, const Vector3 direction, const f32 length, const Color4 color) {
@@ -76,7 +91,6 @@ namespace star::rendering {
                                  const Color4 color) {
         const u32 c = pack_rgba(color);
 
-        // 8 corners of the unit box, scaled and rotated
         const Vector3 he = half_extents;
         const Vector3 corners[8] = {
             center + rotation * Vector3{-he.x, -he.y, -he.z}, center + rotation * Vector3{+he.x, -he.y, -he.z},
@@ -85,24 +99,51 @@ namespace star::rendering {
             center + rotation * Vector3{+he.x, +he.y, +he.z}, center + rotation * Vector3{-he.x, +he.y, +he.z},
         };
 
-        // Bottom face
-        push_line(corners[0], corners[1], c);
-        push_line(corners[1], corners[2], c);
-        push_line(corners[2], corners[3], c);
-        push_line(corners[3], corners[0], c);
-        // Top face
-        push_line(corners[4], corners[5], c);
-        push_line(corners[5], corners[6], c);
-        push_line(corners[6], corners[7], c);
-        push_line(corners[7], corners[4], c);
-        // Verticals
-        push_line(corners[0], corners[4], c);
-        push_line(corners[1], corners[5], c);
-        push_line(corners[2], corners[6], c);
-        push_line(corners[3], corners[7], c);
+        for (u32 i = 0; i < 4; ++i) {
+            push_line(corners[i], corners[(i + 1) % 4], c);
+            push_line(corners[i + 4], corners[(i + 1) % 4 + 4], c);
+            push_line(corners[i], corners[i + 4], c);
+        }
+        for (const auto& [a, b, d, e] :
+             {std::array{0, 1, 2, 3}, {4, 5, 6, 7}, {0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}}) {
+            draw_face(corners[a], corners[b], corners[d], color);
+            draw_face(corners[a], corners[d], corners[e], color);
+        }
+    }
+
+    void DebugRenderer::fill_round(const Vector3 center, const f32 radius, const f32 half_height,
+                                   const Quaternion rotation, const Color4 color) {
+        constexpr f32 PI = std::numbers::pi_v<f32>;
+        if (m_fill <= 0.0f)
+            return;
+        const f32 inside = std::cos(PI / ROUND_SIDES);
+        const f32 outer = radius / (inside * inside);
+        std::array<std::array<Vector3, ROUND_SIDES>, (ROUND_BANDS + 1) * 2> rings;
+        for (u32 ring = 0; ring < rings.size(); ++ring) {
+            const bool is_upper = ring > ROUND_BANDS;
+            const f32 rise = static_cast<f32>(is_upper ? ring - 1 : ring) / (ROUND_BANDS * 2) * PI - PI * 0.5f;
+            const f32 y = std::sin(rise) * outer + (is_upper ? half_height : -half_height);
+            for (u32 side = 0; side < ROUND_SIDES; ++side) {
+                const f32 turn = static_cast<f32>(side) / ROUND_SIDES * 2.0f * PI;
+                const f32 reach = std::cos(rise) * outer;
+                rings[ring][side] = center + rotation * Vector3{std::cos(turn) * reach, y, std::sin(turn) * reach};
+            }
+        }
+        for (u32 ring = 0; ring + 1 < rings.size(); ++ring) {
+            if (ring == ROUND_BANDS && half_height <= 0.0f)
+                continue;
+            const auto& low = rings[ring];
+            const auto& high = rings[ring + 1];
+            for (u32 side = 0; side < ROUND_SIDES; ++side) {
+                const u32 next = (side + 1) % ROUND_SIDES;
+                draw_face(low[side], low[next], high[next], color);
+                draw_face(low[side], high[next], high[side], color);
+            }
+        }
     }
 
     void DebugRenderer::draw_sphere(const Vector3 center, const f32 radius, const Color4 color, const u32 segments) {
+        fill_round(center, radius, 0.0f, Quaternion::identity(), color);
         const u32 c = pack_rgba(color);
         const f32 step = 2.0f * std::numbers::pi_v<f32> / static_cast<f32>(segments);
 
@@ -120,6 +161,7 @@ namespace star::rendering {
 
     void DebugRenderer::draw_capsule(const Vector3 center, const f32 radius, const f32 half_height,
                                      const Quaternion rotation, const Color4 color, const u32 segments) {
+        fill_round(center, radius, half_height, rotation, color);
         const u32 c = pack_rgba(color);
         const f32 step = 2.0f * std::numbers::pi_v<f32> / static_cast<f32>(segments);
         const auto at = [&](const f32 x, const f32 y, const f32 z) { return center + rotation * Vector3{x, y, z}; };
@@ -137,8 +179,8 @@ namespace star::rendering {
             push_line(at(x, half_height, z), at(x, -half_height, z), c);
     }
 
-    void DebugRenderer::draw_edges(const Handle<resources::Mesh> mesh, const Matrix4& place, const Color4 color) {
-        m_edges.push_back({mesh, place, color, m_layer});
+    void DebugRenderer::draw_mesh(const Handle<resources::Mesh> mesh, const Matrix4& place, const Color4 color) {
+        m_solids.push_back({mesh, place, color, m_layer, m_fill});
     }
 
     void DebugRenderer::draw_frustum(const Matrix4& view_proj, const Color4 color) {
@@ -172,63 +214,79 @@ namespace star::rendering {
         push_line(pos, pos + rotation * Vector3{0, 0, size}, pack_rgba({0, 0, 1, 1})); // Z — blue
     }
 
-    static graphics::PipelineState line_state(const bool is_on_top) {
-        return {.blend_mode = is_on_top ? graphics::BlendMode::AlphaBlend : graphics::BlendMode::Opaque,
+    static graphics::PipelineState state_of(const bool is_on_top, const bool is_face) {
+        const bool is_opaque = !is_on_top && !is_face;
+        return {.blend_mode = is_opaque ? graphics::BlendMode::Opaque : graphics::BlendMode::AlphaBlend,
                 .cull = graphics::CullMode::None,
                 .depth_test = is_on_top ? graphics::DepthTest::Always : graphics::DepthTest::LessEqual,
-                .primitive = graphics::PrimitiveType::Lines,
+                .primitive = is_face ? graphics::PrimitiveType::Triangles : graphics::PrimitiveType::Lines,
                 .depth_write = false};
     }
 
-    void DebugRenderer::draw_lines(const Target& target, const std::vector<DebugVertex>& lines,
-                                   const bool is_on_top) const {
-        if (lines.empty())
+    void DebugRenderer::draw_vertices(const Target& target, const std::vector<DebugVertex>& vertices,
+                                      const graphics::PipelineState& state) const {
+        if (vertices.empty())
             return;
         target.before_each();
-        target.gpu.set_pipeline_state(line_state(is_on_top));
+        target.gpu.set_pipeline_state(state);
         target.gpu.set_transform(Matrix4::identity());
-        target.gpu.set_transient_vertex_buffer(0, lines.data(), static_cast<u32>(lines.size()),
+        target.gpu.set_transient_vertex_buffer(0, vertices.data(), static_cast<u32>(vertices.size()),
                                                graphics::VertexLayoutType::Debug);
         target.gpu.submit(target.view_id, m_shader);
     }
 
-    void DebugRenderer::draw_mesh_edges(const Target& target, const Edges& edges, const bool is_on_top) {
-        const auto* mesh = m_resources.get(edges.mesh);
-        const auto buffer = m_resources.edges_of(edges.mesh);
-        if (!mesh || !buffer.is_valid())
+    void DebugRenderer::draw_solid(const Target& target, const Solid& solid, const Color4& color,
+                                   const Handle<graphics::Buffer> indices, const graphics::PipelineState& state) const {
+        const auto* mesh = m_resources.get(solid.mesh);
+        if (!mesh || !indices.is_valid())
             return;
-        auto color = edges.color;
-        if (is_on_top && edges.layer == DebugLayer::SeenThrough)
-            color.a = SEEN_THROUGH;
         target.before_each();
-        target.gpu.set_pipeline_state(line_state(is_on_top));
-        target.gpu.set_transform(edges.place);
-        target.gpu.set_uniform(m_edge_color, &color);
+        target.gpu.set_pipeline_state(state);
+        target.gpu.set_transform(solid.place);
+        target.gpu.set_uniform(m_solid_color, &color);
         target.gpu.set_vertex_buffer(0, mesh->vertex_buffer);
-        target.gpu.set_index_buffer(buffer);
-        target.gpu.submit(target.view_id, m_resources.program(resources::BuiltinShader::DebugEdges));
+        target.gpu.set_index_buffer(indices);
+        target.gpu.submit(target.view_id, m_resources.program(resources::BuiltinShader::DebugSolid));
     }
 
     void DebugRenderer::draw(const Target& target) {
         if (!m_shader.is_valid())
             return;
-        if (!m_edge_color.is_valid())
-            m_edge_color = target.gpu.uniform("u_edgeColor", graphics::UniformType::Vec4);
+        if (!m_solid_color.is_valid())
+            m_solid_color = target.gpu.uniform("u_solidColor", graphics::UniformType::Vec4);
         target.gpu.keep_draw_order(target.view_id, true);
         for (const bool is_on_top : {false, true}) {
-            draw_lines(target, is_on_top ? m_on_top : m_in_scene, is_on_top);
-            for (const auto& edges : m_edges)
-                if (edges.layer != (is_on_top ? DebugLayer::InScene : DebugLayer::OnTop))
-                    draw_mesh_edges(target, edges, is_on_top);
+            const auto& shapes = is_on_top ? m_on_top : m_in_scene;
+            const auto faces = state_of(is_on_top, true);
+            draw_vertices(target, shapes.faces, faces);
+            for (const auto& solid : m_solids)
+                if (solid.fill > 0.0f && is_on_top == (solid.layer == DebugLayer::OnTop))
+                    if (const auto* mesh = m_resources.get(solid.mesh))
+                        draw_solid(target, solid, {solid.color.r, solid.color.g, solid.color.b, solid.fill},
+                                   mesh->index_buffer, faces);
+
+            const auto lines = state_of(is_on_top, false);
+            draw_vertices(target, shapes.lines, lines);
+            for (const auto& solid : m_solids) {
+                if (solid.layer == (is_on_top ? DebugLayer::InScene : DebugLayer::OnTop))
+                    continue;
+                auto color = solid.color;
+                if (is_on_top && solid.layer == DebugLayer::SeenThrough)
+                    color.a = SEEN_THROUGH;
+                draw_solid(target, solid, color, m_resources.outline_of(solid.mesh), lines);
+            }
         }
     }
 
     void DebugRenderer::clear() {
-        m_in_scene.clear();
-        m_on_top.clear();
-        m_edges.clear();
+        for (auto* shapes : {&m_in_scene, &m_on_top}) {
+            shapes->faces.clear();
+            shapes->lines.clear();
+        }
+        m_solids.clear();
         m_grid.reset();
         m_layer = DebugLayer::InScene;
+        m_fill = 0.0f;
     }
 
 } // namespace star::rendering

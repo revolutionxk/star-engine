@@ -10,6 +10,8 @@
 #include "star/rendering/frustum.hpp"
 
 namespace star::graphics {
+    struct Buffer;
+    struct PipelineState;
     struct Shader;
 } // namespace star::graphics
 
@@ -51,7 +53,13 @@ namespace star::rendering {
             m_layer = layer;
         }
 
+        void use_fill(const f32 opacity) noexcept {
+            m_fill = opacity;
+        }
+
         void draw_line(Vector3 from, Vector3 to, Color4 color = {1, 1, 1, 1});
+
+        void draw_face(Vector3 a, Vector3 b, Vector3 c, Color4 color = {1, 1, 1, 1});
 
         void draw_ray(Vector3 origin, Vector3 direction, f32 length = 1.0f, Color4 color = {1, 1, 1, 1});
 
@@ -65,7 +73,7 @@ namespace star::rendering {
         void draw_capsule(Vector3 center, f32 radius, f32 half_height, Quaternion rotation = Quaternion::identity(),
                           Color4 color = {1, 1, 1, 1}, u32 segments = 24);
 
-        void draw_edges(Handle<resources::Mesh> mesh, const Matrix4& place, Color4 color = {1, 1, 1, 1});
+        void draw_mesh(Handle<resources::Mesh> mesh, const Matrix4& place, Color4 color = {1, 1, 1, 1});
 
         void draw_frustum(const Matrix4& view_proj, Color4 color = {1, 1, 1, 1});
 
@@ -91,26 +99,36 @@ namespace star::rendering {
       private:
         static u32 pack_rgba(Color4 c) noexcept;
         void push_line(Vector3 a, Vector3 b, u32 color);
+        void fill_round(Vector3 center, f32 radius, f32 half_height, Quaternion rotation, Color4 color);
 
-        struct Edges {
+        struct Shapes {
+            std::vector<DebugVertex> faces;
+            std::vector<DebugVertex> lines;
+        };
+
+        struct Solid {
             Handle<resources::Mesh> mesh;
             Matrix4 place;
             Color4 color;
             DebugLayer layer;
+            f32 fill;
         };
 
-        void draw_lines(const Target& target, const std::vector<DebugVertex>& lines, bool is_on_top) const;
-        void draw_mesh_edges(const Target& target, const Edges& edges, bool is_on_top);
+        void draw_vertices(const Target& target, const std::vector<DebugVertex>& vertices,
+                           const graphics::PipelineState& state) const;
+        void draw_solid(const Target& target, const Solid& solid, const Color4& color, Handle<graphics::Buffer> indices,
+                        const graphics::PipelineState& state) const;
 
         resources::ResourceManager& m_resources;
         Handle<graphics::Shader> m_shader;
-        graphics::UniformId m_edge_color;
+        graphics::UniformId m_solid_color;
 
-        std::vector<DebugVertex> m_in_scene;
-        std::vector<DebugVertex> m_on_top;
-        std::vector<Edges> m_edges;
+        Shapes m_in_scene;
+        Shapes m_on_top;
+        std::vector<Solid> m_solids;
         std::optional<DebugGrid> m_grid;
         DebugLayer m_layer{DebugLayer::InScene};
+        f32 m_fill{0.0f};
     };
 
 } // namespace star::rendering

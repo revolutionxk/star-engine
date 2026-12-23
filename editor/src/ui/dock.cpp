@@ -465,12 +465,22 @@ namespace star::editor {
     }
 
     void Dock::put_on_main(const std::string& title) {
-        auto usual = new_tree();
-        static_cast<void>(usual.load(layouts().front().tree, [](const std::string&) { return true; }));
-        usual.arrange(USUAL_AREA);
         auto& tree = main().tree;
-        if (!tree.put_back(title, entry(title).spot) && !tree.put_back(title, usual.spot_of(title)))
-            tree.insert(*tree.leaves().back(), title, 0);
+        if (tree.put_back(title, entry(title).spot))
+            return;
+        for (const auto& layout : layouts()) {
+            auto usual = new_tree();
+            static_cast<void>(usual.load(layout.tree, [](const std::string&) { return true; }));
+            usual.arrange(USUAL_AREA);
+            const auto* place = usual.find(title);
+            if (!place || !tree.put_back(title, usual.spot_of(title)))
+                continue;
+            auto& leaf = *tree.find(title);
+            if (leaf.parent && place->parent && leaf.parent->is_row == place->parent->is_row)
+                leaf.size = std::max(leaf.size, place->size);
+            return;
+        }
+        tree.insert(*tree.leaves().back(), title, 0);
     }
 
     Vector2 Dock::point_of(const Rml::Event& event) const {
@@ -827,6 +837,15 @@ namespace star::editor {
                 if (!surface->is_hidden(*leaf) && !leaf->tabs.empty() && surface->place_of(*leaf).contains(point))
                     return find_entry(leaf->active)->panel.get();
         return nullptr;
+    }
+
+    Panel* Dock::focused() const {
+        const auto* element = m_canvas.context().GetFocusElement();
+        const auto* document = element ? element->GetOwnerDocument() : nullptr;
+        const auto it = std::ranges::find_if(m_entries, [document](const auto& entry) {
+            return document && entry->body == document && entry->panel->is_visible();
+        });
+        return it != m_entries.end() ? (*it)->panel.get() : nullptr;
     }
 
     static nlohmann::json write(const DockTree::Spot& spot) {

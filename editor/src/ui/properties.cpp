@@ -290,9 +290,11 @@ namespace star::editor {
         } else if (kind == typeid(std::string)) {
             const auto text = as_is<std::string>(field, data);
             if (const auto names = owner.names_for ? owner.names_for(field.key) : std::vector<std::string>{};
-                !names.empty())
-                maker = make<ChoiceField>(std::ref(m_popups), names, as_choice_of(names, text), edit);
-            else
+                !names.empty()) {
+                auto shown = names;
+                std::ranges::replace(shown, std::string{}, std::string{"None"});
+                maker = make<ChoiceField>(std::ref(m_popups), shown, as_choice_of(names, text), edit);
+            } else
                 maker = make<TextField>(text, edit);
         } else if (kind == typeid(Vector3) && field.has_attr<attr::Color>())
             maker = make<ColorField>(std::ref(m_colors), as_opaque(as_is<Vector3>(field, data)), false, edit);

@@ -86,6 +86,8 @@ namespace star::editor {
         if (const auto instance = scene::instance_of(entity); instance.is_valid())
             subject.prefab =
                 std::filesystem::path{instance.get<components::PrefabInstance>()->prefab.name}.stem().string();
+        if (const auto* animator = entity.get<components::Animator>())
+            subject.graph = animator->graph;
         if (const auto* unknown = entity.get<components::UnknownComponents>())
             for (const auto& name : unknown->saved | std::views::keys)
                 subject.missing.push_back(name);
@@ -259,9 +261,17 @@ namespace star::editor {
         const auto edit = edit_of(entity, type.id);
         if (type.id == reflection::id_of<components::MeshRenderer>())
             add_mesh_slots(section.properties, entity, edit);
-        if (type.id == reflection::id_of<components::Animator>())
+        const bool is_animator = type.id == reflection::id_of<components::Animator>();
+        if (is_animator) {
             add_model_slot(section.properties, entity, edit);
+            add_graph_slot(section.properties, entity, edit);
+        }
+        const auto own = section.properties.all().size();
         m_sheet.add_type(section, type, [info, entity] { return info->data(entity); }, edit, owner_of(entity, type.id));
+        if (is_animator)
+            for (auto& property : section.properties.all() | std::views::drop(own))
+                if (property.label != "Speed" && property.label != "Playing")
+                    property.is_enabled = [entity] { return !entity.get<components::Animator>()->graph.is_valid(); };
         if (type.id == reflection::id_of<components::MaterialInstance>())
             add_overrides(section.properties, entity, edit);
     }
@@ -299,6 +309,38 @@ namespace star::editor {
                 edit.commit();
             });
         model.tip = "Drop a model with a skeleton here";
+    }
+
+    void InspectorPanel::add_graph_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+        const auto& resources = m_editor.resources();
+        const auto graph_of = [&resources, entity] {
+            return resources.id_of(entity.get<components::Animator>()->graph).name;
+        };
+        auto& slot = list.add_asset("Graph", "workflow", graph_of, [this, entity](const std::string& asset) {
+            if (asset.ends_with(project::layout::GRAPH_EXTENSION))
+                m_editor.give_graph(entity, asset);
+        });
+        slot.tip = "Drop an animation graph here, to change between clips with states and blends";
+        slot.is_changed = [entity] { return entity.get<components::Animator>()->graph.is_valid(); };
+        slot.reset = [entity, edit] {
+            edit.begin();
+            entity.get_mut<components::Animator>()->graph = {};
+            edit.commit();
+        };
+        const auto open = [this](const std::string& asset) {
+            m_editor.open_asset(m_editor.projects().active()->resolve(asset));
+        };
+        if (!graph_of().empty())
+            list.add_button("Open the graph", [open, graph_of] { open(graph_of()); });
+        else if (entity.get<components::Animator>()->rig.is_valid())
+            list.add_button("New graph", [this, entity, open] {
+                const auto& now = *entity.get<components::Animator>();
+                const auto asset = m_editor.create_graph(m_editor.resources().id_of(now.rig), now.clip);
+                if (asset.empty())
+                    return;
+                m_editor.give_graph(entity, asset);
+                open(asset);
+            });
     }
 
     void InspectorPanel::add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {

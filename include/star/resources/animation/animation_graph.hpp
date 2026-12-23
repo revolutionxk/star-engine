@@ -280,7 +280,7 @@ namespace star {
                             field("to", "To", &Transition::to) | attr::HideInEditor{},
                             field("seconds", "Fade", &Transition::seconds) | attr::Range{0.0f, 10.0f} |
                                 attr::Speed{0.01f} | attr::Tooltip{"Seconds it takes to get to the next state"},
-                            field("waits_for_the_end", "Wait for the end", &Transition::waits_for_the_end) |
+                            field("waits_for_the_end", "At clip end", &Transition::waits_for_the_end) |
                                 attr::Tooltip{"Leaves when the clip of the state is about to end"},
                             field("in_step", "In step", &Transition::in_step) |
                                 attr::Tooltip{"The next state starts at the same part of its cycle"});

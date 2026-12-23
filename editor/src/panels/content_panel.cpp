@@ -146,16 +146,25 @@ namespace star::editor {
 
     void ContentPanel::open_menu(const Vector2& at, const File& file) {
         const auto extension = lowercase(file.path.extension().string());
-        const char* verb = file.is_folder                                   ? "Open"
-                           : extension == project::layout::PREFAB_EXTENSION ? "Open prefab"
-                           : extension == project::layout::SCENE_EXTENSION  ? "Open scene"
-                           : extension == ".glb" || extension == ".gltf"    ? "Add to the scene"
-                           : extension == ".hdr"                            ? "Use as environment"
-                           : extension == project::layout::SHADER_EXTENSION ? "Edit"
-                                                                            : nullptr;
+        const char* verb =
+            file.is_folder                                   ? "Open"
+            : extension == project::layout::PREFAB_EXTENSION ? "Open prefab"
+            : extension == project::layout::SCENE_EXTENSION  ? "Open scene"
+            : extension == ".glb" || extension == ".gltf"    ? "Add to the scene"
+            : extension == ".hdr"                            ? "Use as environment"
+            : extension == project::layout::SHADER_EXTENSION || extension == project::layout::GRAPH_EXTENSION ? "Edit"
+                                                                                                              : nullptr;
         std::vector<MenuItem> items;
         if (verb)
             items.push_back({.label = verb, .action = [this, file] { open(file); }});
+        if (extension == ".glb" || extension == ".gltf")
+            items.push_back({.label = "New animation graph", .action = [this, file] {
+                                 const auto* project = m_editor.projects().active();
+                                 const resources::AssetId rig{.name = project->to_relative(file.path).generic_string() +
+                                                                      "#rig"};
+                                 if (const auto asset = m_editor.create_graph(rig); !asset.empty())
+                                     m_editor.open_asset(project->resolve(asset));
+                             }});
         items.push_back({.label = "Show in folder", .action = [file] { platform::show_file(file.path); }});
         items.emplace_back();
         items.push_back({.label = "Move to the trash", .action = [this, file] { discard(file); }, .icon = "trash-2"});

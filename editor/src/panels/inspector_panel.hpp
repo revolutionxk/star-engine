@@ -10,6 +10,7 @@
 #include "star/ecs/entity.hpp"
 
 namespace star::resources {
+    struct AnimationGraph;
     struct Shader;
 } // namespace star::resources
 
@@ -39,6 +40,7 @@ namespace star::editor {
             Handle<resources::Shader> shader;
             u32 shader_revision{0};
             u32 code_revision{0};
+            Handle<resources::AnimationGraph> graph;
             std::vector<std::string> missing;
             std::string prefab;
 
@@ -60,6 +62,7 @@ namespace star::editor {
         void add_missing(const ecs::Entity& entity, const std::string& name);
         void add_mesh_slots(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void add_model_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
+        void add_graph_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         [[nodiscard]] std::vector<std::string> names_for(const ecs::Entity& entity, reflection::TypeId type) const;
         void add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;

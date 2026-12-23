@@ -7,11 +7,13 @@
 #include "core/carried.hpp"
 #include "core/commands/prefab_commands.hpp"
 #include "core/gltf_import.hpp"
+#include "core/graph_edits.hpp"
 #include "core/icon_registry.hpp"
 #include "core/preferences.hpp"
 #include "core/presets.hpp"
 #include "core/visuals.hpp"
 #include "scenes/sample_scene.hpp"
+#include "star/animation/components/animator.hpp"
 #include "star/application/application.hpp"
 #include "star/core/file.hpp"
 #include "star/core/text.hpp"
@@ -230,12 +232,58 @@ namespace star::editor {
                     std::make_unique<AddEntityCommand>(scene().world(), added, "Add " + std::string{added.name()}));
                 m_selection.select(added);
             }
-        } else if (extension != project::layout::MATERIAL_EXTENSION)
+        } else if (extension == project::layout::GRAPH_EXTENSION)
+            give_graph(entity, asset);
+        else if (extension != project::layout::MATERIAL_EXTENSION)
             m_notifications.error("This can't go on an entity", "Drop a prefab, a material or a model");
         else if (!entity.is_valid() || !entity.has<components::MeshRenderer>())
             m_notifications.error("The material was not applied", "Drop it on an entity that has a mesh");
         else if (const auto material = load_material(asset); material.is_valid())
             m_commands.push(wear_material(entity, material));
+    }
+
+    static ecs::Entity animated_in(const ecs::Entity& entity) {
+        if (!entity.is_valid() || entity.has<components::Animator>())
+            return entity;
+        for (const auto& child : entity.children())
+            if (const auto found = animated_in(child); found.is_valid())
+                return found;
+        return {};
+    }
+
+    void EditorWindow::give_graph(const ecs::Entity& animated, const std::string& asset) {
+        const auto entity = animated_in(animated);
+        if (!entity.is_valid()) {
+            m_notifications.error("The animation graph was not used", "Drop it on an entity that has an Animator");
+            return;
+        }
+        const auto graph = resources().load_animation_graph({.name = asset});
+        if (!graph) {
+            m_notifications.error("The animation graph was not loaded", describe(graph.error()));
+            return;
+        }
+        auto after = *entity.get<components::Animator>();
+        after.graph = *graph;
+        const auto type = reflection::id_of<components::Animator>();
+        m_commands.push(std::make_unique<SetComponentCommand>(entity, type, clone_component(entity, type),
+                                                              std::move(after), "Use an animation graph"));
+    }
+
+    std::string EditorWindow::create_graph(const resources::AssetId& rig, const std::string& clip) {
+        const auto& project = *m_projects.active();
+        const auto model = std::filesystem::path{rig.name.substr(0, rig.name.find('#'))}.stem().string();
+        const auto file = project::free_path(project.root() / project::layout::ANIMATIONS,
+                                             model.empty() ? "Animation" : model, project::layout::GRAPH_EXTENSION);
+        const resources::AnimationGraph graph{.model = rig, .graph = graph_with_clip(clip)};
+        std::error_code failure;
+        std::filesystem::create_directories(file.parent_path(), failure);
+        if (!failure)
+            failure = write_file(file, graph_to_json(graph).dump(4));
+        if (failure) {
+            m_notifications.error("The animation graph was not created", failure.message());
+            return {};
+        }
+        return project.to_relative(file).generic_string();
     }
 
     void EditorWindow::add_script(const ecs::Entity& entity, const std::filesystem::path& file) {
@@ -372,6 +420,8 @@ namespace star::editor {
             open_scene(path);
         else if (extension == project::layout::MATERIAL_EXTENSION)
             m_selection.select_material(m_projects.active()->to_relative(path).generic_string());
+        else if (extension == project::layout::GRAPH_EXTENSION)
+            m_events.publish(GraphOpened{m_projects.active()->to_relative(path).generic_string()});
         else if (extension == ".glb" || extension == ".gltf")
             import_model(path);
         else if (extension == ".hdr")

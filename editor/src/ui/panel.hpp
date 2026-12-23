@@ -1,9 +1,12 @@
 #pragma once
 
+#include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 
 #include "../core/rect.hpp"
+#include "star/platform/input/input.hpp"
 
 namespace Rml {
     class Element;
@@ -14,6 +17,18 @@ namespace star::ui {
 } // namespace star::ui
 
 namespace star::editor {
+    struct EditTools {
+        std::function<void()> undo;
+        std::function<void()> redo;
+        std::function<void()> duplicate;
+        std::function<void()> remove;
+        std::string undo_label{"Undo"};
+        std::string redo_label{"Redo"};
+        bool can_undo{false};
+        bool can_redo{false};
+        bool has_selection{false};
+    };
+
     class Panel {
       public:
         Panel(std::string title, std::string icon) : m_title(std::move(title)), m_icon(std::move(icon)) {}
@@ -33,6 +48,14 @@ namespace star::editor {
         virtual void update(f32 /*delta_time*/) {}
 
         [[nodiscard]] virtual bool is_see_through() const {
+            return false;
+        }
+
+        [[nodiscard]] virtual std::optional<EditTools> edit_tools() {
+            return std::nullopt;
+        }
+
+        virtual bool press(platform::KeyCode /*key*/) {
             return false;
         }
 

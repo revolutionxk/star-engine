@@ -8,6 +8,7 @@
 #include "pad_element.hpp"
 #include "rows_element.hpp"
 #include "switch_element.hpp"
+#include "wires_element.hpp"
 
 namespace star::ui {
     template<typename T>
@@ -22,6 +23,7 @@ namespace star::ui {
         add_element<PadElement>("pad");
         add_element<RowsElement>("rows");
         add_element<SwitchElement>("switch");
+        add_element<WiresElement>("wires");
     }
 
     void PartedElement::SetInnerRML(const Rml::String& rml) {

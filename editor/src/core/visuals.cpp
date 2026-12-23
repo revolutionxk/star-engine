@@ -147,6 +147,8 @@ namespace star::editor {
             return {"palette", "k"};
         if (is_any({project::layout::SHADER_EXTENSION}))
             return {"sparkles", "m"};
+        if (is_any({project::layout::GRAPH_EXTENSION}))
+            return {"workflow", "o"};
         if (is_any({".gltf", ".glb", ".obj", ".fbx"}))
             return {"box", "k"};
         if (is_any({".hdr", ".exr"}))
@@ -156,6 +158,40 @@ namespace star::editor {
         if (is_any({".rml", ".rcss"}))
             return {"monitor", "b"};
         return {"file", "a"};
+    }
+
+    Visual visual_of_node(const resources::GraphNodeBody& body) {
+        return std::visit(
+            []<typename T>(const T&) -> Visual {
+                if constexpr (std::is_same_v<T, resources::ClipNode>)
+                    return {"person-standing", "k"};
+                else if constexpr (std::is_same_v<T, resources::MachineNode>)
+                    return {"workflow", "o"};
+                else if constexpr (std::is_same_v<T, resources::LayerNode>)
+                    return {"layers", "m"};
+                else if constexpr (std::is_same_v<T, resources::LookNode>)
+                    return {"eye", "g"};
+                else if constexpr (std::is_same_v<T, resources::ReachNode>)
+                    return {"hand", "g"};
+                else
+                    return {"spline", "b"};
+            },
+            body);
+    }
+
+    Visual visual_of_parameter(const resources::GraphParameter::Kind kind) {
+        using Kind = resources::GraphParameter::Kind;
+        switch (kind) {
+            case Kind::Number:
+                return {"hash", "o"};
+            case Kind::Switch:
+                return {"toggle-right", "b"};
+            case Kind::Trigger:
+                return {"zap", "g"};
+            case Kind::Point:
+                return {"crosshair", "k"};
+        }
+        return {"hash", "o"};
     }
 
     std::string look_of_material(const std::filesystem::path& file) {

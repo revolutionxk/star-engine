@@ -1,0 +1,45 @@
+<div class="hint" data-if="!is_open">Open an animation graph from the content panel, or make one from the Animator of an entity.</div>
+<div class="bar graph-bar" data-class-shown="is_open">
+	<div class="crumbs">
+		<div data-for="step, i : trail" style="display: flex;">
+			<div class="crumb-gap" data-if="i > 0">/</div>
+			<div class="crumb" data-class-last="i == trail.size - 1" data-event-click="leave(i)">{{step}}</div>
+		</div>
+	</div>
+	<div class="grow"/>
+	<div class="playing" data-if="target != ''"><svg src="/icons/eye.svg"/><div>{{target}}</div><div class="now" data-if="state != ''">{{state}}</div></div>
+	<div class="playing none" data-if="target == ''">No entity in the scene uses this graph</div>
+	<div class="tool" data-if="!is_game && target != ''" tip="Play it in the scene while you edit" data-class-on="is_playing" data-event-click="play()"><svg src="/icons/play.svg"/></div>
+	<div class="tool" data-if="target != ''" tip="Start again" data-event-click="restart()"><svg src="/icons/rotate-ccw.svg"/></div>
+	<div class="tool" tip="Show everything" data-event-click="frame()"><svg src="/icons/focus.svg"/></div>
+	<div class="tool" tip="Add to the graph" data-event-click="add()"><svg src="/icons/plus.svg"/></div>
+</div>
+<div class="graph-body" data-class-shown="is_open">
+	<div class="parameters">
+		<div class="heading"><div class="grow">Parameters</div><div class="tool" tip="Add a parameter" data-event-click="add_parameter()"><svg src="/icons/plus.svg"/></div></div>
+		<div class="scroll">
+			<div class="hint" data-if="parameters.size == 0">What a script tells the graph, such as how fast it walks.</div>
+			<div class="parameter" data-for="row : parameters" data-class-selected="row.is_selected" data-class-tall="row.is_tall">
+				<div class="name" data-event-click="pick_parameter(row.name)"><svg data-attr-src="row.icon" data-attr-class="row.color"/><div class="label">{{row.name}}</div></div>
+				<property data-attr-key="row.key"/>
+			</div>
+		</div>
+	</div>
+	<div class="board" data-style-font-size="zoom * 10 + 'dp'">
+		<wires/>
+		<div data-for="box, b : boxes" data-attr-class="box.look" data-class-selected="box.is_selected" data-class-start="box.is_start" data-class-live="lives[b].weight > 0.01" data-style-left="box.left + 'dp'" data-style-top="box.top + 'dp'">
+			<div class="glow" data-style-opacity="lives[b].weight"/>
+			<div class="head"><svg data-if="box.icon != ''" data-attr-src="box.icon" data-attr-class="box.color"/><div class="title">{{box.title}}</div></div>
+			<div class="pins" data-if="box.pins.size > 0">
+				<div class="pin" data-for="pin : box.pins"><div class="dot" data-class-on="pin.is_linked"/><div class="label">{{pin.name}}</div></div>
+			</div>
+			<div class="dot exit" data-if="box.has_exit"/>
+			<div class="progress" data-style-width="lives[b].phase * 100 + '%'"/>
+		</div>
+		<div class="hint" data-if="is_machine && boxes.size == 1">Right-click to add a state.</div>
+		<div class="hint" data-if="!is_machine && boxes.size == 1">Right-click to add a clip, a blend or states.</div>
+	</div>
+	<div class="details scroll" data-class-shown="has_details">
+		<template src="sections"/>
+	</div>
+</div>

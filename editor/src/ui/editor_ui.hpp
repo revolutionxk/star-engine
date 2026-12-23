@@ -35,6 +35,7 @@ namespace star::ui {
 namespace star::editor {
     class EditorWindow;
     class GamePanel;
+    class GraphPanel;
     class ScenePanel;
 
     class EditorUi final : public application::Layer {
@@ -73,6 +74,8 @@ namespace star::editor {
         [[nodiscard]] std::vector<MenuItem> view_menu();
         [[nodiscard]] std::vector<MenuItem> frame_rate_menu();
         [[nodiscard]] std::vector<MenuItem> help_menu();
+        [[nodiscard]] Panel* focused_panel() const;
+        [[nodiscard]] EditTools edit_tools() const;
         [[nodiscard]] Vector2 mouse_pixel() const;
         [[nodiscard]] bool can_use_viewport(const Vector2& mouse) const;
 
@@ -96,6 +99,7 @@ namespace star::editor {
         std::unique_ptr<SettingsWindow> m_settings;
         ScenePanel* m_scene{nullptr};
         GamePanel* m_game{nullptr};
+        GraphPanel* m_graph{nullptr};
 
         SceneCamera m_camera;
         rendering::ViewId m_scene_view{rendering::INVALID_VIEW};

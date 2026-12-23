@@ -18,6 +18,7 @@
 #include "../panels/console_panel.hpp"
 #include "../panels/content_panel.hpp"
 #include "../panels/game_panel.hpp"
+#include "../panels/graph_panel.hpp"
 #include "../panels/hierarchy_panel.hpp"
 #include "../panels/inspector_panel.hpp"
 #include "../panels/metrics_panel.hpp"
@@ -108,6 +109,7 @@ namespace star::editor {
         m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors, *m_scripts);
         m_dock->add<RenderingPanel>(m_editor, m_properties, *m_popups, *m_colors);
         m_dock->add<MetricsPanel>(device);
+        m_graph = &m_dock->add<GraphPanel>(m_editor, m_properties, *m_popups, *m_colors);
 
         m_scene_view = renderer.add_view({.viewport = &m_scene->viewport(),
                                           .camera = &m_camera.lens(),
@@ -133,6 +135,11 @@ namespace star::editor {
         events.subscribe<PlayStopped>([this, &commands](const PlayStopped&) {
             commands.resume();
             unfocus_game();
+        });
+
+        events.subscribe<GraphOpened>([this](const GraphOpened& opened) {
+            m_graph->open(opened.asset);
+            m_dock->show(*m_graph);
         });
 
         m_shortcut_listener = input().add_key_listener(
@@ -179,6 +186,26 @@ namespace star::editor {
         if (m_canvas)
             ui.destroy_canvas(*std::exchange(m_canvas, nullptr));
         m_dock.reset();
+    }
+
+    Panel* EditorUi::focused_panel() const {
+        return m_is_scene_focused || m_is_game_focused ? nullptr : m_dock->focused();
+    }
+
+    EditTools EditorUi::edit_tools() const {
+        if (auto* panel = focused_panel())
+            if (auto tools = panel->edit_tools())
+                return std::move(*tools);
+        auto& commands = m_editor.commands();
+        return {.undo = [&commands] { commands.undo(); },
+                .redo = [&commands] { commands.redo(); },
+                .duplicate = [this] { m_editor.duplicate_selection(); },
+                .remove = [this] { m_editor.delete_selection(); },
+                .undo_label = commands.can_undo() ? "Undo " + std::string{commands.undo_label()} : "Undo",
+                .redo_label = commands.can_redo() ? "Redo " + std::string{commands.redo_label()} : "Redo",
+                .can_undo = commands.can_undo(),
+                .can_redo = commands.can_redo(),
+                .has_selection = m_editor.selection().entity().is_valid()};
     }
 
     Vector2 EditorUi::mouse_pixel() const {
@@ -364,6 +391,10 @@ namespace star::editor {
         if (m_top_bar->run_shortcut(event))
             return true;
 
+        if (auto* panel = focused_panel();
+            panel && !event.command_pressed && !m_editor.ui().is_using_keyboard() && panel->press(event.key))
+            return true;
+
         switch (event.command_pressed ? KeyCode::Unknown : event.key) {
             case KeyCode::W:
                 m_scene->gizmo().set_operation(GizmoSystem::Operation::Translate);
@@ -378,7 +409,7 @@ namespace star::editor {
                 m_scene->focus_selection();
                 break;
             case KeyCode::Backspace:
-                m_editor.delete_selection();
+                edit_tools().remove();
                 break;
             default:
                 break;
@@ -498,30 +529,29 @@ namespace star::editor {
 
     std::vector<MenuItem> EditorUi::edit_menu() {
         using platform::KeyCode;
-        auto& commands = m_editor.commands();
-        const bool has_selection = m_editor.selection().entity().is_valid();
+        const auto tools = edit_tools();
         return {
-            {.label = commands.can_undo() ? "Undo " + std::string{commands.undo_label()} : "Undo",
-             .action = [&commands] { commands.undo(); },
+            {.label = tools.undo_label,
+             .action = tools.undo,
              .shortcut = {.key = KeyCode::Z, .command = true},
              .icon = "undo-2",
-             .enabled = commands.can_undo()},
-            {.label = commands.can_redo() ? "Redo " + std::string{commands.redo_label()} : "Redo",
-             .action = [&commands] { commands.redo(); },
+             .enabled = tools.can_undo},
+            {.label = tools.redo_label,
+             .action = tools.redo,
              .shortcut = {.key = KeyCode::Z, .command = true, .shift = true},
              .icon = "redo-2",
-             .enabled = commands.can_redo()},
+             .enabled = tools.can_redo},
             {},
             {.label = "Duplicate",
-             .action = [this] { m_editor.duplicate_selection(); },
+             .action = tools.duplicate,
              .shortcut = {.key = KeyCode::D, .command = true},
              .icon = "copy",
-             .enabled = has_selection},
+             .enabled = tools.has_selection},
             {.label = "Delete",
-             .action = [this] { m_editor.delete_selection(); },
+             .action = tools.remove,
              .shortcut = {.key = KeyCode::Delete},
              .icon = "trash-2",
-             .enabled = has_selection},
+             .enabled = tools.has_selection},
             {},
             {.label = "Find anything...",
              .action = [this] { m_palette->open(); },

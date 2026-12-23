@@ -25,6 +25,7 @@ namespace star::project {
         inline constexpr std::string_view MATERIALS = "Assets/Materials";
         inline constexpr std::string_view PREFABS = "Assets/Prefabs";
         inline constexpr std::string_view MODELS = "Assets/Models";
+        inline constexpr std::string_view ANIMATIONS = "Assets/Animations";
         inline constexpr std::string_view TEXTURES = "Assets/Textures";
         inline constexpr std::string_view ENVIRONMENTS = "Assets/Environments";
         inline constexpr std::string_view UI = "Assets/UI";

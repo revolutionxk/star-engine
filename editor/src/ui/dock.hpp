@@ -46,6 +46,7 @@ namespace star::editor {
         [[nodiscard]] bool is_open(const Panel& panel) const;
         [[nodiscard]] std::vector<const Panel*> panels() const;
         [[nodiscard]] const Panel* panel_at(const Vector2& pixel) const;
+        [[nodiscard]] Panel* focused() const;
         [[nodiscard]] Vector2 follow(const Vector2& pressed, const Vector2& mouse) const;
 
         [[nodiscard]] bool is_dragging() const noexcept {

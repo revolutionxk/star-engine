@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <string>
 #include <tuple>
 #include <utility>
 
@@ -12,6 +13,10 @@ namespace star::editor {
     struct PlayStarted {};
 
     struct PlayStopped {};
+
+    struct GraphOpened {
+        std::string asset;
+    };
 
     class EditorEvents {
       public:
@@ -26,7 +31,8 @@ namespace star::editor {
         }
 
       private:
-        std::tuple<VoidEventDispatcher<SceneLoaded>, VoidEventDispatcher<PlayStarted>, VoidEventDispatcher<PlayStopped>>
+        std::tuple<VoidEventDispatcher<SceneLoaded>, VoidEventDispatcher<PlayStarted>, VoidEventDispatcher<PlayStopped>,
+                   VoidEventDispatcher<GraphOpened>>
             m_dispatchers;
     };
 } // namespace star::editor

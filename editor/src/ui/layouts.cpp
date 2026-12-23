@@ -28,6 +28,10 @@ namespace star::editor {
             {"Tall panels on the right", "layers",
              row({column({tabs({"Scene", "Game"}), tabs({"Content", "Console"}, 210.0f)}), tabs({"Hierarchy"}, 240.0f),
                   tabs({"Inspector", "Rendering", "Metrics"}, 330.0f)})},
+            {"Animation", "workflow",
+             row({tabs({"Hierarchy"}, 230.0f),
+                  column({tabs({"Scene", "Game"}), tabs({"Graph", "Content", "Console"}, 380.0f)}),
+                  tabs({"Inspector", "Rendering", "Metrics"}, 300.0f)})},
             {"Only the scene", "monitor", tabs({"Scene", "Game"})},
         };
         return LAYOUTS;

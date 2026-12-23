@@ -22,6 +22,7 @@
 #include "core/shader_watcher.hpp"
 #include "star/application/app_window.hpp"
 #include "star/resources/import/async_model_loader.hpp"
+#include "star/resources/source/asset_id.hpp"
 #include "star/runtime/simulation.hpp"
 #include "star/scene/scene_serializer.hpp"
 
@@ -113,6 +114,8 @@ namespace star::editor {
         [[nodiscard]] Handle<resources::Material> load_material(const std::string& name);
         void drop_on(const ecs::Entity& entity, const std::string& asset);
         void create_script(const std::string& name, const ecs::Entity& owner);
+        [[nodiscard]] std::string create_graph(const resources::AssetId& rig, const std::string& clip = {});
+        void give_graph(const ecs::Entity& animated, const std::string& asset);
 
         void create_prefab(const ecs::Entity& entity, std::filesystem::path folder = {});
         [[nodiscard]] ecs::Entity spawn_prefab(const std::string& asset, const ecs::Entity& parent);

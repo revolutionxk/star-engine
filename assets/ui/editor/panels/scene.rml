@@ -14,8 +14,9 @@
 <div class="hud">
 	<div class="cluster">
 		<div class="tool" tip="Go to the selected entity  F" data-class-off="!has_selection" data-event-click="focus()"><svg src="/icons/focus.svg"/></div>
-		<div class="pick" data-event-click="open_views()"><svg src="/icons/axis-3d.svg"/><span>View</span><svg class="down" src="/icons/chevron-down.svg"/></div>
-		<div class="pick" data-event-click="open_shown()"><svg src="/icons/eye.svg"/><span>Show</span><svg class="down" src="/icons/chevron-down.svg"/></div>
+		<div class="pick" tip="Look from a side" data-event-click="open_views()"><svg src="/icons/axis-3d.svg"/><svg class="down" src="/icons/chevron-down.svg"/></div>
+		<div class="pick" data-class-on="mode != 'Lit'" tip="How the scene view draws" data-event-click="open_modes()"><svg src="/icons/layers.svg"/><span class="mode">{{mode}}</span><svg class="down" src="/icons/chevron-down.svg"/></div>
+		<div class="pick" tip="What the scene view shows" data-event-click="open_shown()"><svg src="/icons/eye.svg"/><svg class="down" src="/icons/chevron-down.svg"/></div>
 	</div>
 	<div class="cluster"><svg class="gauge" src="/icons/gauge.svg"/><number tip="Flying speed" min="0.5" max="50" step="0.1" decimals="1" unit=" m/s" data-value="preferences.fly_speed"/></div>
 </div>

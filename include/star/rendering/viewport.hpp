@@ -7,6 +7,7 @@
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/rendering/light_grid.hpp"
+#include "star/rendering/view_mode.hpp"
 #include "star/rendering/view_resources.hpp"
 
 namespace star::graphics {
@@ -109,6 +110,14 @@ namespace star::rendering {
             return m_far_plane;
         }
 
+        void set_mode(const ViewMode mode) noexcept {
+            m_mode = mode;
+        }
+
+        [[nodiscard]] ViewMode mode() const noexcept {
+            return m_mode;
+        }
+
         void set_taa_enabled(const bool enabled) {
             m_taa_enabled = enabled;
         }
@@ -172,6 +181,7 @@ namespace star::rendering {
         f32 m_far_plane{1000.0f};
         bool m_has_camera{false};
 
+        ViewMode m_mode{ViewMode::Lit};
         bool m_taa_enabled{false};
         u32 m_taa_index{0};
         u32 m_steady_frames{0};

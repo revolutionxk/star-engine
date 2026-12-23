@@ -183,8 +183,12 @@ graph { margin: 8dp 14dp; }
 .hud .tool.on svg { image-color: var(--accent-text); }
 .hud .pick { display: flex; align-items: center; height: 24dp; padding: 0 8dp; border-radius: var(--radius); color: #c9ccd3; cursor: pointer; transition: background-color var(--quick) cubic-out, color var(--quick) cubic-out; }
 .hud .pick:hover { color: #ffffff; background-color: #ffffff18; }
+.hud .pick.on { color: var(--accent); }
+.hud .pick .mode { display: block; max-width: 90dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud .pick.on svg { image-color: var(--accent); }
 .hud .pick svg { width: 14dp; height: 14dp; margin-right: 7dp; image-color: #c9ccd3; }
 .hud .pick .down { width: 10dp; height: 10dp; margin: 0 0 0 6dp; }
+.hud .pick svg + svg.down { margin-left: 0; }
 .hud number { width: 74dp; background-color: transparent; color: #c9ccd3; }
 .hud number level { opacity: 0; }
 .frame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 2dp transparent; border-radius: 0 0 10dp 10dp; transition: border-color var(--calm) cubic-out; }

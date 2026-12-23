@@ -103,7 +103,7 @@ namespace star::rendering {
         const auto fog = viewport ? viewport->resources().texture(resource_names::FOG) : Handle<graphics::Texture>{};
         const bool has_sky =
             ctx.frame.scene && (ctx.frame.scene->atmosphere || m_render_system.environment().map.is_valid());
-        if (!fog.is_valid() || !has_sky)
+        if (!fog.is_valid() || !has_sky || !shows_light(viewport->mode()))
             return;
 
         if (!m_s_fog.is_valid())

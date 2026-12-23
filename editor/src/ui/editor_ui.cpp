@@ -325,6 +325,7 @@ namespace star::editor {
         }
         m_editor.renderer().pass<rendering::ImGuiRenderPass>()->show_on(std::move(sides));
 
+        m_editor.renderer().view(m_scene_view)->mode = m_scene->mode();
         auto& debug = m_editor.renderer().debug();
         if (m_preferences.show_grid)
             debug.draw_grid({});

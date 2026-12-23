@@ -47,6 +47,7 @@ namespace star::editor {
         model.show("has_selection", m_has_selection);
         model.show("step", m_step);
         model.show("preferences", m_preferences);
+        model.show("mode", m_mode_name);
         model.on("use", [this](const int tool) { m_gizmo.set_operation(TOOLS[static_cast<std::size_t>(tool)]); });
         model.on("toggle_space",
                  [this] { m_gizmo.set_space(*m_uses_world ? GizmoSystem::Space::Local : GizmoSystem::Space::World); });
@@ -57,6 +58,7 @@ namespace star::editor {
         model.on("focus", [this] { focus_selection(); });
         model.on("open_steps", [this](Rml::Event& event) { open_steps(below(event)); });
         model.on("open_views", [this](Rml::Event& event) { open_views(below(event)); });
+        model.on("open_modes", [this](Rml::Event& event) { open_modes(below(event)); });
         model.on("open_shown", [this](Rml::Event& event) { open_shown(below(event)); });
     }
 
@@ -132,6 +134,19 @@ namespace star::editor {
                                 toggle("Colliders", &Preferences::show_colliders)});
     }
 
+    void ScenePanel::open_modes(const Vector2& at) {
+        std::vector<MenuItem> items;
+        for (std::size_t i = 0; i < rendering::VIEW_MODE_NAMES.size(); ++i) {
+            const auto mode = static_cast<rendering::ViewMode>(i);
+            if (mode == rendering::ViewMode::BaseColor)
+                items.emplace_back();
+            items.push_back({.label = std::string{rendering::VIEW_MODE_NAMES[i]},
+                             .action = [this, mode] { m_mode = mode; },
+                             .checked = mode == m_mode});
+        }
+        m_popups.open_menu(at, items);
+    }
+
     void ScenePanel::focus_selection() const {
         if (const auto entity = m_editor.selection().entity(); entity.is_valid())
             m_camera.look_at(entity, m_editor.resources());
@@ -139,6 +154,7 @@ namespace star::editor {
 
     void ScenePanel::update(const f32 delta_time) {
         m_state = name_of(m_editor.play_state());
+        m_mode_name = std::string{rendering::VIEW_MODE_NAMES[static_cast<std::size_t>(m_mode)]};
         m_tool = static_cast<int>(std::ranges::find(TOOLS, m_gizmo.operation()) - TOOLS.begin());
         m_uses_world = m_gizmo.space() == GizmoSystem::Space::World;
         m_has_selection = m_editor.selection().entity().is_valid();

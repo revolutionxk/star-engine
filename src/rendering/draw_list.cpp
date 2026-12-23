@@ -132,6 +132,7 @@ namespace star::rendering {
 
             DrawItem item{
                 .mesh = mesh,
+                .mesh_handle = renderable.mesh,
                 .material = material ? material : plain,
                 .has_bounds = renderable.has_bounds && renderable.bounds.is_valid(),
                 .casts_shadow = renderable.cast_shadow,

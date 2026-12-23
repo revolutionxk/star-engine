@@ -20,6 +20,7 @@
 namespace star::rendering {
     using resources::ShaderPass;
 
+    constexpr f32 EDGES_TOWARDS_THE_EYE = 0.001f;
     constexpr f32 WIDEST_INNER_ANGLE = 89.0f;
     constexpr f32 WIDEST_OUTER_ANGLE = 89.9f;
     constexpr f32 SMALLEST_ANGLE_GAP = 0.1f;
@@ -243,6 +244,8 @@ namespace star::rendering {
             is_transparent ? 1.0f : 0.0f,
             m_shadow.visualize ? 1.0f : 0.0f,
         };
+        values.view_mode.x =
+            static_cast<f32>(viewport.mode() == ViewMode::LitWithEdges ? ViewMode::Lit : viewport.mode());
 
         const auto& caps = m_device.caps();
         for (u32 i = 0; i < m_shadow.cascade_count; ++i) {
@@ -407,6 +410,9 @@ namespace star::rendering {
                 !gpu.set_instances(m_instances, VECTORS_PER_INSTANCE))
                 continue;
 
+            const auto indices = look.is_wire ? m_resources.edges_of(first.mesh_handle) : first.mesh->index_buffer;
+            if (!indices.is_valid())
+                continue;
             state.cull = first.material->double_sided ? graphics::CullMode::None
                          : first.is_mirrored          ? graphics::CullMode::Front
                                                       : graphics::CullMode::Back;
@@ -414,7 +420,7 @@ namespace star::rendering {
             gpu.set_vertex_buffer(0, first.mesh->vertex_buffer);
             if (first.mesh->skin_buffer.is_valid())
                 gpu.set_vertex_buffer(1, first.mesh->skin_buffer);
-            gpu.set_index_buffer(first.mesh->index_buffer);
+            gpu.set_index_buffer(indices);
             gpu.set_texture(m_samplers.objects, ObjectStage, m_draws.objects(), graphics::Sampling::Point);
             bind_material(gpu, first, look);
             if (viewport)
@@ -441,14 +447,41 @@ namespace star::rendering {
                nullptr);
     }
 
+    void RenderSystem::draw_wires(graphics::DeviceContext& gpu, const u32 view_id, const graphics::PipelineState& state,
+                                  const Viewport& viewport) {
+        const Look look{.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color, .is_wire = true};
+        submit(gpu, view_id, m_opaque, look, state, &viewport);
+        submit(gpu, view_id, m_transparent, look, state, &viewport);
+    }
+
+    void RenderSystem::draw_edges(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
+        auto values = values_of(viewport, false);
+        values.view_mode = {static_cast<f32>(ViewMode::Wireframe), EDGES_TOWARDS_THE_EYE, 1.0f, 0.0f};
+        m_view_uniforms.upload(gpu, view_id, values);
+        draw_wires(gpu, view_id,
+                   {.blend_mode = graphics::BlendMode::Premultiplied,
+                    .primitive = graphics::PrimitiveType::Lines,
+                    .depth_write = false},
+                   viewport);
+    }
+
     void RenderSystem::draw_opaque(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
+        if (viewport.mode() == ViewMode::Wireframe) {
+            describe_view(gpu, view_id, viewport);
+            draw_wires(gpu, view_id,
+                       {.depth_test = graphics::DepthTest::Always,
+                        .primitive = graphics::PrimitiveType::Lines,
+                        .depth_write = false},
+                       viewport);
+            return;
+        }
         describe_view(gpu, view_id, viewport);
         submit(gpu, view_id, m_opaque, {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color},
                {.depth_test = graphics::DepthTest::Equal, .depth_write = false}, &viewport);
     }
 
     void RenderSystem::draw_transparent(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
-        if (m_transparent.empty())
+        if (m_transparent.empty() || viewport.mode() == ViewMode::Wireframe)
             return;
         gpu.keep_draw_order(view_id, true);
         m_view_uniforms.upload(gpu, view_id, values_of(viewport, true));

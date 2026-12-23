@@ -32,6 +32,7 @@ namespace star::rendering {
 
     struct DrawItem {
         const resources::Mesh* mesh{nullptr};
+        Handle<resources::Mesh> mesh_handle{};
         const resources::Material* material{nullptr};
         const std::vector<MaterialProperty>* parameters{nullptr};
         AABB bounds;

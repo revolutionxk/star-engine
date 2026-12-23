@@ -58,4 +58,22 @@ namespace star::rendering {
       private:
         RenderSystem& m_render_system;
     };
+
+    class EdgesPass final : public IRenderPass {
+      public:
+        explicit EdgesPass(RenderSystem& render_system) : m_render_system(render_system) {}
+
+        [[nodiscard]] std::string_view name() const override {
+            return "Edges";
+        }
+
+        [[nodiscard]] u8 priority() const override {
+            return LAST_SCENE_PRIORITY + 5;
+        }
+
+        void render(const RenderContext& ctx) override;
+
+      private:
+        RenderSystem& m_render_system;
+    };
 } // namespace star::rendering

@@ -13,7 +13,10 @@ namespace star::rendering {
         if (!has_something_to_draw(ctx.frame))
             return;
         ctx.frame.viewport->bind_geometry(ctx.gpu, ctx.view_id);
-        m_render_system.draw_geometry(ctx.gpu, ctx.view_id, *ctx.frame.viewport);
+        if (ctx.frame.viewport->mode() == ViewMode::Wireframe)
+            ctx.gpu.touch(ctx.view_id);
+        else
+            m_render_system.draw_geometry(ctx.gpu, ctx.view_id, *ctx.frame.viewport);
     }
 
     void OpaquePass::render(const RenderContext& ctx) {
@@ -29,5 +32,12 @@ namespace star::rendering {
             return;
         ctx.frame.viewport->bind_overlay(ctx.gpu, ctx.view_id);
         m_render_system.draw_transparent(ctx.gpu, ctx.view_id, *ctx.frame.viewport);
+    }
+
+    void EdgesPass::render(const RenderContext& ctx) {
+        if (!has_something_to_draw(ctx.frame) || ctx.frame.viewport->mode() != ViewMode::LitWithEdges)
+            return;
+        ctx.frame.viewport->bind_overlay(ctx.gpu, ctx.view_id);
+        m_render_system.draw_edges(ctx.gpu, ctx.view_id, *ctx.frame.viewport);
     }
 } // namespace star::rendering

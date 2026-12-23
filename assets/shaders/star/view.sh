@@ -10,6 +10,7 @@ uniform mat4 u_worldToView;
 uniform vec4 u_lens;
 uniform vec4 u_detail;
 uniform vec4 u_quality;
+uniform vec4 u_viewMode;
 
 #define QUALITY_LOW 0
 #define QUALITY_MEDIUM 1

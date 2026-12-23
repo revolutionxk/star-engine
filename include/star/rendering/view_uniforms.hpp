@@ -24,6 +24,7 @@ namespace star::rendering {
         Vector4 sun_color;
         Vector4 light_grid;
         Vector4 view_style;
+        Vector4 view_mode;
         Vector4 detail{0.0f, 1.0f, 1.0f, 1.0f};
 
         std::array<Matrix4, MAX_SHADOW_CASCADES> cascades{};
@@ -68,6 +69,7 @@ namespace star::rendering {
         graphics::UniformId m_sun_color;
         graphics::UniformId m_light_grid;
         graphics::UniformId m_view_style;
+        graphics::UniformId m_view_mode;
         graphics::UniformId m_detail;
         graphics::UniformId m_cascades;
         graphics::UniformId m_cascade_tiles;

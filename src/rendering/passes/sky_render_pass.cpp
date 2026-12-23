@@ -24,7 +24,7 @@ namespace star::rendering {
     }
 
     void SkyRenderPass::render(const RenderContext& ctx) {
-        if (!ctx.frame.viewport || !ctx.frame.scene)
+        if (!ctx.frame.viewport || !ctx.frame.scene || !shows_light(ctx.frame.viewport->mode()))
             return;
 
         resolve_uniforms(ctx.gpu);

@@ -30,6 +30,10 @@ namespace star::editor {
         void focus_selection() const;
         [[nodiscard]] f32 move_step() const;
 
+        [[nodiscard]] rendering::ViewMode mode() const noexcept {
+            return m_mode;
+        }
+
         [[nodiscard]] bool is_editing_with_mouse() const noexcept {
             return m_sun.is_dragging() || GizmoSystem::is_using();
         }
@@ -44,6 +48,7 @@ namespace star::editor {
         void open_steps(const Vector2& at);
         void open_views(const Vector2& at);
         void open_shown(const Vector2& at);
+        void open_modes(const Vector2& at);
         [[nodiscard]] ecs::Entity draw_markers() const;
         void pick_under_mouse() const;
 
@@ -59,5 +64,7 @@ namespace star::editor {
         ui::Value<bool> m_uses_world{true};
         ui::Value<bool> m_has_selection{false};
         ui::Value<std::string> m_step;
+        rendering::ViewMode m_mode{rendering::ViewMode::Lit};
+        ui::Value<std::string> m_mode_name;
     };
 } // namespace star::editor

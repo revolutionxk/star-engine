@@ -56,6 +56,7 @@ namespace star::rendering {
         add_pass(std::make_unique<OpaquePass>(*m_render_system));
         add_pass(std::make_unique<SkyRenderPass>(*m_render_system, resources));
         add_pass(std::make_unique<TransparentPass>(*m_render_system));
+        add_pass(std::make_unique<EdgesPass>(*m_render_system));
         add_pass(std::make_unique<DebugRenderPass>(*m_debug_renderer, *m_overlays, m_post_settings));
         add_pass(std::make_unique<TaaPass>(device, resources, m_post_settings, *m_render_system));
         for (const auto kind : {resources::ShaderKind::Effect, resources::ShaderKind::Grade})
@@ -101,12 +102,26 @@ namespace star::rendering {
             shadows->set_settings(settings.shadows);
     }
 
+    static PostProcessSettings untouched(PostProcessSettings settings) {
+        settings.enabled = true;
+        settings.exposure = 1.0f;
+        settings.auto_exposure_enabled = false;
+        settings.bloom_enabled = false;
+        settings.taa_enabled = false;
+        settings.tonemap = Tonemap::None;
+        settings.effects.clear();
+        return settings;
+    }
+
     void Renderer::render_views(const FrameContext& frame, graphics::DeviceContext& context) {
         FrameContext global_frame = frame;
         for (const auto& [id, view] : m_views) {
             if (!view.enabled || !view.viewport)
                 continue;
 
+            const auto settings = m_post_settings;
+            if (!shows_light(view.mode))
+                m_post_settings = untouched(settings);
             prepare_view(view, frame.scene);
             if (frame.scene && frame.scene->active) {
                 if (!global_frame.viewport) {
@@ -119,6 +134,7 @@ namespace star::rendering {
             view_frame.viewport = view.viewport;
             view_frame.view = &view;
             m_graph.execute(PassScope::PerView, view_frame, context);
+            m_post_settings = settings;
 
             if (!global_frame.viewport)
                 global_frame.viewport = view.viewport;
@@ -128,6 +144,7 @@ namespace star::rendering {
 
     void Renderer::prepare_view(const RenderView& view, const RenderScene* scene) const {
         Viewport& viewport = *view.viewport;
+        viewport.set_mode(view.mode);
         viewport.set_render_scale(m_quality.render_scale);
 
         if (view.camera && view.camera_transform) {

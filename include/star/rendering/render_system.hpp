@@ -57,6 +57,7 @@ namespace star::rendering {
         void draw_geometry(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_opaque(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_transparent(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
+        void draw_edges(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_casters(graphics::DeviceContext& gpu, u32 view_id, const Matrix4& view_proj, bool from_the_sun,
                           f32 smallest_radius = 0.0f);
         void draw_ids(graphics::DeviceContext& gpu, u32 view_id, const Matrix4& view_proj);
@@ -196,12 +197,15 @@ namespace star::rendering {
             resources::ShaderPass masked_pass;
             bool is_shadow{false};
             bool flattens_near{false};
+            bool is_wire{false};
             Handle<graphics::Shader> program{};
         };
 
         void resolve_samplers(graphics::DeviceContext& gpu);
         void collect_lights(const RenderScene& scene);
         void add_light(const LightSnapshot& light, u32 index);
+        void draw_wires(graphics::DeviceContext& gpu, u32 view_id, const graphics::PipelineState& state,
+                        const Viewport& viewport);
         [[nodiscard]] ViewValues values_of(const Viewport& viewport, bool is_transparent) const;
 
         [[nodiscard]] Handle<graphics::Shader> program_for(const DrawItem& item, const Look& look) const;

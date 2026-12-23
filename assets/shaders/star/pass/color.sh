@@ -1,6 +1,7 @@
 #include "evaluate.sh"
 #include "../lighting.sh"
 #include "../fog.sh"
+#include "../inspect.sh"
 
 #define DIELECTRIC_F0 0.04
 
@@ -8,6 +9,12 @@ void main()
 {
     Pixel pixel = PIXEL;
     Material material = materialAt(pixel);
+    if (viewMode() == VIEW_LIGHT_ONLY)
+    {
+        material.baseColor = vec3_splat(GRAY_SURFACE);
+        material.metallic = 0.0;
+        material.emissive = vec3_splat(0.0);
+    }
 
     Surface s;
     s.position = pixel.position;
@@ -33,6 +40,12 @@ void main()
         s.occlusion = min(s.occlusion, texture2DLod(s_ambientOcclusion, screenUv, 0.0).x);
     if (u_viewStyle.y > 0.5)
         reflected = texture2DLod(s_reflections, screenUv, 0.0);
+
+    if (viewMode() == VIEW_WIREFRAME || viewMode() > VIEW_LIGHT_ONLY)
+    {
+        gl_FragColor = inspected(material, s, reflected.rgb, v_curClip, v_prevClip);
+        return;
+    }
 
     Light direct = lightReaching(s, v_curClip, gl_FragCoord.xy, objectTexel(v_object.x, 6).z);
     Light ambient = lightAround(s, albedo, reflected);

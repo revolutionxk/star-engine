@@ -22,6 +22,7 @@ namespace star::rendering {
         m_sun_color = vec4("u_sunColor");
         m_light_grid = vec4("u_lightGrid");
         m_view_style = vec4("u_viewStyle");
+        m_view_mode = vec4("u_viewMode");
         m_detail = vec4("u_detail");
         m_cascades = mat4("u_cascades", MAX_SHADOW_CASCADES);
         m_cascade_tiles = vec4("u_cascadeTiles", MAX_SHADOW_CASCADES);
@@ -64,6 +65,7 @@ namespace star::rendering {
         gpu.set_view_uniform(view_id, m_sun_color, &values.sun_color);
         gpu.set_view_uniform(view_id, m_light_grid, &values.light_grid);
         gpu.set_view_uniform(view_id, m_view_style, &values.view_style);
+        gpu.set_view_uniform(view_id, m_view_mode, &values.view_mode);
         gpu.set_view_uniform(view_id, m_detail, &values.detail);
         gpu.set_view_uniform(view_id, m_cascades, values.cascades.data(), MAX_SHADOW_CASCADES);
         gpu.set_view_uniform(view_id, m_cascade_tiles, values.cascade_tiles.data(), MAX_SHADOW_CASCADES);

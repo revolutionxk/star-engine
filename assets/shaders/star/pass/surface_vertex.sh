@@ -22,7 +22,7 @@ void main()
 
     Vertex now = vertexAt(shape.position, shape.normal, a_texcoord0, u_time.x);
     vec3 world = placed(i_data0, i_data1, i_data2, now.position);
-    gl_Position = mul(u_viewProj, vec4(world, 1.0));
+    gl_Position = mul(u_viewProj, vec4(mix(world, u_eye.xyz, u_viewMode.y), 1.0));
 
     v_position = world;
     v_normal = normalize(handedness * vec3(dot(cross(rowY, rowZ), now.normal),

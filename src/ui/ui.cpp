@@ -5,6 +5,7 @@
 
 #include "elements/elements.hpp"
 #include "input_router.hpp"
+#include "painting/frame_painter.hpp"
 #include "star/core/assert.hpp"
 #include "star/core/logger.hpp"
 #include "star/platform/window.hpp"
@@ -12,6 +13,7 @@
 #include "star/rendering/viewport.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/ui/scene_screens.hpp"
+#include "star/ui/side_window.hpp"
 #include "ui_files.hpp"
 #include "ui_pass.hpp"
 #include "ui_renderer.hpp"
@@ -23,7 +25,8 @@ namespace star::ui {
     Ui::Ui(graphics::Device& device, resources::ResourceManager& resources, rendering::Renderer& renderer,
            platform::Input& input, platform::Window& window)
         : m_window(window), m_input(input), m_target_renderer(renderer), m_system(std::make_unique<UiSystem>(window)),
-          m_files(std::make_unique<UiFiles>(resources)), m_renderer(std::make_unique<UiRenderer>(device, resources)) {
+          m_files(std::make_unique<UiFiles>(resources)), m_renderer(std::make_unique<UiRenderer>(device)),
+          m_painter(std::make_unique<FramePainter>(device, resources)) {
         STAR_ASSERT(!Rml::GetSystemInterface(), "There can be only one Ui");
         Rml::SetSystemInterface(m_system.get());
         Rml::SetFileInterface(m_files.get());
@@ -36,8 +39,8 @@ namespace star::ui {
         m_game = &create_canvas("game");
         m_screens = std::make_unique<SceneScreens>(*m_game);
 
-        renderer.add_pass(std::make_unique<UiPass>(UiPass::Stage::Viewports, *m_renderer, m_canvases));
-        renderer.add_pass(std::make_unique<UiPass>(UiPass::Stage::Window, *m_renderer, m_canvases));
+        renderer.add_pass(std::make_unique<UiPass>(UiPass::Stage::Viewports, *m_painter, m_canvases));
+        renderer.add_pass(std::make_unique<UiPass>(UiPass::Stage::Window, *m_painter, m_canvases));
         m_router = std::make_unique<InputRouter>(input, window, *m_system, m_canvases);
     }
 
@@ -58,7 +61,7 @@ namespace star::ui {
     }
 
     Canvas& Ui::create_canvas(const std::string& name, platform::Window& window) {
-        return *m_canvases.emplace_back(std::make_unique<Canvas>(name, m_renderer->device(), window));
+        return *m_canvases.emplace_back(std::make_unique<Canvas>(name, window));
     }
 
     void Ui::destroy_canvas(const Canvas& canvas) {
@@ -97,6 +100,19 @@ namespace star::ui {
         fit_to_targets();
         for (const auto& canvas : m_canvases)
             canvas->context().Update();
+        record();
+    }
+
+    void Ui::record() const {
+        std::vector<WindowUse> windows;
+        for (const auto& canvas : m_canvases) {
+            canvas->record(*m_renderer);
+            if (!canvas->viewport())
+                windows.push_back({canvas->framebuffer(), canvas->frame().area, canvas->frame().reads_screen});
+            for (const auto* side : canvas->sides())
+                windows.push_back({side->framebuffer(), side->frame().area, side->frame().reads_screen});
+        }
+        m_painter->prepare(windows);
     }
 
     bool Ui::is_using_mouse() const {

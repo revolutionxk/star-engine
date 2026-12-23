@@ -16,3 +16,5 @@ FetchContent_Declare(
 )
 
 FetchContent_MakeAvailable(bgfx)
+
+target_compile_definitions(bgfx PRIVATE BGFX_CONFIG_MAX_VIEWS=512)

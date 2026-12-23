@@ -112,6 +112,7 @@ namespace star::graphics {
     void BGFXDeviceContext::end_frame() {
         m_frame_number = bgfx::frame();
         m_capture->next_frame();
+        m_uploaded.clear();
 
         const u32 rejected = m_uniform_budget.next_frame();
         if (rejected > 0 && !m_out_of_uniform_space)
@@ -192,7 +193,16 @@ namespace star::graphics {
                           keep ? bgfx::ViewMode::Sequential : bgfx::ViewMode::Default);
     }
 
-    void BGFXDeviceContext::set_view_framebuffer(const u32 view_id, const Handle<Framebuffer> handle) {
+    void BGFXDeviceContext::divert(const Handle<Framebuffer> window, const Handle<Framebuffer> image) {
+        if (image.is_valid())
+            m_diversions.insert_or_assign(window.id, image);
+        else
+            m_diversions.erase(window.id);
+    }
+
+    void BGFXDeviceContext::set_view_framebuffer(const u32 view_id, Handle<Framebuffer> handle) {
+        if (const auto diverted = m_diversions.find(handle.id); diverted != m_diversions.end())
+            handle = diverted->second;
         if (!handle.is_valid()) {
             bgfx::setViewFrameBuffer(static_cast<bgfx::ViewId>(view_id), BGFX_INVALID_HANDLE);
             return;
@@ -474,5 +484,33 @@ namespace star::graphics {
         bgfx::allocTransientIndexBuffer(&tib, num_indices, is_32bit);
         std::memcpy(tib.data, data, static_cast<size_t>(num_indices) * index_size);
         bgfx::setIndexBuffer(&tib);
+    }
+
+    std::optional<u32> BGFXDeviceContext::upload_geometry(const void* vertices, const u32 num_vertices,
+                                                          const VertexLayoutType layout_type,
+                                                          const std::span<const u32> indices) {
+        const auto layout = vertex_layout(layout_type);
+        const auto num_indices = static_cast<u32>(indices.size());
+        if (num_vertices == 0 || num_indices == 0)
+            return std::nullopt;
+        if (bgfx::getAvailTransientVertexBuffer(num_vertices, layout) < num_vertices ||
+            bgfx::getAvailTransientIndexBuffer(num_indices, true) < num_indices) {
+            STAR_LOG_WARN(LogCategory::Graphics, "Not enough transient space for {} vertices and {} indices",
+                          num_vertices, num_indices);
+            return std::nullopt;
+        }
+
+        auto& [vertex_buffer, index_buffer] = m_uploaded.emplace_back();
+        bgfx::allocTransientVertexBuffer(&vertex_buffer, num_vertices, layout);
+        std::memcpy(vertex_buffer.data, vertices, static_cast<std::size_t>(num_vertices) * layout.getStride());
+        bgfx::allocTransientIndexBuffer(&index_buffer, num_indices, true);
+        std::memcpy(index_buffer.data, indices.data(), indices.size_bytes());
+        return static_cast<u32>(m_uploaded.size()) - 1;
+    }
+
+    void BGFXDeviceContext::set_uploaded_geometry(const u32 geometry, const u32 first_index, const u32 num_indices) {
+        const auto& [vertex_buffer, index_buffer] = m_uploaded.at(geometry);
+        bgfx::setVertexBuffer(0, &vertex_buffer);
+        bgfx::setIndexBuffer(&index_buffer, first_index, num_indices);
     }
 } // namespace star::graphics

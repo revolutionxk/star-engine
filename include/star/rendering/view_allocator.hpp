@@ -11,7 +11,7 @@ namespace star::graphics {
 namespace star::rendering {
     class ViewAllocator {
       public:
-        static constexpr u16 MAX_VIEWS = 256;
+        static constexpr u16 MAX_VIEWS = 512;
 
         explicit ViewAllocator(graphics::DeviceContext& context) : m_context(&context) {}
 

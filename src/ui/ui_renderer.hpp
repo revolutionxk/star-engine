@@ -1,35 +1,26 @@
 #pragma once
 
-#include <array>
 #include <map>
 #include <optional>
 #include <string>
-#include <vector>
+#include <variant>
 
 #include <RmlUi/Core/RenderInterface.h>
 
+#include "painting/frame_recorder.hpp"
 #include "star/core/handle.hpp"
-#include "star/core/types.hpp"
-#include "star/graphics/device_context.hpp"
 #include "star/math/math.hpp"
-#include "star/ui/screen.hpp"
 
 namespace star::graphics {
     class Device;
 } // namespace star::graphics
 
-namespace star::resources {
-    class ResourceManager;
-} // namespace star::resources
-
 namespace star::ui {
     class UiRenderer final : public Rml::RenderInterface {
       public:
-        UiRenderer(graphics::Device& device, resources::ResourceManager& resources);
-        ~UiRenderer() override;
+        explicit UiRenderer(graphics::Device& device) : m_device(device) {}
 
-        void begin(graphics::DeviceContext& gpu, u32 view_id, const Screen& screen);
-        void end();
+        void record(Rml::Context& context, const Screen& screen, Frame& frame);
 
         void lend(const std::string& source, Handle<graphics::Texture> texture, const Vector2& size);
 
@@ -61,57 +52,29 @@ namespace star::ui {
                           Rml::Vector2f translation, Rml::TextureHandle texture) override;
         void ReleaseShader(Rml::CompiledShaderHandle shader) override;
 
+        Rml::LayerHandle PushLayer() override;
+        void CompositeLayers(Rml::LayerHandle source, Rml::LayerHandle destination, Rml::BlendMode blend_mode,
+                             Rml::Span<const Rml::CompiledFilterHandle> filters) override;
+        void PopLayer() override;
+        Rml::CompiledFilterHandle SaveLayerAsMaskImage() override;
+
+        Rml::CompiledFilterHandle CompileFilter(const Rml::String& name, const Rml::Dictionary& parameters) override;
+        void ReleaseFilter(Rml::CompiledFilterHandle filter) override;
+
       private:
-        static constexpr std::size_t MAX_STOPS = 16;
-
-        struct Geometry {
-            std::vector<Rml::Vertex> vertices;
-            std::vector<int> indices;
-            Rml::Rectanglef bounds;
-        };
-
         struct Lent {
             Handle<graphics::Texture> texture;
             Vector2 size;
         };
 
-        struct Gradient {
-            Vector4 settings{};
-            Vector4 shape{};
-            std::array<Vector4, MAX_STOPS> colors{};
-            std::array<Vector4, MAX_STOPS> stops{};
-        };
+        using Shader = std::variant<Gradient, BoxShadow>;
 
-        void append(const Geometry& geometry, Rml::Vector2f translation);
-        void use(Handle<graphics::Texture> texture);
-        void flush();
-        void submit(Handle<graphics::Shader> shader, const graphics::PipelineState& state);
-        void draw_clip_mask(const Geometry& geometry, Rml::Vector2f translation, graphics::StencilState stencil);
-        [[nodiscard]] graphics::PipelineState pipeline() const;
-        [[nodiscard]] bool is_out_of_sight(const Geometry& geometry, Rml::Vector2f translation) const;
+        [[nodiscard]] static std::optional<Gradient> make_gradient(const Rml::String& name,
+                                                                   const Rml::Dictionary& parameters);
+        [[nodiscard]] static BoxShadow make_box_shadow(const Rml::Dictionary& parameters);
 
         graphics::Device& m_device;
-        resources::ResourceManager& m_resources;
-        graphics::DeviceContext* m_gpu{nullptr};
-        u32 m_view_id{0};
-        Rml::Rectanglei m_screen{};
-        f32 m_scale{1.0f};
-
-        std::vector<Rml::Vertex> m_vertices;
-        std::vector<int> m_indices;
-        Handle<graphics::Texture> m_texture;
-        Handle<graphics::Texture> m_white;
+        FrameRecorder m_recorder;
         std::map<std::string, Lent> m_lent;
-
-        std::optional<Rml::Rectanglei> m_scissor;
-        std::optional<Rml::Matrix4f> m_transform;
-        bool m_clips{false};
-        u8 m_clip_value{0};
-
-        graphics::UniformId m_s_src;
-        graphics::UniformId m_gradient;
-        graphics::UniformId m_gradient_shape;
-        graphics::UniformId m_gradient_colors;
-        graphics::UniformId m_gradient_stops;
     };
 } // namespace star::ui

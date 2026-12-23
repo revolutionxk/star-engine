@@ -7,6 +7,7 @@
 #include <span>
 #include <utility>
 
+#include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Core.h>
 #include <RmlUi/Core/DecorationTypes.h>
 #include <RmlUi/Core/Dictionary.h>
@@ -42,49 +43,10 @@ namespace star::ui {
                 pixels[i + channel] = static_cast<u8>(pixels[i + channel] * pixels[i + 3] / 255);
     }
 
-    UiRenderer::UiRenderer(graphics::Device& device, resources::ResourceManager& resources)
-        : m_device(device), m_resources(resources) {
-        constexpr u32 white = 0xffffffff;
-        m_white = m_device.create_texture(
-            {.width = 1, .height = 1, .initial_data = &white, .size_in_bytes = 4, .name = "White"});
-    }
-
-    UiRenderer::~UiRenderer() {
-        m_device.destroy_texture(m_white);
-    }
-
-    void UiRenderer::begin(graphics::DeviceContext& gpu, const u32 view_id, const Screen& screen) {
-        m_gpu = &gpu;
-        m_view_id = view_id;
-        m_screen = Rml::Rectanglei::FromPositionSize(
-            {static_cast<int>(screen.origin.x), static_cast<int>(screen.origin.y)},
-            {static_cast<int>(std::ceil(screen.size.x)), static_cast<int>(std::ceil(screen.size.y))});
-        m_scale = screen.scale;
-        m_scissor.reset();
-        m_transform.reset();
-        m_clips = false;
-        m_clip_value = 0;
-        m_texture = {};
-
-        if (!m_s_src.is_valid()) {
-            m_s_src = gpu.uniform("s_src", graphics::UniformType::Sampler);
-            m_gradient = gpu.uniform("u_gradient", graphics::UniformType::Vec4);
-            m_gradient_shape = gpu.uniform("u_gradientShape", graphics::UniformType::Vec4);
-            m_gradient_colors = gpu.uniform("u_gradientColors", graphics::UniformType::Vec4, MAX_STOPS);
-            m_gradient_stops = gpu.uniform("u_gradientStops", graphics::UniformType::Vec4, MAX_STOPS);
-        }
-
-        Matrix4 projection = Matrix4::identity();
-        projection(0, 0) = 2.0f / screen.size.x;
-        projection(1, 1) = -2.0f / screen.size.y;
-        projection(3, 0) = -1.0f - screen.origin.x * projection(0, 0);
-        projection(3, 1) = 1.0f - screen.origin.y * projection(1, 1);
-        gpu.set_view_transform(view_id, Matrix4::identity(), projection);
-    }
-
-    void UiRenderer::end() {
-        flush();
-        m_gpu = nullptr;
+    void UiRenderer::record(Rml::Context& context, const Screen& screen, Frame& frame) {
+        m_recorder.begin(frame, screen);
+        context.Render();
+        m_recorder.end();
     }
 
     Rml::CompiledGeometryHandle UiRenderer::CompileGeometry(const Rml::Span<const Rml::Vertex> vertices,
@@ -103,71 +65,7 @@ namespace star::ui {
 
     void UiRenderer::RenderGeometry(const Rml::CompiledGeometryHandle geometry, const Rml::Vector2f translation,
                                     const Rml::TextureHandle texture) {
-        if (is_out_of_sight(*object<Geometry>(geometry), translation))
-            return;
-        use(texture ? texture_of(texture) : m_white);
-        append(*object<Geometry>(geometry), translation);
-    }
-
-    void UiRenderer::append(const Geometry& geometry, const Rml::Vector2f translation) {
-        const int first = static_cast<int>(m_vertices.size());
-        for (Rml::Vertex vertex : geometry.vertices) {
-            vertex.position += translation;
-            if (m_transform) {
-                const auto moved = *m_transform * Rml::Vector4f{vertex.position.x, vertex.position.y, 0.0f, 1.0f};
-                vertex.position = Rml::Vector2f{moved.x, moved.y} / (moved.w != 0.0f ? moved.w : 1.0f);
-            }
-            m_vertices.push_back(vertex);
-        }
-        for (const int index : geometry.indices)
-            m_indices.push_back(first + index);
-    }
-
-    void UiRenderer::use(const Handle<graphics::Texture> texture) {
-        if (texture == m_texture)
-            return;
-        flush();
-        m_texture = texture;
-    }
-
-    void UiRenderer::flush() {
-        if (m_indices.empty())
-            return;
-        m_gpu->set_texture(m_s_src, 0, m_texture);
-        submit(m_resources.program(resources::BuiltinShader::Ui), pipeline());
-    }
-
-    void UiRenderer::submit(const Handle<graphics::Shader> shader, const graphics::PipelineState& state) {
-        const auto area = m_scissor.value_or(m_screen).Intersect(m_screen);
-        if (area.Valid()) {
-            const auto pixel = [this](const int value) { return static_cast<u16>(static_cast<f32>(value) * m_scale); };
-            m_gpu->set_scissor(pixel(area.Left() - m_screen.Left()), pixel(area.Top() - m_screen.Top()),
-                               pixel(area.Width()), pixel(area.Height()));
-            m_gpu->set_pipeline_state(state);
-            m_gpu->set_transient_vertex_buffer(0, m_vertices.data(), static_cast<u32>(m_vertices.size()),
-                                               graphics::VertexLayoutType::Ui);
-            m_gpu->set_transient_index_buffer(m_indices.data(), static_cast<u32>(m_indices.size()), true);
-            m_gpu->submit(m_view_id, shader);
-        }
-        m_vertices.clear();
-        m_indices.clear();
-    }
-
-    graphics::PipelineState UiRenderer::pipeline() const {
-        return {
-            .blend_mode = graphics::BlendMode::Premultiplied,
-            .cull = graphics::CullMode::None,
-            .depth_test = graphics::DepthTest::None,
-            .depth_write = false,
-            .stencil = {m_clips ? graphics::StencilUse::Test : graphics::StencilUse::None, m_clip_value},
-        };
-    }
-
-    bool UiRenderer::is_out_of_sight(const Geometry& geometry, const Rml::Vector2f translation) const {
-        if (m_scissor && !m_scissor->Intersect(m_screen).Valid())
-            return true;
-        const auto place = geometry.bounds.Translate(translation);
-        return !m_transform && !place.Intersects(Rml::Rectanglef{m_screen});
+        m_recorder.draw(*object<Geometry>(geometry), translation, texture_of(texture));
     }
 
     Rml::TextureHandle UiRenderer::LoadTexture(Rml::Vector2i& dimensions, const Rml::String& source) {
@@ -221,67 +119,59 @@ namespace star::ui {
     }
 
     void UiRenderer::EnableScissorRegion(const bool enable) {
-        if (!enable && m_scissor) {
-            flush();
-            m_scissor.reset();
-        }
+        if (!enable)
+            m_recorder.clip_to(std::nullopt);
     }
 
     void UiRenderer::SetScissorRegion(const Rml::Rectanglei region) {
-        if (m_scissor == region)
-            return;
-        flush();
-        m_scissor = region;
+        m_recorder.clip_to(region);
     }
 
     void UiRenderer::EnableClipMask(const bool enable) {
-        if (m_clips == enable)
-            return;
-        flush();
-        m_clips = enable;
+        m_recorder.use_mask(enable);
     }
 
     void UiRenderer::RenderToClipMask(const Rml::ClipMaskOperation operation,
                                       const Rml::CompiledGeometryHandle geometry, const Rml::Vector2f translation) {
-        flush();
-        const auto& shape = *object<Geometry>(geometry);
-        if (operation == Rml::ClipMaskOperation::Intersect) {
-            draw_clip_mask(shape, translation, {graphics::StencilUse::Increment, m_clip_value});
-            ++m_clip_value;
-            return;
-        }
-
-        const bool inverse = operation == Rml::ClipMaskOperation::SetInverse;
-        const auto corner = [this](const int x, const int y) {
-            return Rml::Vertex{{static_cast<f32>(x), static_cast<f32>(y)}, {255, 255, 255, 255}, {}};
-        };
-        const Geometry everything{{corner(m_screen.Left(), m_screen.Top()), corner(m_screen.Right(), m_screen.Top()),
-                                   corner(m_screen.Right(), m_screen.Bottom()),
-                                   corner(m_screen.Left(), m_screen.Bottom())},
-                                  {0, 1, 2, 0, 2, 3},
-                                  {}};
-        const auto transform = std::exchange(m_transform, std::nullopt);
-        draw_clip_mask(everything, {}, {graphics::StencilUse::Replace, static_cast<u8>(inverse ? 1 : 0)});
-        m_transform = transform;
-        draw_clip_mask(shape, translation, {graphics::StencilUse::Replace, static_cast<u8>(inverse ? 0 : 1)});
-        m_clip_value = 1;
-    }
-
-    void UiRenderer::draw_clip_mask(const Geometry& geometry, const Rml::Vector2f translation,
-                                    const graphics::StencilState stencil) {
-        auto state = pipeline();
-        state.color_write = false;
-        state.stencil = stencil;
-        append(geometry, translation);
-        m_gpu->set_texture(m_s_src, 0, m_white);
-        submit(m_resources.program(resources::BuiltinShader::Ui), state);
+        m_recorder.shape_mask(operation, *object<Geometry>(geometry), translation);
     }
 
     void UiRenderer::SetTransform(const Rml::Matrix4f* transform) {
-        m_transform = transform ? std::optional{*transform} : std::nullopt;
+        m_recorder.transform_by(transform);
     }
 
-    Rml::CompiledShaderHandle UiRenderer::CompileShader(const Rml::String& name, const Rml::Dictionary& parameters) {
+    Rml::LayerHandle UiRenderer::PushLayer() {
+        return m_recorder.push_layer();
+    }
+
+    void UiRenderer::CompositeLayers(const Rml::LayerHandle source, const Rml::LayerHandle destination,
+                                     const Rml::BlendMode, const Rml::Span<const Rml::CompiledFilterHandle> filters) {
+        std::vector<const Filter*> wanted;
+        for (const auto filter : filters)
+            wanted.push_back(object<const Filter>(filter));
+        m_recorder.composite(source, destination, wanted);
+    }
+
+    void UiRenderer::PopLayer() {
+        m_recorder.pop_layer();
+    }
+
+    Rml::CompiledFilterHandle UiRenderer::SaveLayerAsMaskImage() {
+        return reinterpret_cast<Rml::CompiledFilterHandle>(new Filter{m_recorder.keep_as_mask()});
+    }
+
+    Rml::CompiledFilterHandle UiRenderer::CompileFilter(const Rml::String& name, const Rml::Dictionary& parameters) {
+        const auto filter = make_filter(name, parameters);
+        if (!filter)
+            STAR_LOG_WARN(LogCategory::Ui, "The filter '{}' is not supported", name);
+        return filter ? reinterpret_cast<Rml::CompiledFilterHandle>(new Filter{*filter}) : 0;
+    }
+
+    void UiRenderer::ReleaseFilter(const Rml::CompiledFilterHandle filter) {
+        delete object<Filter>(filter);
+    }
+
+    std::optional<Gradient> UiRenderer::make_gradient(const Rml::String& name, const Rml::Dictionary& parameters) {
         const auto point = [&parameters](const char* key, const Rml::Vector2f fallback) {
             return Rml::Get(parameters, key, fallback);
         };
@@ -302,12 +192,11 @@ namespace star::ui {
             gradient.settings.x = 2.0f;
             gradient.shape = {center.x, center.y, std::cos(angle), std::sin(angle)};
         } else {
-            STAR_LOG_WARN(LogCategory::Ui, "The decorator '{}' is not supported", name);
-            return 0;
+            return std::nullopt;
         }
 
         const auto stops = Rml::Get(parameters, "color_stop_list", Rml::ColorStopList{});
-        const std::size_t count = std::min(stops.size(), MAX_STOPS);
+        const std::size_t count = std::min(stops.size(), Gradient::MAX_STOPS);
         for (std::size_t i = 0; i < count; ++i) {
             const auto color = stops[i].color;
             gradient.colors[i] = Vector4{static_cast<f32>(color.red), static_cast<f32>(color.green),
@@ -318,24 +207,38 @@ namespace star::ui {
         gradient.settings.y = static_cast<f32>(count);
         gradient.settings.z = Rml::Get(parameters, "repeating", false) ? 1.0f : 0.0f;
         gradient.settings.w = count > 0 ? gradient.stops[count - 1].x : 1.0f;
-        return reinterpret_cast<Rml::CompiledShaderHandle>(new Gradient{gradient});
+        return gradient;
+    }
+
+    BoxShadow UiRenderer::make_box_shadow(const Rml::Dictionary& parameters) {
+        const auto vector = [&parameters](const char* key) {
+            const auto value = Rml::Get(parameters, key, Rml::Vector4f{});
+            return Vector4{value.x, value.y, value.z, value.w};
+        };
+        return {.box = vector("box"),
+                .corners = vector("corners"),
+                .edge = vector("edge"),
+                .edge_corners = vector("edge_corners"),
+                .settings = {Rml::Get(parameters, "sigma", 0.0f), Rml::Get(parameters, "inset", false) ? 1.0f : 0.0f,
+                             0.0f, 0.0f}};
+    }
+
+    Rml::CompiledShaderHandle UiRenderer::CompileShader(const Rml::String& name, const Rml::Dictionary& parameters) {
+        if (name == "box-shadow")
+            return reinterpret_cast<Rml::CompiledShaderHandle>(new Shader{make_box_shadow(parameters)});
+        if (const auto gradient = make_gradient(name, parameters))
+            return reinterpret_cast<Rml::CompiledShaderHandle>(new Shader{*gradient});
+        STAR_LOG_WARN(LogCategory::Ui, "The decorator '{}' is not supported", name);
+        return 0;
     }
 
     void UiRenderer::RenderShader(const Rml::CompiledShaderHandle shader, const Rml::CompiledGeometryHandle geometry,
                                   const Rml::Vector2f translation, const Rml::TextureHandle) {
-        if (is_out_of_sight(*object<Geometry>(geometry), translation))
-            return;
-        flush();
-        const auto& gradient = *object<Gradient>(shader);
-        append(*object<Geometry>(geometry), translation);
-        m_gpu->set_uniform(m_gradient, &gradient.settings);
-        m_gpu->set_uniform(m_gradient_shape, &gradient.shape);
-        m_gpu->set_uniform(m_gradient_colors, gradient.colors.data(), MAX_STOPS);
-        m_gpu->set_uniform(m_gradient_stops, gradient.stops.data(), MAX_STOPS);
-        submit(m_resources.program(resources::BuiltinShader::UiGradient), pipeline());
+        const auto ink = std::visit([](const auto& compiled) -> Ink { return &compiled; }, *object<Shader>(shader));
+        m_recorder.draw(*object<Geometry>(geometry), translation, ink);
     }
 
     void UiRenderer::ReleaseShader(const Rml::CompiledShaderHandle shader) {
-        delete object<Gradient>(shader);
+        delete object<Shader>(shader);
     }
 } // namespace star::ui

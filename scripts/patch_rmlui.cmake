@@ -1,5 +1,8 @@
 include("${CMAKE_CURRENT_LIST_DIR}/patch_file.cmake")
 
+find_package(Git REQUIRED QUIET)
+execute_process(COMMAND "${GIT_EXECUTABLE}" checkout --quiet -- Source COMMAND_ERROR_IS_FATAL ANY)
+
 patch("Source/Core/DataViewDefault.cpp"
         "DataViewFor::DataViewFor(Element* element) : DataView(element, 0) {}"
         "DataViewFor::DataViewFor(Element* element) : DataView(element, -1) {}")
@@ -46,4 +49,128 @@ patch("Source/Core/ElementAnimation.cpp"
 		return Colourb(c1.red, c1.green, c1.blue, 0);
 	Colourf c((c0f.red * weight0 + c1f.red * weight1) / total, (c0f.green * weight0 + c1f.green * weight1) / total,
 		(c0f.blue * weight0 + c1f.blue * weight1) / total, total);
+")
+
+file(READ "${CMAKE_CURRENT_LIST_DIR}/rmlui_box_shadow.inl" BOX_SHADOW)
+patch("Source/Core/ElementBackgroundBorder.h"
+        "#include \"../../Include/RmlUi/Core/CallbackTexture.h\"\n"
+        "#include \"../../Include/RmlUi/Core/CallbackTexture.h\"\n#include \"../../Include/RmlUi/Core/CompiledFilterShader.h\"\n")
+patch("Source/Core/ElementBackgroundBorder.h"
+        "	void GenerateGeometry(Element* element);\n"
+        "	struct Shadow {
+		Geometry geometry;
+		CompiledShader shader;
+		bool inset = false;
+	};
+
+	void GenerateGeometry(Element* element);
+	void GenerateShadows(Element* element, RenderManager& render_manager, float opacity);
+	void RenderShadows(Vector2f offset, bool inset);
+
+	Vector<Shadow> shadows;\n")
+patch("Source/Core/ElementBackgroundBorder.cpp"
+        "#include \"BoxShadowCache.h\"\n#include \"GeometryBoxShadow.h\"\n"
+        "#include \"ElementStyle.h\"\n")
+patch("Source/Core/ElementBackgroundBorder.cpp"
+        "	if (Background* shadow = GetBackground(BackgroundType::BoxShadowAndBackgroundBorder))
+	{
+		const Vector2f offset = element->GetAbsoluteOffset(BoxArea::Border);
+		shadow->box_shadow_and_background_border->geometry.Render(offset, shadow->box_shadow_and_background_border->texture);
+	}
+	else if (Background* background = GetBackground(BackgroundType::BackgroundBorder))
+	{
+		const Vector2f offset = element->GetAbsoluteOffset(BoxArea::Border);
+		background->geometry.Render(offset);
+	}
+}
+"
+        "	if (Background* background = GetBackground(BackgroundType::BackgroundBorder))
+	{
+		const Vector2f offset = element->GetAbsoluteOffset(BoxArea::Border);
+		RenderShadows(offset, false);
+		background->geometry.Render(offset);
+		RenderShadows(offset, true);
+	}
+}
+
+void ElementBackgroundBorder::RenderShadows(Vector2f offset, bool inset)
+{
+	for (const Shadow& shadow : shadows)
+	{
+		if (shadow.inset == inset)
+			shadow.geometry.Render(offset, {}, shadow.shader);
+	}
+}
+${BOX_SHADOW}")
+patch("Source/Core/ElementBackgroundBorder.cpp"
+        "	const bool has_box_shadow = computed.has_box_shadow();
+
+	if (has_box_shadow)
+	{
+		// The box shadow geometry also includes the element's background and border, thus we can skip the normal background generation.
+		EraseBackground(BackgroundType::BackgroundBorder);
+		Background& shadow_background = GetOrCreateBackground(BackgroundType::BoxShadowAndBackgroundBorder);
+		shadow_background.box_shadow_and_background_border = BoxShadowCache::GetHandle(element, computed);
+		return;
+	}
+
+	EraseBackground(BackgroundType::BoxShadowAndBackgroundBorder);
+
+	const float opacity = computed.opacity();
+"
+        "	const float opacity = computed.opacity();
+	shadows.clear();
+	if (computed.has_box_shadow())
+		GenerateShadows(element, *render_manager, opacity);
+
+")
+patch("Source/Core/ElementAnimation.cpp"
+        "Unit::KEYWORD | Unit::DECORATOR | Unit::FILTER);"
+        "Unit::KEYWORD | Unit::DECORATOR | Unit::FILTER |
+			Unit::BOXSHADOWLIST);")
+patch("Source/Core/ElementAnimation.cpp"
+        "	// Fall back to discrete interpolation for incompatible units.
+	return p_discrete;
+}
+
+enum class PrepareTransformResult"
+        "	if (p0.unit == Unit::BOXSHADOWLIST && p1.unit == Unit::BOXSHADOWLIST)
+	{
+		const auto& shadows0 = p0.value.GetReference<BoxShadowList>();
+		const auto& shadows1 = p1.value.GetReference<BoxShadowList>();
+		const auto shadow_or_blank = [](const BoxShadowList& list, size_t i, const BoxShadowList& other) {
+			if (i < list.size())
+				return list[i];
+			const NumericValue zero(0.f, Unit::PX);
+			return BoxShadow{ColourbPremultiplied(0, 0), zero, zero, zero, zero, other[i].inset};
+		};
+
+		BoxShadowList result(Math::Max(shadows0.size(), shadows1.size()));
+		for (size_t i = 0; i < result.size(); i++)
+		{
+			const BoxShadow from = shadow_or_blank(shadows0, i, shadows1);
+			const BoxShadow to = shadow_or_blank(shadows1, i, shadows0);
+			if (from.inset != to.inset)
+				return p_discrete;
+			result[i].inset = from.inset;
+			result[i].color = InterpolateColour(from.color.ToNonPremultiplied(), to.color.ToNonPremultiplied(), alpha).ToPremultiplied();
+			result[i].offset_x = InterpolateNumericValue(from.offset_x, to.offset_x, alpha, element, nullptr);
+			result[i].offset_y = InterpolateNumericValue(from.offset_y, to.offset_y, alpha, element, nullptr);
+			result[i].blur_radius = InterpolateNumericValue(from.blur_radius, to.blur_radius, alpha, element, nullptr);
+			result[i].spread_distance = InterpolateNumericValue(from.spread_distance, to.spread_distance, alpha, element, nullptr);
+		}
+		return Property{std::move(result), Unit::BOXSHADOWLIST};
+	}
+
+	// Fall back to discrete interpolation for incompatible units.
+	return p_discrete;
+}
+
+enum class PrepareTransformResult")
+patch("Source/Core/ElementAnimation.cpp"
+        "		float f0 = element.ResolveLength(v0);
+		float f1 = element.ResolveLength(v0);
+"
+        "		float f0 = element.ResolveLength(v0);
+		float f1 = element.ResolveLength(v1);
 ")

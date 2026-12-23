@@ -11,6 +11,11 @@ namespace star::ecs {
     class World;
 } // namespace star::ecs
 
+namespace star::graphics {
+    class Device;
+    struct Texture;
+} // namespace star::graphics
+
 namespace star::platform {
     class Input;
     class Window;
@@ -25,6 +30,7 @@ namespace star::resources {
 } // namespace star::resources
 
 namespace star::ui {
+    class FramePainter;
     class InputRouter;
     class SceneScreens;
     class UiFiles;
@@ -61,6 +67,7 @@ namespace star::ui {
         friend class ToolWindow;
 
         void fit_to_targets() const;
+        void record() const;
 
         platform::Window& m_window;
         platform::Input& m_input;
@@ -69,6 +76,7 @@ namespace star::ui {
         std::unique_ptr<UiSystem> m_system;
         std::unique_ptr<UiFiles> m_files;
         std::unique_ptr<UiRenderer> m_renderer;
+        std::unique_ptr<FramePainter> m_painter;
         std::vector<std::unique_ptr<Canvas>> m_canvases;
         Canvas* m_game{nullptr};
         std::unique_ptr<SceneScreens> m_screens;

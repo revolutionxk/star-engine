@@ -45,6 +45,9 @@ namespace star::resources {
         Copy,
         Ui,
         UiGradient,
+        UiPicture,
+        UiBlur,
+        UiShadow,
         Count
     };
 } // namespace star::resources

@@ -53,6 +53,8 @@ namespace star::graphics {
     struct StencilState {
         StencilUse use{StencilUse::None};
         u8 value{0};
+
+        bool operator==(const StencilState&) const = default;
     };
 
     struct PipelineState {

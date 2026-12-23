@@ -9,8 +9,10 @@
 #include <RmlUi/Core/Factory.h>
 #include <RmlUi/Core/FileInterface.h>
 
+#include "painting/frame.hpp"
 #include "star/core/logger.hpp"
 #include "star/ui/side_window.hpp"
+#include "ui_renderer.hpp"
 
 namespace star::ui {
     std::string_view describe(const UiError error) {
@@ -23,8 +25,8 @@ namespace star::ui {
         return "unknown error";
     }
 
-    Canvas::Canvas(std::string name, graphics::Device& device, platform::Window& window)
-        : m_name(std::move(name)), m_device(device), m_window(window) {
+    Canvas::Canvas(std::string name, platform::Window& window)
+        : m_name(std::move(name)), m_window(window), m_frame(std::make_unique<Frame>()) {
         m_context = Rml::CreateContext(m_name, {1, 1});
     }
 
@@ -104,15 +106,10 @@ namespace star::ui {
             side->follow_density();
     }
 
-    void Canvas::fit(rendering::RenderTarget& target, graphics::Device& device, const u32 width, const u32 height) {
-        if (width > 0 && height > 0 && (!target.is_valid() || target.width() != width || target.height() != height))
-            target.create(device, width, height, {graphics::TextureFormat::RGBA8},
-                          {.name = "Interface", .depth = true, .multisampled = true});
-    }
-
-    const rendering::RenderTarget& Canvas::target() {
-        fit(m_target, m_device, m_width, m_height);
-        return m_target;
+    void Canvas::record(UiRenderer& renderer) {
+        renderer.record(*m_context, screen_at({}), *m_frame);
+        for (auto* side : m_sides)
+            renderer.record(*m_context, side->screen(), *side->m_frame);
     }
 
     Vector2 Canvas::add_side(SideWindow& side) {

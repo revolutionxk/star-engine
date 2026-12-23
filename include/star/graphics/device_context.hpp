@@ -112,6 +112,7 @@ namespace star::graphics {
         virtual void set_view_transform(u32 view_id, const Matrix4& view, const Matrix4& projection) = 0;
         virtual void keep_draw_order(u32 view_id, bool keep) = 0;
         virtual void set_view_framebuffer(u32 view_id, Handle<Framebuffer> handle) = 0;
+        virtual void divert(Handle<Framebuffer> window, Handle<Framebuffer> image) = 0;
 
         virtual void set_vertex_buffer(u8 stream, Handle<Buffer> handle) = 0;
         virtual void set_index_buffer(Handle<Buffer> handle) = 0;
@@ -125,6 +126,11 @@ namespace star::graphics {
         virtual void set_transient_vertex_buffer(u8 stream, const void* data, u32 num_vertices,
                                                  VertexLayoutType layout_type) = 0;
         virtual void set_transient_index_buffer(const void* data, u32 num_indices, bool is_32bit = false) = 0;
+
+        [[nodiscard]] virtual std::optional<u32> upload_geometry(const void* vertices, u32 num_vertices,
+                                                                 VertexLayoutType layout_type,
+                                                                 std::span<const u32> indices) = 0;
+        virtual void set_uploaded_geometry(u32 geometry, u32 first_index, u32 num_indices) = 0;
 
         virtual UniformId uniform(std::string_view name, UniformType type, u16 num = 1,
                                   UniformRate rate = UniformRate::Draw) = 0;

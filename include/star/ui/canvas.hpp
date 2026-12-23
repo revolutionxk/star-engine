@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "star/math/math.hpp"
-#include "star/rendering/render_target.hpp"
 #include "star/ui/model.hpp"
 #include "star/ui/output_window.hpp"
 #include "star/ui/screen.hpp"
@@ -22,7 +21,7 @@ namespace star::platform {
 } // namespace star::platform
 
 namespace star::graphics {
-    class Device;
+    struct Framebuffer;
 } // namespace star::graphics
 
 namespace star::rendering {
@@ -31,10 +30,12 @@ namespace star::rendering {
 
 namespace star::ui {
     class SideWindow;
+    class UiRenderer;
+    struct Frame;
 
     class Canvas {
       public:
-        Canvas(std::string name, graphics::Device& device, platform::Window& window);
+        Canvas(std::string name, platform::Window& window);
         ~Canvas();
 
         Canvas(const Canvas&) = delete;
@@ -115,18 +116,19 @@ namespace star::ui {
             return m_height;
         }
 
-        [[nodiscard]] const rendering::RenderTarget& target();
+        [[nodiscard]] const Frame& frame() const noexcept {
+            return *m_frame;
+        }
+
+        void record(UiRenderer& renderer);
 
       private:
         friend class SideWindow;
-
-        static void fit(rendering::RenderTarget& target, graphics::Device& device, u32 width, u32 height);
 
         [[nodiscard]] Vector2 add_side(SideWindow& side);
         void remove_side(const SideWindow& side);
 
         std::string m_name;
-        graphics::Device& m_device;
         platform::Window& m_window;
         Rml::Context* m_context{nullptr};
         std::map<std::string, Rml::ElementDocument*> m_documents;
@@ -137,7 +139,7 @@ namespace star::ui {
         const OutputWindow* m_output{nullptr};
         std::vector<SideWindow*> m_sides;
         f32 m_zoom{1.0f};
-        rendering::RenderTarget m_target;
+        std::unique_ptr<Frame> m_frame;
         Vector2 m_position{};
         u32 m_width{0};
         u32 m_height{0};

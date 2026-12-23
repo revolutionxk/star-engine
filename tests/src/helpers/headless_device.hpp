@@ -119,6 +119,15 @@ namespace test {
             m_framebuffers[view_id] = framebuffer;
         }
 
+        void divert(Handle<graphics::Framebuffer>, Handle<graphics::Framebuffer>) override {}
+
+        std::optional<u32> upload_geometry(const void*, u32, graphics::VertexLayoutType,
+                                           std::span<const u32>) override {
+            return 0;
+        }
+
+        void set_uploaded_geometry(u32, u32, u32) override {}
+
         void set_vertex_buffer(u8, Handle<graphics::Buffer>) override {}
 
         void set_index_buffer(Handle<graphics::Buffer>) override {}

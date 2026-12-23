@@ -1,12 +1,14 @@
 #pragma once
 
-#include "star/rendering/render_target.hpp"
+#include <memory>
+
 #include "star/ui/output_window.hpp"
 #include "star/ui/screen.hpp"
 
 namespace star::ui {
     class Canvas;
     class Ui;
+    struct Frame;
 
     class SideWindow {
       public:
@@ -27,7 +29,10 @@ namespace star::ui {
         }
 
         [[nodiscard]] Screen screen() const;
-        [[nodiscard]] const rendering::RenderTarget& target();
+
+        [[nodiscard]] const Frame& frame() const noexcept {
+            return *m_frame;
+        }
 
       private:
         friend class Canvas;
@@ -37,7 +42,7 @@ namespace star::ui {
         Ui& m_ui;
         Canvas& m_canvas;
         OutputWindow m_output;
-        rendering::RenderTarget m_target;
+        std::unique_ptr<Frame> m_frame;
         Vector2 m_origin{};
     };
 } // namespace star::ui

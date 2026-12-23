@@ -1,5 +1,6 @@
 #pragma once
 #include <unordered_map>
+#include <vector>
 
 #include "bgfx/bgfx.h"
 #include "frame_capture.hpp"
@@ -34,6 +35,7 @@ namespace star::graphics {
         void set_view_transform(u32 view_id, const Matrix4& view, const Matrix4& projection) override;
         void keep_draw_order(u32 view_id, bool keep) override;
         void set_view_framebuffer(u32 view_id, Handle<Framebuffer> handle) override;
+        void divert(Handle<Framebuffer> window, Handle<Framebuffer> image) override;
 
         void set_vertex_buffer(u8 stream, Handle<Buffer> handle) override;
         void set_index_buffer(Handle<Buffer> handle) override;
@@ -45,6 +47,10 @@ namespace star::graphics {
         void set_transient_vertex_buffer(u8 stream, const void* data, u32 num_vertices,
                                          VertexLayoutType layout_type) override;
         void set_transient_index_buffer(const void* data, u32 num_indices, bool is_32bit = false) override;
+        [[nodiscard]] std::optional<u32> upload_geometry(const void* vertices, u32 num_vertices,
+                                                         VertexLayoutType layout_type,
+                                                         std::span<const u32> indices) override;
+        void set_uploaded_geometry(u32 geometry, u32 first_index, u32 num_indices) override;
 
         UniformId uniform(std::string_view name, UniformType type, u16 num, UniformRate rate) override;
         void set_uniform(UniformId id, const void* data, u16 num = 1) override;
@@ -71,6 +77,11 @@ namespace star::graphics {
       private:
         u32 submit_internal(u32 view_id, Handle<Shader> program, u8 discard_flags);
 
+        struct UploadedGeometry {
+            bgfx::TransientVertexBuffer vertices{};
+            bgfx::TransientIndexBuffer indices{};
+        };
+
         u32 m_current_view{0};
         u64 m_next_state{0};
         u32 m_frame_number{0};
@@ -79,5 +90,7 @@ namespace star::graphics {
         UniformBudget m_uniform_budget;
         std::unique_ptr<FrameCapture> m_capture{FrameCapture::create()};
         bool m_out_of_uniform_space{false};
+        std::vector<UploadedGeometry> m_uploaded;
+        std::unordered_map<u32, Handle<Framebuffer>> m_diversions;
     };
 } // namespace star::graphics

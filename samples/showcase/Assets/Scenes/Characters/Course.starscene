@@ -23,9 +23,9 @@
           "components": {
             "Transform": {
               "position": {
-                "x": -1.4299722909927368,
+                "x": 4.6,
                 "y": 0.20000001788139343,
-                "z": 2.999999761581421
+                "z": 4.5
               },
               "rotation": {
                 "w": 0.7071067690849304,
@@ -49,6 +49,10 @@
               "fade": 0.2,
               "loops": true,
               "is_playing": true
+            },
+            "CharacterController": {
+              "height": 1.55,
+              "radius": 0.3
             }
           },
           "children": [
@@ -90,77 +94,6 @@
           ]
         },
         {
-          "name": "Fox",
-          "components": {
-            "Transform": {
-              "position": {
-                "x": 1.4589788913726807,
-                "y": 0.20158268511295319,
-                "z": 3.1264805793762207
-              },
-              "rotation": {
-                "w": 0.9762960076332092,
-                "x": 0.0,
-                "y": 0.2164396196603775,
-                "z": 0.0
-              },
-              "scale": {
-                "x": 0.013000000268220901,
-                "y": 0.013000000268220901,
-                "z": 0.013000000268220901
-              }
-            },
-            "Animator": {
-              "rig": {
-                "name": "Assets/Models/Fox.glb#rig"
-              },
-              "clip": "Survey",
-              "speed": 1.0,
-              "time": 0.0,
-              "fade": 0.2,
-              "loops": true,
-              "is_playing": true
-            }
-          },
-          "children": [
-            {
-              "name": "Skin",
-              "components": {
-                "Transform": {
-                  "position": {
-                    "x": 0.0,
-                    "y": 0.0,
-                    "z": 0.0
-                  },
-                  "rotation": {
-                    "w": 1.0,
-                    "x": 0.0,
-                    "y": 0.0,
-                    "z": -0.0
-                  },
-                  "scale": {
-                    "x": 1.0,
-                    "y": 1.0,
-                    "z": 1.0
-                  }
-                },
-                "MeshRenderer": {
-                  "cast_shadow": true,
-                  "layer": 0,
-                  "material": {
-                    "name": "Assets/Models/Fox.glb#mat0_fox_material"
-                  },
-                  "mesh": {
-                    "name": "Assets/Models/Fox.glb#m0_p0"
-                  },
-                  "receive_shadow": true,
-                  "visible": true
-                }
-              }
-            }
-          ]
-        },
-        {
           "components": {
             "Collider": {
               "half_extents": {
@@ -192,9 +125,9 @@
             },
             "Transform": {
               "position": {
-                "x": -1.399999976158142,
+                "x": 4.6,
                 "y": 0.10000000149011612,
-                "z": 3.0
+                "z": 4.5
               },
               "rotation": {
                 "w": 1.0,
@@ -210,57 +143,6 @@
             }
           },
           "name": "Cesium Man stand"
-        },
-        {
-          "components": {
-            "Collider": {
-              "half_extents": {
-                "x": 1.0,
-                "y": 0.10000000149011612,
-                "z": 1.0
-              },
-              "half_height": 0.5,
-              "radius": 0.5,
-              "shape": "Box"
-            },
-            "MeshRenderer": {
-              "cast_shadow": true,
-              "layer": 0,
-              "material": {
-                "name": "Assets/Materials/Dark.starmat",
-                "uuid": "fd44514605be4b8c5c59df147d21de56"
-              },
-              "mesh": {
-                "name": "__default_cube"
-              },
-              "receive_shadow": true,
-              "visible": true
-            },
-            "RigidBody": {
-              "friction": 0.5,
-              "motion": "Static",
-              "restitution": 0.0
-            },
-            "Transform": {
-              "position": {
-                "x": 1.399999976158142,
-                "y": 0.10000000149011612,
-                "z": 3.0
-              },
-              "rotation": {
-                "w": 1.0,
-                "x": 0.0,
-                "y": 0.0,
-                "z": 0.0
-              },
-              "scale": {
-                "x": 1.0,
-                "y": 0.10000000149011612,
-                "z": 1.0
-              }
-            }
-          },
-          "name": "Fox stand"
         }
       ],
       "components": {
@@ -977,7 +859,7 @@
             },
             "RigidBody": {
               "friction": 0.5,
-              "motion": "Static",
+              "motion": "Kinematic",
               "restitution": 0.0
             },
             "Transform": {
@@ -997,6 +879,14 @@
                 "y": 0.125,
                 "z": 0.6499999761581421
               }
+            },
+            "Patrol": {
+              "Travel": {
+                "x": -1.6,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "Seconds": 6.0
             }
           },
           "name": "Platform 2"
@@ -1079,7 +969,7 @@
             },
             "RigidBody": {
               "friction": 0.5,
-              "motion": "Static",
+              "motion": "Kinematic",
               "restitution": 0.0
             },
             "Transform": {
@@ -1099,6 +989,14 @@
                 "y": 0.125,
                 "z": 0.6499999761581421
               }
+            },
+            "Patrol": {
+              "Travel": {
+                "x": 1.6,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "Seconds": 6.0
             }
           },
           "name": "Platform 4"
@@ -1420,23 +1318,206 @@
       "name": "Ground"
     },
     {
+      "name": "Fox",
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 7.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": -0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "CharacterController": {
+          "height": 0.8,
+          "radius": 0.25,
+          "step_height": 0.3,
+          "max_slope": 50.0,
+          "acceleration": 18.0,
+          "air_control": 0.3,
+          "gravity": 1.0,
+          "mass": 20.0,
+          "strength": 400.0
+        },
+        "Runner": {
+          "Model": "./Model"
+        }
+      },
+      "children": [
+        {
+          "name": "Model",
+          "components": {
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 0.25881904510252074,
+                "x": 0.0,
+                "y": 0.9659258262890683,
+                "z": -0.0
+              },
+              "scale": {
+                "x": 0.01,
+                "y": 0.01,
+                "z": 0.01
+              }
+            },
+            "Animator": {
+              "rig": {
+                "name": "Assets/Models/Fox.glb#rig"
+              },
+              "clip": "Survey",
+              "speed": 1.0,
+              "time": 0.0,
+              "fade": 0.2,
+              "loops": true,
+              "is_playing": true
+            }
+          },
+          "children": [
+            {
+              "name": "Skin",
+              "components": {
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": -0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                },
+                "MeshRenderer": {
+                  "cast_shadow": true,
+                  "layer": 0,
+                  "material": {
+                    "name": "Assets/Models/Fox.glb#mat0_fox_material"
+                  },
+                  "mesh": {
+                    "name": "Assets/Models/Fox.glb#m0_p0"
+                  },
+                  "receive_shadow": true,
+                  "visible": true
+                }
+              }
+            },
+            {
+              "name": "Back",
+              "components": {
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 1.0,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": -0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                },
+                "Attachment": {
+                  "joint": "b_Spine02_03"
+                }
+              },
+              "children": [
+                {
+                  "name": "Crate",
+                  "components": {
+                    "MeshRenderer": {
+                      "cast_shadow": true,
+                      "layer": 0,
+                      "material": {
+                        "name": "Assets/Materials/Wood.starmat",
+                        "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+                      },
+                      "mesh": {
+                        "name": "__default_cube"
+                      },
+                      "receive_shadow": true,
+                      "visible": true
+                    },
+                    "Transform": {
+                      "position": {
+                        "x": -14.1,
+                        "y": 20.9,
+                        "z": -0.3
+                      },
+                      "rotation": {
+                        "x": -0.0068,
+                        "y": 0.7071,
+                        "z": -0.0034,
+                        "w": 0.7071
+                      },
+                      "scale": {
+                        "x": 8.0,
+                        "y": 7.0,
+                        "z": 8.0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "components": {
         "Camera": {
           "aspect_ratio": 1.7777777910232544,
           "far_plane": 1000.0,
-          "fov_y": 52.0,
+          "fov_y": 50.0,
           "near_plane": 0.10000000149011612
+        },
+        "FollowCamera": {
+          "Target": "Fox",
+          "Offset": {
+            "x": 0.0,
+            "y": 2.1,
+            "z": 4.6
+          },
+          "Aim": 0.7
         },
         "PrimaryCamera": {},
         "Transform": {
           "position": {
             "x": 0.0,
-            "y": 3.5999999046325684,
-            "z": 11.5
+            "y": 2.1,
+            "z": 11.6
           },
           "rotation": {
-            "w": 0.9943484663963318,
-            "x": -0.10616543143987656,
+            "w": 0.992546151641322,
+            "x": -0.12186934340514748,
             "y": 0.0,
             "z": 0.0
           },

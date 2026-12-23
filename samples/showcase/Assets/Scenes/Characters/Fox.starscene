@@ -111,7 +111,7 @@
         "Transform": {
           "position": {
             "x": 0.0,
-            "y": 0.45,
+            "y": 0.0,
             "z": 0.0
           },
           "rotation": {
@@ -126,22 +126,16 @@
             "z": 1.0
           }
         },
-        "RigidBody": {
-          "friction": 0.0,
-          "lock_rotation": true,
-          "motion": "Dynamic",
-          "restitution": 0.0
-        },
-        "Collider": {
-          "half_extents": {
-            "x": 0.5,
-            "y": 0.5,
-            "z": 0.5
-          },
-          "half_height": 0.2,
+        "CharacterController": {
+          "height": 0.8,
           "radius": 0.25,
-          "shape": "Capsule",
-          "trigger": false
+          "step_height": 0.3,
+          "max_slope": 50.0,
+          "acceleration": 18.0,
+          "air_control": 0.3,
+          "gravity": 1.0,
+          "mass": 20.0,
+          "strength": 400.0
         },
         "Runner": {
           "Model": "./Model"
@@ -154,7 +148,7 @@
             "Transform": {
               "position": {
                 "x": 0.0,
-                "y": -0.45,
+                "y": 0.0,
                 "z": 0.0
               },
               "rotation": {
@@ -300,18 +294,18 @@
             "y": 1.5,
             "z": 3.6
           },
-          "Aim": 0.25
+          "Aim": 0.6
         },
         "PrimaryCamera": {},
         "Transform": {
           "position": {
             "x": 0.0,
-            "y": 1.95,
+            "y": 1.5,
             "z": 3.6
           },
           "rotation": {
-            "w": 0.9862856015372314,
-            "x": -0.16504760586067765,
+            "w": 0.992546151641322,
+            "x": -0.12186934340514748,
             "y": 0.0,
             "z": 0.0
           },

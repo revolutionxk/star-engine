@@ -50,6 +50,7 @@ namespace star::ui {
 
         void show_screens_of(const ecs::World* world) const;
         void mount(const std::string& prefix, std::filesystem::path folder) const;
+        void lend(const std::string& source, Handle<graphics::Texture> texture, const Vector2& size) const;
         void update() const;
 
         [[nodiscard]] bool is_using_mouse() const;

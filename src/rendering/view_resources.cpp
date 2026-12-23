@@ -21,6 +21,7 @@ namespace star::rendering {
             .format = format,
             .wrap = graphics::TextureWrap::Clamp,
             .is_written_by_compute = true,
+            .name = full_name(id),
         });
         return m_volumes.emplace(std::string{id}, texture).first->second;
     }
@@ -59,7 +60,7 @@ namespace star::rendering {
         }
 
         auto created = std::make_unique<RenderTarget>();
-        if (!created->create(*m_device, w, h, {format}, {.depth = with_depth})) {
+        if (!created->create(*m_device, w, h, {format}, {.name = full_name(id), .depth = with_depth})) {
             STAR_LOG_ERROR(LogCategory::Rendering, "ViewResources: failed to create target '{}' ({}x{})", id, w, h);
             entry = Entry{};
             return nullptr;

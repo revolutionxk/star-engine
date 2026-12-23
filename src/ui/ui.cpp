@@ -89,6 +89,10 @@ namespace star::ui {
         }
     }
 
+    void Ui::lend(const std::string& source, const Handle<graphics::Texture> texture, const Vector2& size) const {
+        m_renderer->lend(source, texture, size);
+    }
+
     void Ui::update() const {
         fit_to_targets();
         for (const auto& canvas : m_canvases)

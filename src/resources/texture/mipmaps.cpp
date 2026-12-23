@@ -57,19 +57,7 @@ namespace star::resources {
     }
 
     std::size_t level_size(const u32 width, const u32 height, const graphics::TextureFormat format) {
-        using graphics::TextureFormat;
-        const std::size_t texels = static_cast<std::size_t>(width) * height;
-        switch (format) {
-            case TextureFormat::BC5:
-            case TextureFormat::BC7:
-                return static_cast<std::size_t>((width + 3) / 4) * ((height + 3) / 4) * 16;
-            case TextureFormat::RGBA16F:
-                return texels * 8;
-            case TextureFormat::RGBA32F:
-                return texels * 16;
-            default:
-                return texels * 4;
-        }
+        return graphics::bytes_of_level(width, height, format);
     }
 
     std::size_t mip_chain_size(u32 width, u32 height, const graphics::TextureFormat format) {

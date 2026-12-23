@@ -1,0 +1,20 @@
+<div class="big-figure">{{total}} <span>on the GPU</span></div>
+<div class="shares"><div class="share" data-for="share : shares" data-attr-class="'share ' + share.color" data-class-off="!share.is_on" data-style-width="share.part + '%'"><div/></div></div>
+<div class="legend" data-for="share, i : shares" data-class-off="!share.is_on" data-event-click="toggle(i)">
+	<div data-attr-class="'share ' + share.color"/><div class="name">{{share.name}}</div><div class="count">{{share.count}}</div><div class="size">{{share.size}}</div>
+</div>
+<div class="bar"><input type="text" class="search" placeholder="Search what is on the GPU" data-value="search"/></div>
+<div class="hint" data-if="rows_count == 0">{{search != '' ? 'Nothing on the GPU matches your search.' : 'Turn a kind back on to see its resources.'}}</div>
+<rows class="list uploads" row="42" data-attr-count="rows_count" data-attr-reveal="rows_target" data-event-range="rows_scrolled(ev.first, ev.visible)">
+	<div class="item" data-for="row, i : rows" data-style-top="(rows_first + i) * 42 + 'dp'" data-class-selected="row.is_selected" data-event-click="select(row.key)">
+		<div class="tile"><img data-if="row.tile != ''" src="/gpu/previews" data-attr-rect="row.tile"/><svg data-if="row.tile == ''" data-attr-src="row.icon" data-attr-class="row.color"/></div>
+		<div class="words"><div class="name" tip-when-cut="" data-attr-tip="row.path">{{row.name}}</div><div class="look">{{row.look}}</div></div>
+		<div class="size">{{row.size}}</div>
+	</div>
+</rows>
+<div class="upload" data-if="figures.size > 0">
+	<div class="head"><div class="name" tip-when-cut="" data-attr-tip="name">{{name}}</div><div class="tool" tip="Close" data-event-click="close()"><svg src="/icons/x.svg"/></div></div>
+	<div class="picture" data-if="picture != ''"><img src="/gpu/previews" data-attr-rect="picture" data-style-width="picture_width + 'dp'"/></div>
+	<div class="channels" data-if="has_channels"><span data-class-on="channel == 0" data-event-click="look_at(0)">RGB</span><span data-class-on="channel == 1" data-event-click="look_at(1)">R</span><span data-class-on="channel == 2" data-event-click="look_at(2)">G</span><span data-class-on="channel == 3" data-event-click="look_at(3)">B</span><span data-class-on="channel == 4" data-event-click="look_at(4)">A</span></div>
+	<div class="metric" data-for="figure : figures"><div class="name">{{figure.name}}</div><div class="figure">{{figure.value}}</div></div>
+</div>

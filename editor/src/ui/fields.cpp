@@ -1,10 +1,9 @@
 #include "fields.hpp"
 
-#include <filesystem>
-
 #include <RmlUi/Core/Input.h>
 #include <spdlog/fmt/fmt.h>
 
+#include "../core/asset_label.hpp"
 #include "color_picker.hpp"
 #include "popups.hpp"
 
@@ -174,13 +173,10 @@ namespace star::editor {
     }
 
     void AssetField::refresh() {
-        constexpr std::string_view BUILT_IN = "__default_";
         auto name = m_name();
         if (m_shown == name)
             return;
-        ui::set_text(m_label, name.empty()                 ? "None"
-                              : name.starts_with(BUILT_IN) ? name.substr(BUILT_IN.size())
-                                                           : std::filesystem::path{name}.filename().string());
+        ui::set_text(m_label, name.empty() ? "None" : asset_label(name));
         m_root.SetAttribute("tip", name);
         m_shown = std::move(name);
     }

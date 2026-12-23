@@ -18,6 +18,7 @@
 #include "../panels/console_panel.hpp"
 #include "../panels/content_panel.hpp"
 #include "../panels/game_panel.hpp"
+#include "../panels/gpu_panel.hpp"
 #include "../panels/graph_panel.hpp"
 #include "../panels/hierarchy_panel.hpp"
 #include "../panels/inspector_panel.hpp"
@@ -109,6 +110,7 @@ namespace star::editor {
         m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors, *m_scripts);
         m_dock->add<RenderingPanel>(m_editor, m_properties, *m_popups, *m_colors);
         m_dock->add<MetricsPanel>(device);
+        m_dock->add<GpuPanel>(m_editor);
         m_graph = &m_dock->add<GraphPanel>(m_editor, m_properties, *m_popups, *m_colors);
 
         m_scene_view = renderer.add_view({.viewport = &m_scene->viewport(),

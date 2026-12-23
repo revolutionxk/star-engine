@@ -27,16 +27,19 @@ namespace star::rendering {
         return r;
     }
 
-    Viewport::Viewport(graphics::Device& device, const ViewportOutput output)
-        : m_device(&device), m_output(output), m_resources(device), m_light_grid(device) {
-        create_scene_targets();
-        create_display_target();
-        STAR_LOG_INFO(LogCategory::Rendering, "Viewport created ({}x{})", m_width, m_height);
-    }
+    Viewport::Viewport(graphics::Device& device, const ViewportOutput output, std::string name)
+        : m_device(&device), m_output(output), m_name(std::move(name)), m_resources(device, m_name),
+          m_light_grid(device) {}
 
     Viewport::~Viewport() {
         m_resources.clear();
-        STAR_LOG_INFO(LogCategory::Rendering, "Viewport destroyed");
+    }
+
+    void Viewport::allocate() {
+        if (!m_render_target)
+            create_scene_targets();
+        if (!m_display_target)
+            create_display_target();
     }
 
     void Viewport::resize(const u32 width, const u32 height) {
@@ -50,8 +53,10 @@ namespace star::rendering {
         STAR_LOG_INFO(LogCategory::Rendering, "Viewport resized to {}x{}", width, height);
 
         m_steady_frames = 0;
-        create_scene_targets();
-        create_display_target();
+        if (m_render_target)
+            create_scene_targets();
+        if (m_display_target)
+            create_display_target();
     }
 
     void Viewport::set_render_scale(const f32 scale) {
@@ -59,7 +64,8 @@ namespace star::rendering {
             return;
         m_render_scale = scale;
         m_steady_frames = 0;
-        create_scene_targets();
+        if (m_render_target)
+            create_scene_targets();
     }
 
     void Viewport::forget_history() {
@@ -172,10 +178,11 @@ namespace star::rendering {
         m_geometry_target = std::make_unique<RenderTarget>();
         const u32 width = render_width();
         const u32 height = render_height();
-        if (m_geometry_target->create(*m_device, width, height, {TextureFormat::RGB10A2, TextureFormat::RG16F},
-                                      {.depth = true, .depth_format = TextureFormat::D32F}) &&
+        if (m_geometry_target->create(
+                *m_device, width, height, {TextureFormat::RGB10A2, TextureFormat::RG16F},
+                {.name = m_name + ": surfaces", .depth = true, .depth_format = TextureFormat::D32F}) &&
             m_render_target->create(*m_device, width, height, {TextureFormat::RGBA16F},
-                                    {.shared_depth = m_geometry_target->depth_texture()}))
+                                    {.name = m_name + ": light", .shared_depth = m_geometry_target->depth_texture()}))
             return;
         STAR_LOG_ERROR(LogCategory::Rendering, "Failed to create the {}x{} targets of the scene", width, height);
         m_render_target.reset();
@@ -186,7 +193,8 @@ namespace star::rendering {
         if (m_output != ViewportOutput::Texture)
             return;
         m_display_target = std::make_unique<RenderTarget>();
-        if (m_display_target->create(*m_device, m_width, m_height, {graphics::TextureFormat::RGBA8}))
+        if (m_display_target->create(*m_device, m_width, m_height, {graphics::TextureFormat::RGBA8},
+                                     {.name = m_name + ": image"}))
             return;
         STAR_LOG_ERROR(LogCategory::Rendering, "Failed to create the {}x{} target of the display", m_width, m_height);
         m_display_target.reset();

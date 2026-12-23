@@ -28,7 +28,7 @@ namespace star::rendering {
     }
 
     LightGrid::LightGrid(graphics::Device& device)
-        : m_texture(device, graphics::TextureFormat::RGBA32F, sizeof(Vector4)) {}
+        : m_texture(device, graphics::TextureFormat::RGBA32F, sizeof(Vector4), "Lights") {}
 
     u32 LightGrid::slice_at(const f32 depth) const {
         const f32 slice = std::log2(std::max(depth, 1.0f)) * m_slices_per_octave;

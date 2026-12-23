@@ -29,8 +29,8 @@ namespace star::rendering {
 
     ReflectionProbePass::ReflectionProbePass(graphics::Device& device, resources::ResourceManager& resources,
                                              RenderSystem& render_system, EnvironmentAtlas& atlas)
-        : m_device(device), m_resources(resources), m_render_system(render_system), m_atlas(atlas), m_viewport(device) {
-    }
+        : m_device(device), m_resources(resources), m_render_system(render_system), m_atlas(atlas),
+          m_viewport(device, ViewportOutput::Window, "Reflection face") {}
 
     u64 ReflectionProbePass::look_of(const RenderScene& scene) const {
         Hasher look;
@@ -129,7 +129,7 @@ namespace star::rendering {
         const u32 width = m_atlas.width();
         if (m_panorama.width() != width &&
             !m_panorama.create(m_device, width, width / 2, {graphics::TextureFormat::RGBA16F},
-                               {.has_mips = true, .wrap = graphics::TextureWrap::Panorama}))
+                               {.name = "Reflection probe", .has_mips = true, .wrap = graphics::TextureWrap::Panorama}))
             return;
 
         const auto rotation = Quaternion::looking_along(ways()[m_face]);

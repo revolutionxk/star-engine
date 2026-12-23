@@ -1,5 +1,5 @@
 <div class="scroll">
-	<div id="big-figure">{{frame}} <span>ms, {{rate}} frames per second</span></div>
+	<div class="big-figure">{{frame}} <span>ms, {{rate}} frames per second</span></div>
 	<graph max="33.4" limit="16.7" data-attr-value="last_frame"/>
 	<div class="metrics" data-for="group : groups">
 		<div class="group" data-if="group.name != ''">{{group.name}}</div>

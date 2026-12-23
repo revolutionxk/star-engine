@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "star/core/types.hpp"
 #include "star/graphics/texture.hpp"
@@ -16,7 +17,8 @@ namespace star::graphics {
 namespace star::rendering {
     class ViewResources {
       public:
-        explicit ViewResources(graphics::Device& device) : m_device(&device) {}
+        explicit ViewResources(graphics::Device& device, std::string owner = {})
+            : m_device(&device), m_owner(std::move(owner)) {}
 
         ~ViewResources();
 
@@ -54,7 +56,12 @@ namespace star::rendering {
             bool depth{false};
         };
 
+        [[nodiscard]] std::string full_name(std::string_view id) const {
+            return m_owner.empty() ? std::string{id} : m_owner + ": " + std::string{id};
+        }
+
         graphics::Device* m_device;
+        std::string m_owner;
         std::map<std::string, Entry, std::less<>> m_targets;
         std::map<std::string, Handle<graphics::Texture>, std::less<>> m_volumes;
         std::map<std::string, Handle<graphics::Texture>, std::less<>> m_published;

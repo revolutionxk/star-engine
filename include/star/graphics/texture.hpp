@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <string>
+#include <string_view>
 
 #include "star/core/types.hpp"
 
@@ -56,7 +58,12 @@ namespace star::graphics {
         bool multisampled{false};
         bool is_srgb{false};
         bool is_written_by_compute{false};
+        std::string name{};
     };
+
+    [[nodiscard]] std::size_t bytes_of_level(u32 width, u32 height, TextureFormat format);
+    [[nodiscard]] u64 bytes_of(const TextureDescriptor& descriptor);
+    [[nodiscard]] std::string_view name_of(TextureFormat format);
 
     struct Texture;
 } // namespace star::graphics

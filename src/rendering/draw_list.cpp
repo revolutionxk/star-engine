@@ -42,7 +42,7 @@ namespace star::rendering {
     }
 
     DrawList::DrawList(graphics::Device& device)
-        : m_objects(device, graphics::TextureFormat::RGBA32F, sizeof(Vector4)) {}
+        : m_objects(device, graphics::TextureFormat::RGBA32F, sizeof(Vector4), "Objects") {}
 
     const Matrix4& DrawList::remember(const RenderableSnapshot& renderable) {
         m_places[renderable.entity_id] = renderable.model_matrix;

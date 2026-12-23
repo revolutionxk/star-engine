@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "star/core/handle.hpp"
@@ -10,6 +11,7 @@
 
 namespace star::rendering {
     struct RenderTargetOptions {
+        std::string name{};
         bool depth{false};
         graphics::TextureFormat depth_format{graphics::TextureFormat::D24S8};
         Handle<graphics::Texture> shared_depth{};

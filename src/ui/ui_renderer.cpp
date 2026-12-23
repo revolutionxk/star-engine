@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <ranges>
 #include <span>
 #include <utility>
 
@@ -44,7 +45,8 @@ namespace star::ui {
     UiRenderer::UiRenderer(graphics::Device& device, resources::ResourceManager& resources)
         : m_device(device), m_resources(resources) {
         constexpr u32 white = 0xffffffff;
-        m_white = m_device.create_texture({.width = 1, .height = 1, .initial_data = &white, .size_in_bytes = 4});
+        m_white = m_device.create_texture(
+            {.width = 1, .height = 1, .initial_data = &white, .size_in_bytes = 4, .name = "White"});
     }
 
     UiRenderer::~UiRenderer() {
@@ -169,6 +171,10 @@ namespace star::ui {
     }
 
     Rml::TextureHandle UiRenderer::LoadTexture(Rml::Vector2i& dimensions, const Rml::String& source) {
+        if (const auto lent = m_lent.find(source); lent != m_lent.end()) {
+            dimensions = {static_cast<int>(lent->second.size.x), static_cast<int>(lent->second.size.y)};
+            return handle_of(lent->second.texture);
+        }
         std::string bytes;
         if (!Rml::GetFileInterface()->LoadFile(source, bytes))
             return 0;
@@ -189,6 +195,7 @@ namespace star::ui {
             .mip_levels = resources::mip_count(image->width, image->height),
             .initial_data = image->pixels.data(),
             .size_in_bytes = image->pixels.size(),
+            .name = "Interface: " + source,
         }));
     }
 
@@ -199,10 +206,17 @@ namespace star::ui {
             .height = static_cast<u32>(dimensions.y),
             .initial_data = source.data(),
             .size_in_bytes = source.size(),
+            .name = "Interface: letters and icons",
         }));
     }
 
+    void UiRenderer::lend(const std::string& source, const Handle<graphics::Texture> texture, const Vector2& size) {
+        m_lent[source] = {texture, size};
+    }
+
     void UiRenderer::ReleaseTexture(const Rml::TextureHandle texture) {
+        if (std::ranges::contains(m_lent | std::views::values, texture_of(texture), &Lent::texture))
+            return;
         m_device.destroy_texture(texture_of(texture));
     }
 

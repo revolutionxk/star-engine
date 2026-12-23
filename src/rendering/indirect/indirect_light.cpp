@@ -144,6 +144,7 @@ namespace star::rendering {
             .height = atlas_height(),
             .format = graphics::TextureFormat::RGBA16F,
             .wrap = graphics::TextureWrap::Clamp,
+            .name = "Light probes",
         });
         upload(0, atlas_height());
     }

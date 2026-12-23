@@ -1,7 +1,9 @@
 #pragma once
 
 #include <array>
+#include <map>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include <RmlUi/Core/RenderInterface.h>
@@ -28,6 +30,8 @@ namespace star::ui {
 
         void begin(graphics::DeviceContext& gpu, u32 view_id, const Screen& screen);
         void end();
+
+        void lend(const std::string& source, Handle<graphics::Texture> texture, const Vector2& size);
 
         [[nodiscard]] graphics::Device& device() const noexcept {
             return m_device;
@@ -66,6 +70,11 @@ namespace star::ui {
             Rml::Rectanglef bounds;
         };
 
+        struct Lent {
+            Handle<graphics::Texture> texture;
+            Vector2 size;
+        };
+
         struct Gradient {
             Vector4 settings{};
             Vector4 shape{};
@@ -92,6 +101,7 @@ namespace star::ui {
         std::vector<int> m_indices;
         Handle<graphics::Texture> m_texture;
         Handle<graphics::Texture> m_white;
+        std::map<std::string, Lent> m_lent;
 
         std::optional<Rml::Rectanglei> m_scissor;
         std::optional<Rml::Matrix4f> m_transform;

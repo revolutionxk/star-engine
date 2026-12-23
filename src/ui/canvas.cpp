@@ -107,7 +107,7 @@ namespace star::ui {
     void Canvas::fit(rendering::RenderTarget& target, graphics::Device& device, const u32 width, const u32 height) {
         if (width > 0 && height > 0 && (!target.is_valid() || target.width() != width || target.height() != height))
             target.create(device, width, height, {graphics::TextureFormat::RGBA8},
-                          {.depth = true, .multisampled = true});
+                          {.name = "Interface", .depth = true, .multisampled = true});
     }
 
     const rendering::RenderTarget& Canvas::target() {

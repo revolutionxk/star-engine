@@ -15,6 +15,7 @@ struct OutputFixture {
     }
 
     void finish(rendering::Viewport& viewport) {
+        viewport.allocate();
         rendering::TonemapPass tonemap{device, resources, settings};
         rendering::FxaaPass fxaa{device, resources, settings};
         rendering::ViewAllocator views{context};
@@ -34,7 +35,6 @@ struct OutputFixture {
 
 TEST_CASE_METHOD(OutputFixture, "A window viewport is post-processed and ends in the window", "[rendering][viewport]") {
     rendering::Viewport viewport{device, rendering::ViewportOutput::Window};
-    REQUIRE(viewport.hdr_color_texture().is_valid());
 
     SECTION("with TAA") {
         settings.taa_enabled = true;
@@ -49,6 +49,7 @@ TEST_CASE_METHOD(OutputFixture, "A window viewport is post-processed and ends in
         CHECK(context.draw_count() == 2);
     }
 
+    CHECK(viewport.hdr_color_texture().is_valid());
     CHECK_FALSE(context.last_drawn_framebuffer().is_valid());
 }
 

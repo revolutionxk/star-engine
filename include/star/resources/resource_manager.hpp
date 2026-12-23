@@ -175,8 +175,8 @@ namespace star::resources {
         [[nodiscard]] Result<Shader, AssetError> without_programs(const std::string& name,
                                                                   const Error<AssetError>& error) const;
 
-        [[nodiscard]] bool upload(Mesh& mesh) const;
-        [[nodiscard]] bool upload(Texture& texture) const;
+        [[nodiscard]] bool upload(Mesh& mesh, const std::string& name) const;
+        [[nodiscard]] bool upload(Texture& texture, const std::string& name) const;
 
         void release(const Mesh& mesh) const;
         void release(const Texture& texture) const;

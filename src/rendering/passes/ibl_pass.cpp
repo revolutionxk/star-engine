@@ -19,7 +19,7 @@ namespace star::rendering {
         : m_device(device), m_resources(resources), m_render_system(render_system), m_atlas(device, resources) {}
 
     void IblPass::bake_dfg(const RenderContext& ctx) {
-        if (!m_dfg.create(m_device, DFG_SIZE, DFG_SIZE, {graphics::TextureFormat::RG16F}))
+        if (!m_dfg.create(m_device, DFG_SIZE, DFG_SIZE, {graphics::TextureFormat::RG16F}, {.name = "Reflection table"}))
             return;
         m_post_params = ctx.gpu.uniform("u_postParams", graphics::UniformType::Vec4);
         const u32 view = ctx.frame.views.acquire("Dfg");

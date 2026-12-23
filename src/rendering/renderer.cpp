@@ -18,6 +18,7 @@
 #include "star/rendering/passes/ibl_pass.hpp"
 #include "star/rendering/passes/indirect_light_pass.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
+#include "star/rendering/passes/preview_pass.hpp"
 #include "star/rendering/passes/reflection_probe_pass.hpp"
 #include "star/rendering/passes/scene_passes.hpp"
 #include "star/rendering/passes/shadow_pass.hpp"
@@ -66,6 +67,7 @@ namespace star::rendering {
         add_pass(std::make_unique<TonemapPass>(device, resources, m_post_settings));
         add_pass(std::make_unique<FxaaPass>(device, resources, m_post_settings));
         add_pass(std::make_unique<PickingPass>(device, *m_render_system));
+        add_pass(std::make_unique<PreviewPass>(device));
     }
 
     Renderer::~Renderer() = default;
@@ -146,6 +148,7 @@ namespace star::rendering {
         Viewport& viewport = *view.viewport;
         viewport.set_mode(view.mode);
         viewport.set_render_scale(m_quality.render_scale);
+        viewport.allocate();
 
         if (view.camera && view.camera_transform) {
             viewport.set_camera(*view.camera, *view.camera_transform);
@@ -184,6 +187,7 @@ namespace star::rendering {
         face_frame.view = &view;
         face_frame.quality.fog = Detail::Off;
         face_frame.quality.shadows = std::min(m_quality.shadows, Detail::Low);
+        face->allocate();
         face->update_temporal();
         publish_targets(*face);
         m_render_system->begin_view(*face);

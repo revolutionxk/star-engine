@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <string>
 
 #include "star/core/types.hpp"
 
@@ -22,6 +23,7 @@ namespace star::graphics {
         Usage usage{Usage::Static};
         Type type{Type::Vertex};
         const void* initial_data{nullptr};
+        std::string name{};
     };
 
     struct Buffer;

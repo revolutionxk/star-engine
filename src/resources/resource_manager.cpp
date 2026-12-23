@@ -111,7 +111,7 @@ namespace star::resources {
             if (!raw)
                 continue;
             auto resized = to_texture(std::move(*raw));
-            if (!upload(resized))
+            if (!upload(resized, name))
                 continue;
             resized.pixels = {};
             release(std::exchange(texture, std::move(resized)));
@@ -328,7 +328,7 @@ namespace star::resources {
         }
 
         mesh.bounds = mesh.bounding_box();
-        if (!upload(mesh)) {
+        if (!upload(mesh, name)) {
             STAR_LOG_ERROR(LogCategory::Resources, "Mesh '{}' was refused by the graphics device", name);
             return {};
         }
@@ -341,7 +341,7 @@ namespace star::resources {
             return existing;
         }
 
-        if (!upload(texture)) {
+        if (!upload(texture, name)) {
             STAR_LOG_ERROR(LogCategory::Resources, "Texture '{}' was refused by the graphics device", name);
             return {};
         }
@@ -385,28 +385,32 @@ namespace star::resources {
                 .size_in_bytes = ends.size() * sizeof(u32),
                 .type = graphics::BufferDescriptor::Type::Index32,
                 .initial_data = ends.data(),
+                .name = id_of(handle).name,
             });
         return mesh->edge_buffer;
     }
 
-    bool ResourceManager::upload(Mesh& mesh) const {
+    bool ResourceManager::upload(Mesh& mesh, const std::string& name) const {
         using graphics::BufferDescriptor;
 
         mesh.vertex_buffer = m_device.create_buffer({
             .size_in_bytes = mesh.vertices.size() * sizeof(graphics::Vertex),
             .type = BufferDescriptor::Type::Vertex,
             .initial_data = mesh.vertices.data(),
+            .name = name,
         });
         mesh.index_buffer = m_device.create_buffer({
             .size_in_bytes = mesh.indices.size() * sizeof(u32),
             .type = BufferDescriptor::Type::Index32,
             .initial_data = mesh.indices.data(),
+            .name = name,
         });
         if (!mesh.skin.is_empty())
             mesh.skin_buffer = m_device.create_buffer({
                 .size_in_bytes = mesh.skin.vertices.size() * sizeof(graphics::SkinVertex),
                 .type = BufferDescriptor::Type::Skin,
                 .initial_data = mesh.skin.vertices.data(),
+                .name = name,
             });
         if (mesh.vertex_buffer.is_valid() && mesh.index_buffer.is_valid() &&
             mesh.skin_buffer.is_valid() != mesh.skin.is_empty())
@@ -415,7 +419,7 @@ namespace star::resources {
         return false;
     }
 
-    bool ResourceManager::upload(Texture& texture) const {
+    bool ResourceManager::upload(Texture& texture, const std::string& name) const {
         if (texture.pixels.empty())
             return false;
         u32 width = texture.width;
@@ -439,6 +443,7 @@ namespace star::resources {
             .wrap = texture.use == TextureUse::Environment ? graphics::TextureWrap::Panorama
                                                            : graphics::TextureWrap::Repeat,
             .is_srgb = texture.use == TextureUse::Color,
+            .name = name,
         });
         return texture.handle.is_valid();
     }

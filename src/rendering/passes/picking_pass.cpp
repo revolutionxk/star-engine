@@ -43,7 +43,8 @@ namespace star::rendering {
             return;
 
         if (!m_target.is_valid() || m_target.width() != width || m_target.height() != height)
-            m_target.create(m_device, width, height, {graphics::TextureFormat::RGBA8}, {.depth = true});
+            m_target.create(m_device, width, height, {graphics::TextureFormat::RGBA8},
+                            {.name = "Picking", .depth = true});
         if (!m_readback.is_valid())
             m_readback = m_device.create_readback_texture(1, 1);
         if (!m_target.is_valid() || !m_readback.is_valid())

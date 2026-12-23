@@ -42,6 +42,14 @@ namespace star::ui {
             m_target = index;
         }
 
+        [[nodiscard]] int first() const {
+            return *m_first;
+        }
+
+        [[nodiscard]] int window() const noexcept {
+            return m_window;
+        }
+
         [[nodiscard]] const std::vector<Row>& all() const noexcept {
             return m_rows;
         }

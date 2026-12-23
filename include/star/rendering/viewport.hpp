@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
@@ -28,12 +29,14 @@ namespace star::rendering {
 
     class Viewport {
       public:
-        explicit Viewport(graphics::Device& device, ViewportOutput output = ViewportOutput::Window);
+        explicit Viewport(graphics::Device& device, ViewportOutput output = ViewportOutput::Window,
+                          std::string name = "Screen");
         ~Viewport();
 
         Viewport(const Viewport&) = delete;
         Viewport& operator=(const Viewport&) = delete;
 
+        void allocate();
         void resize(u32 width, u32 height);
         void set_render_scale(f32 scale);
         void forget_history();
@@ -163,6 +166,7 @@ namespace star::rendering {
 
         graphics::Device* m_device;
         ViewportOutput m_output;
+        std::string m_name;
         ViewResources m_resources;
         LightGrid m_light_grid;
 

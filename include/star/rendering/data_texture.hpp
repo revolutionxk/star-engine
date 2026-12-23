@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "star/core/handle.hpp"
@@ -13,7 +14,7 @@ namespace star::graphics {
 namespace star::rendering {
     class DataTexture {
       public:
-        DataTexture(graphics::Device& device, graphics::TextureFormat format, u32 texel_size);
+        DataTexture(graphics::Device& device, graphics::TextureFormat format, u32 texel_size, std::string name);
         ~DataTexture();
 
         DataTexture(const DataTexture&) = delete;
@@ -35,6 +36,7 @@ namespace star::rendering {
         void grow_to(u32 rows);
 
         graphics::Device& m_device;
+        std::string m_name;
         graphics::TextureFormat m_format;
         std::size_t m_row_size;
         Handle<graphics::Texture> m_texture;

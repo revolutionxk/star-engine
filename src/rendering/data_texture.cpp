@@ -3,13 +3,16 @@
 #include <algorithm>
 #include <bit>
 #include <cstring>
+#include <utility>
 
 #include "star/graphics/device.hpp"
 #include "star/graphics/device_context.hpp"
 
 namespace star::rendering {
-    DataTexture::DataTexture(graphics::Device& device, const graphics::TextureFormat format, const u32 texel_size)
-        : m_device(device), m_format(format), m_row_size(static_cast<std::size_t>(WIDTH) * texel_size) {
+    DataTexture::DataTexture(graphics::Device& device, const graphics::TextureFormat format, const u32 texel_size,
+                             std::string name)
+        : m_device(device), m_name(std::move(name)), m_format(format),
+          m_row_size(static_cast<std::size_t>(WIDTH) * texel_size) {
         grow_to(1);
     }
 
@@ -30,6 +33,7 @@ namespace star::rendering {
             .height = m_rows,
             .format = m_format,
             .wrap = graphics::TextureWrap::Clamp,
+            .name = m_name,
         });
     }
 

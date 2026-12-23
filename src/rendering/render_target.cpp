@@ -22,7 +22,7 @@ namespace star::rendering {
         m_options = options;
         m_color_formats = std::move(color_formats);
 
-        const auto create_attachment = [&](const graphics::TextureFormat format) {
+        const auto create_attachment = [&](const graphics::TextureFormat format, const std::string& part) {
             return m_device->create_texture({
                 .width = width,
                 .height = height,
@@ -31,11 +31,14 @@ namespace star::rendering {
                 .usage = graphics::TextureUsage::RenderTarget,
                 .wrap = options.wrap,
                 .multisampled = options.multisampled,
+                .name = options.name + part,
             });
         };
 
         for (const auto format : m_color_formats) {
-            m_color_textures.push_back(create_attachment(format));
+            const auto number = m_color_textures.size() + 1;
+            m_color_textures.push_back(
+                create_attachment(format, m_color_formats.size() > 1 ? " " + std::to_string(number) : std::string{}));
             if (!m_color_textures.back().is_valid()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "RenderTarget: Failed to create a color texture");
                 destroy();
@@ -44,7 +47,7 @@ namespace star::rendering {
         }
 
         if (options.depth) {
-            m_depth_texture = create_attachment(options.depth_format);
+            m_depth_texture = create_attachment(options.depth_format, " depth");
             if (!m_depth_texture.is_valid()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "RenderTarget: Failed to create depth texture");
                 destroy();

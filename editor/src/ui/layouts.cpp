@@ -19,19 +19,19 @@ namespace star::editor {
         static const std::vector<NamedLayout> LAYOUTS{
             {"Default", "panels-top-left",
              row({tabs({"Hierarchy"}, 250.0f), column({tabs({"Scene", "Game"}), tabs({"Content", "Console"}, 230.0f)}),
-                  tabs({"Inspector", "Rendering", "Metrics"}, 330.0f)})},
+                  tabs({"Inspector", "Rendering", "Metrics", "GPU"}, 330.0f)})},
             {"Scene and game side by side", "grid-2x2",
              row({tabs({"Hierarchy"}, 230.0f),
                   column(
                       {row({tabs({"Scene"}, 500.0f), tabs({"Game"}, 500.0f)}), tabs({"Content", "Console"}, 210.0f)}),
-                  tabs({"Inspector", "Rendering", "Metrics"}, 320.0f)})},
+                  tabs({"Inspector", "Rendering", "Metrics", "GPU"}, 320.0f)})},
             {"Tall panels on the right", "layers",
              row({column({tabs({"Scene", "Game"}), tabs({"Content", "Console"}, 210.0f)}), tabs({"Hierarchy"}, 240.0f),
-                  tabs({"Inspector", "Rendering", "Metrics"}, 330.0f)})},
+                  tabs({"Inspector", "Rendering", "Metrics", "GPU"}, 330.0f)})},
             {"Animation", "workflow",
              row({tabs({"Hierarchy"}, 230.0f),
                   column({tabs({"Scene", "Game"}), tabs({"Graph", "Content", "Console"}, 380.0f)}),
-                  tabs({"Inspector", "Rendering", "Metrics"}, 300.0f)})},
+                  tabs({"Inspector", "Rendering", "Metrics", "GPU"}, 300.0f)})},
             {"Only the scene", "monitor", tabs({"Scene", "Game"})},
         };
         return LAYOUTS;

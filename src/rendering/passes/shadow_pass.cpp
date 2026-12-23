@@ -137,7 +137,7 @@ namespace star::rendering {
 
         if ((!m_target.is_valid() || m_target.width() != atlas.width() || m_target.height() != atlas.height()) &&
             !m_target.create(m_device, atlas.width(), atlas.height(), {},
-                             {.depth = true, .depth_format = graphics::TextureFormat::D16}))
+                             {.name = "Shadows", .depth = true, .depth_format = graphics::TextureFormat::D16}))
             return;
 
         RenderSystem::ShadowState state{

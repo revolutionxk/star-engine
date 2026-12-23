@@ -18,7 +18,7 @@ namespace star::rendering {
         m_probes = probes;
         ++m_revision;
         m_target.create(m_device, width, width / 2 * strips(), {graphics::TextureFormat::RGBA16F},
-                        {.wrap = graphics::TextureWrap::Panorama});
+                        {.name = "Environment", .wrap = graphics::TextureWrap::Panorama});
     }
 
     void EnvironmentAtlas::release() {

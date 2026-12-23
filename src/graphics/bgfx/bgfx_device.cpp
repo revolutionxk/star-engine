@@ -221,6 +221,12 @@ namespace star::graphics {
                 return Handle<Buffer>{};
         }
 
+        const bool is_index =
+            descriptor.type == BufferDescriptor::Type::Index16 || descriptor.type == BufferDescriptor::Type::Index32;
+        m_inventory.add({.kind = is_index ? ResourceKind::IndexBuffer : ResourceKind::VertexBuffer,
+                         .id = handle_id,
+                         .name = descriptor.name,
+                         .bytes = descriptor.size_in_bytes});
         STAR_LOG_DEBUG(LogCategory::Graphics, "Created buffer (handle: {}, size: {} bytes)", handle_id,
                        descriptor.size_in_bytes);
 
@@ -266,6 +272,21 @@ namespace star::graphics {
             return Handle<Texture>{};
         }
 
+        if (!descriptor.name.empty())
+            bgfx::setName(bgfx_handle, descriptor.name.c_str());
+        m_inventory.add(
+            {.kind = descriptor.usage == TextureUsage::RenderTarget ? ResourceKind::Target : ResourceKind::Texture,
+             .id = bgfx_handle.idx,
+             .name = descriptor.name,
+             .width = descriptor.width,
+             .height = descriptor.height,
+             .depth = descriptor.depth,
+             .mip_levels = descriptor.mip_levels,
+             .format = descriptor.format,
+             .is_srgb = descriptor.is_srgb,
+             .is_multisampled = descriptor.multisampled,
+             .is_readable = (flags & BGFX_TEXTURE_RT_WRITE_ONLY) == 0,
+             .bytes = bytes_of(descriptor)});
         return Handle<Texture>{bgfx_handle.idx, 0};
     }
 
@@ -295,12 +316,14 @@ namespace star::graphics {
         };
 
         u32 uniform_bytes = 0;
+        u64 bytecode = 0;
         for (const auto& stage : descriptor.stages) {
             if (stage.bytecode.empty()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "Shader stage has no bytecode");
                 continue;
             }
             uniform_bytes += uniform_block_size(stage.bytecode);
+            bytecode += stage.bytecode.size();
 
             const auto* mem = bgfx::copy(stage.bytecode.data(), static_cast<u32>(stage.bytecode.size()));
             const auto shader_handle = bgfx::createShader(mem);
@@ -343,6 +366,7 @@ namespace star::graphics {
         STAR_LOG_DEBUG(LogCategory::Graphics, "Created shader program '{}' (handle: {})", descriptor.name, program.idx);
 
         const Handle<Shader> handle{program.idx, 0};
+        m_inventory.add({.kind = ResourceKind::Shader, .id = handle.id, .name = descriptor.name, .bytes = bytecode});
         static_cast<BGFXDeviceContext&>(*m_context).set_uniform_cost(handle, uniform_bytes);
         return handle;
     }
@@ -352,6 +376,7 @@ namespace star::graphics {
             return;
         }
 
+        m_inventory.remove(ResourceKind::VertexBuffer, handle.id);
         const auto idx = static_cast<u16>(handle.id);
         switch (buffer_kind(handle.id)) {
             case BufferKind::StaticVertex: {
@@ -384,6 +409,7 @@ namespace star::graphics {
             return;
         }
 
+        m_inventory.remove(ResourceKind::Texture, handle.id);
         bgfx::TextureHandle bgfx_handle{static_cast<u16>(handle.id)};
 
         if (bgfx::isValid(bgfx_handle)) {
@@ -396,6 +422,7 @@ namespace star::graphics {
             return;
         }
 
+        m_inventory.remove(ResourceKind::Shader, handle.id);
         bgfx::ProgramHandle bgfx_handle{static_cast<u16>(handle.id)};
 
         if (bgfx::isValid(bgfx_handle)) {

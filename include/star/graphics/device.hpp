@@ -5,6 +5,7 @@
 
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
+#include "star/graphics/inventory.hpp"
 #include "star/graphics/shader.hpp"
 #include "star/graphics/texture.hpp"
 #include "star/math/math.hpp"
@@ -82,6 +83,10 @@ namespace star::graphics {
             return m_gpu_profiling;
         }
 
+        [[nodiscard]] const Inventory& inventory() const noexcept {
+            return m_inventory;
+        }
+
         bool is_initialized() const {
             return m_initialized;
         }
@@ -97,6 +102,7 @@ namespace star::graphics {
         GraphicsDeviceConfig m_config;
         DeviceCaps m_caps;
         bool m_gpu_profiling = false;
+        Inventory m_inventory;
         std::unique_ptr<DeviceContext> m_context;
     };
 } // namespace star::graphics

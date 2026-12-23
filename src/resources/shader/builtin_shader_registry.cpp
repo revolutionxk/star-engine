@@ -28,6 +28,8 @@ namespace star::resources {
         {BuiltinShader::SkyCapture, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_sky_capture)},
         {BuiltinShader::Debug, BGFX_EMBEDDED_SHADER(v_debug), BGFX_EMBEDDED_SHADER(f_debug)},
         {BuiltinShader::DebugEdges, BGFX_EMBEDDED_SHADER(v_debug_edges), BGFX_EMBEDDED_SHADER(f_debug)},
+        {BuiltinShader::Preview, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_preview)},
+        {BuiltinShader::PreviewMesh, BGFX_EMBEDDED_SHADER(v_preview_mesh), BGFX_EMBEDDED_SHADER(f_preview_mesh)},
         {BuiltinShader::Grid, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_grid)},
         {BuiltinShader::Picking, BGFX_EMBEDDED_SHADER(v_pick), BGFX_EMBEDDED_SHADER(f_pick)},
         {BuiltinShader::Shadow, BGFX_EMBEDDED_SHADER(v_shadow), BGFX_EMBEDDED_SHADER(f_shadow)},

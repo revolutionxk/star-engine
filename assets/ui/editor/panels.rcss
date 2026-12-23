@@ -24,7 +24,7 @@
 	display: flex;
 	align-items: center;
 	height: 24dp;
-	padding: 0 8dp;
+	padding: 0 14dp 0 8dp;
 	box-sizing: border-box;
 	white-space: nowrap;
 	overflow: hidden;

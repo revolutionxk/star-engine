@@ -101,9 +101,9 @@ select selectbox option:hover { background-color: var(--raised); }
 select selectbox option:checked { color: var(--accent); }
 
 scrollbarvertical { width: 10dp; }
-scrollbarvertical sliderbar { width: 6dp; min-height: 24dp; margin-left: 2dp; background-color: var(--raised); border-radius: 3dp; }
+scrollbarvertical sliderbar { width: 6dp; min-height: 24dp; border-left: 2dp transparent; border-right: 2dp transparent; background-color: var(--raised); border-radius: 5dp; }
 scrollbarhorizontal { height: 10dp; }
-scrollbarhorizontal sliderbar { height: 6dp; min-width: 24dp; margin-top: 2dp; background-color: var(--raised); border-radius: 3dp; }
+scrollbarhorizontal sliderbar { height: 6dp; min-width: 24dp; border-top: 2dp transparent; border-bottom: 2dp transparent; background-color: var(--raised); border-radius: 5dp; }
 scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover { background-color: var(--raised-hover); }
 scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: var(--text-soft); }
 
@@ -182,7 +182,8 @@ pad thumb { position: absolute; }
 
 graph { display: block; height: 72dp; background-color: var(--field); color: var(--class-o); border-color: var(--class-m); }
 
-rows { position: relative; display: block; overflow: hidden auto; }
+rows { position: relative; z-index: 0; display: block; overflow: hidden auto; }
+rows scrollbarvertical { z-index: 1; }
 
 @keyframes drop-down
 {

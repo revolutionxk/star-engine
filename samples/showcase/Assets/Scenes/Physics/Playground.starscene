@@ -4045,6 +4045,66 @@
             }
           },
           "name": "Starter slope"
+        },
+        {
+          "components": {
+            "Bomb": {
+              "Radius": 5.0,
+              "Force": 10.0,
+              "Blast": {
+                "sound": {
+                  "name": "Assets/Sounds/Break.ogg"
+                }
+              }
+            },
+            "Collider": {
+              "half_extents": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "half_height": 0.5,
+              "radius": 0.4,
+              "shape": "Sphere"
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Dark.starmat",
+                "uuid": "651bb824af47b6b5b809d01d0d88b9eb"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "RigidBody": {
+              "friction": 0.5,
+              "motion": "Dynamic",
+              "restitution": 0.0
+            },
+            "Transform": {
+              "position": {
+                "x": 5.2,
+                "y": 0.4,
+                "z": 9.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.4,
+                "y": 0.4,
+                "z": 0.4
+              }
+            }
+          },
+          "name": "Bomb"
         }
       ],
       "components": {

@@ -7,14 +7,12 @@
 #include "star/graphics/device_context.hpp"
 #include "star/ui/model.hpp"
 
-namespace star::graphics {
-    class Device;
-} // namespace star::graphics
-
 namespace star::editor {
+    class EditorWindow;
+
     class MetricsPanel final : public Panel {
       public:
-        explicit MetricsPanel(graphics::Device& device) : Panel("Metrics", "activity"), m_device(device) {}
+        explicit MetricsPanel(EditorWindow& editor) : Panel("Metrics", "activity"), m_editor(editor) {}
 
         [[nodiscard]] std::string view() const override {
             return "metrics";
@@ -63,9 +61,10 @@ namespace star::editor {
         };
 
         [[nodiscard]] std::vector<Group> read_stats() const;
+        [[nodiscard]] Group read_stages(f64 waiting) const;
         [[nodiscard]] std::vector<Pass> read_passes();
 
-        graphics::Device& m_device;
+        EditorWindow& m_editor;
         std::vector<graphics::ViewStats> m_views;
         f32 m_since_shown{1.0f};
         f32 m_time{0.0f};

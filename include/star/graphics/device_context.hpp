@@ -1,4 +1,6 @@
 #pragma once
+#include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -7,6 +9,7 @@
 #include "pipeline_state.hpp"
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
+#include "star/graphics/capture_error.hpp"
 #include "texture.hpp"
 
 namespace star::graphics {
@@ -90,6 +93,14 @@ namespace star::graphics {
         }
 
         virtual void end_frame() = 0;
+
+        [[nodiscard]] virtual Result<void, CaptureError> capture_frame(const std::filesystem::path& /*folder*/) {
+            return fail(CaptureError::NoTool);
+        }
+
+        [[nodiscard]] virtual std::optional<std::filesystem::path> take_capture() {
+            return std::nullopt;
+        }
 
         virtual void resize(u32 width, u32 height) = 0;
         virtual void set_vsync(bool enabled) = 0;

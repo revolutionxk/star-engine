@@ -1,10 +1,12 @@
 #include "metrics_panel.hpp"
 
 #include <algorithm>
+#include <array>
 #include <map>
 
 #include <spdlog/fmt/fmt.h>
 
+#include "../editor_window.hpp"
 #include "star/graphics/device.hpp"
 
 namespace star::editor {
@@ -20,7 +22,7 @@ namespace star::editor {
     }
 
     void MetricsPanel::show_in(ui::Model& model) {
-        m_times_passes = m_device.caps().times_passes;
+        m_times_passes = m_editor.device().caps().times_passes;
         model.show("last_frame", m_last_frame);
         model.show("frame", m_frame);
         model.show("rate", m_rate);
@@ -34,8 +36,8 @@ namespace star::editor {
         m_time += delta_time;
         ++m_frames;
         m_since_shown += delta_time;
-        if (m_device.gpu_profiling() != is_visible())
-            m_device.set_gpu_profiling(is_visible());
+        if (auto& device = m_editor.device(); device.gpu_profiling() != is_visible())
+            device.set_gpu_profiling(is_visible());
         if (!is_visible() || m_since_shown < SECONDS_BETWEEN_READINGS)
             return;
 
@@ -50,7 +52,7 @@ namespace star::editor {
     }
 
     std::vector<MetricsPanel::Group> MetricsPanel::read_stats() const {
-        const auto stats = m_device.context()->frame_stats();
+        const auto stats = m_editor.device().context()->frame_stats();
         return {
             {"",
              {{"CPU", in_ms(stats.cpu_frame_ms)},
@@ -58,15 +60,31 @@ namespace star::editor {
               {"Waiting for the GPU", in_ms(stats.wait_render_ms)},
               {"Draw calls", std::to_string(stats.draw_calls)},
               {"Triangles", std::to_string(stats.triangles)}}},
+            read_stages(stats.wait_render_ms),
             {"Memory",
-             {{"Textures", fmt::format("{} in {}", in_megabytes(stats.texture_memory), stats.textures)},
-              {"Render targets", fmt::format("{} in {}", in_megabytes(stats.render_target_memory), stats.framebuffers)},
+             {{"On the GPU", in_megabytes(m_editor.device().inventory().bytes())},
               {"Vertices this frame", fmt::format("{:.0f} KB", static_cast<f64>(stats.transient_vb_used) / 1024.0)}}},
         };
     }
 
+    MetricsPanel::Group MetricsPanel::read_stages(const f64 waiting) const {
+        constexpr std::array names{
+            "Physics", "Scripts", "Animation", "Sound", "Preparing the scene", "Editor and screens", "Drawing"};
+        const auto simulated = m_editor.simulation().times().take();
+        const auto shown = m_editor.times().take();
+        Group group{"What the CPU does in a frame", {}};
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            f64 spent = (simulated[i] + shown[i]) / m_frames;
+            if (static_cast<Stage>(i) == Stage::Drawing)
+                spent = std::max(spent - waiting, 0.0);
+            if (spent > 0.0)
+                group.figures.push_back({names[i], in_ms(spent)});
+        }
+        return group;
+    }
+
     std::vector<MetricsPanel::Pass> MetricsPanel::read_passes() {
-        m_device.context()->collect_view_stats(m_views);
+        m_editor.device().context()->collect_view_stats(m_views);
         std::vector<std::string> names;
         std::map<std::string, std::pair<f64, f64>> times;
         for (const auto& view : m_views) {

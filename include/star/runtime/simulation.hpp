@@ -4,6 +4,7 @@
 
 #include "star/animation/animation_system.hpp"
 #include "star/audio/audio_system.hpp"
+#include "star/core/stage_times.hpp"
 #include "star/core/types.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/rendering/debug_overlay.hpp"
@@ -48,6 +49,10 @@ namespace star::runtime {
             return m_audio;
         }
 
+        [[nodiscard]] StageTimes& times() noexcept {
+            return m_times;
+        }
+
         [[nodiscard]] bool wants_to_quit() const noexcept;
         [[nodiscard]] bool locks_mouse() const noexcept;
 
@@ -59,6 +64,7 @@ namespace star::runtime {
         animation::AnimationSystem m_animation;
         audio::AudioSystem m_audio;
         rendering::DebugOverlay m_overlay;
+        StageTimes m_times;
         scene::Scene* m_scene{nullptr};
         resources::ResourceManager* m_resources{nullptr};
         scripting::ScriptHost* m_scripts{nullptr};

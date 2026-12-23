@@ -46,6 +46,7 @@ namespace star::editor {
 
         void play();
         void pause();
+        void step_frame();
         void stop();
 
         [[nodiscard]] PlayState play_state() const noexcept {
@@ -109,6 +110,7 @@ namespace star::editor {
         bool open_scene(const std::filesystem::path& path);
         void import_file(const std::filesystem::path& path);
         void open_asset(const std::filesystem::path& path);
+        void capture_frame();
 
         void create(const Preset& preset, const ecs::Entity& parent);
         [[nodiscard]] Handle<resources::Material> load_material(const std::string& name);
@@ -172,6 +174,7 @@ namespace star::editor {
         void remember_scene(const std::filesystem::path& path);
         void collect_file_requests();
         void collect_imported_models();
+        void show_captured_frame();
         void update_window_title() const;
         void add_script(const ecs::Entity& entity, const std::filesystem::path& file);
         void add_new_script();

@@ -20,6 +20,7 @@
 #include "star/core/text.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/dynamic_component.hpp"
+#include "star/graphics/device_context.hpp"
 #include "star/platform/system.hpp"
 #include "star/publish/game_exporter.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -103,6 +104,7 @@ namespace star::editor {
         window().set_edited(has_unsaved_changes());
         collect_file_requests();
         collect_imported_models();
+        show_captured_frame();
         if (project)
             m_shader_watcher->update(project->root(), delta_time);
         m_code->update(delta_time);
@@ -515,6 +517,22 @@ namespace star::editor {
             platform::show_file(path);
     }
 
+    void EditorWindow::capture_frame() {
+        const auto folder = m_projects.active()->cache_dir() / "Captures";
+        std::error_code ec;
+        std::filesystem::create_directories(folder, ec);
+        if (const auto begun = device().context()->capture_frame(folder); !begun)
+            m_notifications.error("Could not capture a frame", describe(begun.error()));
+    }
+
+    void EditorWindow::show_captured_frame() {
+        const auto file = device().context()->take_capture();
+        if (!file)
+            return;
+        m_notifications.info("Captured a frame");
+        platform::show_file(*file);
+    }
+
     void EditorWindow::create(const Preset& preset, const ecs::Entity& parent) {
         auto& world = scene().world();
         auto components = preset.components({world, resources()});
@@ -597,6 +615,16 @@ namespace star::editor {
         else if (m_play_state == PlayState::Paused)
             m_play_state = PlayState::Playing;
         m_simulation.set_paused(m_play_state == PlayState::Paused);
+    }
+
+    void EditorWindow::step_frame() {
+        if (m_play_state != PlayState::Paused)
+            return;
+        const f32 step = application::Application::instance().game_loop().config().fixed_timestep;
+        m_simulation.fixed_update(step);
+        m_simulation.update(step, 1.0f);
+        if (m_simulation.wants_to_quit())
+            stop();
     }
 
     void EditorWindow::stop() {

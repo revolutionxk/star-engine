@@ -109,7 +109,7 @@ namespace star::editor {
         m_dock->add<ConsolePanel>(*m_popups);
         m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors, *m_scripts);
         m_dock->add<RenderingPanel>(m_editor, m_properties, *m_popups, *m_colors);
-        m_dock->add<MetricsPanel>(device);
+        m_dock->add<MetricsPanel>(m_editor);
         m_dock->add<GpuPanel>(m_editor);
         m_graph = &m_dock->add<GraphPanel>(m_editor, m_properties, *m_popups, *m_colors);
 
@@ -634,6 +634,10 @@ namespace star::editor {
                              },
                          .shortcut = {.key = platform::KeyCode::Space, .shift = true},
                          .icon = "maximize-2"});
+        items.push_back({.label = "Capture a frame",
+                         .action = [this] { m_editor.capture_frame(); },
+                         .icon = "aperture",
+                         .enabled = m_editor.projects().active() != nullptr});
         items.push_back({.label = "Reload the interface",
                          .action = [this] { reload(); },
                          .shortcut = {.key = platform::KeyCode::F5}});

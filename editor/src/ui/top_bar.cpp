@@ -43,6 +43,7 @@ namespace star::editor {
         model.on("find", [this] { m_find(); });
         model.on("play", [this] { m_editor.play(); });
         model.on("pause", [this] { m_editor.pause(); });
+        model.on("step", [this] { m_editor.step_frame(); });
         model.on("stop", [this] { m_editor.stop(); });
         model.on("minimize", [&window] { window.minimize(); });
         model.on("toggle_maximized", [&window] { window.toggle_maximized(); });

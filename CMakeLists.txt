@@ -73,6 +73,15 @@ file(GLOB_RECURSE STAR_GRAPHICS_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/graphics/*.cpp" "${SRC_DIR}/graphics/*.hpp" "${SRC_DIR}/graphics/*.h"
         "${INCLUDE_DIR}/star/graphics/*.hpp" "${INCLUDE_DIR}/star/graphics/*.h"
 )
+if (APPLE)
+    set(STAR_METAL_CAPTURE "${SRC_DIR}/graphics/bgfx/metal_capture.mm")
+    set_source_files_properties("${STAR_METAL_CAPTURE}" PROPERTIES
+            COMPILE_OPTIONS "-fobjc-arc"
+            SKIP_PRECOMPILE_HEADERS ON
+    )
+    list(REMOVE_ITEM STAR_GRAPHICS_SRC "${SRC_DIR}/graphics/bgfx/renderdoc_capture.cpp")
+    list(APPEND STAR_GRAPHICS_SRC "${STAR_METAL_CAPTURE}")
+endif ()
 file(GLOB_RECURSE STAR_RESOURCES_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/resources/*.cpp" "${SRC_DIR}/resources/*.hpp" "${SRC_DIR}/resources/*.h"
         "${INCLUDE_DIR}/star/resources/*.hpp" "${INCLUDE_DIR}/star/resources/*.h"
@@ -209,6 +218,7 @@ star_add_module(star_graphics
                 "${BGFX_INCLUDE_DIR}"
                 "${BIMG_INCLUDE_DIR}"
                 "${BX_INCLUDE_DIR}"
+                "${bgfx_SOURCE_DIR}/bgfx/3rdparty"
         DEPS star_core bgfx bimg bx shaders
 )
 

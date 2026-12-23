@@ -1,4 +1,4 @@
-<div class="big-figure">{{total}} <span>on the GPU</span></div>
+<div class="upload-total"><div class="big-figure">{{total}} <span>on the GPU</span></div><div class="tool" tip="Capture a frame" data-event-click="capture()"><svg src="/icons/aperture.svg"/></div></div>
 <div class="shares"><div class="share" data-for="share : shares" data-attr-class="'share ' + share.color" data-class-off="!share.is_on" data-style-width="share.part + '%'"><div/></div></div>
 <div class="legend" data-for="share, i : shares" data-class-off="!share.is_on" data-event-click="toggle(i)">
 	<div data-attr-class="'share ' + share.color"/><div class="name">{{share.name}}</div><div class="count">{{share.count}}</div><div class="size">{{share.size}}</div>

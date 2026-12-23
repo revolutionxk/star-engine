@@ -175,6 +175,8 @@ graph { margin: 8dp 14dp; }
 .metric.heading { padding-top: 10dp; font-size: 12dp; }
 .metric.heading .name, .metric.heading .second { color: var(--text-faint); }
 
+.upload-total { display: flex; flex: 0 0 auto; align-items: flex-end; padding-right: 10dp; }
+.upload-total .big-figure { flex: 1 1 0; }
 .shares { display: flex; flex: 0 0 auto; height: 6dp; margin: 10dp 14dp 8dp 14dp; border-radius: 3dp; overflow: hidden; background-color: var(--field); }
 .share { transition: width var(--smooth) quartic-out, opacity var(--quick) cubic-out; }
 .shares .share { flex: 0 1 auto; height: 6dp; }

@@ -94,6 +94,7 @@ namespace star::editor {
             show_items();
         });
         model.on("select", [this](const std::string& key) { select(key == m_selected ? "" : key); });
+        model.on("capture", [this] { m_editor.capture_frame(); });
         model.on("close", [this] { select(""); });
         model.on("look_at", [this](const int channel) { m_channel = channel; });
     }

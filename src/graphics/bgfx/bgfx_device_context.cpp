@@ -111,11 +111,20 @@ namespace star::graphics {
 
     void BGFXDeviceContext::end_frame() {
         m_frame_number = bgfx::frame();
+        m_capture->next_frame();
 
         const u32 rejected = m_uniform_budget.next_frame();
         if (rejected > 0 && !m_out_of_uniform_space)
             STAR_LOG_WARN(LogCategory::Graphics, "Scene does not fit in one frame: {} draws skipped", rejected);
         m_out_of_uniform_space = rejected > 0;
+    }
+
+    Result<void, CaptureError> BGFXDeviceContext::capture_frame(const std::filesystem::path& folder) {
+        return m_capture->begin(folder);
+    }
+
+    std::optional<std::filesystem::path> BGFXDeviceContext::take_capture() {
+        return m_capture->take();
     }
 
     void BGFXDeviceContext::blit(const u32 view_id, const Handle<Texture> dst, const u16 dst_x, const u16 dst_y,

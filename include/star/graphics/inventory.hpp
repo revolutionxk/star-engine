@@ -46,6 +46,13 @@ namespace star::graphics {
             return it != m_records.end() ? &it->second : nullptr;
         }
 
+        [[nodiscard]] u64 bytes() const {
+            u64 total = 0;
+            for (const auto& [key, record] : m_records)
+                total += record.bytes;
+            return total;
+        }
+
         [[nodiscard]] const std::unordered_map<u64, ResourceRecord>& records() const noexcept {
             return m_records;
         }

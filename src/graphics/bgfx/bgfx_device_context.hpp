@@ -2,6 +2,7 @@
 #include <unordered_map>
 
 #include "bgfx/bgfx.h"
+#include "frame_capture.hpp"
 #include "star/graphics/device_context.hpp"
 #include "uniform_budget.hpp"
 
@@ -20,6 +21,8 @@ namespace star::graphics {
         ~BGFXDeviceContext() override;
 
         void end_frame() override;
+        [[nodiscard]] Result<void, CaptureError> capture_frame(const std::filesystem::path& folder) override;
+        [[nodiscard]] std::optional<std::filesystem::path> take_capture() override;
 
         void resize(u32 width, u32 height) override;
         void set_vsync(bool enabled) override;
@@ -74,6 +77,7 @@ namespace star::graphics {
         u32 m_reset_flags{0};
         std::unordered_map<std::string, bgfx::UniformHandle, TransparentStringHash, std::equal_to<>> m_uniform_cache;
         UniformBudget m_uniform_budget;
+        std::unique_ptr<FrameCapture> m_capture{FrameCapture::create()};
         bool m_out_of_uniform_space{false};
     };
 } // namespace star::graphics

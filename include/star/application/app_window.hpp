@@ -4,6 +4,7 @@
 #include <string>
 
 #include "layer_stack.hpp"
+#include "star/core/stage_times.hpp"
 #include "star/core/types.hpp"
 #include "star/platform/window.hpp"
 #include "star/platform/window_config.hpp"
@@ -93,6 +94,10 @@ namespace star::application {
             return *m_ui;
         }
 
+        [[nodiscard]] StageTimes& times() noexcept {
+            return m_times;
+        }
+
       protected:
         virtual bool on_initialize() {
             return true;
@@ -130,6 +135,7 @@ namespace star::application {
         std::unique_ptr<ui::Ui> m_ui;
 
         scene::SceneRenderExtractor m_scene_extractor;
+        StageTimes m_times;
         rendering::RenderScene m_render_scene{};
         LayerStack m_layers;
 

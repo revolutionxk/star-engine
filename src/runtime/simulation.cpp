@@ -63,28 +63,28 @@ namespace star::runtime {
         if (!m_scene)
             return;
         m_overlay.begin_fixed_step();
-        m_physics.settle(m_scene->world());
+        m_times.measure(Stage::Physics, [&] { m_physics.settle(m_scene->world()); });
         if (m_scripts)
-            m_scripts->fixed_update(fixed_dt);
-        m_physics.update(m_scene->world(), fixed_dt);
+            m_times.measure(Stage::Scripts, [&] { m_scripts->fixed_update(fixed_dt); });
+        m_times.measure(Stage::Physics, [&] { m_physics.update(m_scene->world(), fixed_dt); });
         if (m_scripts)
-            m_scripts->send(m_physics.take_contacts());
+            m_times.measure(Stage::Scripts, [&] { m_scripts->send(m_physics.take_contacts()); });
     }
 
     void Simulation::update(const f32 delta_time, const f32 alpha) {
         if (!m_scene)
             return;
         m_overlay.begin_frame(delta_time);
-        m_physics.blend(m_scene->world(), alpha);
+        m_times.measure(Stage::Physics, [&] { m_physics.blend(m_scene->world(), alpha); });
         if (m_scripts) {
-            m_scripts->update(delta_time);
+            m_times.measure(Stage::Scripts, [&] { m_scripts->update(delta_time); });
             if (const auto next = m_scripts->take_requested_scene(); !next.empty())
                 open_scene(next);
         }
-        m_animation.update(m_scene->world(), *m_resources, delta_time);
+        m_times.measure(Stage::Animation, [&] { m_animation.update(m_scene->world(), *m_resources, delta_time); });
         if (m_scripts)
-            m_scripts->send(m_animation.take_events());
-        m_audio.update(m_scene->world(), *m_resources);
+            m_times.measure(Stage::Scripts, [&] { m_scripts->send(m_animation.take_events()); });
+        m_times.measure(Stage::Sound, [&] { m_audio.update(m_scene->world(), *m_resources); });
     }
 
     void Simulation::open_scene(const std::string& name) {

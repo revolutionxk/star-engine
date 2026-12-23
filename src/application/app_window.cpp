@@ -113,8 +113,10 @@ namespace star::application {
     void AppWindow::update(const f32 delta_time) {
         m_scenes->update(delta_time);
         on_update(delta_time);
-        for (const auto& layer : m_layers)
-            layer->update(delta_time);
+        m_times.measure(Stage::Interface, [&] {
+            for (const auto& layer : m_layers)
+                layer->update(delta_time);
+        });
     }
 
     void AppWindow::fixed_update(const f32 fixed_dt) {
@@ -125,14 +127,16 @@ namespace star::application {
         auto* scene = m_scenes->active_scene();
         if (scene) {
             on_frame(delta_time, alpha);
-            m_scene_extractor.extract(*scene, m_render_scene);
+            m_times.measure(Stage::Gathering, [&] { m_scene_extractor.extract(*scene, m_render_scene); });
         }
 
-        for (const auto& layer : m_layers)
-            layer->pre_render(delta_time);
-        m_ui->show_screens_of(scene ? &scene->world() : nullptr);
-        m_ui->update();
-        m_renderer->render(scene ? &m_render_scene : nullptr, delta_time);
+        m_times.measure(Stage::Interface, [&] {
+            for (const auto& layer : m_layers)
+                layer->pre_render(delta_time);
+            m_ui->show_screens_of(scene ? &scene->world() : nullptr);
+            m_ui->update();
+        });
+        m_times.measure(Stage::Drawing, [&] { m_renderer->render(scene ? &m_render_scene : nullptr, delta_time); });
 
         on_render();
         for (const auto& layer : m_layers)

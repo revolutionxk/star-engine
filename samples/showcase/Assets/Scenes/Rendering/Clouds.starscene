@@ -1,0 +1,1469 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 3.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": -0.07134019722713947,
+            "y": 0.9285074979292518,
+            "z": 0.26624524067366884,
+            "w": 0.24879283423638535
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "Clouds": {
+          "coverage": 0.48,
+          "wind": {
+            "x": 22.0,
+            "y": 9.0
+          }
+        }
+      },
+      "name": "Clouds"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Grass.starmat",
+            "uuid": "2e0334c48f2e02a46403f1ae2f178e29"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -1.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 900.0,
+            "y": 1.0,
+            "z": 900.0
+          }
+        }
+      },
+      "name": "Ground"
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Town",
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -52.85017055005129,
+                "y": 18.66962393383693,
+                "z": -226.81318173660958
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.362181433337714,
+                "y": 18.66962393383693,
+                "z": 4.362181433337714
+              }
+            }
+          },
+          "name": "Tower 0"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -40.293324926224344,
+                "y": 15.656150396977825,
+                "z": -247.24023654956451
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.187478292209924,
+                "y": 15.656150396977825,
+                "z": 4.187478292209924
+              }
+            }
+          },
+          "name": "Tower 1"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -24.548354588772156,
+                "y": 16.5719923296191,
+                "z": -207.0541399720545
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.295552530394946,
+                "y": 16.5719923296191,
+                "z": 4.295552530394946
+              }
+            }
+          },
+          "name": "Tower 2"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 134.23491021224623,
+                "y": 17.242934993668555,
+                "z": -121.26229853901785
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.309310241680702,
+                "y": 17.242934993668555,
+                "z": 4.309310241680702
+              }
+            }
+          },
+          "name": "Tower 3"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -135.12320598306857,
+                "y": 16.689962856678946,
+                "z": -211.36199883931735
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.665874082208026,
+                "y": 16.689962856678946,
+                "z": 4.665874082208026
+              }
+            }
+          },
+          "name": "Tower 4"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -106.72347499276874,
+                "y": 11.478118306140622,
+                "z": -234.08570762275895
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 8.080631795600157,
+                "y": 11.478118306140622,
+                "z": 8.080631795600157
+              }
+            }
+          },
+          "name": "Tower 5"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -119.0832862669226,
+                "y": 8.945291562530013,
+                "z": -134.3350338894057
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.487152879973667,
+                "y": 8.945291562530013,
+                "z": 4.487152879973667
+              }
+            }
+          },
+          "name": "Tower 6"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 19.310487940016003,
+                "y": 15.424704397383328,
+                "z": -123.81788950181814
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.658601232900928,
+                "y": 15.424704397383328,
+                "z": 6.658601232900928
+              }
+            }
+          },
+          "name": "Tower 7"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -10.319440248097806,
+                "y": 12.593229474835894,
+                "z": -56.84289559945046
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 5.242132924287747,
+                "y": 12.593229474835894,
+                "z": 5.242132924287747
+              }
+            }
+          },
+          "name": "Tower 8"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 59.69833011887138,
+                "y": 17.06289791543209,
+                "z": -206.29876764112637
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.625982519057257,
+                "y": 17.06289791543209,
+                "z": 6.625982519057257
+              }
+            }
+          },
+          "name": "Tower 9"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 68.83358683176527,
+                "y": 25.583671797344223,
+                "z": -196.65369172415896
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.590328891274811,
+                "y": 25.583671797344223,
+                "z": 4.590328891274811
+              }
+            }
+          },
+          "name": "Tower 10"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -100.51136890692803,
+                "y": 24.59867445579339,
+                "z": -184.74772264483127
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.108491772383721,
+                "y": 24.59867445579339,
+                "z": 6.108491772383721
+              }
+            }
+          },
+          "name": "Tower 11"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 79.37125986384393,
+                "y": 23.385034048448652,
+                "z": -133.93429313897553
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 5.568737564240484,
+                "y": 23.385034048448652,
+                "z": 5.568737564240484
+              }
+            }
+          },
+          "name": "Tower 12"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 28.31096313150553,
+                "y": 14.580311957329673,
+                "z": -132.4230550578517
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 8.199838902562707,
+                "y": 14.580311957329673,
+                "z": 8.199838902562707
+              }
+            }
+          },
+          "name": "Tower 13"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -7.77049877410667,
+                "y": 6.274057979541614,
+                "z": -113.88651479557163
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 7.507460106522119,
+                "y": 6.274057979541614,
+                "z": 7.507460106522119
+              }
+            }
+          },
+          "name": "Tower 14"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -64.62134037175524,
+                "y": 19.041707033567953,
+                "z": -175.1258826617236
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.112814640277943,
+                "y": 19.041707033567953,
+                "z": 4.112814640277943
+              }
+            }
+          },
+          "name": "Tower 15"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -43.36076713789619,
+                "y": 15.367552885696611,
+                "z": -125.59770043372308
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 5.091038874098397,
+                "y": 15.367552885696611,
+                "z": 5.091038874098397
+              }
+            }
+          },
+          "name": "Tower 16"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -111.19793339439474,
+                "y": 13.20994376579777,
+                "z": -205.52473658667884
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 8.357109870631497,
+                "y": 13.20994376579777,
+                "z": 8.357109870631497
+              }
+            }
+          },
+          "name": "Tower 17"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -100.09011525842384,
+                "y": 10.834621746473463,
+                "z": -171.6382636064531
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.684630715075129,
+                "y": 10.834621746473463,
+                "z": 4.684630715075129
+              }
+            }
+          },
+          "name": "Tower 18"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 109.19534090955455,
+                "y": 13.72122686144567,
+                "z": -198.74736580694264
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 5.793855826658124,
+                "y": 13.72122686144567,
+                "z": 5.793855826658124
+              }
+            }
+          },
+          "name": "Tower 19"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 137.31936118919737,
+                "y": 8.700572298297777,
+                "z": -226.79740072595604
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 5.159784334097679,
+                "y": 8.700572298297777,
+                "z": 5.159784334097679
+              }
+            }
+          },
+          "name": "Tower 20"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -146.38108204686034,
+                "y": 8.829200353605144,
+                "z": -77.15941645497702
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 5.409653611633688,
+                "y": 8.829200353605144,
+                "z": 5.409653611633688
+              }
+            }
+          },
+          "name": "Tower 21"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -24.31604966240161,
+                "y": 16.89316569783423,
+                "z": -178.76421396316042
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 8.765489627625477,
+                "y": 16.89316569783423,
+                "z": 8.765489627625477
+              }
+            }
+          },
+          "name": "Tower 22"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -13.006883339137573,
+                "y": 24.989610637461965,
+                "z": -68.38450974529025
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 7.40287550530855,
+                "y": 24.989610637461965,
+                "z": 7.40287550530855
+              }
+            }
+          },
+          "name": "Tower 23"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -30.579110833304753,
+                "y": 15.111979181469088,
+                "z": -173.29359648541987
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.002213152581744,
+                "y": 15.111979181469088,
+                "z": 6.002213152581744
+              }
+            }
+          },
+          "name": "Tower 24"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -129.79571524709255,
+                "y": 8.408366943214045,
+                "z": -214.07209920184383
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 5.7002682611617175,
+                "y": 8.408366943214045,
+                "z": 5.7002682611617175
+              }
+            }
+          },
+          "name": "Tower 25"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -119.28612068243336,
+                "y": 16.268992447337148,
+                "z": -135.30760621072142
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 8.744743792847167,
+                "y": 16.268992447337148,
+                "z": 8.744743792847167
+              }
+            }
+          },
+          "name": "Tower 26"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -128.9053271539531,
+                "y": 12.900816597935261,
+                "z": -214.2504097886743
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 7.172047892669505,
+                "y": 12.900816597935261,
+                "z": 7.172047892669505
+              }
+            }
+          },
+          "name": "Tower 27"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 30.68375668860247,
+                "y": 7.422423838285172,
+                "z": -155.68667808901301
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.440340295177054,
+                "y": 7.422423838285172,
+                "z": 6.440340295177054
+              }
+            }
+          },
+          "name": "Tower 28"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -5.881468615305465,
+                "y": 8.026467294588237,
+                "z": -191.39249087203575
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 7.748369602212154,
+                "y": 8.026467294588237,
+                "z": 7.748369602212154
+              }
+            }
+          },
+          "name": "Tower 29"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -6.413416947002645,
+                "y": 15.843024898208752,
+                "z": -107.74751085403196
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 5.026075033507704,
+                "y": 15.843024898208752,
+                "z": 5.026075033507704
+              }
+            }
+          },
+          "name": "Tower 30"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -106.0192383302728,
+                "y": 5.567892319865539,
+                "z": -140.50206630593485
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 6.640547204691533,
+                "y": 5.567892319865539,
+                "z": 6.640547204691533
+              }
+            }
+          },
+          "name": "Tower 31"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 58.859035772340576,
+                "y": 12.700695626984755,
+                "z": -202.55465660954036
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 4.835210172671681,
+                "y": 12.700695626984755,
+                "z": 4.835210172671681
+              }
+            }
+          },
+          "name": "Tower 32"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "7630d6adae7f2d46109f10ef341d4862"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 9.7777192478637,
+                "y": 11.922964896003009,
+                "z": -88.60792390560101
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 5.115208365515926,
+                "y": 11.922964896003009,
+                "z": 5.115208365515926
+              }
+            }
+          },
+          "name": "Tower 33"
+        }
+      ]
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Chrome.starmat",
+            "uuid": "968215503661d9a7a24b0b23a4423ffc"
+          },
+          "mesh": {
+            "name": "__default_sphere"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 3.4,
+            "y": 2.0,
+            "z": -6.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 2.0,
+            "y": 2.0,
+            "z": 2.0
+          }
+        }
+      },
+      "name": "Mirror"
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 62.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 3.2,
+            "z": 6.0
+          },
+          "rotation": {
+            "x": 0.08715574274765817,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 0.9961946980917455
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Main Camera"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Hud",
+  "version": 4
+}

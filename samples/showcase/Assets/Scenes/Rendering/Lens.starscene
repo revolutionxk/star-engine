@@ -1,0 +1,3005 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 3.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": -0.004517015168838804,
+            "y": 0.9657787111071577,
+            "z": 0.01685773010866573,
+            "w": 0.25877962570833346
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Dark.starmat",
+            "uuid": "651bb824af47b6b5b809d01d0d88b9eb"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -0.25,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 30.0,
+            "y": 0.25,
+            "z": 30.0
+          }
+        }
+      },
+      "name": "Ground"
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Subjects",
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Red.starmat",
+                "uuid": "502b7f4cb62defe66cc6800225dfc761"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -0.75,
+                "y": 0.35,
+                "z": 2.6
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.35,
+                "y": 0.35,
+                "z": 0.35
+              }
+            }
+          },
+          "name": "Near ball"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "39b39d8b69b2f2852a460bd1b6e77bc2"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.25,
+                "y": 0.45,
+                "z": -0.4
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.45,
+                "y": 0.45,
+                "z": 0.45
+              }
+            }
+          },
+          "name": "Middle ball"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Blue.starmat",
+                "uuid": "21834e9c1045e562f429583b07127fe7"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 1.9,
+                "y": 0.6,
+                "z": -5.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.6,
+                "y": 0.6,
+                "z": 0.6
+              }
+            }
+          },
+          "name": "Far ball"
+        }
+      ]
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Lamps",
+      "children": [
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 20.0,
+                    "z": 12.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -4.751134384726178,
+                "y": 2.359502861575541,
+                "z": -16.174671726154273
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 0"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -7.378195604702297,
+                "y": 3.1568896142644154,
+                "z": -16.84146258821541
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 1"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 5.408142326924553,
+                "y": 1.4540265135896517,
+                "z": -10.878699179956492
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 2"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -2.5155916289963773,
+                "y": 4.599732730926224,
+                "z": -10.762035598000018
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 3"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -5.140792213579503,
+                "y": 4.610384253647781,
+                "z": -9.580194948575517
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 4"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 5.408061093773391,
+                "y": 1.911219777957585,
+                "z": -15.45251505584608
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 5"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -7.439071452571407,
+                "y": 3.792847573885661,
+                "z": -12.153184930240961
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 6"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -4.520276269315012,
+                "y": 1.7559874956652541,
+                "z": -15.021422238732107
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 7"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 6.128328229519898,
+                "y": 1.8180966807626733,
+                "z": -16.942309325404747
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 8"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 6.264793588025423,
+                "y": 2.4525194242850064,
+                "z": -12.933020997337987
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 9"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.8123357313962707,
+                "y": 1.5127709953977186,
+                "z": -13.389020850579703
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 10"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 5.626661735423172,
+                "y": 0.5408743948182657,
+                "z": -16.654092247422014
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 11"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 20.0,
+                    "z": 12.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.3396975519000911,
+                "y": 3.944569341710098,
+                "z": -11.816015334651466
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 12"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 20.0,
+                    "z": 12.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 8.951019735098022,
+                "y": 2.4465322133180902,
+                "z": -15.435412045333477
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 13"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 7.5,
+                    "z": 11.25,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 2.4303439064917676,
+                "y": 1.2552589733177413,
+                "z": -13.470784349661777
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 14"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 4.444968257828327,
+                "y": 3.2043507146336387,
+                "z": -14.434648774002063
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 15"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -7.1823701030785285,
+                "y": 1.4901210892415768,
+                "z": -16.507118063678593
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 16"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 20.0,
+                    "z": 12.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 2.0777773523165486,
+                "y": 2.0215483759330204,
+                "z": -15.100662641397392
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 17"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 13.750000000000002,
+                    "z": 5.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.76336341900872,
+                "y": 2.15683705229996,
+                "z": -16.794591364692977
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 18"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 7.126700024012809,
+                "y": 4.121365373664415,
+                "z": -9.362099213261239
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 19"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 7.5,
+                    "z": 11.25,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -8.672624544720465,
+                "y": 5.323235136234239,
+                "z": -14.688028256793254
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 20"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 13.750000000000002,
+                    "z": 5.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 6.504715598967302,
+                "y": 3.8362273354323544,
+                "z": -10.04394771930513
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 21"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 20.0,
+                    "z": 12.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -3.7186154341762254,
+                "y": 2.6095396453021147,
+                "z": -15.468678361530085
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 22"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -4.499147274572975,
+                "y": 1.1263042280286366,
+                "z": -12.209522666823052
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 23"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -8.830863605887837,
+                "y": 1.1817486278637668,
+                "z": -16.641622456622997
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 24"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 20.0,
+                    "z": 12.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 8.949334719970942,
+                "y": 2.5844992064319023,
+                "z": -12.428353959494697
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 25"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 13.750000000000002,
+                    "z": 5.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -1.3688546531085937,
+                "y": 0.6085655236504062,
+                "z": -15.336665265940534
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 26"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 4.26818554875303,
+                "y": 5.347217801050326,
+                "z": -12.235721309374147
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 27"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 13.750000000000002,
+                    "z": 5.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -8.263937400041963,
+                "y": 1.5951049869615685,
+                "z": -13.074659074386055
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 28"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 7.5,
+                    "z": 11.25,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -6.7990813625804485,
+                "y": 4.3237190513604125,
+                "z": -12.766067308610236
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 29"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 7.5,
+                    "z": 11.25,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 2.7290191931861116,
+                "y": 1.3492182676321511,
+                "z": -15.397908599510076
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 30"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 20.0,
+                    "z": 12.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -1.6087952043496392,
+                "y": 2.4903489999935844,
+                "z": -16.705046521481187
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 31"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 20.0,
+                    "z": 12.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 2.65384182339465,
+                "y": 1.4217428460166939,
+                "z": -13.577304552135043
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 32"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 20.0,
+                    "z": 12.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -8.430293569993173,
+                "y": 1.5604234452062926,
+                "z": -14.964850708640373
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 33"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 4.901680679368971,
+                "y": 1.660773661262163,
+                "z": -13.662922270911366
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 34"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -8.077072947930851,
+                "y": 3.2397898421261546,
+                "z": -9.575734596579272
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 35"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 13.750000000000002,
+                    "z": 5.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -1.7466828127980705,
+                "y": 3.700662026767955,
+                "z": -9.79238273781732
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 36"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -0.1028155909887829,
+                "y": 1.396790731218636,
+                "z": -16.25673106729343
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 37"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 7.5,
+                    "z": 11.25,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 7.195713393349209,
+                "y": 2.050265839250865,
+                "z": -9.603381027850176
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 38"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 5.391083867941463,
+                "y": 4.537096090495166,
+                "z": -11.860048632917575
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 39"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -5.12571595769242,
+                "y": 4.465742717647218,
+                "z": -10.588821787478933
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 40"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 8.75,
+                    "y": 15.0,
+                    "z": 25.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 7.610399328613827,
+                "y": 0.6867789541540255,
+                "z": -9.349767536140059
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 41"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 10.0,
+                    "y": 25.0,
+                    "z": 17.5,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 8.311928714077904,
+                "y": 0.5316286418807417,
+                "z": -11.653184938951876
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 42"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 13.750000000000002,
+                    "z": 5.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -6.702609823623562,
+                "y": 3.769387570417131,
+                "z": -9.25172029319754
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 43"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 7.5,
+                    "z": 11.25,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 6.661438308736541,
+                "y": 2.715796608923903,
+                "z": -11.497178099442138
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 44"
+        },
+        {
+          "components": {
+            "MaterialInstance": {
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "parameters": [
+                {
+                  "name": "u_emissive",
+                  "stage": 0,
+                  "type": "Vector4",
+                  "value": {
+                    "x": 25.0,
+                    "y": 13.750000000000002,
+                    "z": 5.0,
+                    "w": 0.0
+                  }
+                }
+              ]
+            },
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 4.4369020258416985,
+                "y": 1.4364156138127213,
+                "z": -9.580152428719863
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.05
+              }
+            }
+          },
+          "name": "Lamp 45"
+        }
+      ]
+    },
+    {
+      "components": {
+        "Spinner": {
+          "Turn": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 540.0
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": -2.3,
+            "y": 1.5,
+            "z": -1.6
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Fan",
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 0.07,
+                "z": 0.02
+              }
+            }
+          },
+          "name": "Blade 0"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.49999999999999994,
+                "w": 0.8660254037844387
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 0.07,
+                "z": 0.02
+              }
+            }
+          },
+          "name": "Blade 1"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.8660254037844386,
+                "w": 0.5000000000000001
+              },
+              "scale": {
+                "x": 0.75,
+                "y": 0.07,
+                "z": 0.02
+              }
+            }
+          },
+          "name": "Blade 2"
+        }
+      ]
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 55.0,
+          "near_plane": 0.10000000149011612,
+          "has_depth_of_field": true,
+          "focus_distance": 5.6,
+          "aperture": 0.45,
+          "motion_blur": 1.0
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 1.15,
+            "z": 5.2
+          },
+          "rotation": {
+            "x": -0.03489949670250097,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 0.9993908270190958
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "FocusPuller": {}
+      },
+      "name": "Main Camera"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Hud",
+  "version": 4
+}

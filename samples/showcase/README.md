@@ -24,6 +24,8 @@ cmake -P samples/showcase/fetch_models.cmake
 | Rendering/Light Shafts | Sunlight and a spot crossing the air, in a hall lit by what bounces off the floor |
 | Rendering/Effects | Particles that live on the graphics card: fire, sparks that bounce, magic, water and snow. Pick one and drag its curves |
 | Rendering/Decals | Marks projected on what is there: paint over stairs, a puddle that reflects, a burn, a rune that glows. Press play to shoot at the wall |
+| Rendering/Clouds | A sky of volumetric clouds that move with the wind, darken the ground and show in the mirror. Drag the coverage and the sun |
+| Rendering/Lens | Depth of field and motion blur, seen in the Game panel. Press play: a script pulls the focus from one ball to the next |
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |
 | Physics/Playground | Press play: a wall, bounciness, friction, and dominoes that end in a bomb |
 | Performance/Crowd | 1600 objects in a handful of draws. Press play: one C# system moves them all |

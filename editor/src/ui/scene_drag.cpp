@@ -42,6 +42,12 @@ namespace star::editor {
         std::function<void()> m_use;
     };
 
+    static bool is_over_itself(const Rml::Event& event) {
+        auto* dragged = static_cast<Rml::Element*>(event.GetParameter<void*>("drag_element", nullptr));
+        const auto mouse = ui::mouse_of(event);
+        return dragged && dragged->IsPointWithinElement({mouse.x, mouse.y});
+    }
+
     void SceneDrag::attach(Rml::Element& root, Rml::Element& label) {
         m_label = &label;
         ui::on(root, "dragstart", [this](Rml::Event& event) { grab(*event.GetTargetElement(), ui::mouse_of(event)); });
@@ -50,7 +56,8 @@ namespace star::editor {
             ui::on(
                 root, aimed,
                 [this](Rml::Event& event) {
-                    if (is_elsewhere(ui::mouse_of(event)))
+                    const auto mouse = ui::mouse_of(event);
+                    if (is_elsewhere(mouse) || is_over_itself(event) || (m_grabbed && !has_moved_to(mouse)))
                         event.StopPropagation();
                 },
                 ui::Phase::Capture);
@@ -144,7 +151,7 @@ namespace star::editor {
 
     void SceneDrag::hover() {
         if (!m_grabbed->is_lifted) {
-            if (m_mouse.distance_to(m_grabbed->pressed) < LIFT_DISTANCE * ui::scale_of(*m_label))
+            if (!has_moved_to(m_mouse))
                 return;
             m_grabbed->is_lifted = true;
             pick_up();
@@ -167,6 +174,10 @@ namespace star::editor {
 
     bool SceneDrag::is_elsewhere(const Vector2& mouse) const {
         return m_grabbed && m_dock.follow(m_grabbed->pressed, mouse).distance_to(mouse) > 1.0f;
+    }
+
+    bool SceneDrag::has_moved_to(const Vector2& mouse) const {
+        return m_grabbed->is_lifted || mouse.distance_to(m_grabbed->pressed) >= LIFT_DISTANCE * ui::scale_of(*m_label);
     }
 
     void SceneDrag::release() {

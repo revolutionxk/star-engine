@@ -47,6 +47,7 @@ namespace star::editor {
         void land(std::unique_ptr<Carried> carried);
         void show_label();
         [[nodiscard]] bool is_elsewhere(const Vector2& mouse) const;
+        [[nodiscard]] bool has_moved_to(const Vector2& mouse) const;
         void fill_label(const std::string& name, const std::string& icon, const std::string& color,
                         const std::string& look = {});
         [[nodiscard]] std::unique_ptr<Carried> carry_asset(const std::string& asset);

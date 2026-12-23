@@ -156,6 +156,14 @@ internal static unsafe class ScriptWorld
         Finish();
     }
 
+    public static void BreakJoint(ulong entity)
+    {
+        if (ByEntity.TryGetValue(entity, out var scripts))
+            foreach (var script in scripts.ToArray())
+                Run(script, s => s.OnJointBreak(), nameof(Script.OnJointBreak));
+        Finish();
+    }
+
     public static void DrawGizmos(ulong entity, ulong type, ReadOnlySpan<byte> values)
     {
         if ((Find(entity, type) ?? Show(entity, type, values)) is { } script)

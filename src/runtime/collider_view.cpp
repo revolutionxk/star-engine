@@ -2,14 +2,18 @@
 
 #include <algorithm>
 
+#include "star/animation/components/animator.hpp"
+#include "star/animation/pose.hpp"
 #include "star/ecs/world.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/collider_outline.hpp"
 #include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/collider.hpp"
+#include "star/physics/components/ragdoll.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/rendering/debug_renderer.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/resources/rig/rig.hpp"
 #include "star/runtime/collision_meshes.hpp"
 
 namespace star::runtime {
@@ -78,6 +82,8 @@ namespace star::runtime {
             debug.draw_capsule(ecs::world_position(entity) + middle, controller->radius, half, Quaternion::identity(),
                                CARRIED_COLOR);
         }
+        if (entity.has<components::Ragdoll>())
+            draw_ragdoll(entity, resources, debug);
         const auto* collider = entity.get<components::Collider>();
         if (!collider || !entity.has<components::Transform>())
             return;
@@ -93,12 +99,42 @@ namespace star::runtime {
             draw_part(part, place, is_exact, color_of(*collider, body), resources, debug);
     }
 
+    void ColliderView::draw_ragdoll(const ecs::Entity& entity, const resources::ResourceManager& resources,
+                                    rendering::DebugRenderer& debug) {
+        const auto* animator = entity.get<components::Animator>();
+        const auto* rig = animator ? resources.get(animator->rig) : nullptr;
+        if (!rig)
+            return;
+        const auto [known, is_new] = m_ragdolls.try_emplace(animator->rig);
+        if (is_new) {
+            std::vector<physics::PlacedMesh> meshes;
+            meshes_shown_by(entity, meshes);
+            known->second = physics::plan_ragdoll(*rig, meshes, resources);
+        }
+        const auto* pose = entity.get<animation::Pose>();
+        const auto joints =
+            pose && pose->joints.size() == rig->joints.size() ? pose->joints : rig->place(rig->rest_pose());
+        const auto& ragdoll = *entity.get<components::Ragdoll>();
+        const auto world = ecs::world_matrix(entity);
+        for (const auto& part : known->second.parts) {
+            const auto [position, rotation, scale] = (world * joints[part.joint]).decompose();
+            draw_part(physics::capsule_around(part, scale, ragdoll.thickness),
+                      Matrix4::translate(position) * Matrix4::from_quaternion(rotation), false,
+                      ragdoll.state == physics::RagdollState::Animated ? CARRIED_COLOR : FALLING_COLOR, resources,
+                      debug);
+        }
+    }
+
     void ColliderView::draw_all(const ecs::World& world, const resources::ResourceManager& resources,
                                 rendering::DebugRenderer& debug) {
         world.each<const components::Collider>(
             [&](const ecs::Entity& entity, const auto&) { draw(entity, resources, debug); });
         world.each<const components::CharacterController>([&](const ecs::Entity& entity, const auto&) {
             if (!entity.has<components::Collider>())
+                draw(entity, resources, debug);
+        });
+        world.each<const components::Ragdoll>([&](const ecs::Entity& entity, const auto&) {
+            if (!entity.has<components::Collider>() && !entity.has<components::CharacterController>())
                 draw(entity, resources, debug);
         });
     }

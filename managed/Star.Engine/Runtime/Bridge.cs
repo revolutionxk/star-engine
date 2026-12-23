@@ -24,6 +24,7 @@ internal static unsafe class Bridge
             FixedUpdate = &FixedUpdate,
             Touch = &Touch,
             HearAnimation = &HearAnimation,
+            BreakJoint = &BreakJoint,
             TellScreen = &TellScreen,
             DrawGizmos = &DrawGizmos,
             Values = &GetValues,
@@ -85,6 +86,9 @@ internal static unsafe class Bridge
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void HearAnimation(ulong entity, byte* name, int size) =>
         Safely(() => ScriptWorld.HearAnimation(new Entity(entity), Encoding.UTF8.GetString(name, size)));
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void BreakJoint(ulong entity) => Safely(() => ScriptWorld.BreakJoint(entity));
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void TellScreen(RawUiEvent* happened) => Safely(() => Ui.Receive(happened));

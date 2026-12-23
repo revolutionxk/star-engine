@@ -16,6 +16,7 @@
 #include "star/math/json.hpp"
 #include "star/navigation/components/navigation_area.hpp"
 #include "star/physics/components/character_controller.hpp"
+#include "star/physics/components/joint.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/atmosphere.hpp"
@@ -79,6 +80,8 @@ namespace star::editor {
             return {"person-standing", "m"};
         if (entity.has<components::RigidBody>())
             return {"weight", "m"};
+        if (entity.has<components::Joint>())
+            return {"link", "m"};
         if (entity.has<components::SoundSource>())
             return {"volume-2", "b"};
         if (entity.has<components::SoundListener>())
@@ -123,6 +126,10 @@ namespace star::editor {
             return {"sliders-horizontal", "k"};
         if (name == "RigidBody")
             return {"weight", "m"};
+        if (name == "Joint")
+            return {"link", "m"};
+        if (name == "Ragdoll")
+            return {"person-standing", "m"};
         if (name == "Collider")
             return {"component", "m"};
         if (name == "CharacterController")
@@ -135,7 +142,8 @@ namespace star::editor {
     }
 
     std::string_view category_of_component(const std::string_view name) {
-        if (name == "RigidBody" || name == "Collider" || name == "CharacterController")
+        if (name == "RigidBody" || name == "Collider" || name == "CharacterController" || name == "Joint" ||
+            name == "Ragdoll")
             return "Physics";
         if (name == "UiScreen")
             return "Interface";

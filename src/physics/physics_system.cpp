@@ -27,11 +27,13 @@ namespace star::physics {
     void PhysicsSystem::take_meshes_from(const resources::ResourceManager& resources, MeshFinder find_meshes) {
         m_world.take_meshes_from(resources);
         m_world.forget_unused_meshes();
+        m_ragdolls.take_meshes_from(resources, find_meshes);
         m_find_meshes = std::move(find_meshes);
     }
 
     void PhysicsSystem::update(ecs::World& world, const f32 fixed_dt) {
         sync_bodies(world);
+        sync_joints(world);
         accept_moves(world, true);
         follow_entities(world, fixed_dt);
         for (const auto& state : m_bodies | std::views::values)
@@ -39,7 +41,10 @@ namespace star::physics {
                 m_world.carry_body(state.body, state.current.position, state.current.rotation, fixed_dt);
 
         m_characters.update(world, m_gravity, fixed_dt);
+        m_ragdolls.act(fixed_dt);
         m_world.step(fixed_dt);
+        m_joints.read(world, fixed_dt);
+        m_ragdolls.remember();
 
         for (auto& state : m_bodies | std::views::values) {
             if (state.made_from.motion != MotionType::Dynamic)
@@ -53,6 +58,7 @@ namespace star::physics {
 
     void PhysicsSystem::settle(ecs::World& world) {
         sync_bodies(world);
+        sync_joints(world);
         m_characters.sync(world);
         blend(world, 1.0f);
     }
@@ -70,6 +76,8 @@ namespace star::physics {
     }
 
     void PhysicsSystem::reset() {
+        m_joints.reset();
+        m_ragdolls.reset();
         for (const auto& state : m_bodies | std::views::values)
             m_world.remove_body(state.body);
         m_bodies.clear();
@@ -166,6 +174,13 @@ namespace star::physics {
         });
     }
 
+    void PhysicsSystem::sync_joints(ecs::World& world) {
+        m_joints.sync(world, [this](const ecs::Entity& entity) {
+            const auto known = m_bodies.find({entity.id()});
+            return known != m_bodies.end() ? known->second.body : INVALID_BODY;
+        });
+    }
+
     void PhysicsSystem::keep_body(const BodyKey& key, const ecs::Entity& owner, const std::span<const Part> parts) {
         const auto [entry, is_new] = m_bodies.try_emplace(key);
         auto& state = entry->second;
@@ -180,6 +195,7 @@ namespace star::physics {
         const bool is_carried = key.is_part || (state.has_moved && !is_trigger);
         m_wanted.motion = rigid_body ? rigid_body->motion : is_carried ? MotionType::Kinematic : MotionType::Static;
         m_wanted.locks_rotation = rigid_body && rigid_body->locks_rotation;
+        m_wanted.mass = rigid_body ? rigid_body->mass : 0.0f;
         m_wanted.is_trigger = is_trigger;
         m_wanted.layer = parts.front().collider.get<components::Collider>()->layer;
         m_wanted.owner = owner.id();

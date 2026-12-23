@@ -9,9 +9,11 @@
 #include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
+#include "star/ecs/entity_path.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/math/math.hpp"
 #include "star/navigation/components/navigation_area.hpp"
+#include "star/physics/components/joint.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
@@ -36,6 +38,9 @@ namespace star::editor {
     constexpr f32 CAMERA_REACH = 6.0f;
     constexpr f32 SUN_RADIUS = 0.35f;
     constexpr f32 SUN_REACH = 1.7f;
+    constexpr Color4 JOINT_COLOR{0.75f, 0.55f, 1.0f, 1.0f};
+    constexpr f32 JOINT_RADIUS = 0.06f;
+    constexpr f32 JOINT_REACH = 0.35f;
 
     struct GizmoPen {
         rendering::DebugRenderer& debug;
@@ -154,6 +159,34 @@ namespace star::editor {
                              position - forward * (decal.size.z * 0.5f), EMITTER_COLOR);
     }
 
+    static ecs::Entity joined_to(const ecs::Entity& entity, const components::Joint& joint) {
+        auto root = entity;
+        while (root.parent().is_valid())
+            root = root.parent();
+        return joint.other.empty() ? ecs::Entity{} : ecs::find_by_path(root, entity, joint.other);
+    }
+
+    static void draw_joint(const ecs::Entity& entity, const components::Joint& joint, const GizmoPen& pen) {
+        using physics::JointKind;
+        const auto anchor = ecs::world_matrix(entity).transform_point(joint.anchor);
+        const auto way = ecs::world_rotation(entity) * joint.axis;
+        const auto axis = way.length() > 1e-4f ? way.normalized() : Vector3::up();
+        const auto other = joined_to(entity, joint);
+        pen.debug.use_fill(EMITTER_FILL);
+        pen.debug.draw_silhouette(anchor, JOINT_RADIUS, pen.eye, JOINT_COLOR);
+        if (other.is_valid())
+            pen.debug.draw_line(anchor, ecs::world_position(other), JOINT_COLOR);
+        if (joint.kind == JointKind::Hinge)
+            pen.debug.draw_circle(anchor, axis, JOINT_REACH, JOINT_COLOR);
+        if (joint.kind == JointKind::Hinge || joint.kind == JointKind::Slider)
+            pen.debug.draw_arrow(anchor, anchor + axis * (JOINT_REACH * 1.6f), JOINT_COLOR);
+        if (joint.kind == JointKind::Slider && joint.has_limits)
+            pen.debug.draw_line(anchor + axis * joint.lowest, anchor + axis * joint.highest, JOINT_COLOR);
+        if (joint.kind == JointKind::Ball && joint.has_limits)
+            pen.debug.draw_cone(anchor, axis, JOINT_REACH,
+                                JOINT_REACH * std::tan(radians(std::min(joint.swing, 80.0f))), JOINT_COLOR);
+    }
+
     static void draw_volume(const ecs::Entity& entity, const Vector3& size, const f32 bottom, const Color4& color,
                             const GizmoPen& pen) {
         pen.debug.use_fill(VOLUME_FILL);
@@ -175,6 +208,8 @@ namespace star::editor {
                 draw_sound(entity, *source, pen);
             if (const auto* particles = entity.get<components::Particles>())
                 draw_emitter(entity, *particles, pen);
+            if (const auto* joint = entity.get<components::Joint>())
+                draw_joint(entity, *joint, pen);
             if (const auto* decal = entity.get<components::Decal>())
                 draw_decal(entity, *decal, pen);
             if (const auto* area = entity.get<components::NavigationArea>())

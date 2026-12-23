@@ -35,6 +35,13 @@
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
+#include <Jolt/Physics/Constraints/DistanceConstraint.h>
+#include <Jolt/Physics/Constraints/FixedConstraint.h>
+#include <Jolt/Physics/Constraints/HingeConstraint.h>
+#include <Jolt/Physics/Constraints/PointConstraint.h>
+#include <Jolt/Physics/Constraints/SixDOFConstraint.h>
+#include <Jolt/Physics/Constraints/SliderConstraint.h>
+#include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/RegisterTypes.h>
 // clang-format on
@@ -204,7 +211,8 @@ namespace star::physics {
 
         ValidateResult OnContactValidate(const Body& first, const Body& second, RVec3Arg,
                                          const CollideShapeResult&) override {
-            return is_same_group(first.GetCollisionGroup(), second.GetCollisionGroup())
+            return is_same_group(first.GetCollisionGroup(), second.GetCollisionGroup()) ||
+                           m_joined.contains(std::minmax(first.GetID(), second.GetID()))
                        ? ValidateResult::RejectAllContactsForThisBodyPair
                        : ValidateResult::AcceptAllContactsForThisBodyPair;
         }
@@ -285,6 +293,15 @@ namespace star::physics {
             m_events.push_back(contact);
         }
 
+        void let_through(const BodyID& a, const BodyID& b) {
+            m_joined.insert(std::minmax(a, b));
+        }
+
+        void stop_letting_through(const BodyID& a, const BodyID& b) {
+            if (const auto found = m_joined.find(std::minmax(a, b)); found != m_joined.end())
+                m_joined.erase(found);
+        }
+
         void know_character(const BodyID& body) {
             m_characters.insert(body);
         }
@@ -329,6 +346,7 @@ namespace star::physics {
         std::map<Pair, Touch> m_touching;
         std::vector<Contact> m_events;
         std::unordered_set<BodyID> m_characters;
+        std::multiset<Pair> m_joined;
     };
 
     struct Character {
@@ -336,6 +354,14 @@ namespace star::physics {
         ObjectLayer layer{object_layer(DEFAULT_LAYER, true)};
         std::set<u64> touching;
         Vec3 surface{Vec3::sAxisY()};
+    };
+
+    struct JoinedBodies {
+        Ref<TwoBodyConstraint> constraint;
+        JointKind kind{JointKind::Fixed};
+        BodyID other;
+        BodyID body;
+        bool collides{false};
     };
 
     struct PhysicsWorld::Impl {
@@ -354,6 +380,8 @@ namespace star::physics {
         CollisionShapes shapes;
         std::unordered_map<CharacterHandle, Character> characters;
         CharacterHandle next_character{1};
+        std::unordered_map<JointHandle, JoinedBodies> joints;
+        JointHandle next_joint{1};
 
         explicit Impl(const math::Vector3& gravity) {
             constexpr uint max_bodies = 65536;
@@ -365,6 +393,23 @@ namespace star::physics {
                                 broad_phase_mapping, object_vs_broad_phase_filter, colliding_layers);
             physics_system.SetGravity(Vec3(gravity.x, gravity.y, gravity.z));
             physics_system.SetContactListener(&contacts);
+        }
+
+        void drop(const JoinedBodies& joint) {
+            physics_system.GetBodyInterface().ActivateConstraint(joint.constraint);
+            physics_system.RemoveConstraint(joint.constraint);
+            if (!joint.collides)
+                contacts.stop_letting_through(joint.other, joint.body);
+        }
+
+        void drop_joints_of(const BodyID& body) {
+            std::erase_if(joints, [&](const auto& entry) {
+                const auto& joint = entry.second;
+                if (joint.other != body && joint.body != body)
+                    return false;
+                drop(joint);
+                return true;
+            });
         }
 
         void wake_neighbours(const BodyID& id) {

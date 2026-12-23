@@ -66,6 +66,10 @@ namespace star::physics {
             settings.mOverrideMassProperties = EOverrideMassProperties::MassAndInertiaProvided;
             settings.mMassPropertiesOverride = {1.0f, Mat44::sIdentity()};
         }
+        if (desc.mass > 0.0f && !shape->MustBeStatic()) {
+            settings.mOverrideMassProperties = EOverrideMassProperties::CalculateInertia;
+            settings.mMassPropertiesOverride.mMass = desc.mass;
+        }
         if (desc.locks_rotation)
             settings.mAllowedDOFs =
                 EAllowedDOFs::TranslationX | EAllowedDOFs::TranslationY | EAllowedDOFs::TranslationZ;
@@ -86,6 +90,7 @@ namespace star::physics {
         if (handle == INVALID_BODY)
             return;
         const BodyID id(handle);
+        m_impl->drop_joints_of(id);
         m_impl->wake_neighbours(id);
         BodyInterface& bodies = m_impl->physics_system.GetBodyInterface();
         bodies.RemoveBody(id);
@@ -143,6 +148,12 @@ namespace star::physics {
         if (handle == INVALID_BODY)
             return;
         m_impl->physics_system.GetBodyInterface().AddImpulse(BodyID(handle), Vec3(impulse.x, impulse.y, impulse.z));
+    }
+
+    void PhysicsWorld::apply_impulse_at(const BodyHandle handle, const Vector3& impulse, const Vector3& point) const {
+        if (handle != INVALID_BODY)
+            m_impl->physics_system.GetBodyInterface().AddImpulse(BodyID(handle), to_jolt(impulse),
+                                                                 RVec3(to_jolt(point)));
     }
 
     void PhysicsWorld::apply_force(const BodyHandle handle, const Vector3& force) const {

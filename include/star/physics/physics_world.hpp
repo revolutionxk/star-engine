@@ -9,6 +9,7 @@
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
 #include "star/physics/collision_layers.hpp"
+#include "star/physics/joint_desc.hpp"
 
 namespace star::resources {
     struct Mesh;
@@ -61,6 +62,7 @@ namespace star::physics {
         u8 layer = DEFAULT_LAYER;
         u64 owner = 0;
         u64 group = 0;
+        f32 mass = 0.0f;
 
         [[nodiscard]] bool operator==(const BodyDesc&) const = default;
     };
@@ -149,9 +151,17 @@ namespace star::physics {
         [[nodiscard]] Vector3 linear_velocity(BodyHandle handle) const;
         void set_linear_velocity(BodyHandle handle, const Vector3& velocity) const;
         void apply_impulse(BodyHandle handle, const Vector3& impulse) const;
+        void apply_impulse_at(BodyHandle handle, const Vector3& impulse, const Vector3& point) const;
         void apply_force(BodyHandle handle, const Vector3& force) const;
         [[nodiscard]] Vector3 angular_velocity(BodyHandle handle) const;
         void set_angular_velocity(BodyHandle handle, const Vector3& velocity) const;
+
+        [[nodiscard]] JointHandle create_joint(const JointDesc& desc, BodyHandle other, BodyHandle body);
+        void remove_joint(JointHandle handle);
+        void drive_joint(JointHandle handle, const JointDrive& drive);
+        [[nodiscard]] JointHandle hold_body(BodyHandle body);
+        void drive_hold(JointHandle handle, const Hold& hold);
+        [[nodiscard]] JointReading read_joint(JointHandle handle, f32 dt) const;
 
         [[nodiscard]] CharacterHandle create_character(const CharacterDesc& desc, const Vector3& position, u64 owner);
         void remove_character(CharacterHandle handle);

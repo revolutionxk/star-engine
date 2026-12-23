@@ -375,6 +375,13 @@ namespace star::scripting {
             m_impl->managed.hear_animation(entity.id(), name.data(), static_cast<i32>(name.size()));
     }
 
+    void ScriptHost::send_broken_joints(const std::vector<ecs::Entity>& joints) {
+        if (!m_impl->is_running)
+            return;
+        for (const auto& entity : joints)
+            m_impl->managed.break_joint(entity.id());
+    }
+
     void ScriptHost::draw_gizmos(const std::span<const ecs::Entity> entities, const ScriptServices& services) {
         if (m_impl->drawers.empty() || entities.empty())
             return;

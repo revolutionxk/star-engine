@@ -10,7 +10,9 @@
 #include "star/math/math.hpp"
 #include "star/physics/body_shape.hpp"
 #include "star/physics/character_motion.hpp"
+#include "star/physics/joint_keeper.hpp"
 #include "star/physics/physics_world.hpp"
+#include "star/physics/ragdolls.hpp"
 
 namespace star::physics {
     struct QueryOptions {
@@ -42,6 +44,14 @@ namespace star::physics {
 
         [[nodiscard]] std::vector<Contact> take_contacts() {
             return m_world.take_contacts();
+        }
+
+        [[nodiscard]] Ragdolls& ragdolls() noexcept {
+            return m_ragdolls;
+        }
+
+        [[nodiscard]] std::vector<ecs::Entity> take_broken_joints() {
+            return m_joints.take_broken();
         }
 
         [[nodiscard]] std::optional<ecs::RaycastHit> raycast(const ecs::World& world, const Ray& ray,
@@ -94,6 +104,7 @@ namespace star::physics {
         };
 
         void sync_bodies(const ecs::World& world);
+        void sync_joints(ecs::World& world);
         void keep_body(const BodyKey& key, const ecs::Entity& owner, std::span<const Part> parts);
         void make_body(BodyState& state, const ecs::Entity& owner, const Pose& pose) const;
         void follow_entities(const ecs::World& world, f32 dt);
@@ -103,6 +114,8 @@ namespace star::physics {
         Vector3 m_gravity;
         PhysicsWorld m_world;
         CharacterMotion m_characters{m_world};
+        JointKeeper m_joints{m_world};
+        Ragdolls m_ragdolls{m_world};
         MeshFinder m_find_meshes;
         std::unordered_map<BodyKey, BodyState, BodyKeyHash> m_bodies;
         std::vector<Part> m_parts;

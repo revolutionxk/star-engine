@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -25,7 +26,10 @@ namespace star::animation {
 
     class AnimationSystem {
       public:
-        void update(ecs::World& world, resources::ResourceManager& resources, f32 delta_time);
+        using ChangePose = std::function<void(const ecs::Entity&, const resources::Rig&, std::vector<Matrix4>&)>;
+
+        void update(ecs::World& world, resources::ResourceManager& resources, f32 delta_time,
+                    const ChangePose& change_pose = {});
         void preview(ecs::Entity entity, resources::ResourceManager& resources, f32 delta_time);
         void rewind(ecs::World& world);
 

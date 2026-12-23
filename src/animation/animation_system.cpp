@@ -176,10 +176,14 @@ namespace star::animation {
             m_events.push_back({entity, std::move(name)});
     }
 
-    void AnimationSystem::update(ecs::World& world, resources::ResourceManager& resources, const f32 delta_time) {
+    void AnimationSystem::update(ecs::World& world, resources::ResourceManager& resources, const f32 delta_time,
+                                 const ChangePose& change_pose) {
         give_poses(world);
-        world.each<const components::Animator, Pose>(
-            [&](const ecs::Entity& entity, const auto&, auto&) { animate(entity, resources, delta_time); });
+        world.each<const components::Animator, Pose>([&](const ecs::Entity& entity, const auto&, auto& pose) {
+            animate(entity, resources, delta_time);
+            if (const auto* rig = resources.get(pose.rig); rig && change_pose)
+                change_pose(entity, *rig, pose.joints);
+        });
         follow_joints(world, resources);
     }
 

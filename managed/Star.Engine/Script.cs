@@ -34,6 +34,9 @@ public abstract class Script : Component
 
     protected internal virtual void OnTriggerExit(Entity other) { }
 
+    /// <summary>Runs when the Joint of this entity is torn apart by a force above its strength.</summary>
+    protected internal virtual void OnJointBreak() { }
+
     /// <summary>Runs while the entity is selected in the editor, with the game stopped too. Draw with DebugOverlay what the properties mean, such as a reach.</summary>
     protected internal virtual void OnDrawGizmos() { }
 

@@ -327,6 +327,14 @@ namespace star::scripting {
         s_services.physics->bodies().apply_impulse(body_of(id), *impulse);
     }
 
+    static void body_push_at(const u64 id, const Vector3* impulse, const Vector3* point) {
+        s_services.physics->bodies().apply_impulse_at(body_of(id), *impulse, *point);
+    }
+
+    static void ragdoll_push(const u64 id, const Vector3* impulse, const Vector3* point) {
+        s_services.physics->ragdolls().push(find_entity(id), *impulse, *point);
+    }
+
     static void body_force(const u64 id, const Vector3* force) {
         s_services.physics->bodies().apply_force(body_of(id), *force);
     }

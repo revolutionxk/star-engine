@@ -19,6 +19,7 @@
 #include "star/audio/components/sound_source.hpp"
 #include "star/ecs/entity_path.hpp"
 #include "star/ecs/unknown_components.hpp"
+#include "star/physics/components/joint.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -373,6 +374,8 @@ namespace star::editor {
         }
         if (type.id == reflection::id_of<components::Collider>())
             add_collider_shape(section.properties, own, edit);
+        if (type.id == reflection::id_of<components::Joint>())
+            show_joint_kind(section.properties, own);
         if (type.id == reflection::id_of<components::Particles>())
             add_particle_texture(section.properties, edit);
         if (type.id == reflection::id_of<components::Morphs>())
@@ -505,6 +508,34 @@ namespace star::editor {
                 give(asset);
                 open(asset);
             });
+    }
+
+    void InspectorPanel::show_joint_kind(PropertyList& list, const std::size_t own) const {
+        using physics::JointKind;
+        const auto when = [entity = m_entities.front()](const std::initializer_list<JointKind> kinds,
+                                                        const bool needs_limits = false) {
+            return [entity, needs_limits, wanted = std::vector<JointKind>{kinds}] {
+                const auto& joint = *entity.get<components::Joint>();
+                return std::ranges::contains(wanted, joint.kind) && (!needs_limits || joint.has_limits);
+            };
+        };
+        for (auto& property : list.all() | std::views::drop(own)) {
+            const auto& label = property.label;
+            if (label == "Axis" || label == "Friction")
+                property.is_enabled = when({JointKind::Ball, JointKind::Hinge, JointKind::Slider});
+            else if (label == "Has limits")
+                property.is_enabled = when({JointKind::Ball, JointKind::Hinge, JointKind::Slider});
+            else if (label == "Lowest" || label == "Highest")
+                property.is_enabled = when({JointKind::Ball, JointKind::Hinge, JointKind::Slider}, true);
+            else if (label == "Swing")
+                property.is_enabled = when({JointKind::Ball}, true);
+            else if (label == "Length")
+                property.is_enabled = when({JointKind::Spring, JointKind::Rope});
+            else if (label == "Bounces" || label == "Damping")
+                property.is_enabled = when({JointKind::Spring});
+            else if (label == "Motor" || label == "Goal" || label == "Strength")
+                property.is_enabled = when({JointKind::Hinge, JointKind::Slider});
+        }
     }
 
     void InspectorPanel::add_collider_shape(PropertyList& list, const std::size_t own, const Edit& edit) const {

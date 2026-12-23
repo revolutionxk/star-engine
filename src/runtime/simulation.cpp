@@ -105,7 +105,10 @@ namespace star::runtime {
             m_times.measure(Stage::Scripts, [&] { m_scripts->fixed_update(fixed_dt); });
         m_times.measure(Stage::Physics, [&] { m_physics.update(m_scene->world(), fixed_dt); });
         if (m_scripts)
-            m_times.measure(Stage::Scripts, [&] { m_scripts->send(m_physics.take_contacts()); });
+            m_times.measure(Stage::Scripts, [&] {
+                m_scripts->send(m_physics.take_contacts());
+                m_scripts->send_broken_joints(m_physics.take_broken_joints());
+            });
     }
 
     void Simulation::update(const f32 delta_time, const f32 alpha) {
@@ -124,7 +127,14 @@ namespace star::runtime {
         });
         age_particles(delta_time);
         age_decals(delta_time);
-        m_times.measure(Stage::Animation, [&] { m_animation.update(m_scene->world(), *m_resources, delta_time); });
+        m_times.measure(Stage::Animation, [&] {
+            auto& ragdolls = m_physics.ragdolls();
+            ragdolls.forget_missing(m_scene->world());
+            m_animation.update(m_scene->world(), *m_resources, delta_time,
+                               [&](const ecs::Entity& entity, const resources::Rig& rig, std::vector<Matrix4>& joints) {
+                                   ragdolls.pose(entity, rig, joints, delta_time, alpha);
+                               });
+        });
         if (m_scripts)
             m_times.measure(Stage::Scripts, [&] { m_scripts->send(m_animation.take_events()); });
         m_times.measure(Stage::Sound, [&] {

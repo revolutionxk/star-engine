@@ -137,6 +137,7 @@ namespace star::scripting {
         void fixed_update(f32 fixed_dt);
         void send(std::span<const physics::Contact> contacts);
         void send(std::span<const animation::AnimationEvent> events);
+        void send_broken_joints(const std::vector<ecs::Entity>& joints);
 
         void draw_gizmos(std::span<const ecs::Entity> entities, const ScriptServices& services);
         void listen_to(const GameInput& input);

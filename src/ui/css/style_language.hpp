@@ -82,6 +82,7 @@ namespace star::ui {
                      const Place& place, const Scope& scope);
         void import(const std::string& names, const Reader& reader, int line, const Place& place, Scope& scope);
 
+        [[nodiscard]] static std::vector<std::string> spread(const std::string& selector);
         [[nodiscard]] std::string filled(std::string_view text, const Scope& scope, const Reader& reader,
                                          int line) const;
 

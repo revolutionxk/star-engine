@@ -3,6 +3,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "star/math/math.hpp"
@@ -122,6 +123,12 @@ namespace star::ui {
 
         void record(UiRenderer& renderer);
 
+        void hear(const std::string& sound);
+
+        [[nodiscard]] std::vector<std::string> take_sounds() noexcept {
+            return std::exchange(m_sounds, {});
+        }
+
       private:
         friend class SideWindow;
 
@@ -140,6 +147,7 @@ namespace star::ui {
         std::vector<SideWindow*> m_sides;
         f32 m_zoom{1.0f};
         std::unique_ptr<Frame> m_frame;
+        std::vector<std::string> m_sounds;
         Vector2 m_position{};
         u32 m_width{0};
         u32 m_height{0};

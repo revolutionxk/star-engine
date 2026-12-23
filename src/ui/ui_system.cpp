@@ -3,6 +3,7 @@
 #include <array>
 
 #include <RmlUi/Core/Core.h>
+#include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/FileInterface.h>
 
 #include "css/declarations.hpp"
@@ -65,6 +66,11 @@ namespace star::ui {
 
     void UiSystem::DeactivateKeyboard() {
         m_screen.window->stop_text_input();
+    }
+
+    void UiSystem::PlaySound(Rml::Element* element, const Rml::String& sound) {
+        if (m_play)
+            m_play(element->GetContext(), sound);
     }
 
     void UiSystem::TranslateStyleSheet(Rml::String& source, const Rml::String& path) {

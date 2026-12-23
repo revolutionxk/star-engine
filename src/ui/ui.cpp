@@ -41,6 +41,11 @@ namespace star::ui {
         Rml::LoadFontFace("engine/fonts/B612-Regular.ttf", true);
         Rml::LoadFontFace("engine/fonts/B612-Bold.ttf");
 
+        m_system->on_sound([this](const Rml::Context* context, const std::string& sound) {
+            for (const auto& canvas : m_canvases)
+                if (&canvas->context() == context)
+                    canvas->hear(sound);
+        });
         m_game = &create_canvas("game");
         m_screens = std::make_unique<SceneScreens>(*m_game);
 

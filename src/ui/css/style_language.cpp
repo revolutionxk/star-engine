@@ -4,6 +4,7 @@
 #include <array>
 #include <cctype>
 #include <filesystem>
+#include <iterator>
 #include <utility>
 
 #include "star/core/logger.hpp"
@@ -170,7 +171,9 @@ namespace star::ui {
             return;
         } else {
             inner.selectors.clear();
-            const auto wanted = split(name, ',');
+            std::vector<std::string> wanted;
+            for (const auto& selector : split(name, ','))
+                std::ranges::copy(spread(selector), std::back_inserter(wanted));
             for (const auto& outer : place.selectors.empty() ? std::vector<std::string>{""} : place.selectors)
                 for (const auto& selector : wanted) {
                     if (selector.contains('&'))
@@ -305,6 +308,21 @@ namespace star::ui {
             run({*source, path}, place, scope);
             m_open_files.pop_back();
         }
+    }
+
+    std::vector<std::string> StyleLanguage::spread(const std::string& selector) {
+        const auto start = std::min(selector.find(":is("), selector.find(":where("));
+        if (start == std::string::npos)
+            return {selector};
+        const auto open = selector.find('(', start) + 1;
+        auto end = open;
+        for (int depth = 1; end < selector.size() && depth > 0; ++end)
+            depth += selector[end] == '(' ? 1 : selector[end] == ')' ? -1 : 0;
+        std::vector<std::string> selectors;
+        for (const auto& option : split(selector.substr(open, end - open - 1), ','))
+            std::ranges::copy(spread(selector.substr(0, start) + option + selector.substr(end)),
+                              std::back_inserter(selectors));
+        return selectors;
     }
 
     std::string StyleLanguage::filled(const std::string_view text, const Scope& scope, const Reader& reader,

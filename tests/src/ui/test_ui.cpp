@@ -52,7 +52,7 @@ TEST_CASE_METHOD(test::UiFixture, "Typing goes to the focused field and stays aw
 
 TEST_CASE_METHOD(test::UiFixture, "An entrance plays once, not every time the style changes", "[ui]") {
     auto& document = show(R"(<button id="box">Play</button>)",
-                          "<style>#box { --short: 0.03s; animation: var(--short) cubic-out 1 fade; } "
+                          "<style>#box { --short: 0.2s; animation: var(--short) cubic-out 1 fade; } "
                           "#box.still { animation: none; }</style>");
     auto& box = *document.GetElementById("box");
     const auto finish = [&] {

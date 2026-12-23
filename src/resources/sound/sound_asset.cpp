@@ -17,6 +17,23 @@ namespace star::resources {
         return name.ends_with(project::layout::SOUND_EXTENSION) || is_sound_file(name);
     }
 
+    std::optional<AssetId> find_sound(const std::string& name, const ResourceManager& resources) {
+        const auto resolve = [&resources](const std::filesystem::path& file) {
+            return resources.resolve({.name = file.generic_string()});
+        };
+        if (const auto found = resolve(name))
+            return found;
+        const auto place = std::filesystem::path{project::layout::SOUNDS} / name;
+        for (const auto& start : {place, place / place.filename()}) {
+            if (const auto found = resolve(start.string() + std::string{project::layout::SOUND_EXTENSION}))
+                return found;
+            for (const auto extension : SOUND_FILES)
+                if (const auto found = resolve(start.string() + std::string{extension}))
+                    return found;
+        }
+        return std::nullopt;
+    }
+
     std::vector<AssetId> sound_clips(const nlohmann::json& document) {
         return document.value("clips", std::vector<AssetId>{});
     }

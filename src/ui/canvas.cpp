@@ -112,6 +112,12 @@ namespace star::ui {
             renderer.record(*m_context, side->screen(), *side->m_frame);
     }
 
+    void Canvas::hear(const std::string& sound) {
+        constexpr std::size_t most = 32;
+        if (m_sounds.size() < most)
+            m_sounds.push_back(sound);
+    }
+
     Vector2 Canvas::add_side(SideWindow& side) {
         f32 place = SideWindow::STRIDE;
         while (std::ranges::any_of(m_sides, [place](const auto* other) { return other->m_origin.x == place; }))

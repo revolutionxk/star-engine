@@ -59,6 +59,7 @@ namespace star::runtime {
       private:
         void begin();
         void open_scene(const std::string& name);
+        void play_screen_sounds();
 
         physics::PhysicsSystem m_physics;
         animation::AnimationSystem m_animation;

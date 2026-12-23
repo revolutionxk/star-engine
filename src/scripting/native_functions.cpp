@@ -27,6 +27,7 @@
 #include "star/project/project.hpp"
 #include "star/rendering/debug_overlay.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/resources/sound/sound_asset.hpp"
 #include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
 #include "star/scene/scene.hpp"
@@ -456,28 +457,12 @@ namespace star::scripting {
         *travel = player ? ecs::world_matrix(find_entity(id)).transform_direction(player->sample().travel) : Vector3{};
     }
 
-    static std::optional<resources::AssetId> find_sound_file(const std::string& name) {
-        const auto resolve = [](const std::filesystem::path& file) {
-            return s_services.resources->resolve({.name = file.generic_string()});
-        };
-        if (const auto found = resolve(name))
-            return found;
-        const auto place = std::filesystem::path{project::layout::SOUNDS} / name;
-        for (const auto& start : {place, place / place.filename()}) {
-            if (const auto found = resolve(start.string() + std::string{project::layout::SOUND_EXTENSION}))
-                return found;
-            for (const auto extension : resources::SOUND_FILES)
-                if (const auto found = resolve(start.string() + std::string{extension}))
-                    return found;
-        }
-        return std::nullopt;
-    }
-
     static Handle<resources::Sound> sound_of(const char* uuid, const char* name) {
         const auto [it, is_new] = s_sounds.try_emplace(*uuid ? uuid : name);
         if (!is_new)
             return it->second;
-        const auto file = *uuid ? resources::AssetId{UUID::parse(uuid).value_or(UUID{}), name} : find_sound_file(name);
+        const auto file = *uuid ? resources::AssetId{UUID::parse(uuid).value_or(UUID{}), name}
+                                : resources::find_sound(name, *s_services.resources);
         const auto sound = file ? s_services.resources->load_sound(*file)
                                 : fail(resources::AssetError::NotFound, name, "it is not in Assets/Sounds");
         if (sound)

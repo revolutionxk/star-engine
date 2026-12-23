@@ -5,9 +5,11 @@
 #include "star/core/logger.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/resources/sound/sound_asset.hpp"
 #include "star/runtime/collision_meshes.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_serializer.hpp"
+#include "star/ui/canvas.hpp"
 
 namespace star::runtime {
     static std::string scene_file(const std::string& name) {
@@ -32,6 +34,8 @@ namespace star::runtime {
         m_physics.settle(m_scene->world());
         m_animation.rewind(m_scene->world());
         m_audio.begin();
+        if (m_screens)
+            static_cast<void>(m_screens->take_sounds());
         if (m_scripts)
             m_scripts->begin({.scene = m_scene,
                               .physics = &m_physics,
@@ -84,7 +88,25 @@ namespace star::runtime {
         m_times.measure(Stage::Animation, [&] { m_animation.update(m_scene->world(), *m_resources, delta_time); });
         if (m_scripts)
             m_times.measure(Stage::Scripts, [&] { m_scripts->send(m_animation.take_events()); });
-        m_times.measure(Stage::Sound, [&] { m_audio.update(m_scene->world(), *m_resources); });
+        m_times.measure(Stage::Sound, [&] {
+            play_screen_sounds();
+            m_audio.update(m_scene->world(), *m_resources);
+        });
+    }
+
+    void Simulation::play_screen_sounds() {
+        if (!m_screens)
+            return;
+        for (const auto& name : m_screens->take_sounds()) {
+            const auto file = resources::find_sound(name, *m_resources);
+            const auto sound = file ? m_resources->load_sound(*file)
+                                    : fail(resources::AssetError::NotFound, name, "it is not in Assets/Sounds");
+            if (sound)
+                m_audio.play(*sound, {}, *m_resources);
+            else
+                STAR_LOG_WARN(LogCategory::Game, "A style asks for a sound that can't be played. {}",
+                              describe(sound.error()));
+        }
     }
 
     void Simulation::open_scene(const std::string& name) {

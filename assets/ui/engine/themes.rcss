@@ -109,8 +109,8 @@ body
 {
 	body
 	{
-		--quick: 0s;
-		--smooth: 0s;
-		--calm: 0s;
+		--quick: 0.001s;
+		--smooth: 0.001s;
+		--calm: 0.001s;
 	}
 }

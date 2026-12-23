@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.29)
 
 include("${CMAKE_SOURCE_DIR}/scripts/catch2.cmake")
 
-enable_testing()
-
 set(TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 
 file(GLOB_RECURSE TEST_SRC_FILES CONFIGURE_DEPENDS

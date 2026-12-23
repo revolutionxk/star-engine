@@ -15,7 +15,11 @@
 using namespace star;
 
 namespace test {
-    class PropertyFixture : public UiFixture {
+    struct PropertyElements {
+        editor::PropertyInstancer m_instancer;
+    };
+
+    class PropertyFixture : protected PropertyElements, public UiFixture {
       public:
         PropertyFixture() {
             ui.mount("icons", std::filesystem::path{STAR_TEST_ASSET_DIR} / "icons/lucide");
@@ -39,7 +43,6 @@ namespace test {
 
         editor::Popups m_popups{ui.game()};
         editor::ColorPicker m_colors{ui.game(), m_popups};
-        editor::PropertyInstancer m_instancer;
         editor::PropertySheet m_sheet{m_instancer, m_popups, m_colors};
     };
 } // namespace test

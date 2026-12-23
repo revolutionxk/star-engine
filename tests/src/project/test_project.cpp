@@ -1,4 +1,7 @@
+#include <algorithm>
+#include <cctype>
 #include <filesystem>
+#include <string>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/interfaces/catch_interfaces_capture.hpp>
@@ -10,8 +13,9 @@ using namespace star;
 
 namespace {
     std::filesystem::path scratch_dir() {
-        return std::filesystem::temp_directory_path() / "star_engine_project_tests" /
-               Catch::getResultCapture().getCurrentTestName();
+        auto name = Catch::getResultCapture().getCurrentTestName();
+        std::ranges::replace_if(name, [](const unsigned char c) { return !std::isalnum(c); }, '_');
+        return std::filesystem::temp_directory_path() / "star_engine_project_tests" / name;
     }
 } // namespace
 

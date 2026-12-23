@@ -1,0 +1,49 @@
+$ink: #eef1f6;
+$accent: #ffcf70;
+
+@mixin key($color) {
+	min-width: 62dp;
+	padding: 7dp 14dp;
+	color: $color;
+	background-color: rgba($color, 0.12);
+	border: 2dp solid rgba($color, 0.3);
+	border-radius: 9dp;
+	transition: background-color 120ms ease-out, scale 120ms ease-out;
+	&:hover { background-color: rgba($color, 0.24); }
+	&:active { scale: 0.96; }
+}
+
+.controls {
+	position: absolute;
+	left: 90dp;
+	top: 70dp;
+	width: 980dp;
+	padding: 30dp 34dp;
+	color: $ink;
+	background-color: rgba(#12161f, 0.74);
+	border-radius: 24dp;
+	backdrop-filter: blur(22dp) saturate(1.3);
+	font-size: 20dp;
+	pointer-events: auto;
+}
+
+.head, .foot { display: flex; align-items: center; justify-content: space-between; }
+.head { margin-bottom: 16dp; h1 { font-size: 36dp; } p { color: $accent; } }
+.foot { margin-top: 18dp; p { color: rgba($ink, 0.7); } button { @include key($ink); } }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6dp 26dp; }
+
+.action {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 7dp;
+	padding: 7dp 12dp;
+	border-radius: 11dp;
+	transition: background-color 160ms ease-out;
+	&.down { background-color: rgba($accent, 0.18); }
+	span { flex: 1 1 110dp; }
+	button { @include key($ink); }
+	.pad { @include key(#7fc4ff); }
+	.waiting { @include key($accent); }
+}

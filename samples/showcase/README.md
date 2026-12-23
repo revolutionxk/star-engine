@@ -31,6 +31,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Interface/Radio | A talk over the radio: the keyboard, the focus, and a field that waits for its turn |
 | Interface/Photo | A photo mode: filters, glass, blend modes and masks over the running scene, all in CSS |
 | Interface/Backpack | A backpack in SCSS: a grid with items of several sizes, cut shapes, layered backgrounds, `:has()` and `::after` |
+| Interface/Controls | The input actions of the project, on the keyboard and the gamepad. Click one and press another: it is kept for the next time |
 | Characters/Fox | Press play and walk with WASD, run with shift. An animation graph blends the clips by speed, the head follows the ball, and a crate sits on a joint of its back |
 | Characters/Course | The fox on stairs, slopes of 20, 35 and 50 degrees, platforms that move and a low passage. Space jumps |
 | Characters/Shapes | A mesh with eight shapes. The animation moves them, and so do the sliders of a Razor screen |

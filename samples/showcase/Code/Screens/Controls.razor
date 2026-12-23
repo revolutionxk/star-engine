@@ -1,0 +1,49 @@
+@inherits Screen
+
+<div class="controls">
+	<div class="head">
+		<h1>Controls</h1>
+		<p>@(Input.UsesGamepad ? "Gamepad" : "Keyboard and mouse")</p>
+	</div>
+	<div class="actions">
+		@foreach (var action in Input.Actions)
+		{
+			<div class="action @(Input.IsDown(action) ? "down" : "")" @key="action">
+				<span>@action</span>
+				@foreach (var binding in Input.BindingsOf(action))
+				{
+					<button class="@(binding.IsGamepad ? "pad" : "") @(_waiting == (action, binding) ? "waiting" : "")"
+					        @onclick="() => Change(action, binding)">@(_waiting == (action, binding) ? "Press..." : binding)</button>
+				}
+			</div>
+		}
+	</div>
+	<div class="foot">
+		<p>@_hint</p>
+		<button @onclick="Input.ResetBindings">Back to the defaults</button>
+	</div>
+</div>
+
+@code {
+	private (string Action, InputBinding Binding)? _waiting;
+	private string _hint = "Pick a key or a button to change it.";
+
+	protected override void OnUpdate() => StateHasChanged();
+
+	private async Task Change(string action, InputBinding binding)
+	{
+		if (_waiting != null)
+			return;
+		_waiting = (action, binding);
+		_hint = $"Press what will {action.ToLowerInvariant()}.";
+		var pressed = await Input.NextPress();
+		if (pressed.IsGamepad == binding.IsGamepad)
+		{
+			Input.Rebind(action, binding, pressed);
+			_hint = $"{action} is on {pressed} now.";
+		}
+		else
+			_hint = binding.IsGamepad ? "That was not on the gamepad." : "That was not on the keyboard or the mouse.";
+		_waiting = null;
+	}
+}

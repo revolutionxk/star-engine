@@ -11,7 +11,7 @@ public sealed class Player : Script
 
     protected override void OnStart() => _body = Entity.Get<RigidBody>()!;
 
-    protected override void OnUpdate() => _wantsToJump |= Input.Pressed(Key.Space);
+    protected override void OnUpdate() => _wantsToJump |= Input.Pressed("Jump");
 
     protected override void OnFixedUpdate()
     {

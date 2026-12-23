@@ -1,0 +1,1132 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 3.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "children": [
+                                {
+                                  "children": [
+                                    {
+                                      "components": {
+                                        "Transform": {
+                                          "position": {
+                                            "x": -0.05204017087817192,
+                                            "y": -3.399329884246072e-08,
+                                            "z": -2.6607899599184748e-06
+                                          },
+                                          "rotation": {
+                                            "w": 0.024879230186343193,
+                                            "x": 0.0,
+                                            "y": 0.9996904730796814,
+                                            "z": 0.0
+                                          },
+                                          "scale": {
+                                            "x": 1.0000001192092896,
+                                            "y": 1.0,
+                                            "z": 1.0000001192092896
+                                          }
+                                        }
+                                      },
+                                      "name": "Skeleton_neck_joint_2"
+                                    }
+                                  ],
+                                  "components": {
+                                    "Transform": {
+                                      "position": {
+                                        "x": -2.366030003031483e-06,
+                                        "y": 2.413989932392724e-06,
+                                        "z": 0.06483621150255203
+                                      },
+                                      "rotation": {
+                                        "w": -0.750707745552063,
+                                        "x": 0.0,
+                                        "y": -0.660634458065033,
+                                        "z": 0.0
+                                      },
+                                      "scale": {
+                                        "x": 1.0,
+                                        "y": 1.0,
+                                        "z": 1.0
+                                      }
+                                    }
+                                  },
+                                  "name": "Skeleton_neck_joint_1"
+                                },
+                                {
+                                  "children": [
+                                    {
+                                      "children": [
+                                        {
+                                          "components": {
+                                            "Transform": {
+                                              "position": {
+                                                "x": -0.09332461655139923,
+                                                "y": 0.14300009608268738,
+                                                "z": 0.07814791053533554
+                                              },
+                                              "rotation": {
+                                                "w": -0.9997459053993225,
+                                                "x": 0.0,
+                                                "y": -0.022542227059602737,
+                                                "z": 0.0
+                                              },
+                                              "scale": {
+                                                "x": 1.0,
+                                                "y": 1.0,
+                                                "z": 1.0
+                                              }
+                                            }
+                                          },
+                                          "name": "Skeleton_arm_joint_L__2_"
+                                        }
+                                      ],
+                                      "components": {
+                                        "Transform": {
+                                          "position": {
+                                            "x": 0.01322161965072155,
+                                            "y": 0.21549950540065765,
+                                            "z": 0.10933209955692291
+                                          },
+                                          "rotation": {
+                                            "w": -0.9974642395973206,
+                                            "x": 0.0,
+                                            "y": -0.0711694285273552,
+                                            "z": 0.0
+                                          },
+                                          "scale": {
+                                            "x": 1.0,
+                                            "y": 1.0,
+                                            "z": 1.0
+                                          }
+                                        }
+                                      },
+                                      "name": "Skeleton_arm_joint_L__3_"
+                                    }
+                                  ],
+                                  "components": {
+                                    "Transform": {
+                                      "position": {
+                                        "x": -3.837469921563752e-05,
+                                        "y": 0.091013602912426,
+                                        "z": -6.143339851405472e-05
+                                      },
+                                      "rotation": {
+                                        "w": 0.08961082249879837,
+                                        "x": 0.0,
+                                        "y": 0.9959768652915955,
+                                        "z": 0.0
+                                      },
+                                      "scale": {
+                                        "x": 1.0,
+                                        "y": 1.0,
+                                        "z": 1.0
+                                      }
+                                    }
+                                  },
+                                  "name": "Skeleton_arm_joint_L__4_"
+                                },
+                                {
+                                  "children": [
+                                    {
+                                      "children": [
+                                        {
+                                          "components": {
+                                            "Transform": {
+                                              "position": {
+                                                "x": 0.031370218843221664,
+                                                "y": -0.1430010050535202,
+                                                "z": -0.11761169880628586
+                                              },
+                                              "rotation": {
+                                                "w": -0.9253078103065491,
+                                                "x": 0.0,
+                                                "y": 0.37921711802482605,
+                                                "z": 0.0
+                                              },
+                                              "scale": {
+                                                "x": 1.0000001192092896,
+                                                "y": 1.0,
+                                                "z": 1.0000001192092896
+                                              }
+                                            }
+                                          },
+                                          "name": "Skeleton_arm_joint_R__3_"
+                                        }
+                                      ],
+                                      "components": {
+                                        "Transform": {
+                                          "position": {
+                                            "x": -0.03554634004831314,
+                                            "y": -0.21549899876117706,
+                                            "z": 0.10423289984464645
+                                          },
+                                          "rotation": {
+                                            "w": 0.4437553286552429,
+                                            "x": 0.0,
+                                            "y": 0.8961479663848877,
+                                            "z": 0.0
+                                          },
+                                          "scale": {
+                                            "x": 0.9999999403953552,
+                                            "y": 1.0,
+                                            "z": 0.9999999403953552
+                                          }
+                                        }
+                                      },
+                                      "name": "Skeleton_arm_joint_R__2_"
+                                    }
+                                  ],
+                                  "components": {
+                                    "Transform": {
+                                      "position": {
+                                        "x": -3.830249988823198e-05,
+                                        "y": -0.09098774939775467,
+                                        "z": -6.2032304413151e-05
+                                      },
+                                      "rotation": {
+                                        "w": -0.13436488807201385,
+                                        "x": 0.0,
+                                        "y": 0.9909319281578064,
+                                        "z": 0.0
+                                      },
+                                      "scale": {
+                                        "x": 1.0,
+                                        "y": 1.0,
+                                        "z": 1.0
+                                      }
+                                    }
+                                  },
+                                  "name": "Skeleton_arm_joint_R"
+                                }
+                              ],
+                              "components": {
+                                "Transform": {
+                                  "position": {
+                                    "x": -0.2505168914794922,
+                                    "y": 6.072219775887788e-07,
+                                    "z": -7.290810026461259e-05
+                                  },
+                                  "rotation": {
+                                    "w": -0.7824583649635315,
+                                    "x": 0.0,
+                                    "y": 0.6227028965950012,
+                                    "z": 0.0
+                                  },
+                                  "scale": {
+                                    "x": 1.0,
+                                    "y": 1.0,
+                                    "z": 1.0
+                                  }
+                                }
+                              },
+                              "name": "torso_joint_3"
+                            }
+                          ],
+                          "components": {
+                            "Transform": {
+                              "position": {
+                                "x": 1.33617004394182e-05,
+                                "y": -1.3373800356930587e-05,
+                                "z": 0.14541690051555634
+                              },
+                              "rotation": {
+                                "w": -0.7535448670387268,
+                                "x": 0.0,
+                                "y": -0.6573964357376099,
+                                "z": 0.0
+                              },
+                              "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                              }
+                            }
+                          },
+                          "name": "Skeleton_torso_joint_2"
+                        },
+                        {
+                          "children": [
+                            {
+                              "children": [
+                                {
+                                  "children": [
+                                    {
+                                      "components": {
+                                        "Transform": {
+                                          "position": {
+                                            "x": -0.06558381021022797,
+                                            "y": 0.001090653007850051,
+                                            "z": 0.029291460290551186
+                                          },
+                                          "rotation": {
+                                            "w": -0.9497380256652832,
+                                            "x": 0.0,
+                                            "y": 0.3130458891391754,
+                                            "z": 0.0
+                                          },
+                                          "scale": {
+                                            "x": 1.0,
+                                            "y": 1.0,
+                                            "z": 1.0
+                                          }
+                                        }
+                                      },
+                                      "name": "leg_joint_L_5"
+                                    }
+                                  ],
+                                  "components": {
+                                    "Transform": {
+                                      "position": {
+                                        "x": 0.27579009532928467,
+                                        "y": 0.0013972519664093852,
+                                        "z": 0.004122479818761349
+                                      },
+                                      "rotation": {
+                                        "w": -0.5460314750671387,
+                                        "x": 0.0,
+                                        "y": -0.8377647399902344,
+                                        "z": 0.0
+                                      },
+                                      "scale": {
+                                        "x": 1.0,
+                                        "y": 0.9999999403953552,
+                                        "z": 1.0
+                                      }
+                                    }
+                                  },
+                                  "name": "leg_joint_L_3"
+                                }
+                              ],
+                              "components": {
+                                "Transform": {
+                                  "position": {
+                                    "x": 0.20916390419006348,
+                                    "y": 0.009055502712726593,
+                                    "z": -0.16426950693130493
+                                  },
+                                  "rotation": {
+                                    "w": -0.8483493328094482,
+                                    "x": 0.0,
+                                    "y": -0.5294369459152222,
+                                    "z": 0.0
+                                  },
+                                  "scale": {
+                                    "x": 1.0000001192092896,
+                                    "y": 1.0,
+                                    "z": 1.0000001192092896
+                                  }
+                                }
+                              },
+                              "name": "leg_joint_L_2"
+                            }
+                          ],
+                          "components": {
+                            "Transform": {
+                              "position": {
+                                "x": 0.028519999235868454,
+                                "y": 0.06803944706916809,
+                                "z": -0.06295935809612274
+                              },
+                              "rotation": {
+                                "w": -0.9458398818969727,
+                                "x": 0.0,
+                                "y": -0.32463353872299194,
+                                "z": 0.0
+                              },
+                              "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                              }
+                            }
+                          },
+                          "name": "leg_joint_L_1"
+                        },
+                        {
+                          "children": [
+                            {
+                              "children": [
+                                {
+                                  "children": [
+                                    {
+                                      "components": {
+                                        "Transform": {
+                                          "position": {
+                                            "x": -0.06681963056325912,
+                                            "y": -0.001072264974936843,
+                                            "z": 0.026351310312747955
+                                          },
+                                          "rotation": {
+                                            "w": -0.9450538158416748,
+                                            "x": 0.0,
+                                            "y": 0.3269147574901581,
+                                            "z": 0.0
+                                          },
+                                          "scale": {
+                                            "x": 1.0,
+                                            "y": 1.0,
+                                            "z": 1.0
+                                          }
+                                        }
+                                      },
+                                      "name": "leg_joint_R_5"
+                                    }
+                                  ],
+                                  "components": {
+                                    "Transform": {
+                                      "position": {
+                                        "x": 0.27546030282974243,
+                                        "y": -0.0014317259192466736,
+                                        "z": -0.014104830101132393
+                                      },
+                                      "rotation": {
+                                        "w": 0.4989325702190399,
+                                        "x": 0.0,
+                                        "y": 0.8666408061981201,
+                                        "z": 0.0
+                                      },
+                                      "scale": {
+                                        "x": 1.0,
+                                        "y": 1.0,
+                                        "z": 1.0
+                                      }
+                                    }
+                                  },
+                                  "name": "leg_joint_R_3"
+                                }
+                              ],
+                              "components": {
+                                "Transform": {
+                                  "position": {
+                                    "x": 0.26089081168174744,
+                                    "y": -0.009026050567626953,
+                                    "z": 0.05167089030146599
+                                  },
+                                  "rotation": {
+                                    "w": -0.9955614805221558,
+                                    "x": 0.0,
+                                    "y": -0.0941137745976448,
+                                    "z": 0.0
+                                  },
+                                  "scale": {
+                                    "x": 1.0000001192092896,
+                                    "y": 1.0,
+                                    "z": 1.0000001192092896
+                                  }
+                                }
+                              },
+                              "name": "leg_joint_R_2"
+                            }
+                          ],
+                          "components": {
+                            "Transform": {
+                              "position": {
+                                "x": 0.02855719067156315,
+                                "y": -0.06803914159536362,
+                                "z": -0.06295864284038544
+                              },
+                              "rotation": {
+                                "w": -0.7239722013473511,
+                                "x": 0.0,
+                                "y": -0.6898291707038879,
+                                "z": 0.0
+                              },
+                              "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                              }
+                            }
+                          },
+                          "name": "leg_joint_R_1"
+                        }
+                      ],
+                      "components": {
+                        "Transform": {
+                          "position": {
+                            "x": 1.57554005397742e-08,
+                            "y": 0.004999836906790733,
+                            "z": 0.6789999008178711
+                          },
+                          "rotation": {
+                            "w": -0.9992852210998535,
+                            "x": 0.0,
+                            "y": -0.0378035344183445,
+                            "z": 0.0
+                          },
+                          "scale": {
+                            "x": 1.0,
+                            "y": 1.0,
+                            "z": 1.0
+                          }
+                        }
+                      },
+                      "name": "Skeleton_torso_joint_1"
+                    },
+                    {
+                      "components": {
+                        "MeshRenderer": {
+                          "cast_shadow": true,
+                          "layer": 0,
+                          "material": {
+                            "name": "Assets/Models/CesiumMan.glb#mat0_Cesium_Man-effect",
+                            "uuid": "32bcc3fac3833d49b4380dea0fcef96b"
+                          },
+                          "mesh": {
+                            "name": "Assets/Models/CesiumMan.glb#m0_p0",
+                            "uuid": "2c6888368d18ee42208c20afd5667d26"
+                          },
+                          "receive_shadow": true,
+                          "visible": true
+                        },
+                        "Transform": {
+                          "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                          },
+                          "rotation": {
+                            "w": 1.0,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                          },
+                          "scale": {
+                            "x": 1.0,
+                            "y": 1.0,
+                            "z": 1.0
+                          }
+                        }
+                      },
+                      "name": "Cesium_Man"
+                    }
+                  ],
+                  "components": {
+                    "Transform": {
+                      "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                      },
+                      "rotation": {
+                        "w": 0.7071068286895752,
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": -0.7071068286895752
+                      },
+                      "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                      }
+                    }
+                  },
+                  "name": "Armature"
+                }
+              ],
+              "components": {
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "rotation": {
+                    "w": 0.7071068286895752,
+                    "x": -0.7071068286895752,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                  }
+                }
+              },
+              "name": "Z_UP"
+            }
+          ],
+          "components": {
+            "Transform": {
+              "position": {
+                "x": -1.414986252784729,
+                "y": 1.873971378074657e-08,
+                "z": -0.9740432500839233
+              },
+              "rotation": {
+                "w": 0.2588190734386444,
+                "x": 0.0,
+                "y": 0.9659258127212524,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 1.2000000476837158,
+                "y": 1.2000000476837158,
+                "z": 1.2000000476837158
+              }
+            }
+          },
+          "name": "CesiumMan"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "2f1e912714edb39ab34f2c0fc2f8efe9"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -9.0,
+                "y": 0.6000000238418579,
+                "z": -7.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.800000011920929,
+                "y": 0.6000000238418579,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Block 1"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -6.599999904632568,
+                "y": 1.1781349182128906,
+                "z": -6.932415008544922
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.800000011920929,
+                "y": 1.1781349182128906,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Block 2"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -4.199999809265137,
+                "y": 0.9093009233474731,
+                "z": -5.659196853637695
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.800000011920929,
+                "y": 0.9093009233474731,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Block 3"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "2f1e912714edb39ab34f2c0fc2f8efe9"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": -1.799999713897705,
+                "y": 1.0126596689224243,
+                "z": -4.64389181137085
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.800000011920929,
+                "y": 1.0126596689224243,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Block 4"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.6000003814697266,
+                "y": 1.130072832107544,
+                "z": -4.654862403869629
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.800000011920929,
+                "y": 1.130072832107544,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Block 5"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 3.000000476837158,
+                "y": 0.7290720343589783,
+                "z": -5.683806419372559
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.800000011920929,
+                "y": 0.7290720343589783,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Block 6"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "2f1e912714edb39ab34f2c0fc2f8efe9"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 5.40000057220459,
+                "y": 1.1991260051727295,
+                "z": -6.952038764953613
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.800000011920929,
+                "y": 1.1991260051727295,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Block 7"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 7.8000006675720215,
+                "y": 0.7914593815803528,
+                "z": -7.4997878074646
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.800000011920929,
+                "y": 0.7914593815803528,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Block 8"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Concrete.starmat",
+                "uuid": "4da4220e24a2c71d73dbc2a44c0282af"
+              },
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 10.200000762939453,
+                "y": 1.0966957807540894,
+                "z": -6.912527084350586
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.800000011920929,
+                "y": 1.0966957807540894,
+                "z": 0.800000011920929
+              }
+            }
+          },
+          "name": "Block 9"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Gold.starmat",
+                "uuid": "ac023ca8511840a6d27080533c3f80c6"
+              },
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 1.600000023841858,
+                "y": 0.8999999761581421,
+                "z": -1.5
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.8999999761581421,
+                "y": 0.8999999761581421,
+                "z": 0.8999999761581421
+              }
+            }
+          },
+          "name": "Ball"
+        }
+      ],
+      "components": {
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Set"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 0.8754260540008545,
+            "x": -0.23456971347332,
+            "y": 0.4082179069519043,
+            "z": 0.10938165336847305
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Floor.starmat",
+            "uuid": "cfc7b5a98b02d212ed43c5aae54ed157"
+          },
+          "mesh": {
+            "name": "__default_plane"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 120.0,
+            "y": 1.0,
+            "z": 120.0
+          }
+        }
+      },
+      "name": "Ground"
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 55.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 1.899999976158142,
+            "z": 6.5
+          },
+          "rotation": {
+            "w": 0.9997169971466064,
+            "x": -0.023789308965206146,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Main Camera"
+    },
+    {
+      "components": {
+        "Game.Screens.Controls": {}
+      },
+      "name": "Screen"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Hud",
+  "version": 3
+}

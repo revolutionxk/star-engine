@@ -20,7 +20,7 @@ public sealed class Runner : Script
 
     protected override void OnUpdate()
     {
-        _wantsToJump |= Input.Pressed(Key.Space);
+        _wantsToJump |= Input.Pressed("Jump");
         _animator.Set("speed", _body.Velocity.WithY(0).Length);
         _animator.Set("grounded", _body.OnGround);
 
@@ -34,7 +34,7 @@ public sealed class Runner : Script
     protected override void OnFixedUpdate()
     {
         var way = new Vector3(Input.Movement.X, 0, -Input.Movement.Y);
-        _body.Walk = way * (Input.IsDown(Key.LeftShift) ? Run : Walk);
+        _body.Walk = way * (Input.IsDown("Run") ? Run : Walk);
         if (_wantsToJump && _body.OnGround)
             _body.Jump(JumpHeight);
         _wantsToJump = false;

@@ -124,16 +124,17 @@ namespace star::editor {
         std::vector<MenuItem> items;
         const int shown = m_binding.differs() ? -1 : m_binding.get();
         for (int i = 0; i < static_cast<int>(m_options.size()); ++i)
-            items.push_back({.label = m_options[static_cast<std::size_t>(i)],
-                             .action =
-                                 [this, i, shown] {
-                                     if (i == shown)
-                                         return;
-                                     m_edit.begin();
-                                     m_binding.set(i);
-                                     m_edit.commit();
-                                 },
-                             .checked = i == shown});
+            if (!m_options[static_cast<std::size_t>(i)].empty())
+                items.push_back({.label = m_options[static_cast<std::size_t>(i)],
+                                 .action =
+                                     [this, i, shown] {
+                                         if (i == shown)
+                                             return;
+                                         m_edit.begin();
+                                         m_binding.set(i);
+                                         m_edit.commit();
+                                     },
+                                 .checked = i == shown});
         m_root.SetClass("open", true);
         popups.open_menu(below(m_root), items, [&root = m_root] { root.SetClass("open", false); });
     }
@@ -144,7 +145,8 @@ namespace star::editor {
         if (std::exchange(m_is_mixed, is_mixed) == is_mixed && m_shown == value)
             return;
         m_shown = value;
-        const bool is_known = value >= 0 && value < static_cast<int>(m_options.size());
+        const bool is_known = value >= 0 && value < static_cast<int>(m_options.size()) &&
+                              !m_options[static_cast<std::size_t>(value)].empty();
         ui::set_text(m_label, is_mixed ? MIXED : is_known ? m_options[static_cast<std::size_t>(value)] : "Unknown");
     }
 

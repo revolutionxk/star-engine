@@ -13,6 +13,17 @@ internal struct RawHit
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct RawVolume
+{
+    public int Shape;
+    public Vector3 Center;
+    public Quaternion Rotation;
+    public Vector3 HalfSize;
+    public float Radius;
+    public float HalfHeight;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal struct RawContact
 {
     public ulong Entity;

@@ -17,6 +17,15 @@ namespace star::scripting {
         f32 distance{0.0f};
     };
 
+    struct Volume {
+        i32 shape{0};
+        Vector3 center;
+        Quaternion rotation;
+        Vector3 half_size;
+        f32 radius{0.0f};
+        f32 half_height{0.0f};
+    };
+
     struct NativeFunctions {
         template<typename Signature>
         using Pointer = Signature*;

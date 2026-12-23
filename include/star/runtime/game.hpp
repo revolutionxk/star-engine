@@ -30,8 +30,8 @@ namespace star::runtime {
             return m_manifest.title;
         }
 
-        [[nodiscard]] u32 physics_rate() const noexcept {
-            return m_manifest.physics_rate;
+        [[nodiscard]] const project::GameSettings& settings() const noexcept {
+            return m_manifest.settings;
         }
 
         [[nodiscard]] Result<scene::SceneReport, GameError>

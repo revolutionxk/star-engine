@@ -4,6 +4,13 @@ public sealed partial class CharacterController
 {
     private const float Gravity9 = 9.81f;
 
+    /// <summary>The name of its collision layer, from the settings of the project.</summary>
+    public string LayerName
+    {
+        get => LayerMask.NameOf(Layer);
+        set => Layer = LayerMask.Find(value);
+    }
+
     /// <summary>Leaves the ground, high enough to raise the feet by this many meters.</summary>
     public void Jump(float height)
     {

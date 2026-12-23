@@ -13,9 +13,18 @@
 #include "star/physics/physics_world.hpp"
 
 namespace star::physics {
+    struct QueryOptions {
+        ecs::Entity ignored;
+        LayerMask layers{ALL_LAYERS};
+    };
+
     class PhysicsSystem {
       public:
         explicit PhysicsSystem(const Vector3& gravity = {0.0f, -9.81f, 0.0f});
+
+        void use(const CollisionLayers& layers) {
+            m_world.use(layers);
+        }
 
         void take_meshes_from(const resources::ResourceManager& resources, MeshFinder find_meshes);
 
@@ -36,7 +45,11 @@ namespace star::physics {
 
         [[nodiscard]] std::optional<ecs::RaycastHit> raycast(const ecs::World& world, const Ray& ray,
                                                              f32 max_distance = DEFAULT_REACH,
-                                                             const ecs::Entity& ignored = {}) const;
+                                                             const QueryOptions& options = {}) const;
+        [[nodiscard]] std::optional<ecs::RaycastHit> sweep(const ecs::World& world, const ColliderDesc& volume,
+                                                           const Vector3& way, const QueryOptions& options = {}) const;
+        [[nodiscard]] std::vector<ecs::Entity> overlap(const ecs::World& world, const ColliderDesc& volume,
+                                                       const QueryOptions& options = {}) const;
 
       private:
         static constexpr f32 DEFAULT_REACH = 1000.0f;

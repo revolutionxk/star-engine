@@ -5,7 +5,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "star/physics/step_rate.hpp"
+#include "star/project/game_settings.hpp"
 
 namespace star::runtime {
     inline constexpr const char* PACK_FILE = "game.starpak";
@@ -16,7 +16,7 @@ namespace star::runtime {
     struct GameManifest {
         std::string title;
         std::string default_scene;
-        u32 physics_rate{physics::DEFAULT_STEP_RATE};
+        project::GameSettings settings;
     };
 
     [[nodiscard]] nlohmann::json to_json(const GameManifest& manifest);

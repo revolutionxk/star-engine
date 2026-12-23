@@ -21,6 +21,11 @@ namespace star::runtime {
         return file.generic_string();
     }
 
+    void Simulation::use(const project::GameSettings& settings) {
+        m_settings = settings;
+        m_physics.use(settings.collision_layers);
+    }
+
     void Simulation::start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts) {
         stop();
         m_scene = &scene;
@@ -44,7 +49,8 @@ namespace star::runtime {
                               .overlay = &m_overlay,
                               .resources = m_resources,
                               .input = m_input,
-                              .screens = m_screens});
+                              .screens = m_screens,
+                              .settings = &m_settings});
     }
 
     void Simulation::stop() {

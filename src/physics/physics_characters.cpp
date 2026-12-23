@@ -31,7 +31,7 @@ namespace star::physics {
         CharacterVirtualSettings settings;
         settings.mShape = shape;
         settings.mInnerBodyShape = shape;
-        settings.mInnerBodyLayer = object_layers::MOVING;
+        settings.mInnerBodyLayer = object_layer(desc.layer, true);
         settings.mMaxSlopeAngle = DegreesToRadians(desc.max_slope);
         settings.mMass = desc.mass;
         settings.mMaxStrength = desc.strength;
@@ -42,6 +42,7 @@ namespace star::physics {
         auto& character = m_impl->characters[handle];
         character.body = new CharacterVirtual(&settings, RVec3(to_jolt(position)), Quat::sIdentity(), owner,
                                               &m_impl->physics_system);
+        character.layer = settings.mInnerBodyLayer;
         const auto body = character.body->GetInnerBodyID();
         m_impl->contacts.know_character(body);
         if (const BodyLockWrite lock{m_impl->physics_system.GetBodyLockInterface(), body}; lock.Succeeded())
@@ -60,13 +61,16 @@ namespace star::physics {
 
     bool PhysicsWorld::reshape_character(const CharacterHandle handle, const CharacterDesc& desc) {
         auto& body = *m_impl->characters.at(handle).body;
-        const auto& system = m_impl->physics_system;
+        auto& system = m_impl->physics_system;
         const auto shape = capsule_on_feet(desc);
-        if (!body.SetShape(shape, MOST_OVERLAP, system.GetDefaultBroadPhaseLayerFilter(object_layers::MOVING),
-                           system.GetDefaultLayerFilter(object_layers::MOVING), OtherGroups{body.GetUserData()}, {},
+        const ObjectLayer layer = object_layer(desc.layer, true);
+        if (!body.SetShape(shape, MOST_OVERLAP, system.GetDefaultBroadPhaseLayerFilter(layer),
+                           system.GetDefaultLayerFilter(layer), OtherGroups{body.GetUserData()}, {},
                            m_impl->temp_allocator))
             return false;
         body.SetInnerBodyShape(shape);
+        system.GetBodyInterface().SetObjectLayer(body.GetInnerBodyID(), layer);
+        m_impl->characters.at(handle).layer = layer;
         body.SetMaxSlopeAngle(DegreesToRadians(desc.max_slope));
         body.SetMass(desc.mass);
         body.SetMaxStrength(desc.strength);
@@ -74,11 +78,12 @@ namespace star::physics {
     }
 
     void PhysicsWorld::place_character(const CharacterHandle handle, const Vector3& position) {
-        auto& body = *m_impl->characters.at(handle).body;
+        const auto& character = m_impl->characters.at(handle);
+        auto& body = *character.body;
         const auto& system = m_impl->physics_system;
         body.SetPosition(RVec3(to_jolt(position)));
-        body.RefreshContacts(system.GetDefaultBroadPhaseLayerFilter(object_layers::MOVING),
-                             system.GetDefaultLayerFilter(object_layers::MOVING), OtherGroups{body.GetUserData()}, {},
+        body.RefreshContacts(system.GetDefaultBroadPhaseLayerFilter(character.layer),
+                             system.GetDefaultLayerFilter(character.layer), OtherGroups{body.GetUserData()}, {},
                              m_impl->temp_allocator);
     }
 
@@ -104,10 +109,9 @@ namespace star::physics {
         CharacterVirtual::ExtendedUpdateSettings settings;
         settings.mWalkStairsStepUp = Vec3(0.0f, step.step_height, 0.0f);
         settings.mStickToFloorStepDown = Vec3(0.0f, -std::max(step.step_height, STICK_TO_GROUND), 0.0f);
-        body.ExtendedUpdate(step.dt, to_jolt(step.gravity), settings,
-                            system.GetDefaultBroadPhaseLayerFilter(object_layers::MOVING),
-                            system.GetDefaultLayerFilter(object_layers::MOVING), OtherGroups{body.GetUserData()}, {},
-                            m_impl->temp_allocator);
+        body.ExtendedUpdate(
+            step.dt, to_jolt(step.gravity), settings, system.GetDefaultBroadPhaseLayerFilter(character.layer),
+            system.GetDefaultLayerFilter(character.layer), OtherGroups{body.GetUserData()}, {}, m_impl->temp_allocator);
 
         std::set<u64> touching;
         for (const auto& contact : body.GetActiveContacts()) {

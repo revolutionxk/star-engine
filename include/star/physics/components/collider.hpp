@@ -14,6 +14,7 @@ namespace star::components {
         f32 friction = 0.5f;
         f32 restitution = 0.0f;
         bool is_trigger = false;
+        u8 layer = physics::DEFAULT_LAYER;
         Handle<resources::Mesh> mesh{};
     };
 } // namespace star::components
@@ -35,7 +36,9 @@ namespace star {
             field("friction", "Friction", &Collider::friction) | attr::Speed{0.01f} | attr::Range{0.0f, 1.0f},
             field("restitution", "Bounciness", &Collider::restitution) | attr::Speed{0.01f} | attr::Range{0.0f, 1.0f},
             field("trigger", "Trigger", &Collider::is_trigger) |
-                attr::Tooltip{"Objects pass through it, and scripts hear who enters and leaves"});
+                attr::Tooltip{"Objects pass through it, and scripts hear who enters and leaves"},
+            field("layer", "Layer", &Collider::layer) | attr::CollisionLayer{} |
+                attr::Tooltip{"What it can touch. The layers are in the settings of the project"});
     };
 } // namespace star
 

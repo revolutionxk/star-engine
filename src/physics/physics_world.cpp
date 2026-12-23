@@ -19,6 +19,10 @@ namespace star::physics {
         return m_impl->contacts.take();
     }
 
+    void PhysicsWorld::use(const CollisionLayers& layers) {
+        m_impl->colliding_layers.use(layers);
+    }
+
     void PhysicsWorld::take_meshes_from(const resources::ResourceManager& resources) {
         m_impl->shapes.take_meshes_from(resources);
     }
@@ -45,7 +49,7 @@ namespace star::physics {
                 break;
         }
 
-        const ObjectLayer layer = desc.motion == MotionType::Static ? object_layers::NON_MOVING : object_layers::MOVING;
+        const ObjectLayer layer = object_layer(desc.layer, desc.motion != MotionType::Static);
 
         BodyCreationSettings settings(shape, RVec3(desc.position.x, desc.position.y, desc.position.z),
                                       Quat(desc.rotation.x, desc.rotation.y, desc.rotation.z, desc.rotation.w), motion,
@@ -159,20 +163,67 @@ namespace star::physics {
                                                                      Vec3(velocity.x, velocity.y, velocity.z));
     }
 
+    static ColliderDesc in_place(ColliderDesc volume) {
+        volume.position = {};
+        volume.rotation = Quaternion::identity();
+        return volume;
+    }
+
     std::optional<BodyHit> PhysicsWorld::raycast(const Ray& ray, const f32 max_distance,
-                                                 const u64 ignored_group) const {
+                                                 const QueryFilter& filter) const {
         const auto way = ray.direction * max_distance;
         const RRayCast cast{RVec3(ray.origin.x, ray.origin.y, ray.origin.z), Vec3(way.x, way.y, way.z)};
         RayCastResult hit;
-        const SolidOtherGroups filter{ignored_group};
-        if (!m_impl->physics_system.GetNarrowPhaseQuery().CastRay(cast, hit, {}, {}, filter))
+        if (!m_impl->physics_system.GetNarrowPhaseQuery().CastRay(cast, hit, {}, LayersInMask{filter.layers},
+                                                                  SolidOtherGroups{filter.ignored_group}))
             return std::nullopt;
 
         const auto shape = m_impl->physics_system.GetBodyInterface().GetTransformedShape(hit.mBodyID);
         const Vec3 normal = shape.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, cast.GetPointOnRay(hit.mFraction));
         return BodyHit{.body = hit.mBodyID.GetIndexAndSequenceNumber(),
                        .owner = m_impl->physics_system.GetBodyInterface().GetUserData(hit.mBodyID),
+                       .point = ray.at(hit.mFraction * max_distance),
                        .normal = {normal.GetX(), normal.GetY(), normal.GetZ()},
                        .distance = hit.mFraction * max_distance};
+    }
+
+    std::optional<BodyHit> PhysicsWorld::sweep(const ColliderDesc& volume, const Vector3& way,
+                                               const QueryFilter& filter) const {
+        const auto shape = m_impl->shapes.whole({in_place(volume)}, false);
+        if (!shape)
+            return std::nullopt;
+        const auto start = RMat44::sRotationTranslation(to_jolt(volume.rotation), RVec3(to_jolt(volume.position)));
+        const auto cast = RShapeCast::sFromWorldTransform(shape, Vec3::sReplicate(1.0f), start, to_jolt(way));
+        ShapeCastSettings settings;
+        settings.mReturnDeepestPoint = true;
+        ClosestHitCollisionCollector<CastShapeCollector> closest;
+        m_impl->physics_system.GetNarrowPhaseQuery().CastShape(cast, settings, RVec3::sZero(), closest, {},
+                                                               LayersInMask{filter.layers},
+                                                               SolidOtherGroups{filter.ignored_group});
+        if (!closest.HadHit())
+            return std::nullopt;
+        const auto& hit = closest.mHit;
+        return BodyHit{.body = hit.mBodyID2.GetIndexAndSequenceNumber(),
+                       .owner = m_impl->physics_system.GetBodyInterface().GetUserData(hit.mBodyID2),
+                       .point = from_jolt(hit.mContactPointOn2),
+                       .normal = from_jolt(-hit.mPenetrationAxis.NormalizedOr(Vec3::sAxisY())),
+                       .distance = hit.mFraction * way.length()};
+    }
+
+    std::vector<u64> PhysicsWorld::overlap(const ColliderDesc& volume, const QueryFilter& filter) const {
+        const auto shape = m_impl->shapes.whole({in_place(volume)}, false);
+        if (!shape)
+            return {};
+        const auto place = RMat44::sRotationTranslation(to_jolt(volume.rotation), RVec3(to_jolt(volume.position)));
+        AllHitCollisionCollector<CollideShapeCollector> hits;
+        m_impl->physics_system.GetNarrowPhaseQuery().CollideShape(
+            shape, Vec3::sReplicate(1.0f), place.PreTranslated(shape->GetCenterOfMass()), {}, RVec3::sZero(), hits, {},
+            LayersInMask{filter.layers}, SolidOtherGroups{filter.ignored_group});
+        std::vector<u64> owners;
+        for (const auto& hit : hits.mHits)
+            owners.push_back(m_impl->physics_system.GetBodyInterface().GetUserData(hit.mBodyID2));
+        std::ranges::sort(owners);
+        owners.erase(std::ranges::unique(owners).begin(), owners.end());
+        return owners;
     }
 } // namespace star::physics

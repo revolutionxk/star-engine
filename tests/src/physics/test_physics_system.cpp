@@ -183,3 +183,34 @@ TEST_CASE("A static body follows its parent", "[physics][system]") {
     simulate(physics, world, 120);
     CHECK(height(crate) == Catch::Approx(-4.0f).margin(0.05));
 }
+
+TEST_CASE("Layers kept apart pass through each other, and queries see the layers they ask for", "[physics][system]") {
+    constexpr u8 GHOST = 1;
+    ecs::World world;
+    physics::PhysicsSystem physics;
+    physics::CollisionLayers layers;
+    layers.add("Ghost");
+    layers.set_colliding(physics::DEFAULT_LAYER, GHOST, false);
+    physics.use(layers);
+
+    const auto platform = spawn_platform(world, {0.0f, 0.0f, 0.0f});
+    const auto crate = spawn_crate(world, {0.0f, 2.0f, 0.0f});
+    const auto ghost = spawn_crate(world, {3.0f, 2.0f, 0.0f});
+    ghost.get_mut<components::Collider>()->layer = GHOST;
+    simulate(physics, world, 60);
+    CHECK(height(crate) == Catch::Approx(1.0f).margin(0.05));
+    CHECK(height(ghost) < 0.0f);
+
+    const physics::ColliderDesc blast{
+        .shape = physics::ColliderShape::Sphere, .radius = 100.0f, .position = {0.0f, 1.0f, 0.0f}};
+    CHECK(physics.overlap(world, blast).size() == 3);
+    CHECK(physics.overlap(world, blast, {.layers = 1u << GHOST}) == std::vector{ghost});
+    CHECK(physics.overlap(world, blast, {.ignored = crate}) == std::vector{platform, ghost});
+
+    const physics::ColliderDesc ball{
+        .shape = physics::ColliderShape::Sphere, .radius = 0.5f, .position = {0.8f, 5.0f, 0.0f}};
+    const auto hit = physics.sweep(world, ball, {0.0f, -10.0f, 0.0f});
+    REQUIRE(hit);
+    CHECK(hit->entity == crate);
+    CHECK(hit->distance < 5.0f - 1.5f);
+}

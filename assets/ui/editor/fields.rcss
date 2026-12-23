@@ -59,3 +59,12 @@ swatch:hover .code { color: var(--text); }
 asset-slot { display: flex; align-items: center; cursor: arrow; }
 asset-slot svg { width: 13dp; height: 13dp; margin-right: 6dp; }
 asset-slot.drop { background-color: var(--accent-soft); }
+
+.layer { padding: 4dp 0 8dp 0; }
+.layer .line input { flex: 1 1 0; }
+.layer .tool { margin-left: 4dp; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5dp; padding-top: 6dp; }
+.chips .caption { margin-right: 3dp; color: var(--text-soft); }
+.chip { padding: 2dp 9dp; border-radius: 10dp; background-color: var(--field); color: var(--text-faint); cursor: pointer; transition: background-color var(--quick) cubic-out, color var(--quick) cubic-out; }
+.chip:hover { background-color: var(--field-hover); }
+.chip.on { background-color: var(--accent-soft); color: var(--accent); }

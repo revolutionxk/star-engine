@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <memory>
+#include <ranges>
 #include <set>
 #include <string>
 #include <string_view>
@@ -24,6 +25,7 @@
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input.hpp"
+#include "star/project/game_settings.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/debug_overlay.hpp"
 #include "star/resources/resource_manager.hpp"
@@ -588,14 +590,57 @@ namespace star::scripting {
         add_to_overlay(rendering::OverlayText{*place, text}, color, seconds, true);
     }
 
-    static u8 raycast(const Vector3* origin, const Vector3* direction, const f32 reach, const u64 ignored,
-                      RayHit* hit) {
-        const auto found =
-            s_services.physics->raycast(world(), {*origin, direction->normalized()}, reach, find_entity(ignored));
-        if (!found)
-            return false;
-        *hit = {found->entity.id(), found->point, found->normal, found->distance};
-        return true;
+    static u8 write_hit(const std::optional<ecs::RaycastHit>& found, RayHit* hit) {
+        if (found)
+            *hit = {found->entity.id(), found->point, found->normal, found->distance};
+        return found.has_value();
+    }
+
+    static physics::QueryOptions options_of(const u64 ignored, const u32 layers) {
+        return {.ignored = find_entity(ignored), .layers = layers};
+    }
+
+    static physics::ColliderDesc described(const Volume& volume) {
+        return {.shape = static_cast<physics::ColliderShape>(volume.shape),
+                .half_extents = volume.half_size,
+                .radius = volume.radius,
+                .half_height = volume.half_height,
+                .position = volume.center,
+                .rotation = volume.rotation};
+    }
+
+    static u8 raycast(const Vector3* origin, const Vector3* way, const u64 ignored, const u32 layers, RayHit* hit) {
+        const f32 reach = way->length();
+        return reach > 0.0f && write_hit(s_services.physics->raycast(world(), {*origin, *way / reach}, reach,
+                                                                     options_of(ignored, layers)),
+                                         hit);
+    }
+
+    static u8 sweep(const Volume* volume, const Vector3* way, const u64 ignored, const u32 layers, RayHit* hit) {
+        return write_hit(s_services.physics->sweep(world(), described(*volume), *way, options_of(ignored, layers)),
+                         hit);
+    }
+
+    static i32 overlap(const Volume* volume, const u64 ignored, const u32 layers, u64* entities, const i32 capacity) {
+        const auto found = s_services.physics->overlap(world(), described(*volume), options_of(ignored, layers));
+        const auto count = std::min(found.size(), static_cast<std::size_t>(capacity));
+        std::ranges::transform(found | std::views::take(count), entities, &ecs::Entity::id);
+        return static_cast<i32>(found.size());
+    }
+
+    static const project::GameSettings& settings() {
+        static const project::GameSettings DEFAULTS;
+        return s_services.settings ? *s_services.settings : DEFAULTS;
+    }
+
+    static i32 layer_index(const char* name) {
+        return settings().collision_layers.find(name);
+    }
+
+    static const char* layer_name(const i32 layer) {
+        const auto& layers = settings().collision_layers;
+        const auto index = static_cast<std::size_t>(layer);
+        return layers.is_used(index) ? layers.names()[index].c_str() : "";
     }
 
     static u8 key_state(const i32 key, const i32 moment) {

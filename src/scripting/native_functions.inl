@@ -67,7 +67,11 @@ STAR_NATIVE(overlay_sphere, void(const Vector3* center, f32 radius, const Packed
 STAR_NATIVE(overlay_capsule, void(const Vector3* from, const Vector3* to, f32 radius, const PackedVector4* color, f32 seconds,
                                   u8 is_on_top))
 STAR_NATIVE(overlay_text, void(const Vector3* place, const char* text, const PackedVector4* color, f32 seconds))
-STAR_NATIVE(raycast, u8(const Vector3* origin, const Vector3* direction, f32 reach, u64 ignored, RayHit* hit))
+STAR_NATIVE(raycast, u8(const Vector3* origin, const Vector3* way, u64 ignored, u32 layers, RayHit* hit))
+STAR_NATIVE(sweep, u8(const Volume* volume, const Vector3* way, u64 ignored, u32 layers, RayHit* hit))
+STAR_NATIVE(overlap, i32(const Volume* volume, u64 ignored, u32 layers, u64* entities, i32 capacity))
+STAR_NATIVE(layer_index, i32(const char* name))
+STAR_NATIVE(layer_name, const char*(i32 layer))
 STAR_NATIVE(key_state, u8(i32 key, i32 moment))
 STAR_NATIVE(button_state, u8(i32 button, i32 moment))
 STAR_NATIVE(mouse, void(Vector2* position, Vector2* moved))

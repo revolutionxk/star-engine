@@ -23,6 +23,8 @@ namespace star::reflection::attr {
 
     struct EntityPath {};
 
+    struct CollisionLayer {};
+
     struct Group {
         std::string_view name;
     };

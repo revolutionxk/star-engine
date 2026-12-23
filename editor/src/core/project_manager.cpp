@@ -40,11 +40,6 @@ namespace star::editor {
         return m_active->save();
     }
 
-    void ProjectManager::set_physics_rate(const u32 steps_per_second) {
-        if (m_active)
-            m_active->set_physics_rate(steps_per_second);
-    }
-
     Result<void, project::ProjectError> ProjectManager::save() const {
         return m_active ? m_active->save() : Result<void, project::ProjectError>{};
     }

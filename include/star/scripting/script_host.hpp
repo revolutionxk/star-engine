@@ -31,6 +31,10 @@ namespace star::platform {
     class Input;
 } // namespace star::platform
 
+namespace star::project {
+    struct GameSettings;
+} // namespace star::project
+
 namespace star::rendering {
     class DebugOverlay;
 } // namespace star::rendering
@@ -62,6 +66,7 @@ namespace star::scripting {
         resources::ResourceManager* resources{nullptr};
         GameInput input;
         ui::Canvas* screens{nullptr};
+        const project::GameSettings* settings{nullptr};
     };
 
     struct ScriptFolders {

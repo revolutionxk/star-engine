@@ -20,7 +20,10 @@ namespace star::editor {
         [[nodiscard]] Result<void, project::ProjectError> create(const std::filesystem::path& parent_dir,
                                                                  std::string_view name);
         [[nodiscard]] Result<void, project::ProjectError> set_default_scene(const std::filesystem::path& path);
-        void set_physics_rate(u32 steps_per_second);
+        [[nodiscard]] project::GameSettings& settings() noexcept {
+            return m_active->settings();
+        }
+
         [[nodiscard]] Result<void, project::ProjectError> save() const;
 
         [[nodiscard]] const std::vector<std::filesystem::path>& recent() const {

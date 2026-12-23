@@ -27,7 +27,7 @@ namespace star::publish {
                 return fail(CookError::SceneMissing, first_scene, scene.error());
 
             const runtime::GameManifest manifest{
-                .title = m_project.name(), .default_scene = first_scene, .physics_rate = m_project.physics_rate()};
+                .title = m_project.name(), .default_scene = first_scene, .settings = m_project.settings()};
             m_writer.add(resources::AssetKind::Project, {}, runtime::MANIFEST_NAME,
                          resources::encode_document(runtime::to_json(manifest)));
             add_scene(first_scene, *scene);

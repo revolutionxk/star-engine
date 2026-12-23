@@ -98,15 +98,35 @@ namespace star::physics {
         return m_bodies.at({entity.id()}).body;
     }
 
-    std::optional<ecs::RaycastHit> PhysicsSystem::raycast(const ecs::World& world, const Ray& ray,
-                                                          const f32 max_distance, const ecs::Entity& ignored) const {
-        const auto hit = m_world.raycast(ray, max_distance, ignored.is_valid() ? group_above(ignored).id() : 0);
+    static QueryFilter filter_of(const QueryOptions& options) {
+        return {.layers = options.layers,
+                .ignored_group = options.ignored.is_valid() ? group_above(options.ignored).id() : 0};
+    }
+
+    static std::optional<ecs::RaycastHit> hit_in(const ecs::World& world, const std::optional<BodyHit>& hit) {
         if (!hit || !world.is_alive(hit->owner))
             return std::nullopt;
-        return ecs::RaycastHit{.entity = world.entity(hit->owner),
-                               .point = ray.at(hit->distance),
-                               .normal = hit->normal,
-                               .distance = hit->distance};
+        return ecs::RaycastHit{
+            .entity = world.entity(hit->owner), .point = hit->point, .normal = hit->normal, .distance = hit->distance};
+    }
+
+    std::optional<ecs::RaycastHit> PhysicsSystem::raycast(const ecs::World& world, const Ray& ray,
+                                                          const f32 max_distance, const QueryOptions& options) const {
+        return hit_in(world, m_world.raycast(ray, max_distance, filter_of(options)));
+    }
+
+    std::optional<ecs::RaycastHit> PhysicsSystem::sweep(const ecs::World& world, const ColliderDesc& volume,
+                                                        const Vector3& way, const QueryOptions& options) const {
+        return hit_in(world, m_world.sweep(volume, way, filter_of(options)));
+    }
+
+    std::vector<ecs::Entity> PhysicsSystem::overlap(const ecs::World& world, const ColliderDesc& volume,
+                                                    const QueryOptions& options) const {
+        std::vector<ecs::Entity> found;
+        for (const u64 owner : m_world.overlap(volume, filter_of(options)))
+            if (world.is_alive(owner))
+                found.push_back(world.entity(owner));
+        return found;
     }
 
     void PhysicsSystem::sync_bodies(const ecs::World& world) {
@@ -155,6 +175,7 @@ namespace star::physics {
         m_wanted.motion = rigid_body ? rigid_body->motion : is_carried ? MotionType::Kinematic : MotionType::Static;
         m_wanted.locks_rotation = rigid_body && rigid_body->locks_rotation;
         m_wanted.is_trigger = is_trigger;
+        m_wanted.layer = parts.front().collider.get<components::Collider>()->layer;
         m_wanted.owner = owner.id();
         m_wanted.group = group_above(owner).id();
 

@@ -20,6 +20,7 @@ using scripting::RayHit;
 using scripting::Receive;
 using scripting::ScreenEvent;
 using scripting::ScriptContact;
+using scripting::Volume;
 
 template<typename T>
 struct Same {};
@@ -30,6 +31,10 @@ static std::string name_in_csharp(Same<void>) {
 
 static std::string name_in_csharp(Same<i32>) {
     return "int";
+}
+
+static std::string name_in_csharp(Same<u32>) {
+    return "uint";
 }
 
 static std::string name_in_csharp(Same<u64>) {
@@ -66,6 +71,10 @@ static std::string name_in_csharp(Same<Quaternion>) {
 
 static std::string name_in_csharp(Same<RayHit>) {
     return "RawHit";
+}
+
+static std::string name_in_csharp(Same<Volume>) {
+    return "RawVolume";
 }
 
 static std::string name_in_csharp(Same<ecs::Chunk>) {
@@ -151,9 +160,11 @@ static std::string write_enum(const std::string& name, const reflection::Runtime
 
 static std::string value_type(const reflection::RuntimeField& field) {
     static const std::map<std::type_index, std::string> types{
-        {typeid(bool), "bool"},       {typeid(i32), "int"},         {typeid(u32), "uint"},
-        {typeid(f32), "float"},       {typeid(f64), "double"},      {typeid(Vector2), "Vector2"},
-        {typeid(Vector3), "Vector3"}, {typeid(Vector4), "Vector4"}, {typeid(Quaternion), "Quaternion"},
+        {typeid(bool), "bool"},       {typeid(i32), "int"},
+        {typeid(u32), "uint"},        {typeid(u8), "byte"},
+        {typeid(f32), "float"},       {typeid(f64), "double"},
+        {typeid(Vector2), "Vector2"}, {typeid(Vector3), "Vector3"},
+        {typeid(Vector4), "Vector4"}, {typeid(Quaternion), "Quaternion"},
     };
     const auto it = types.find(field.value_type);
     if (it == types.end())

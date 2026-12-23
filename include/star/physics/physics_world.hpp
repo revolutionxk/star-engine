@@ -7,6 +7,7 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
+#include "star/physics/collision_layers.hpp"
 
 namespace star::resources {
     struct Mesh;
@@ -56,6 +57,7 @@ namespace star::physics {
         MotionType motion = MotionType::Dynamic;
         bool locks_rotation = false;
         bool is_trigger = false;
+        u8 layer = DEFAULT_LAYER;
         u64 owner = 0;
         u64 group = 0;
 
@@ -74,8 +76,14 @@ namespace star::physics {
     struct BodyHit {
         BodyHandle body{INVALID_BODY};
         u64 owner{0};
+        Vector3 point;
         Vector3 normal;
         f32 distance{0.0f};
+    };
+
+    struct QueryFilter {
+        LayerMask layers{ALL_LAYERS};
+        u64 ignored_group{0};
     };
 
     using CharacterHandle = u32;
@@ -87,6 +95,7 @@ namespace star::physics {
         f32 max_slope{50.0f};
         f32 mass{70.0f};
         f32 strength{100.0f};
+        u8 layer{DEFAULT_LAYER};
 
         [[nodiscard]] bool operator==(const CharacterDesc&) const = default;
     };
@@ -114,6 +123,7 @@ namespace star::physics {
         PhysicsWorld(const PhysicsWorld&) = delete;
         PhysicsWorld& operator=(const PhysicsWorld&) = delete;
 
+        void use(const CollisionLayers& layers);
         void take_meshes_from(const resources::ResourceManager& resources);
         void forget_unused_meshes();
 
@@ -142,7 +152,11 @@ namespace star::physics {
         [[nodiscard]] CharacterPlace character_place(CharacterHandle handle) const;
         [[nodiscard]] CharacterPlace move_character(CharacterHandle handle, const CharacterStep& step);
 
-        [[nodiscard]] std::optional<BodyHit> raycast(const Ray& ray, f32 max_distance, u64 ignored_group = 0) const;
+        [[nodiscard]] std::optional<BodyHit> raycast(const Ray& ray, f32 max_distance,
+                                                     const QueryFilter& filter = {}) const;
+        [[nodiscard]] std::optional<BodyHit> sweep(const ColliderDesc& volume, const Vector3& way,
+                                                   const QueryFilter& filter = {}) const;
+        [[nodiscard]] std::vector<u64> overlap(const ColliderDesc& volume, const QueryFilter& filter = {}) const;
 
       private:
         struct Impl;

@@ -90,6 +90,7 @@ namespace star::editor {
         void add_graphics();
         void add_start();
         void add_project();
+        void save_project() const;
         void collect_shortcuts(const std::vector<platform::MenuItem>& items);
 
         EditorWindow& m_editor;

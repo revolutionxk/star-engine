@@ -309,6 +309,10 @@ namespace star::editor {
             maker = whole_number(numbers_of<i32>(field, data));
         else if (kind == typeid(u32))
             maker = whole_number(numbers_of<u32>(field, data));
+        else if (kind == typeid(u8) && field.has_attr<attr::CollisionLayer>() && owner.names_for)
+            maker =
+                make<ChoiceField>(std::ref(m_popups), owner.names_for(field.key),
+                                  bind_all(data, [&field](const auto& one) { return as_choice(field, one); }), edit);
         else if (kind == typeid(u8))
             maker = whole_number(numbers_of<u8>(field, data));
         else if (kind == typeid(bool))

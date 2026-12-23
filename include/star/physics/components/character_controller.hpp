@@ -2,6 +2,7 @@
 
 #include "star/ecs/component_registry.hpp"
 #include "star/math/math.hpp"
+#include "star/physics/collision_layers.hpp"
 
 namespace star::components {
     struct CharacterController {
@@ -14,6 +15,7 @@ namespace star::components {
         f32 gravity{1.0f};
         f32 mass{70.0f};
         f32 strength{100.0f};
+        u8 layer{physics::DEFAULT_LAYER};
 
         Vector3 walk;
         Vector3 velocity;
@@ -46,6 +48,8 @@ namespace star {
                 attr::Tooltip{"In kilograms. It weighs on what it stands on"},
             field("strength", "Strength", &Controller::strength) | attr::Speed{1.0f} | attr::Range{0.0f, 100000.0f} |
                 attr::Tooltip{"How hard it pushes what is in the way, in newtons"},
+            field("layer", "Layer", &Controller::layer) | attr::CollisionLayer{} |
+                attr::Tooltip{"What it can touch. The layers are in the settings of the project"},
             field("walk", "Walk", &Controller::walk) | attr::GameOnly{} | attr::Transient{} |
                 attr::Tooltip{"The speed it wants along the ground, in meters per second"},
             field("velocity", "Velocity", &Controller::velocity) | attr::GameOnly{} | attr::Transient{} |

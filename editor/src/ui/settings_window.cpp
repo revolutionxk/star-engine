@@ -8,6 +8,7 @@
 
 #include "../core/preferences.hpp"
 #include "../editor_window.hpp"
+#include "layer_list.hpp"
 #include "star/core/logger.hpp"
 #include "star/core/version.hpp"
 #include "star/graphics/device.hpp"
@@ -182,23 +183,32 @@ namespace star::editor {
         auto& physics = m_sheet.add_section("Physics", "weight", "o").properties;
         physics
             .add_number("Steps per second",
-                        {.get = [&projects] { return static_cast<f32>(projects.active()->physics_rate()); },
+                        {.get = [&projects] { return static_cast<f32>(projects.settings().physics_rate); },
                          .set =
                              [&projects](const f32& rate) {
-                                 projects.set_physics_rate(static_cast<u32>(std::lround(std::max(rate, 0.0f))));
+                                 projects.settings().physics_rate =
+                                     physics::usable_step_rate(static_cast<u32>(std::lround(std::max(rate, 0.0f))));
                              }},
                         {.step = 0.5f,
                          .min = static_cast<f32>(physics::SLOWEST_STEP_RATE),
                          .max = static_cast<f32>(physics::FASTEST_STEP_RATE),
                          .decimals = 0},
-                        {.begin = [] {},
-                         .commit =
-                             [this] {
-                                 if (const auto saved = m_editor.projects().save(); !saved)
-                                     m_editor.notifications().error("The project was not saved",
-                                                                    describe(saved.error()));
-                             }})
+                        {.begin = [] {}, .commit = [this] { save_project(); }})
             .tip = "More steps are smoother and cost more. The frame rate does not change them";
+
+        add_collision_layers(
+            m_sheet.add_section("Collision layers", "layers", "o").properties,
+            {.layers = [&projects]() -> physics::CollisionLayers& { return projects.settings().collision_layers; },
+             .save = [this] { save_project(); },
+             .show_again = [this] { m_shown_page.clear(); }});
+    }
+
+    void SettingsWindow::save_project() const {
+        auto& projects = m_editor.projects();
+        if (const auto saved = projects.save(); !saved)
+            m_editor.notifications().error("The project was not saved", describe(saved.error()));
+        if (m_editor.play_state() != PlayState::Editing)
+            m_editor.simulation().use(projects.settings());
     }
 
     void SettingsWindow::show_page() {

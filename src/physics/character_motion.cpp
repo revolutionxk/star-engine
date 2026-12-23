@@ -18,7 +18,8 @@ namespace star::physics {
                 .height = controller.height,
                 .max_slope = controller.max_slope,
                 .mass = controller.mass,
-                .strength = controller.strength};
+                .strength = controller.strength,
+                .layer = controller.layer};
     }
 
     static Vector3 flat(const Vector3& v) {

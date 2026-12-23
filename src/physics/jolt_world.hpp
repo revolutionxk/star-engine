@@ -27,11 +27,14 @@
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/RegisterTypes.h>
 // clang-format on
@@ -39,11 +42,17 @@
 using namespace JPH;
 
 namespace star::physics {
-    namespace object_layers {
-        static constexpr ObjectLayer NON_MOVING = 0;
-        static constexpr ObjectLayer MOVING = 1;
-        static constexpr ObjectLayer COUNT = 2;
-    } // namespace object_layers
+    [[nodiscard]] constexpr ObjectLayer object_layer(const u8 layer, const bool is_moving) {
+        return static_cast<ObjectLayer>(layer * 2 + (is_moving ? 1 : 0));
+    }
+
+    [[nodiscard]] constexpr bool is_moving(const ObjectLayer layer) {
+        return (layer & 1) != 0;
+    }
+
+    [[nodiscard]] constexpr std::size_t collision_layer(const ObjectLayer layer) {
+        return layer / 2;
+    }
 
     namespace broad_phase_layers {
         static constexpr BroadPhaseLayer NON_MOVING{0};
@@ -58,7 +67,7 @@ namespace star::physics {
         }
 
         BroadPhaseLayer GetBroadPhaseLayer(const ObjectLayer layer) const override {
-            return layer == object_layers::NON_MOVING ? broad_phase_layers::NON_MOVING : broad_phase_layers::MOVING;
+            return is_moving(layer) ? broad_phase_layers::MOVING : broad_phase_layers::NON_MOVING;
         }
 
 #if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
@@ -71,19 +80,34 @@ namespace star::physics {
     class ObjectVsBroadPhaseFilter final : public ObjectVsBroadPhaseLayerFilter {
       public:
         bool ShouldCollide(const ObjectLayer object, const BroadPhaseLayer broad_phase) const override {
-            if (object == object_layers::NON_MOVING)
-                return broad_phase == broad_phase_layers::MOVING;
-            return true;
+            return is_moving(object) || broad_phase == broad_phase_layers::MOVING;
         }
     };
 
-    class ObjectLayerFilter final : public ObjectLayerPairFilter {
+    class CollidingLayers final : public ObjectLayerPairFilter {
       public:
-        bool ShouldCollide(const ObjectLayer a, const ObjectLayer b) const override {
-            if (a == object_layers::NON_MOVING)
-                return b == object_layers::MOVING;
-            return true;
+        void use(const CollisionLayers& layers) {
+            m_layers = layers;
         }
+
+        bool ShouldCollide(const ObjectLayer a, const ObjectLayer b) const override {
+            return (is_moving(a) || is_moving(b)) && m_layers.are_colliding(collision_layer(a), collision_layer(b));
+        }
+
+      private:
+        CollisionLayers m_layers;
+    };
+
+    class LayersInMask final : public ObjectLayerFilter {
+      public:
+        explicit LayersInMask(const LayerMask mask) : m_mask(mask) {}
+
+        bool ShouldCollide(const ObjectLayer layer) const override {
+            return (m_mask >> collision_layer(layer) & 1) != 0;
+        }
+
+      private:
+        LayerMask m_mask;
     };
 
     [[nodiscard]] inline CollisionGroup group_of(const u64 entity) {
@@ -305,6 +329,7 @@ namespace star::physics {
 
     struct Character {
         Ref<CharacterVirtual> body;
+        ObjectLayer layer{object_layer(DEFAULT_LAYER, true)};
         std::set<u64> touching;
         Vec3 surface{Vec3::sAxisY()};
     };
@@ -314,7 +339,7 @@ namespace star::physics {
 
         BroadPhaseMapping broad_phase_mapping;
         ObjectVsBroadPhaseFilter object_vs_broad_phase_filter;
-        ObjectLayerFilter object_layer_filter;
+        CollidingLayers colliding_layers;
 
         TempAllocatorImpl temp_allocator{32 * 1024 * 1024};
         JobSystemThreadPool job_system{cMaxPhysicsJobs, cMaxPhysicsBarriers,
@@ -333,7 +358,7 @@ namespace star::physics {
             constexpr uint max_contact_constraints = 10240;
 
             physics_system.Init(max_bodies, num_body_mutexes, max_body_pairs, max_contact_constraints,
-                                broad_phase_mapping, object_vs_broad_phase_filter, object_layer_filter);
+                                broad_phase_mapping, object_vs_broad_phase_filter, colliding_layers);
             physics_system.SetGravity(Vec3(gravity.x, gravity.y, gravity.z));
             physics_system.SetContactListener(&contacts);
         }

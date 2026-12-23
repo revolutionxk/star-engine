@@ -98,7 +98,7 @@ namespace star::editor {
 
     void EditorWindow::on_update(const f32 delta_time) {
         const auto* project = m_projects.active();
-        application::Application::instance().game_loop().set_fixed_rate(project ? project->physics_rate()
+        application::Application::instance().game_loop().set_fixed_rate(project ? project->settings().physics_rate
                                                                                 : physics::DEFAULT_STEP_RATE);
         m_notifications.update(delta_time);
         window().set_edited(has_unsaved_changes());
@@ -611,6 +611,7 @@ namespace star::editor {
             m_scene_snapshot.emplace(scene());
             m_simulation.audio().stop_preview();
             m_simulation.show_screens_on(ui().game());
+            m_simulation.use(m_projects.active()->settings());
             m_simulation.start(scene(), resources(), m_code->scripts());
             m_events.publish(PlayStarted{});
         }

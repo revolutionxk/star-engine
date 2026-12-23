@@ -135,10 +135,13 @@ namespace star::editor {
                     return ecs::path_between(m_entities[subject], m_editor.scene().world().entity(other));
                 },
             .resolve = [this](const resources::AssetId& id) { return m_editor.resources().resolve(id).value_or(id); },
-            .names_for = [this, type](const std::string_view) { return names_for(type); }};
+            .names_for = [this, type](const std::string_view field) { return names_for(type, field); }};
     }
 
-    std::vector<std::string> InspectorPanel::names_for(const reflection::TypeId type) const {
+    std::vector<std::string> InspectorPanel::names_for(const reflection::TypeId type,
+                                                       const std::string_view field) const {
+        if (field == "layer")
+            return m_editor.projects().active()->settings().collision_layers.names();
         const bool wants_clips = type == reflection::id_of<components::Animator>();
         if (!wants_clips && type != reflection::id_of<components::Attachment>())
             return {};

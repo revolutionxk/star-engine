@@ -2,9 +2,9 @@
 
 namespace star::runtime {
     nlohmann::json to_json(const GameManifest& manifest) {
-        return {{"title", manifest.title},
-                {"default_scene", manifest.default_scene},
-                {"physics_rate", manifest.physics_rate}};
+        nlohmann::json document{{"title", manifest.title}, {"default_scene", manifest.default_scene}};
+        write_settings(manifest.settings, document);
+        return document;
     }
 
     std::optional<GameManifest> read_manifest(const nlohmann::json& document) {
@@ -16,8 +16,7 @@ namespace star::runtime {
         GameManifest manifest{.title = text("title"), .default_scene = text("default_scene")};
         if (manifest.title.empty() || manifest.default_scene.empty())
             return std::nullopt;
-        if (const auto rate = document.find("physics_rate"); rate != document.end() && rate->is_number_unsigned())
-            manifest.physics_rate = physics::usable_step_rate(rate->get<u32>());
+        manifest.settings = project::read_settings(document);
         return manifest;
     }
 } // namespace star::runtime

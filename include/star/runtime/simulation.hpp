@@ -7,6 +7,7 @@
 #include "star/core/stage_times.hpp"
 #include "star/core/types.hpp"
 #include "star/physics/physics_system.hpp"
+#include "star/project/game_settings.hpp"
 #include "star/rendering/debug_overlay.hpp"
 #include "star/scripting/script_host.hpp"
 
@@ -21,6 +22,7 @@ namespace star::scene {
 namespace star::runtime {
     class Simulation {
       public:
+        void use(const project::GameSettings& settings);
         void start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts);
         void stop();
 
@@ -61,6 +63,7 @@ namespace star::runtime {
         void open_scene(const std::string& name);
         void play_screen_sounds();
 
+        project::GameSettings m_settings;
         physics::PhysicsSystem m_physics;
         animation::AnimationSystem m_animation;
         audio::AudioSystem m_audio;

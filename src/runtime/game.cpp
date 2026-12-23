@@ -69,6 +69,7 @@ namespace star::runtime {
         auto report = scene::deserialize_scene(scene, std::move(*document), resources);
         if (!report)
             return fail(GameError::SceneFailed, m_manifest.default_scene, describe(report.error()));
+        m_simulation->use(m_manifest.settings);
         m_simulation->start(scene, resources, m_scripts.get());
         return std::move(*report);
     }

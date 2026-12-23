@@ -1,3 +1,4 @@
+using System.Text;
 using Star.Runtime;
 
 namespace Star;
@@ -15,34 +16,154 @@ public static unsafe class Input
         set => Native.Functions.LockMouse(value ? (byte)1 : (byte)0);
     }
 
-    public static bool IsDown(Key key) => Native.Functions.KeyState((int)key, 0) != 0;
-
-    /// <summary>True only on the frame the key goes down.</summary>
-    public static bool Pressed(Key key) => Native.Functions.KeyState((int)key, 1) != 0;
-
-    /// <summary>True only on the frame the key comes up.</summary>
-    public static bool Released(Key key) => Native.Functions.KeyState((int)key, 2) != 0;
-
-    public static bool IsDown(MouseButton button) => Native.Functions.ButtonState((int)button, 0) != 0;
-
-    public static bool Pressed(MouseButton button) => Native.Functions.ButtonState((int)button, 1) != 0;
-
-    public static bool Released(MouseButton button) => Native.Functions.ButtonState((int)button, 2) != 0;
-
-    /// <summary>From -1 to 1, such as Axis(Key.A, Key.D).</summary>
-    public static float Axis(Key negative, Key positive) => (IsDown(positive) ? 1 : 0) - (IsDown(negative) ? 1 : 0);
-
-    /// <summary>W, A, S, D and the arrows. X is right and Y is forward, never longer than 1.</summary>
-    public static Vector2 Movement
+    /// <summary>The actions of the project, such as "Jump". Their names are in the settings.</summary>
+    public static IEnumerable<string> Actions
     {
         get
         {
-            var x = Axis(Key.A, Key.D) + Axis(Key.Left, Key.Right);
-            var y = Axis(Key.S, Key.W) + Axis(Key.Down, Key.Up);
-            var way = new Vector2(Math.Clamp(x, -1, 1), Math.Clamp(y, -1, 1));
-            return way.Length > 1 ? way.Normalized : way;
+            for (var i = 0; ActionAt(i) is { } action; ++i)
+                yield return action;
         }
     }
+
+    /// <summary>True when the player used the gamepad last, to show its buttons instead of the keys.</summary>
+    public static bool UsesGamepad => Native.Functions.GamepadIsUsed() != 0;
+    public static bool HasGamepad => Native.Functions.GamepadIsConnected() != 0;
+
+    /// <summary>What went down in this frame, on any device.</summary>
+    public static InputBinding? JustPressed =>
+        Native.Functions.PressedBinding() is >= 0 and var code ? new InputBinding(code) : null;
+
+    public static bool IsDown(string action) => State(action, 0);
+
+    /// <summary>True only on the frame the action starts.</summary>
+    public static bool Pressed(string action) => State(action, 1);
+
+    /// <summary>True only on the frame the action ends.</summary>
+    public static bool Released(string action) => State(action, 2);
+
+    /// <summary>From 0 to 1. A key is all or nothing, and a trigger or a stick is anything between.</summary>
+    public static float Value(string action)
+    {
+        fixed (byte* name = Text(action))
+            return Native.Functions.ActionValue(name);
+    }
+
+    /// <summary>From -1 to 1, such as Axis("Left", "Right").</summary>
+    public static float Axis(string negative, string positive) => Value(positive) - Value(negative);
+
+    /// <summary>A key, a button of the mouse or a button of the gamepad.</summary>
+    public static bool IsDown(InputBinding binding) => Native.Functions.BindingState(binding.Code, 0) != 0;
+
+    /// <summary>True only on the frame it goes down.</summary>
+    public static bool Pressed(InputBinding binding) => Native.Functions.BindingState(binding.Code, 1) != 0;
+
+    /// <summary>True only on the frame it comes up.</summary>
+    public static bool Released(InputBinding binding) => Native.Functions.BindingState(binding.Code, 2) != 0;
+
+    /// <summary>From 0 to 1. A key is all or nothing, and a trigger or a stick is anything between.</summary>
+    public static float Value(InputBinding binding) => Native.Functions.BindingValue(binding.Code);
+
+    /// <summary>From -1 to 1, such as Axis(Key.A, Key.D).</summary>
+    public static float Axis(InputBinding negative, InputBinding positive) => Value(positive) - Value(negative);
+
+    /// <summary>The actions Left, Right, Forward and Back. X is right and Y is forward, never longer than 1.</summary>
+    public static Vector2 Movement => Short(new Vector2(Axis("Left", "Right"), Axis("Back", "Forward")));
+
+    public static Vector2 LeftStick =>
+        Short(new Vector2(Axis(PadButton.LeftStickLeft, PadButton.LeftStickRight), Axis(PadButton.LeftStickDown, PadButton.LeftStickUp)));
+
+    /// <summary>X is right and Y is up. Add it to MouseDelta to look around.</summary>
+    public static Vector2 RightStick =>
+        Short(new Vector2(Axis(PadButton.RightStickLeft, PadButton.RightStickRight), Axis(PadButton.RightStickDown, PadButton.RightStickUp)));
+
+    /// <summary>Shakes the gamepad. The low side is a heavy shake and the high side is a fine one, from 0 to 1.</summary>
+    public static void Rumble(float low, float high, float seconds) => Native.Functions.GamepadRumble(low, high, seconds);
+
+    /// <summary>What starts an action now, with the changes of the player.</summary>
+    public static InputBinding[] BindingsOf(string action)
+    {
+        var codes = stackalloc int[32];
+        fixed (byte* name = Text(action))
+        {
+            var count = Math.Min(Native.Functions.ActionBindings(name, codes, 32), 32);
+            var bindings = new InputBinding[count];
+            for (var i = 0; i < count; ++i)
+                bindings[i] = new InputBinding(codes[i]);
+            return bindings;
+        }
+    }
+
+    /// <summary>What to press for an action on the device in use, such as "Press Space to jump".</summary>
+    public static string NameOf(string action)
+    {
+        var bindings = BindingsOf(action);
+        var usesGamepad = UsesGamepad;
+        foreach (var binding in bindings)
+            if (binding.IsGamepad == usesGamepad)
+                return binding.ToString();
+        return bindings.Length > 0 ? bindings[0].ToString() : "";
+    }
+
+    /// <summary>Changes what starts an action. It is kept for the next time the game opens.</summary>
+    public static void Bind(string action, params InputBinding[] bindings)
+    {
+        var codes = Array.ConvertAll(bindings, binding => binding.Code);
+        fixed (byte* name = Text(action))
+        fixed (int* start = codes)
+            Native.Functions.RebindAction(name, start, codes.Length);
+    }
+
+    /// <summary>Puts one binding in the place of another, and leaves the others of the action as they are.</summary>
+    public static void Rebind(string action, InputBinding old, InputBinding wanted) =>
+        Bind(action, [.. BindingsOf(action).Select(binding => binding == old ? wanted : binding).Distinct()]);
+
+    /// <summary>Goes back to the bindings of the project.</summary>
+    public static void ResetBindings() => Native.Functions.ResetActions();
+
+    /// <summary>Use it with await, to let the player choose a key or a button.</summary>
+    public static Task<InputBinding> NextPress()
+    {
+        var press = new TaskCompletionSource<InputBinding>();
+        Presses.Add(press);
+        return press.Task;
+    }
+
+    internal static void EndWaits()
+    {
+        if (Presses.Count == 0 || JustPressed is not { } pressed)
+            return;
+        var waiting = Presses.ToArray();
+        Presses.Clear();
+        foreach (var press in waiting)
+            press.SetResult(pressed);
+    }
+
+    internal static void ForgetWaits() => Presses.Clear();
+
+    private static readonly List<TaskCompletionSource<InputBinding>> Presses = [];
+    private static readonly Dictionary<string, byte[]> Texts = [];
+
+    private static byte[] Text(string action)
+    {
+        if (!Texts.TryGetValue(action, out var text))
+            Texts[action] = text = Encoding.UTF8.GetBytes(action + '\0');
+        return text;
+    }
+
+    private static string? ActionAt(int index)
+    {
+        var name = Native.Functions.ActionName(index);
+        return name != null ? Native.TextAt(name) : null;
+    }
+
+    private static bool State(string action, int moment)
+    {
+        fixed (byte* name = Text(action))
+            return Native.Functions.ActionState(name, moment) != 0;
+    }
+
+    private static Vector2 Short(Vector2 way) => way.Length > 1 ? way.Normalized : way;
 
     private static (Vector2 Position, Vector2 Moved) Mouse()
     {
@@ -50,30 +171,4 @@ public static unsafe class Input
         Native.Functions.Mouse(&position, &moved);
         return (position, moved);
     }
-}
-
-public enum MouseButton
-{
-    Left,
-    Middle,
-    Right,
-    X1,
-    X2,
-}
-
-public enum Key
-{
-    A = 'A', B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
-    Key0 = '0', Key1, Key2, Key3, Key4, Key5, Key6, Key7, Key8, Key9,
-    F1 = 0x0100, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
-    Up = 0x0200, Down, Left, Right,
-    Space = ' ',
-    Comma = ',',
-    Enter = '\n',
-    Tab = '\t',
-    Escape = 0x001B,
-    Backspace = '\b',
-    Delete = 0x007F,
-    LeftShift = 0x0300, RightShift, LeftControl, RightControl, LeftAlt, RightAlt,
-    CapsLock = 0x0400, NumLock, ScrollLock, Insert, Home, End, PageUp, PageDown,
 }

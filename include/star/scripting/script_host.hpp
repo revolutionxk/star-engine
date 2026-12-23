@@ -29,6 +29,7 @@ namespace star::physics {
 
 namespace star::platform {
     class Input;
+    class InputMap;
 } // namespace star::platform
 
 namespace star::project {
@@ -53,7 +54,7 @@ namespace star::ui {
 
 namespace star::scripting {
     struct GameInput {
-        const platform::Input* source{nullptr};
+        platform::Input* source{nullptr};
         Vector2 origin;
     };
 
@@ -67,6 +68,7 @@ namespace star::scripting {
         GameInput input;
         ui::Canvas* screens{nullptr};
         const project::GameSettings* settings{nullptr};
+        platform::InputMap* controls{nullptr};
     };
 
     struct ScriptFolders {

@@ -203,7 +203,7 @@ star_add_module(star_platform
                 "${imgui_SOURCE_DIR}"
                 "${imgui_SOURCE_DIR}/misc/freetype"
                 "${freetype_SOURCE_DIR}/include"
-        DEPS star_core SDL3::SDL3 imgui freetype
+        DEPS star_core SDL3::SDL3 imgui freetype nlohmann_json::nlohmann_json
 )
 
 if (APPLE)

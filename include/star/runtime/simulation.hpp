@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 
 #include "star/animation/animation_system.hpp"
@@ -7,6 +8,7 @@
 #include "star/core/stage_times.hpp"
 #include "star/core/types.hpp"
 #include "star/physics/physics_system.hpp"
+#include "star/platform/input/input_map.hpp"
 #include "star/project/game_settings.hpp"
 #include "star/rendering/debug_overlay.hpp"
 #include "star/scripting/script_host.hpp"
@@ -23,6 +25,7 @@ namespace star::runtime {
     class Simulation {
       public:
         void use(const project::GameSettings& settings);
+        void keep_controls_in(std::filesystem::path file);
         void start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts);
         void stop();
 
@@ -64,6 +67,7 @@ namespace star::runtime {
         void play_screen_sounds();
 
         project::GameSettings m_settings;
+        platform::InputMap m_controls;
         physics::PhysicsSystem m_physics;
         animation::AnimationSystem m_animation;
         audio::AudioSystem m_audio;

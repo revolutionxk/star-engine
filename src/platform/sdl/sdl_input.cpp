@@ -43,6 +43,34 @@ namespace star::platform::sdl {
         return m_mouse_position - m_last_mouse_position;
     }
 
+    f32 SDLInput::gamepad_value(const GamepadButton button) const {
+        return m_gamepads.value(button);
+    }
+
+    bool SDLInput::is_gamepad_button_just_pressed(const GamepadButton button) const {
+        return m_gamepads.is_just_pressed(button);
+    }
+
+    bool SDLInput::is_gamepad_button_just_released(const GamepadButton button) const {
+        return m_gamepads.is_just_released(button);
+    }
+
+    bool SDLInput::has_gamepad() const {
+        return m_gamepads.has_any();
+    }
+
+    bool SDLInput::was_gamepad_used_last() const {
+        return m_gamepads.was_used_last();
+    }
+
+    GamepadStyle SDLInput::gamepad_style() const {
+        return m_gamepads.style();
+    }
+
+    void SDLInput::rumble(const f32 low, const f32 high, const f32 seconds) {
+        m_gamepads.rumble(low, high, seconds);
+    }
+
     SDLInput::InputListenerHandle SDLInput::add_key_listener(KeyEventHandler handler, const i32 priority) {
         return m_key_dispatcher.add(std::move(handler), priority);
     }
@@ -90,6 +118,7 @@ namespace star::platform::sdl {
         m_just_pressed_mouse_buttons.clear();
         m_just_released_mouse_buttons.clear();
 
+        m_gamepads.begin_frame();
         m_last_mouse_position = m_mouse_position;
     }
 
@@ -110,6 +139,7 @@ namespace star::platform::sdl {
     }
 
     void SDLInput::process_event(const SDL_Event& event) {
+        m_gamepads.process_event(event);
         switch (event.type) {
             case SDL_EVENT_KEY_DOWN: {
                 const KeyCode key = sdl_keycode_to_keycode(event.key.key);

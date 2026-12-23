@@ -1,6 +1,7 @@
 #include "star/runtime/simulation.hpp"
 
 #include <filesystem>
+#include <utility>
 
 #include "star/core/logger.hpp"
 #include "star/project/project.hpp"
@@ -24,6 +25,11 @@ namespace star::runtime {
     void Simulation::use(const project::GameSettings& settings) {
         m_settings = settings;
         m_physics.use(settings.collision_layers);
+        m_controls.use(settings.input_actions);
+    }
+
+    void Simulation::keep_controls_in(std::filesystem::path file) {
+        m_controls.keep_changes_in(std::move(file));
     }
 
     void Simulation::start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts) {
@@ -50,7 +56,8 @@ namespace star::runtime {
                               .resources = m_resources,
                               .input = m_input,
                               .screens = m_screens,
-                              .settings = &m_settings});
+                              .settings = &m_settings,
+                              .controls = &m_controls});
     }
 
     void Simulation::stop() {

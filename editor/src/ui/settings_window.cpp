@@ -8,7 +8,9 @@
 
 #include "../core/preferences.hpp"
 #include "../editor_window.hpp"
+#include "action_list.hpp"
 #include "layer_list.hpp"
+#include "star/application/application.hpp"
 #include "star/core/logger.hpp"
 #include "star/core/version.hpp"
 #include "star/graphics/device.hpp"
@@ -199,6 +201,12 @@ namespace star::editor {
         add_collision_layers(
             m_sheet.add_section("Collision layers", "layers", "o").properties,
             {.layers = [&projects]() -> physics::CollisionLayers& { return projects.settings().collision_layers; },
+             .save = [this] { save_project(); },
+             .show_again = [this] { m_shown_page.clear(); }});
+        add_input_actions(
+            m_sheet.add_section("Input actions", "keyboard", "g").properties,
+            {.actions = [&projects]() -> platform::GameActions& { return projects.settings().input_actions; },
+             .input = application::Application::instance().input(),
              .save = [this] { save_project(); },
              .show_again = [this] { m_shown_page.clear(); }});
     }

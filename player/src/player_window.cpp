@@ -21,6 +21,7 @@ namespace star::player {
         m_graphics = std::make_unique<application::GraphicsMenu>(ui().game(), m_settings);
         application::Application::instance().game_loop().set_fixed_rate(m_game.settings().physics_rate);
 
+        m_game.simulation().keep_controls_in(platform::user_data_path(m_game.title()) / "controls.json");
         m_game.simulation().show_screens_on(ui().game());
         const auto report = m_game.start(*m_scene, resources(), scripting::ScriptFolders::in(platform::base_path()));
         if (!report) {

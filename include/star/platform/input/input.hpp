@@ -3,6 +3,7 @@
 #include "star/core/common.hpp"
 #include "star/core/event_dispatcher.hpp"
 #include "star/math/vector2.hpp"
+#include "star/platform/input/gamepad.hpp"
 
 namespace star::platform {
     enum class KeyCode : u16 {
@@ -145,6 +146,14 @@ namespace star::platform {
         [[nodiscard]] virtual bool is_mouse_button_just_released(MouseButton button) const = 0;
         [[nodiscard]] virtual Vector2 mouse_position() const = 0;
         [[nodiscard]] virtual Vector2 mouse_delta() const = 0;
+
+        [[nodiscard]] virtual f32 gamepad_value(GamepadButton button) const = 0;
+        [[nodiscard]] virtual bool is_gamepad_button_just_pressed(GamepadButton button) const = 0;
+        [[nodiscard]] virtual bool is_gamepad_button_just_released(GamepadButton button) const = 0;
+        [[nodiscard]] virtual bool has_gamepad() const = 0;
+        [[nodiscard]] virtual bool was_gamepad_used_last() const = 0;
+        [[nodiscard]] virtual GamepadStyle gamepad_style() const = 0;
+        virtual void rumble(f32 low, f32 high, f32 seconds) = 0;
 
         using KeyEventHandler = std::function<bool(const KeyEvent&)>;
         using MouseButtonEventHandler = std::function<bool(const MouseButtonEvent&)>;

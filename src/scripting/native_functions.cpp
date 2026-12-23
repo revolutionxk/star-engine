@@ -5,6 +5,7 @@
 #include <memory>
 #include <ranges>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -24,7 +25,7 @@
 #include "star/ecs/type_query.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/physics_system.hpp"
-#include "star/platform/input/input.hpp"
+#include "star/platform/input/input_map.hpp"
 #include "star/project/game_settings.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/debug_overlay.hpp"
@@ -643,32 +644,120 @@ namespace star::scripting {
         return layers.is_used(index) ? layers.names()[index].c_str() : "";
     }
 
-    static u8 key_state(const i32 key, const i32 moment) {
+    constexpr i32 NO_BINDING = -1;
+
+    static i32 packed(const platform::InputBinding& binding) {
+        return static_cast<i32>(binding.device) << 16 | binding.code;
+    }
+
+    static platform::InputBinding unpacked(const i32 binding) {
+        return {static_cast<platform::InputBinding::Device>(binding >> 16), static_cast<u16>(binding & 0xFFFF)};
+    }
+
+    static const platform::GameAction* action_named(const char* name) {
+        const auto* action =
+            s_services.controls ? platform::find_action(s_services.controls->actions(), name) : nullptr;
+        if (!action && s_unknown_parameters.insert(name).second)
+            STAR_LOG_WARN(LogCategory::Game, "The project has no input action '{}'. Add it in the settings.", name);
+        return action;
+    }
+
+    static const char* action_name(const i32 index) {
+        const auto place = static_cast<std::size_t>(index);
+        return s_services.controls && place < s_services.controls->actions().size()
+                   ? s_services.controls->actions()[place].name.c_str()
+                   : nullptr;
+    }
+
+    static f32 action_value(const char* name) {
+        const auto* action = action_named(name);
         const auto* input = s_services.input.source;
-        const auto code = static_cast<platform::KeyCode>(key);
+        return action && input ? action->value(*input) : 0.0f;
+    }
+
+    static u8 action_state(const char* name, const i32 moment) {
+        const auto* action = action_named(name);
+        const auto* input = s_services.input.source;
+        if (!action || !input)
+            return false;
         switch (static_cast<Moment>(moment)) {
             case Moment::Held:
-                return input && input->is_key_pressed(code);
+                return action->is_down(*input);
             case Moment::Pressed:
-                return input && input->is_key_just_pressed(code);
+                return action->is_just_pressed(*input);
             case Moment::Released:
-                return input && input->is_key_just_released(code);
+                return action->is_just_released(*input);
         }
         return false;
     }
 
-    static u8 button_state(const i32 button, const i32 moment) {
+    static i32 action_bindings(const char* name, i32* bindings, const i32 capacity) {
+        const auto* action = action_named(name);
+        if (!action)
+            return 0;
+        std::ranges::transform(action->bindings | std::views::take(capacity), bindings, packed);
+        return static_cast<i32>(action->bindings.size());
+    }
+
+    static void rebind_action(const char* name, const i32* bindings, const i32 count) {
+        if (!action_named(name))
+            return;
+        std::vector<platform::InputBinding> changed;
+        std::ranges::transform(std::span{bindings, static_cast<std::size_t>(count)}, std::back_inserter(changed),
+                               unpacked);
+        s_services.controls->rebind(name, std::move(changed));
+    }
+
+    static void reset_actions() {
+        if (s_services.controls)
+            s_services.controls->reset();
+    }
+
+    static const char* binding_name(const i32 binding) {
+        static std::string name;
         const auto* input = s_services.input.source;
-        const auto code = static_cast<platform::MouseButton>(button);
+        name = platform::name_of(unpacked(binding), input ? input->gamepad_style() : platform::GamepadStyle::Xbox);
+        return name.c_str();
+    }
+
+    static f32 binding_value(const i32 binding) {
+        const auto* input = s_services.input.source;
+        return input ? platform::value_of(unpacked(binding), *input) : 0.0f;
+    }
+
+    static u8 binding_state(const i32 binding, const i32 moment) {
+        const auto* input = s_services.input.source;
+        if (!input)
+            return false;
+        const auto wanted = unpacked(binding);
         switch (static_cast<Moment>(moment)) {
             case Moment::Held:
-                return input && input->is_mouse_button_pressed(code);
+                return platform::value_of(wanted, *input) > 0.5f;
             case Moment::Pressed:
-                return input && input->is_mouse_button_just_pressed(code);
+                return platform::is_just_pressed(wanted, *input);
             case Moment::Released:
-                return input && input->is_mouse_button_just_released(code);
+                return platform::is_just_released(wanted, *input);
         }
         return false;
+    }
+
+    static i32 pressed_binding() {
+        const auto* input = s_services.input.source;
+        const auto pressed = input ? platform::find_just_pressed(*input) : std::nullopt;
+        return pressed ? packed(*pressed) : NO_BINDING;
+    }
+
+    static u8 gamepad_is_used() {
+        return s_services.input.source && s_services.input.source->was_gamepad_used_last();
+    }
+
+    static u8 gamepad_is_connected() {
+        return s_services.input.source && s_services.input.source->has_gamepad();
+    }
+
+    static void gamepad_rumble(const f32 low, const f32 high, const f32 seconds) {
+        if (s_services.input.source)
+            s_services.input.source->rumble(low, high, seconds);
     }
 
     static void mouse(Vector2* position, Vector2* moved) {

@@ -68,3 +68,7 @@ asset-slot.drop { background-color: var(--accent-soft); }
 .chip { padding: 2dp 9dp; border-radius: 10dp; background-color: var(--field); color: var(--text-faint); cursor: pointer; transition: background-color var(--quick) cubic-out, color var(--quick) cubic-out; }
 .chip:hover { background-color: var(--field-hover); }
 .chip.on { background-color: var(--accent-soft); color: var(--accent); }
+.chip.key { display: flex; align-items: center; }
+.chip.key svg { width: 9dp; height: 9dp; margin-left: 6dp; opacity: 0.5; image-color: var(--accent); transition: opacity var(--quick) cubic-out; }
+.chip.key:hover svg { opacity: 1; }
+.chip.listening { color: var(--text); background-color: var(--raised); }

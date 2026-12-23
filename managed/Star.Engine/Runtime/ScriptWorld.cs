@@ -107,6 +107,7 @@ internal static unsafe class ScriptWorld
     {
         MainThread.Continue();
         Time.EndWaits();
+        Input.EndWaits();
         SoundHandle.EndWaits();
         Start();
         Each(system => system.OnUpdate(), nameof(GameSystem.OnUpdate));
@@ -257,6 +258,7 @@ internal static unsafe class ScriptWorld
     {
         MainThread.Restart();
         Time.ForgetWaits();
+        Input.ForgetWaits();
         SoundHandle.ForgetWaits();
         ++QueryShape.Revision;
         _systems = [];

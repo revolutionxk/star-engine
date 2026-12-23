@@ -3,6 +3,7 @@
 #include <unordered_set>
 
 #include "SDL3/SDL.h"
+#include "sdl_gamepads.hpp"
 #include "star/core/event_dispatcher.hpp"
 #include "star/platform/input/input.hpp"
 
@@ -21,6 +22,14 @@ namespace star::platform::sdl {
         [[nodiscard]] bool is_mouse_button_just_released(MouseButton button) const override;
         [[nodiscard]] Vector2 mouse_position() const override;
         [[nodiscard]] Vector2 mouse_delta() const override;
+
+        [[nodiscard]] f32 gamepad_value(GamepadButton button) const override;
+        [[nodiscard]] bool is_gamepad_button_just_pressed(GamepadButton button) const override;
+        [[nodiscard]] bool is_gamepad_button_just_released(GamepadButton button) const override;
+        [[nodiscard]] bool has_gamepad() const override;
+        [[nodiscard]] bool was_gamepad_used_last() const override;
+        [[nodiscard]] GamepadStyle gamepad_style() const override;
+        void rumble(f32 low, f32 high, f32 seconds) override;
 
         InputListenerHandle add_key_listener(KeyEventHandler handler, i32 priority = 0) override;
         void remove_key_listener(InputListenerHandle handle) override;
@@ -53,6 +62,8 @@ namespace star::platform::sdl {
         std::unordered_set<MouseButton> m_pressed_mouse_buttons;
         std::unordered_set<MouseButton> m_just_pressed_mouse_buttons;
         std::unordered_set<MouseButton> m_just_released_mouse_buttons;
+
+        SDLGamepads m_gamepads;
 
         Vector2 m_mouse_position{};
         Vector2 m_last_mouse_position{};

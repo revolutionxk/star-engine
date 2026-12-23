@@ -28,6 +28,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Rendering/Lens | Depth of field and motion blur, seen in the Game panel. Press play: a script pulls the focus from one ball to the next |
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |
 | Physics/Playground | Press play: a wall, bounciness, friction, and dominoes that end in a bomb |
+| Physics/Joints | Press play: a door on hinges, a ball on a rope, a spring, a chain, a bridge of planks, a windmill and a lift with motors, and a shelf that breaks |
 | Performance/Crowd | 1600 objects in a handful of draws. Press play: one C# system moves them all |
 | Interface/Hud, Interface/Menu | Screens of a game in RML, seen in the Game panel |
 | Interface/Stage | A Razor form that changes the scene as you type: `@bind`, a component with a callback, a box that asks before it is ticked |
@@ -39,6 +40,8 @@ cmake -P samples/showcase/fetch_models.cmake
 | Characters/Fox | Press play and walk with WASD, run with shift. An animation graph blends the clips by speed, the head follows the ball, and a crate sits on a joint of its back |
 | Characters/Course | The fox on stairs, slopes of 20, 35 and 50 degrees, platforms that move and a low passage. Space jumps |
 | Characters/Shapes | A mesh with eight shapes. The animation moves them, and so do the sliders of a Razor screen |
+| Characters/Ragdoll | Press play: three bodies are hit, fall by the physics and stand up again. The one on the right is alive and tries to stay on its feet |
+| Characters/Alive | Press play: bodies of bones and muscles that keep their balance. Each one is pushed in its own way: they give in, stagger, hold where it hurts, put their arms out in a fall and get up |
 | Sound/Yard | Press play and walk: a radio, a beacon that moves and crates that thud as hard as they fall, each heard from where it is. The sliders are the volumes of an options menu |
 | Gameplay/Level | A small game in C#: walk with WASD, jump with space, open the door, take the coins, dodge the turret. Coins, crates and bullets are prefabs |
 | Gameplay/Chase | Guards that walk their rounds and run after you around walls and through a door that opens. Pick Navigation to see where they can go |

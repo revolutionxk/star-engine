@@ -17,6 +17,6 @@ vec4 v_color0      : COLOR0;
 vec4 v_tangent     : TANGENT;
 vec3 v_worldDir    : TEXCOORD4;
 vec2 v_screenPos   : TEXCOORD5;
-flat float v_object : TEXCOORD6;
+flat vec4 v_object  : TEXCOORD6;
 vec4 v_curClip     : TEXCOORD7;
 vec4 v_prevClip    : TEXCOORD8;

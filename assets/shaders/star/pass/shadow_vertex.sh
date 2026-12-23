@@ -19,6 +19,6 @@ void main()
 #endif
     }
     v_texcoord0 = now.uv;
-    v_object = i_data3.x;
+    v_object = vec4(i_data3.x, 0.0, 0.0, 0.0);
     v_color0 = now.custom;
 }

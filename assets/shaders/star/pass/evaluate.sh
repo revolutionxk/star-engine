@@ -26,9 +26,9 @@ Material materialAt(Pixel pixel)
 }
 
 #ifdef HAS_CUSTOM
-#define PIXEL pixelAt(v_position, v_normal, v_tangent, v_texcoord0, v_color0, v_object)
+#define PIXEL pixelAt(v_position, v_normal, v_tangent, v_texcoord0, v_color0, v_object.x)
 #else
-#define PIXEL pixelAt(v_position, v_normal, v_tangent, v_texcoord0, vec4_splat(0.0), v_object)
+#define PIXEL pixelAt(v_position, v_normal, v_tangent, v_texcoord0, vec4_splat(0.0), v_object.x)
 #endif
 
 #endif

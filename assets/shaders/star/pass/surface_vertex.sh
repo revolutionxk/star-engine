@@ -30,7 +30,7 @@ void main()
                                            dot(cross(rowX, rowY), now.normal)));
     v_tangent = vec4(dot(rowX, shape.tangent), dot(rowY, shape.tangent), dot(rowZ, shape.tangent), a_tangent.w * handedness);
     v_texcoord0 = now.uv;
-    v_object = object;
+    v_object = vec4(object, 0.0, 0.0, 0.0);
     v_curClip = mul(u_viewProjNow, vec4(world, 1.0));
 
     vec3 before = shapeBefore.position;

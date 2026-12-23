@@ -34,7 +34,7 @@ void main()
     if (u_viewStyle.y > 0.5)
         reflected = texture2DLod(s_reflections, screenUv, 0.0);
 
-    Light direct = lightReaching(s, v_curClip, gl_FragCoord.xy, objectTexel(v_object, 6).z);
+    Light direct = lightReaching(s, v_curClip, gl_FragCoord.xy, objectTexel(v_object.x, 6).z);
     Light ambient = lightAround(s, albedo, reflected);
 
     float opacity = u_viewStyle.z > 0.5 ? material.opacity : 1.0;

@@ -4,7 +4,7 @@ void main()
 {
     Material material = materialAt(PIXEL);
 #ifdef MASKED
-    if (material.opacity < objectTexel(v_object, 5).w)
+    if (material.opacity < objectTexel(v_object.x, 5).w)
         discard;
 #endif
 

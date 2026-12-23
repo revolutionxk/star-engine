@@ -11,5 +11,5 @@ void main()
     if (i_data3.z > 0.0)
         position = deformed(i_data3.z, int(gl_VertexID), a_indices, a_weight, a_position, a_position, a_position).position;
     gl_Position = mul(u_viewProj, vec4(placed(i_data0, i_data1, i_data2, position), 1.0));
-    v_object = i_data3.x;
+    v_object = vec4(i_data3.x, 0.0, 0.0, 0.0);
 }

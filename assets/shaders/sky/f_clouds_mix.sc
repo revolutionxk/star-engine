@@ -1,4 +1,4 @@
-$input v_texcoord0
+$input v_worldDir
 
 #include <bgfx_shader.sh>
 #include <star/view.sh>

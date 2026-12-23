@@ -57,7 +57,7 @@ namespace star::resources {
         {BuiltinShader::MotionBlur, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_motion_blur)},
         {BuiltinShader::Clouds, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_clouds)},
         {BuiltinShader::CloudsSteady, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_clouds_steady)},
-        {BuiltinShader::CloudsMix, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_clouds_mix)},
+        {BuiltinShader::CloudsMix, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_clouds_mix)},
         {BuiltinShader::IblBrdf, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_brdf)},
         {BuiltinShader::IblIrradiance, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_irradiance)},
         {BuiltinShader::IblPrefilter, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_prefilter)},

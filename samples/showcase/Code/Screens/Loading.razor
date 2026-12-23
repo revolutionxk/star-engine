@@ -1,0 +1,28 @@
+@inherits LoadingScreen
+
+<div class="cover @(IsLeaving ? "leaving" : "")">
+	<p class="tip" @key="_tip">@Tips[_tip]</p>
+	<div class="foot">
+		<div class="words"><h2>@Title</h2><span>@Subtitle</span><span class="much">@($"{_shown * 100:0}%")</span></div>
+		<div class="line"><div class="done" style="@($"width: {_shown * 100:0}%")"></div></div>
+	</div>
+</div>
+
+@code {
+	private static readonly string[] Tips =
+	[
+		"Follow the wall on your right and you always find the way out.",
+		"A crate stops a door from closing.",
+		"The last guard to see you is the first to forget.",
+	];
+
+	private readonly int _first = Random.Shared.Next(Tips.Length);
+	private float _shown;
+	private int _tip;
+
+	protected override void OnUpdate()
+	{
+		_shown += (Progress - _shown) * MathF.Min(Time.Delta * 10, 1);
+		_tip = (_first + (int)(Time.Now / 4)) % Tips.Length;
+	}
+}

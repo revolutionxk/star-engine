@@ -1,0 +1,49 @@
+{
+  "prefab": {
+    "children": [],
+    "components": {
+      "Collider": {
+        "half_extents": {
+          "x": 1.12,
+          "y": 0.9,
+          "z": 0.12
+        },
+        "half_height": 0.5,
+        "radius": 0.5,
+        "shape": "Box"
+      },
+      "MeshRenderer": {
+        "cast_shadow": true,
+        "layer": 0,
+        "material": {
+          "name": "Assets/Materials/Stone.starmat",
+          "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+        },
+        "mesh": {
+          "name": "__default_cube"
+        },
+        "receive_shadow": true,
+        "visible": true
+      },
+      "RigidBody": {
+        "friction": 0.5,
+        "motion": "Static",
+        "restitution": 0.0
+      },
+      "Transform": {
+        "position": {
+          "x": 0.0,
+          "y": 0.9,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.12,
+          "y": 0.9,
+          "z": 0.12
+        }
+      }
+    },
+    "name": "Wall"
+  },
+  "version": 1
+}

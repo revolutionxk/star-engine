@@ -1,0 +1,13 @@
+.cover { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #14201c; color: #f3f1ea; transition: opacity 0.4s cubic-in-out; }
+.cover.leaving { opacity: 0; }
+
+.tip { position: absolute; left: 12%; right: 12%; top: 38%; text-align: center; font-size: 26dp; line-height: 36dp; animation: 0.5s cubic-out 1 come; }
+
+.foot { position: absolute; left: 44dp; right: 44dp; bottom: 40dp; }
+.words { display: flex; align-items: baseline; font-size: 15dp; color: #f3f1eaa0; }
+.words h2 { margin-right: 16dp; font-size: 20dp; color: #f3f1ea; }
+.words .much { flex: 1 1 0; text-align: right; }
+.line { height: 3dp; margin-top: 12dp; border-radius: 2dp; background-color: #f3f1ea20; }
+.done { height: 3dp; border-radius: 2dp; background-color: #ffcf70; }
+
+@keyframes come { from { opacity: 0; transform: translateY(10dp); } to { opacity: 1; transform: translateY(0); } }

@@ -15,10 +15,14 @@
 #include "../core/visuals.hpp"
 #include "../editor_window.hpp"
 #include "../ui/popups.hpp"
+#include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
+#include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/light.hpp"
+#include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/particles.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
 #include "star/scene/scene.hpp"
 
@@ -26,6 +30,7 @@ namespace star::editor {
     constexpr f32 MARKER_HALF = 11.0f;
     constexpr ImVec4 CAMERA_COLOR{0.56f, 0.69f, 1.0f, 1.0f};
     constexpr ImVec4 LIGHT_COLOR{1.0f, 0.88f, 0.56f, 1.0f};
+    constexpr ImVec4 OTHER_COLOR{0.86f, 0.88f, 0.92f, 0.9f};
     constexpr ImVec4 SELECTED_COLOR{1.0f, 0.70f, 0.25f, 1.0f};
     constexpr ImVec4 BOX_COLOR{1.0f, 0.70f, 0.25f, 0.12f};
     constexpr f32 SMALLEST_BOX = 4.0f;
@@ -131,8 +136,7 @@ namespace star::editor {
                             .action = [this, setting] { m_preferences.*setting = !(m_preferences.*setting); },
                             .checked = m_preferences.*setting};
         };
-        m_popups.open_menu(at, {toggle("Grid", &Preferences::show_grid),
-                                toggle("Icons of lights and cameras", &Preferences::show_icons),
+        m_popups.open_menu(at, {toggle("Grid", &Preferences::show_grid), toggle("Icons", &Preferences::show_icons),
                                 toggle("Shapes of what is selected", &Preferences::show_outlines),
                                 toggle("Colliders", &Preferences::show_colliders),
                                 toggle("Navigation", &Preferences::show_navigation)});
@@ -305,6 +309,15 @@ namespace star::editor {
             [&](const ecs::Entity& entity, const auto&, const auto&) { draw(entity, CAMERA_COLOR); });
         world.each<const components::Light, const components::Transform>(
             [&](const ecs::Entity& entity, const auto&, const auto&) { draw(entity, LIGHT_COLOR); });
+        if (m_editor.play_state() == PlayState::Editing) {
+            const auto draw_bodiless = [&](const ecs::Entity& entity, const auto&) {
+                if (!entity.has<components::MeshRenderer>())
+                    draw(entity, OTHER_COLOR);
+            };
+            world.each<const components::Decal>(draw_bodiless);
+            world.each<const components::Particles>(draw_bodiless);
+            world.each<const components::SoundSource>(draw_bodiless);
+        }
         return markers;
     }
 } // namespace star::editor

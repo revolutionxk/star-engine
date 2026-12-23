@@ -27,6 +27,7 @@ namespace star::editor {
 
     constexpr std::array ZOOMS{0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.15f, 1.3f, 1.5f};
     constexpr f32 CELL = 10.0f;
+    constexpr f32 NARROW = 560.0f;
     constexpr f32 GRID = 40.0f;
     constexpr f32 SMALLEST_GRID = 18.0f;
     constexpr f32 FRAME_MARGIN = 40.0f;
@@ -60,6 +61,7 @@ namespace star::editor {
         model.show("is_open", m_is_open);
         model.show("is_machine", m_is_machine);
         model.show("has_details", m_has_details);
+        model.show("is_narrow", m_is_narrow);
         model.show("is_playing", m_is_playing);
         model.show("is_game", m_is_game);
         model.show("target", m_target_name);
@@ -93,6 +95,7 @@ namespace star::editor {
     }
 
     void GraphPanel::attach(Rml::Element& root) {
+        m_root = &root;
         m_board = root.QuerySelector(".board");
         m_wires = root.QuerySelector("wires");
         ui::on(*m_board, "mousedown", [this](Rml::Event& event) { press_board(event); });
@@ -789,6 +792,7 @@ namespace star::editor {
         keep_selection_valid();
         m_is_machine = machine() != nullptr;
         m_has_details = !m_selection.is_empty();
+        m_is_narrow = ui::size_of(*m_root).x < NARROW * ui::scale_of(*m_root);
         if (m_frames_to_settle > 0) {
             --m_frames_to_settle;
             frame({});

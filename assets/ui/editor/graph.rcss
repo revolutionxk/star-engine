@@ -2,6 +2,7 @@
 .graph-bar.shown { display: flex; }
 .graph-body.shown { display: flex; flex: 1 1 0; overflow: hidden; }
 .graph-bar .crumbs { flex: 0 1 auto; }
+.narrow .parameters, .narrow .details, .narrow .playing { display: none; }
 .graph-bar .tool { flex: 0 0 26dp; margin-left: 3dp; }
 .graph-bar .playing { display: flex; align-items: center; margin-right: 6dp; white-space: nowrap; color: var(--text-soft); }
 .graph-bar .playing.none { color: var(--text-faint); }

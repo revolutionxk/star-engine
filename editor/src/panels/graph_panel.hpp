@@ -201,11 +201,13 @@ namespace star::editor {
         std::vector<resources::GraphParameter> m_shown_parameters;
         std::vector<int> m_parameter_keys;
 
+        Rml::Element* m_root{nullptr};
         Rml::Element* m_board{nullptr};
         Rml::Element* m_wires{nullptr};
         ui::Value<bool> m_is_open{false};
         ui::Value<bool> m_is_machine{false};
         ui::Value<bool> m_has_details{false};
+        ui::Value<bool> m_is_narrow{false};
         ui::Value<bool> m_is_playing{true};
         ui::Value<bool> m_is_game{false};
         ui::Value<std::string> m_target_name;

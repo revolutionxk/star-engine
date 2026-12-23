@@ -1,5 +1,5 @@
 <div class="hint" data-if="!is_open">Open an animation graph from the content panel, or make one from the Animator of an entity.</div>
-<div class="bar graph-bar" data-class-shown="is_open">
+<div class="bar graph-bar" data-class-shown="is_open" data-class-narrow="is_narrow">
 	<div class="crumbs">
 		<div data-for="step, i : trail" style="display: flex;">
 			<div class="crumb-gap" data-if="i > 0">/</div>
@@ -14,7 +14,7 @@
 	<div class="tool" tip="Show everything" data-event-click="frame()"><svg src="/icons/focus.svg"/></div>
 	<div class="tool" tip="Add to the graph" data-event-click="add()"><svg src="/icons/plus.svg"/></div>
 </div>
-<div class="graph-body" data-class-shown="is_open">
+<div class="graph-body" data-class-shown="is_open" data-class-narrow="is_narrow">
 	<div class="parameters">
 		<div class="heading"><div class="grow">Parameters</div><div class="tool" tip="Add a parameter" data-event-click="add_parameter()"><svg src="/icons/plus.svg"/></div></div>
 		<div class="scroll">

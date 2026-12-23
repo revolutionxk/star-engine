@@ -25,6 +25,8 @@ namespace star::reflection::attr {
 
     struct CollisionLayer {};
 
+    struct Between {};
+
     struct Group {
         std::string_view name;
     };

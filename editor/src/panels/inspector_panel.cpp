@@ -21,6 +21,7 @@
 #include "star/ecs/unknown_components.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/particles.hpp"
 #include "star/rendering/material_property.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound.hpp"
@@ -369,6 +370,8 @@ namespace star::editor {
         }
         if (type.id == reflection::id_of<components::Collider>())
             add_collider_shape(section.properties, own, edit);
+        if (type.id == reflection::id_of<components::Particles>())
+            add_particle_texture(section.properties, edit);
         if (type.id == reflection::id_of<components::Morphs>())
             add_morphs(section.properties, edit);
         if (type.id == reflection::id_of<components::MaterialInstance>())
@@ -540,6 +543,53 @@ namespace star::editor {
             any([](const ecs::Entity& entity) { return entity.get<components::SoundSource>()->sound.is_valid(); });
         slot.reset =
             edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::SoundSource>()->sound = {}; });
+    }
+
+    void InspectorPanel::add_particle_texture(PropertyList& list, const Edit& edit) const {
+        auto& resources = m_editor.resources();
+        auto& slot = list.add_asset(
+            "Texture", "image", name_of([&resources](const ecs::Entity& entity) {
+                return resources.id_of(entity.get<components::Particles>()->texture).name;
+            }),
+            [this, &resources, edit](const std::string& asset) {
+                const auto texture = resources.load_texture({.name = asset}, resources::TextureUse::Color);
+                if (!texture) {
+                    m_editor.notifications().error("The texture was not used", describe(texture.error()));
+                    return;
+                }
+                edited(edit, [&](const ecs::Entity& entity) {
+                    entity.get_mut<components::Particles>()->texture = *texture;
+                })();
+            });
+        slot.tip = "Drop a picture here to use it in the place of the sprite";
+        slot.is_changed =
+            any([](const ecs::Entity& entity) { return entity.get<components::Particles>()->texture.is_valid(); });
+        slot.reset =
+            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Particles>()->texture = {}; });
+        list.add_button("Play again", [this] {
+            for (const auto& entity : m_entities)
+                ++entity.get_mut<components::Particles>()->restarts;
+        });
+
+        using Shape = components::Particles::Shape;
+        const auto entity = m_entities.front();
+        const auto shape_is = [entity](const std::initializer_list<Shape> shapes) {
+            return [entity, wanted = std::vector<Shape>{shapes}] {
+                return std::ranges::contains(wanted, entity.get<components::Particles>()->shape);
+            };
+        };
+        const auto has_texture = [entity] { return entity.get<components::Particles>()->texture.is_valid(); };
+        for (auto& property : list.all())
+            if (property.label == "Radius")
+                property.is_enabled = shape_is({Shape::Sphere, Shape::Dome, Shape::Cone, Shape::Ring});
+            else if (property.label == "Angle")
+                property.is_enabled = shape_is({Shape::Cone});
+            else if (property.label == "Box size")
+                property.is_enabled = shape_is({Shape::Box});
+            else if (property.label == "Columns" || property.label == "Rows" || property.label == "Frames per second")
+                property.is_enabled = has_texture;
+            else if (property.label == "Sprite")
+                property.is_enabled = [has_texture] { return !has_texture(); };
     }
 
     static Vector4* own_parameter(const ecs::Entity& entity, const std::string_view name) {

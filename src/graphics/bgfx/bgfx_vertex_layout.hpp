@@ -17,6 +17,12 @@ namespace star::graphics {
         return layout;
     }
 
+    inline bgfx::VertexLayout create_corner_vertex_layout() {
+        bgfx::VertexLayout layout;
+        layout.begin().add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float).end();
+        return layout;
+    }
+
     inline bgfx::VertexLayout create_skin_vertex_layout() {
         bgfx::VertexLayout layout;
         layout.begin()

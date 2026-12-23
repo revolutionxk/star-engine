@@ -71,6 +71,7 @@ namespace star::editor {
         [[nodiscard]] std::vector<std::string> names_for(reflection::TypeId type, std::string_view field) const;
         void add_collider_shape(PropertyList& list, std::size_t own, const Edit& edit) const;
         void add_sound_slot(PropertyList& list, const Edit& edit) const;
+        void add_particle_texture(PropertyList& list, const Edit& edit) const;
         void add_overrides(PropertyList& list, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;
         void save_material() const;

@@ -45,6 +45,7 @@ namespace star::resources {
         {BuiltinShader::Reflections, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_reflections)},
         {BuiltinShader::ReflectionsBlur, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_reflections_blur)},
         {BuiltinShader::FogSky, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_fog_sky)},
+        {BuiltinShader::Particle, BGFX_EMBEDDED_SHADER(v_particle), BGFX_EMBEDDED_SHADER(f_particle)},
         {BuiltinShader::Taa, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_taa)},
         {BuiltinShader::IblBrdf, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_brdf)},
         {BuiltinShader::IblIrradiance, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_irradiance)},
@@ -69,6 +70,8 @@ namespace star::resources {
     const EmbeddedCompute COMPUTE_PROGRAMS[] = {
         {BuiltinShader::FogLight, BGFX_EMBEDDED_SHADER(c_fog_light)},
         {BuiltinShader::FogSum, BGFX_EMBEDDED_SHADER(c_fog_sum)},
+        {BuiltinShader::ParticleStep, BGFX_EMBEDDED_SHADER(c_particle_step)},
+        {BuiltinShader::ParticleSort, BGFX_EMBEDDED_SHADER(c_particle_sort)},
     };
 
     EmbeddedShaderPair embedded_pair_for(const BuiltinShader id) noexcept {

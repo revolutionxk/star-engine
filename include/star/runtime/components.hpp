@@ -16,5 +16,6 @@
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/particles.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/ui/components/ui_screen.hpp"

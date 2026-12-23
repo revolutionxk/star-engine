@@ -161,6 +161,10 @@ namespace star::editor {
         void on_fixed_update(f32 fixed_dt) override;
         void on_frame(f32 delta_time, f32 alpha) override;
 
+        [[nodiscard]] f32 time_scale() const override {
+            return m_play_state == PlayState::Paused ? 0.0f : 1.0f;
+        }
+
       private:
         void enter_project(const project::Project& project);
         void leave_scene();

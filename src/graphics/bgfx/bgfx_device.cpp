@@ -153,9 +153,12 @@ namespace star::graphics {
 
         switch (descriptor.type) {
             case BufferDescriptor::Type::Vertex:
+            case BufferDescriptor::Type::Corner:
             case BufferDescriptor::Type::Skin: {
                 const auto layout = descriptor.type == BufferDescriptor::Type::Skin ? create_skin_vertex_layout()
-                                                                                    : create_standard_vertex_layout();
+                                    : descriptor.type == BufferDescriptor::Type::Corner
+                                        ? create_corner_vertex_layout()
+                                        : create_standard_vertex_layout();
 
                 bgfx::VertexBufferHandle bgfx_handle{};
                 if (is_dynamic) {

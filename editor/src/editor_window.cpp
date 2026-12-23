@@ -24,6 +24,8 @@
 #include "star/platform/system.hpp"
 #include "star/publish/game_exporter.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/particle_system.hpp"
+#include "star/rendering/renderer.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound_asset.hpp"
@@ -614,6 +616,7 @@ namespace star::editor {
             m_simulation.use(m_projects.active()->settings());
             m_simulation.keep_controls_in(m_projects.active()->cache_dir() / "controls.json");
             m_simulation.start(scene(), resources(), m_code->scripts());
+            renderer().particles().restart();
             m_events.publish(PlayStarted{});
         }
         m_simulation.set_paused(false);
@@ -647,6 +650,7 @@ namespace star::editor {
         ecs::ReadContext context{resources()};
         ecs::bring_back_known(scene().world(), context);
         m_scene_snapshot.reset();
+        renderer().particles().restart();
         m_play_state = PlayState::Editing;
         m_selection.clear();
         m_events.publish(PlayStopped{});

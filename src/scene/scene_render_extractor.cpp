@@ -12,6 +12,7 @@
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/particles.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/sky/sun.hpp"
@@ -52,6 +53,7 @@ namespace star::scene {
         flecs::query<const components::Fog> fogs;
         flecs::query<const components::IndirectLightVolume> light_volumes;
         flecs::query<const components::ReflectionProbe> reflection_probes;
+        flecs::query<const components::Particles> particles;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
         Skinning skinning;
 
@@ -63,6 +65,7 @@ namespace star::scene {
             fogs = w.query<const components::Fog>();
             light_volumes = w.query<const components::IndirectLightVolume>();
             reflection_probes = w.query<const components::ReflectionProbe>();
+            particles = w.query<const components::Particles>();
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
         }
 
@@ -191,6 +194,14 @@ namespace star::scene {
                 .ambient = fog.ambient,
                 .distance = fog.distance,
             };
+        });
+
+        m_cache->particles.each([&](const flecs::entity e, const components::Particles& particles) {
+            const auto* texture = m_resources ? m_resources->get(particles.texture) : nullptr;
+            out.particles.push_back({.entity_id = e.id(),
+                                     .place = QueryCache::world_pose(e, poses).matrix,
+                                     .texture = texture ? texture->handle : Handle<graphics::Texture>{},
+                                     .look = particles});
         });
 
         out.renderables.reserve(64);

@@ -27,6 +27,7 @@ namespace star::resources {
 
 namespace star::rendering {
     class DebugRenderer;
+    class ParticleSystem;
     class RenderSystem;
     struct RenderScene;
 
@@ -63,6 +64,10 @@ namespace star::rendering {
             return *m_debug_renderer;
         }
 
+        [[nodiscard]] ParticleSystem& particles() const noexcept {
+            return *m_particles;
+        }
+
         [[nodiscard]] DebugRenderer& overlays() const noexcept {
             return *m_overlays;
         }
@@ -88,6 +93,7 @@ namespace star::rendering {
         std::unique_ptr<RenderSystem> m_render_system;
         std::unique_ptr<DebugRenderer> m_debug_renderer;
         std::unique_ptr<DebugRenderer> m_overlays;
+        std::unique_ptr<ParticleSystem> m_particles;
         RenderGraph m_graph;
 
         std::vector<ViewEntry> m_views;

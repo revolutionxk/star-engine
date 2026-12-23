@@ -15,6 +15,7 @@ namespace star::graphics {
         enum class Type : u8 {
             Vertex,
             Skin,
+            Corner,
             Index16,
             Index32
         };

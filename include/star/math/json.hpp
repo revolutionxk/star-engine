@@ -61,4 +61,31 @@ namespace star::math {
         q.z = j.value("z", q.z);
         q.w = j.value("w", q.w);
     }
+
+    inline void to_json(nlohmann::json& j, const Curve& curve) {
+        j = nlohmann::json::array();
+        for (const auto& [time, value] : curve.keys)
+            j.push_back({{"time", time}, {"value", value}});
+    }
+
+    inline void from_json(const nlohmann::json& j, Curve& curve) {
+        curve.keys.clear();
+        for (const auto& key : j)
+            curve.keys.push_back({key.value("time", 0.0f), key.value("value", 0.0f)});
+        std::ranges::stable_sort(curve.keys, {}, &Curve::Key::time);
+    }
+
+    inline void to_json(nlohmann::json& j, const Gradient& gradient) {
+        j = nlohmann::json::array();
+        for (const auto& [time, color] : gradient.stops)
+            j.push_back({{"time", time}, {"color", color}});
+    }
+
+    inline void from_json(const nlohmann::json& j, Gradient& gradient) {
+        gradient.stops.clear();
+        for (const auto& stop : j)
+            gradient.stops.push_back(
+                {stop.value("time", 0.0f), stop.value("color", Vector4T<f32>{1.0f, 1.0f, 1.0f, 1.0f})});
+        std::ranges::stable_sort(gradient.stops, {}, &Gradient::Stop::time);
+    }
 } // namespace star::math

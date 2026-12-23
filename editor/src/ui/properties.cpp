@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "../core/visuals.hpp"
+#include "curve_fields.hpp"
 #include "popups.hpp"
 #include "star/core/text.hpp"
 #include "star/project/project.hpp"
@@ -42,13 +43,15 @@ namespace star::editor {
         return style;
     }
 
-    static MakeField make_axes(std::vector<Binding<f32>> parts, NumberStyle style, const Edit& edit) {
-        return [parts = std::move(parts), style = std::move(style), edit](Rml::Element& parent) {
+    static MakeField make_axes(std::vector<Binding<f32>> parts, NumberStyle style, const Edit& edit,
+                               const bool is_named = true) {
+        return [parts = std::move(parts), style = std::move(style), edit, is_named](Rml::Element& parent) {
             constexpr std::array NAMES{"x", "y", "z", "w"};
             std::vector<std::unique_ptr<Field>> fields;
             for (std::size_t i = 0; i < parts.size(); ++i) {
                 auto named = style;
-                named.axis = NAMES[i];
+                if (is_named)
+                    named.axis = NAMES[i];
                 fields.push_back(std::make_unique<NumberField>(parent, parts[i], named, edit));
             }
             return fields;
@@ -370,13 +373,18 @@ namespace star::editor {
                 std::ref(m_colors),
                 bind_all(data, [&field](const auto& one) { return as_aligned(as_is<PackedVector4>(field, one)); }),
                 true, edit);
+        else if (kind == typeid(Curve))
+            maker = make<CurveField>(std::ref(m_popups), label, values_of<Curve>(field, data), edit);
+        else if (kind == typeid(Gradient))
+            maker = make<GradientField>(std::ref(m_colors), label, values_of<Gradient>(field, data), edit);
         else if (kind == typeid(Vector2))
             maker = make_axes(bind_parts(data,
                                          [&field](const auto& one) {
                                              return parts_of<Vector2>(as_is<Vector2>(field, one),
                                                                       {&Vector2::x, &Vector2::y});
                                          }),
-                              axis_style(field), edit);
+                              field.has_attr<attr::Between>() ? style_of(field, 0.05f) : axis_style(field), edit,
+                              !field.has_attr<attr::Between>());
         else if (kind == typeid(Vector3))
             maker =
                 make_axes(bind_parts(data, [&field](const auto& one) { return parts_of(as_is<Vector3>(field, one)); }),
@@ -398,9 +406,10 @@ namespace star::editor {
             return;
         auto& property = add(label, std::move(maker));
         property.tip = field.find_attr<attr::Tooltip>().value_or(attr::Tooltip{}).text;
+        property.is_wide = kind == typeid(Curve) || kind == typeid(Gradient);
         property.is_vector = kind == typeid(Quaternion) ||
                              ((kind == typeid(Vector2) || kind == typeid(Vector3) || kind == typeid(PackedVector4)) &&
-                              !field.has_attr<attr::Color>());
+                              !field.has_attr<attr::Color>() && !field.has_attr<attr::Between>());
 
         if (const auto enabled_by = field.find_attr<attr::EnabledBy>())
             if (const auto toggle = std::ranges::find(type.fields, enabled_by->key, &RuntimeField::key);

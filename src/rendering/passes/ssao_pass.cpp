@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 
+#include "star/rendering/render_scene.hpp"
 #include "star/rendering/render_system.hpp"
 #include "star/rendering/render_target.hpp"
 #include "star/rendering/view_allocator.hpp"
@@ -31,8 +32,9 @@ namespace star::rendering {
 
     void HalfDepthPass::render(const RenderContext& ctx) {
         Viewport* viewport = ctx.frame.viewport;
-        if (!m_settings.enabled || (!m_settings.ssao_enabled && !m_settings.ssr_enabled) || !viewport ||
-            !viewport->has_camera() || !ensure_ready(ctx.gpu))
+        const bool is_wanted = (m_settings.enabled && (m_settings.ssao_enabled || m_settings.ssr_enabled)) ||
+                               (ctx.frame.scene && !ctx.frame.scene->particles.empty());
+        if (!is_wanted || !viewport || !viewport->has_camera() || !ensure_ready(ctx.gpu))
             return;
         auto& images = viewport->resources();
         const auto* target = images.target("half_depth", (viewport->render_width() + 1) / 2,

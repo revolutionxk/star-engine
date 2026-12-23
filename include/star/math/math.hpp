@@ -2,6 +2,7 @@
 
 #include "aabb.hpp"
 #include "common.hpp"
+#include "curve.hpp"
 #include "matrix.hpp"
 #include "quaternion.hpp"
 #include "ray.hpp"
@@ -16,7 +17,9 @@ namespace star {
     using math::clamp;
     using math::Color3;
     using math::Color4;
+    using math::Curve;
     using math::degrees;
+    using math::Gradient;
     using math::lerp;
     using math::Matrix4;
     using math::PackedVector4;

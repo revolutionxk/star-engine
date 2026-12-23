@@ -32,6 +32,7 @@ add_executable(${TEST_TARGET} ${TEST_SRC_FILES}
     "${CMAKE_SOURCE_DIR}/editor/src/ui/layouts.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/ui/popups.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/ui/properties.cpp"
+    "${CMAKE_SOURCE_DIR}/editor/src/ui/curve_fields.cpp"
 )
 
 set_target_properties(${TEST_TARGET} PROPERTIES

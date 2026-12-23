@@ -230,6 +230,11 @@ namespace star::graphics {
         }
     }
 
+    void BGFXDeviceContext::set_index_range(const Handle<Buffer> handle, const u32 first, const u32 count) {
+        if (const bgfx::IndexBufferHandle buffer{static_cast<u16>(handle.id)}; bgfx::isValid(buffer))
+            bgfx::setIndexBuffer(buffer, first, count);
+    }
+
     void BGFXDeviceContext::set_index_buffer(const Handle<Buffer> handle) {
         if (!handle.is_valid()) {
             STAR_LOG_WARN(LogCategory::Graphics, "Attempted to set invalid index buffer");

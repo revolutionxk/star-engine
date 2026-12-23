@@ -6,6 +6,7 @@
 #include "star/ecs/asset_fields.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/particles.hpp"
 #include "star/rendering/render_settings.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/resources/resource_manager.hpp"
@@ -157,3 +158,18 @@ namespace star::rendering {
         value.environment_intensity = j.value("environment_intensity", value.environment_intensity);
     }
 } // namespace star::rendering
+
+namespace star::components {
+    nlohmann::json to_json(const Particles& value, const ecs::WriteContext& context) {
+        auto j = ecs::to_json(value, context);
+        if (value.texture.is_valid())
+            j["texture"] = context.resources.id_of(value.texture);
+        return j;
+    }
+
+    void from_json(const nlohmann::json& j, Particles& value, ecs::ReadContext& context) {
+        ecs::from_json(j, value, context);
+        ecs::read_asset(j, "texture", value.texture, context,
+                        [&](const auto& id) { return context.resources.load_texture(id, resources::TextureUse::Color); });
+    }
+} // namespace star::components

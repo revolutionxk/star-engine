@@ -7,8 +7,13 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
+#include "star/rendering/components/particles.hpp"
 #include "star/rendering/material_property.hpp"
 #include "star/rendering/render_settings.hpp"
+
+namespace star::graphics {
+    struct Texture;
+} // namespace star::graphics
 
 namespace star::resources {
     struct Mesh;
@@ -106,6 +111,13 @@ namespace star::rendering {
         }
     };
 
+    struct ParticleSnapshot {
+        u64 entity_id{0};
+        Matrix4 place{Matrix4::identity()};
+        Handle<graphics::Texture> texture{};
+        components::Particles look;
+    };
+
     struct RenderScene {
         std::optional<CameraSnapshot> primary_camera;
         std::vector<LightSnapshot> lights;
@@ -114,9 +126,11 @@ namespace star::rendering {
         std::vector<LightVolumeSnapshot> light_volumes;
         std::vector<ReflectionProbeSnapshot> reflection_probes;
         std::vector<RenderableSnapshot> renderables;
+        std::vector<ParticleSnapshot> particles;
         std::vector<Matrix4> joints;
         std::vector<Vector4> offsets;
         RenderSettings settings;
+        f32 time_scale{1.0f};
         std::string name;
         bool active{false};
 
@@ -128,6 +142,7 @@ namespace star::rendering {
             light_volumes.clear();
             reflection_probes.clear();
             renderables.clear();
+            particles.clear();
             joints.clear();
             offsets.clear();
             settings = {};

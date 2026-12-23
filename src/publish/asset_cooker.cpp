@@ -108,6 +108,8 @@ namespace star::publish {
                 add_material(node.value("material", resources::AssetId{}));
                 if (const auto sound = node.find("sound"); sound != node.end() && sound->is_object())
                     add_sound(sound->get<resources::AssetId>());
+                if (const auto texture = node.find("texture"); texture != node.end() && texture->is_object())
+                    add_texture(texture->get<resources::AssetId>(), resources::TextureUse::Color);
                 if (const auto shader = node.find("shader"); shader != node.end() && shader->is_object())
                     add_shader(shader->get<resources::AssetId>(), node.value("inputs", nlohmann::json::object()));
                 add_texture(node.value("environment", resources::AssetId{}), resources::TextureUse::Environment);

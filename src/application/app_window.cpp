@@ -128,6 +128,7 @@ namespace star::application {
         if (scene) {
             on_frame(delta_time, alpha);
             m_times.measure(Stage::Gathering, [&] { m_scene_extractor.extract(*scene, m_render_scene); });
+            m_render_scene.time_scale = time_scale();
         }
 
         m_times.measure(Stage::Interface, [&] {

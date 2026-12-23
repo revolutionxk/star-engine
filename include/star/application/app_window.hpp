@@ -113,6 +113,10 @@ namespace star::application {
 
         virtual void on_render() {}
 
+        [[nodiscard]] virtual f32 time_scale() const {
+            return 1.0f;
+        }
+
         [[nodiscard]] virtual bool uses_imgui() const {
             return true;
         }

@@ -22,6 +22,7 @@
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/particles.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/resources/sound/sound.hpp"
@@ -51,6 +52,8 @@ namespace star::editor {
             return {"globe", "b"};
         if (entity.has<components::Fog>())
             return {"cloud-fog", "a"};
+        if (entity.has<components::Particles>())
+            return {"sparkles", "o"};
         if (entity.has<components::IndirectLightVolume>())
             return {"grid-3x3", "g"};
         if (entity.has<components::ReflectionProbe>())
@@ -85,6 +88,8 @@ namespace star::editor {
             return {"globe", "b"};
         if (name == "Fog")
             return {"cloud-fog", "a"};
+        if (name == "Particles")
+            return {"sparkles", "o"};
         if (name == "IndirectLightVolume")
             return {"grid-3x3", "g"};
         if (name == "ReflectionProbe")
@@ -125,7 +130,7 @@ namespace star::editor {
             return "Sound";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||
-            name == "PrimaryCamera")
+            name == "PrimaryCamera" || name == "Particles")
             return "Rendering";
         return "Scripts";
     }

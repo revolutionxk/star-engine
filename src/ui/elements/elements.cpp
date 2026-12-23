@@ -6,6 +6,7 @@
 #include "graph_element.hpp"
 #include "number_element.hpp"
 #include "pad_element.hpp"
+#include "plot_element.hpp"
 #include "rows_element.hpp"
 #include "switch_element.hpp"
 #include "wires_element.hpp"
@@ -21,6 +22,7 @@ namespace star::ui {
         add_element<GraphElement>("graph");
         add_element<NumberElement>("number");
         add_element<PadElement>("pad");
+        add_element<PlotElement>("plot");
         add_element<RowsElement>("rows");
         add_element<SwitchElement>("switch");
         add_element<WiresElement>("wires");

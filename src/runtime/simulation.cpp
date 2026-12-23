@@ -1,10 +1,13 @@
 #include "star/runtime/simulation.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <utility>
+#include <vector>
 
 #include "star/core/logger.hpp"
 #include "star/project/project.hpp"
+#include "star/rendering/components/particles.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound_asset.hpp"
 #include "star/runtime/collision_meshes.hpp"
@@ -98,6 +101,7 @@ namespace star::runtime {
             if (const auto next = m_scripts->take_requested_scene(); !next.empty())
                 open_scene(next);
         }
+        age_particles(delta_time);
         m_times.measure(Stage::Animation, [&] { m_animation.update(m_scene->world(), *m_resources, delta_time); });
         if (m_scripts)
             m_times.measure(Stage::Scripts, [&] { m_scripts->send(m_animation.take_events()); });
@@ -105,6 +109,23 @@ namespace star::runtime {
             play_screen_sounds();
             m_audio.update(m_scene->world(), *m_resources);
         });
+    }
+
+    static bool has_finished(const ecs::Entity& entity) {
+        const auto* particles = entity.get<components::Particles>();
+        return (!particles || particles->is_finished()) && std::ranges::all_of(entity.children(), has_finished);
+    }
+
+    void Simulation::age_particles(const f32 delta_time) const {
+        std::vector<ecs::Entity> finished;
+        m_scene->world().each<components::Particles>([&](const ecs::Entity& entity, components::Particles& particles) {
+            particles.elapsed += delta_time;
+            if (particles.removes_itself && has_finished(entity))
+                finished.push_back(entity);
+        });
+        for (const auto& entity : finished)
+            if (entity.is_valid())
+                entity.destroy();
     }
 
     void Simulation::play_screen_sounds() {

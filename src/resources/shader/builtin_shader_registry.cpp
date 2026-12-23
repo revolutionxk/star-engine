@@ -56,6 +56,7 @@ namespace star::resources {
         {BuiltinShader::Ui, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui)},
         {BuiltinShader::UiGradient, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui_gradient)},
         {BuiltinShader::UiPicture, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui_picture)},
+        {BuiltinShader::UiBlend, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui_blend)},
         {BuiltinShader::UiBlur, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui_blur)},
         {BuiltinShader::UiShadow, BGFX_EMBEDDED_SHADER(v_ui), BGFX_EMBEDDED_SHADER(f_ui_shadow)},
     };

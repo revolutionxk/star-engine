@@ -90,6 +90,14 @@ namespace star::ui {
             constexpr Vector3 light{0.213f, 0.715f, 0.072f};
             return color(toward(1.0f - value, {light, light, light}));
         }
+        if (name == "tint") {
+            const auto tint = Rml::Get(parameters, "color", Rml::Colourb{});
+            const auto part = [](const u8 channel) { return static_cast<f32>(channel) / 255.0f; };
+            return color({{mixed(part(tint.red), 0.0f, 0.0f), mixed(0.0f, part(tint.green), 0.0f),
+                           mixed(0.0f, 0.0f, part(tint.blue)), Vector4{0.0f, 0.0f, 0.0f, part(tint.alpha)}}});
+        }
+        if (name == "mix-blend")
+            return Filter{.kind = Filter::Kind::Blend, .blend_mode = Rml::Get(parameters, "mode", 0)};
         if (name == "hue-rotate")
             return color(hue_rotated(value));
         return std::nullopt;

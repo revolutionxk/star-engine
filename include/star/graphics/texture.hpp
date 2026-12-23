@@ -58,6 +58,7 @@ namespace star::graphics {
         bool multisampled{false};
         bool is_srgb{false};
         bool is_written_by_compute{false};
+        bool is_pixelated{false};
         std::string name{};
     };
 

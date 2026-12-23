@@ -27,6 +27,7 @@ namespace star::ui {
                               const std::string& file);
     void set_text(Rml::Element& element, const std::string& text);
     void clear(Rml::Element& element);
+    void remove(Rml::Element& element);
 
     [[nodiscard]] std::string dragged(const Rml::Event& event, const std::string& attribute);
     [[nodiscard]] Vector2 mouse_of(const Rml::Event& event);

@@ -22,6 +22,7 @@
 
 #include "star/core/logger.hpp"
 #include "star/ui/canvas.hpp"
+#include "star/ui/dom.hpp"
 
 namespace star::scripting {
     constexpr const char* EMPTY_SCREEN = "<rml><head/><body/></rml>";
@@ -411,8 +412,7 @@ namespace star::scripting {
         forget_events_in(element);
         if (s_loose.erase(element) > 0)
             return;
-        if (auto* owner = element_of(element)->GetParentNode())
-            owner->RemoveChild(element_of(element));
+        ui::remove(*element_of(element));
     }
 
     void ui_set_attribute(const u64 element, const char* name, const char* value) {

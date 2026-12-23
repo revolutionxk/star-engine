@@ -20,7 +20,8 @@ namespace star::ui {
             Color,
             Blur,
             DropShadow,
-            Mask
+            Mask,
+            Blend
         };
 
         Kind kind{Kind::Color};
@@ -28,6 +29,7 @@ namespace star::ui {
         f32 sigma{0.0f};
         Vector2 offset{};
         int picture{-1};
+        int blend_mode{0};
     };
 
     [[nodiscard]] std::optional<Filter> make_filter(const Rml::String& name, const Rml::Dictionary& parameters);

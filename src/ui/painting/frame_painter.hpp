@@ -55,8 +55,9 @@ namespace star::ui {
         };
 
         struct Uniforms {
-            graphics::UniformId source, mask;
+            graphics::UniformId source, mask, behind;
             graphics::UniformId place, limits, mask_place, mask_limits, look, ways;
+            graphics::UniformId behind_place, behind_limits, behind_ways;
             graphics::UniformId blur_way, blur_taps;
             graphics::UniformId gradient, gradient_shape, gradient_colors, gradient_stops;
             graphics::UniformId shadow, shadow_box, shadow_corners, shadow_edge, shadow_edge_corners;

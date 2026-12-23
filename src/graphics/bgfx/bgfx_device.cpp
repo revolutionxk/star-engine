@@ -251,6 +251,8 @@ namespace star::graphics {
         if (descriptor.wrap == TextureWrap::Clamp)
             flags |= BGFX_SAMPLER_U_CLAMP;
 
+        if (descriptor.is_pixelated)
+            flags |= BGFX_SAMPLER_POINT;
         if (descriptor.is_srgb)
             flags |= BGFX_TEXTURE_SRGB;
         if (descriptor.is_written_by_compute)

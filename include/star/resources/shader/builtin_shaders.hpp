@@ -46,6 +46,7 @@ namespace star::resources {
         Ui,
         UiGradient,
         UiPicture,
+        UiBlend,
         UiBlur,
         UiShadow,
         Count

@@ -96,6 +96,7 @@ namespace star::ui {
             return;
         m_frame->reads_screen |= is_screen;
 
+        const Filter* blending = nullptr;
         std::vector<Sheet> sheets{{.picture = source.picture, .look = {.is_opaque = is_screen}}};
         for (const auto* filter : filters) {
             switch (filter->kind) {
@@ -108,6 +109,9 @@ namespace star::ui {
                         return;
                     for (auto& sheet : sheets)
                         sheet.look.mask = filter->picture;
+                    break;
+                case Filter::Kind::Blend:
+                    blending = filter;
                     break;
                 case Filter::Kind::Blur:
                     flatten(sheets);
@@ -128,6 +132,8 @@ namespace star::ui {
                 }
             }
         }
+        if (blending)
+            blend(target, sheets, blending->blend_mode);
         for (const auto& sheet : sheets)
             stamp(target, sheet);
     }
@@ -272,7 +278,9 @@ namespace star::ui {
         for (const auto& batch : layer.batches)
             if (const auto* stamp = std::get_if<Stamp>(&batch.ink)) {
                 touch(stamp->picture);
-                touch(m_frame->looks[static_cast<std::size_t>(stamp->look)].mask);
+                const auto& look = m_frame->looks[static_cast<std::size_t>(stamp->look)];
+                touch(look.mask);
+                touch(look.behind);
             }
         std::get<PaintStep>(m_frame->steps.back()).batches = std::exchange(layer.batches, {});
         layer.bounds = {};
@@ -328,6 +336,18 @@ namespace star::ui {
         sheets.clear();
         if (whole.picture >= 0)
             sheets.push_back({.picture = whole.picture});
+    }
+
+    void FrameRecorder::blend(Layer& target, std::vector<Sheet>& sheets, const int mode) {
+        if (sheets.size() > 1)
+            flatten(sheets);
+        if (target.bounds.touches(m_visible))
+            flush(target);
+        if (sheets.empty() || target.picture < 0)
+            return;
+        m_frame->reads_screen |= target.picture == Frame::SCREEN;
+        sheets.front().look.behind = target.picture;
+        sheets.front().look.blend_mode = mode;
     }
 
     void FrameRecorder::touch(const int picture) {

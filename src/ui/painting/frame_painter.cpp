@@ -233,7 +233,17 @@ namespace star::ui {
         gpu.set_uniform(m_uniforms.mask_limits, &mask.limits);
         gpu.set_uniform(m_uniforms.look, look.color.rows.data(), static_cast<u16>(look.color.rows.size()));
         gpu.set_uniform(m_uniforms.ways, &ways);
-        return m_resources.program(BuiltinShader::UiPicture);
+        if (look.behind < 0)
+            return m_resources.program(BuiltinShader::UiPicture);
+
+        const auto behind = source_of(look.behind);
+        const Vector4 behind_ways{static_cast<f32>(look.blend_mode), look.behind == Frame::SCREEN ? 1.0f : 0.0f, 0.0f,
+                                  0.0f};
+        gpu.set_texture(m_uniforms.behind, 2, behind.texture.is_valid() ? behind.texture : m_white);
+        gpu.set_uniform(m_uniforms.behind_place, &behind.place);
+        gpu.set_uniform(m_uniforms.behind_limits, &behind.limits);
+        gpu.set_uniform(m_uniforms.behind_ways, &behind_ways);
+        return m_resources.program(BuiltinShader::UiBlend);
     }
 
     u32 FramePainter::open_view(const char* name, const Handle<graphics::Framebuffer> framebuffer, const u32 width,
@@ -350,12 +360,16 @@ namespace star::ui {
         m_uniforms = {
             .source = gpu.uniform("s_src", UniformType::Sampler),
             .mask = gpu.uniform("s_mask", UniformType::Sampler),
+            .behind = gpu.uniform("s_behind", UniformType::Sampler),
             .place = vectors("u_picturePlace"),
             .limits = vectors("u_pictureLimits"),
             .mask_place = vectors("u_maskPlace"),
             .mask_limits = vectors("u_maskLimits"),
             .look = vectors("u_look", 4),
             .ways = vectors("u_lookWays"),
+            .behind_place = vectors("u_behindPlace"),
+            .behind_limits = vectors("u_behindLimits"),
+            .behind_ways = vectors("u_behindWays"),
             .blur_way = vectors("u_blurWay"),
             .blur_taps = vectors("u_blurTaps", BlurKernel::PAIRS + 1),
             .gradient = vectors("u_gradient"),

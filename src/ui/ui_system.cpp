@@ -5,6 +5,8 @@
 #include <RmlUi/Core/Core.h>
 #include <RmlUi/Core/FileInterface.h>
 
+#include "css/declarations.hpp"
+#include "css/presence.hpp"
 #include "css/style_language.hpp"
 #include "star/core/logger.hpp"
 #include "star/platform/system.hpp"
@@ -73,5 +75,12 @@ namespace star::ui {
             return contents;
         }};
         source = language.translate(source, path);
+        if (auto* presence = Presence::current())
+            presence->read(source);
+    }
+
+    void UiSystem::TranslateDeclaration(const Rml::String& name, const Rml::String& value,
+                                        Rml::Vector<Rml::Pair<Rml::String, Rml::String>>& declarations) {
+        translate_declaration(name, value, declarations);
     }
 } // namespace star::ui

@@ -73,14 +73,17 @@ namespace star::ui {
             dimensions = {static_cast<int>(lent->second.size.x), static_cast<int>(lent->second.size.y)};
             return handle_of(lent->second.texture);
         }
+        constexpr std::string_view pixelated = ".pixelated";
+        const bool is_pixelated = source.ends_with(pixelated);
+        const auto file = is_pixelated ? source.substr(0, source.size() - pixelated.size()) : source;
         std::string bytes;
-        if (!Rml::GetFileInterface()->LoadFile(source, bytes))
+        if (!Rml::GetFileInterface()->LoadFile(file, bytes))
             return 0;
 
         const std::span data{reinterpret_cast<const u8*>(bytes.data()), bytes.size()};
         auto image = resources::decode_image(data, resources::TextureUse::Data);
         if (!image) {
-            image.error().subject = source;
+            image.error().subject = file;
             STAR_LOG_WARN(LogCategory::Ui, "{}", describe(image.error()));
             return 0;
         }
@@ -93,7 +96,8 @@ namespace star::ui {
             .mip_levels = resources::mip_count(image->width, image->height),
             .initial_data = image->pixels.data(),
             .size_in_bytes = image->pixels.size(),
-            .name = "Interface: " + source,
+            .is_pixelated = is_pixelated,
+            .name = "Interface: " + file,
         }));
     }
 

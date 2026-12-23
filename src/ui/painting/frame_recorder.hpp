@@ -72,6 +72,7 @@ namespace star::ui {
         [[nodiscard]] int new_picture(const Region& region, u32 level = 0);
         [[nodiscard]] int blurred(int picture, f32 sigma);
         void flatten(std::vector<Sheet>& sheets);
+        void blend(Layer& target, std::vector<Sheet>& sheets, int mode);
         void touch(int picture);
 
         Frame* m_frame{nullptr};

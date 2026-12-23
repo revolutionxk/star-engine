@@ -57,6 +57,8 @@ namespace star::ui {
     struct Look {
         ColorMatrix color{};
         int mask{-1};
+        int behind{-1};
+        int blend_mode{0};
         bool is_opaque{false};
     };
 

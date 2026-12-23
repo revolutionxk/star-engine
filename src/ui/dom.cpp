@@ -12,6 +12,7 @@
 #include <RmlUi/Core/StringUtilities.h>
 #include <spdlog/fmt/fmt.h>
 
+#include "css/presence.hpp"
 #include "star/core/logger.hpp"
 
 namespace star::ui {
@@ -68,6 +69,11 @@ namespace star::ui {
     void clear(Rml::Element& element) {
         while (auto* child = element.GetFirstChild())
             element.RemoveChild(child);
+    }
+
+    void remove(Rml::Element& element) {
+        if (auto* presence = Presence::current())
+            presence->remove(element);
     }
 
     std::string dragged(const Rml::Event& event, const std::string& attribute) {

@@ -107,7 +107,7 @@ internal static class CodeCompiler
     private static CompileProblem Describe(Diagnostic problem, string root)
     {
         var place = problem.Location.GetMappedLineSpan();
-        var file = Path.IsPathRooted(place.Path) ? Path.GetRelativePath(root, place.Path).Replace('\\', '/') : place.Path;
+        var file = Path.IsPathRooted(place.Path) ? Path.GetRelativePath(root, place.Path).Replace('\\', '/') : place.Path ?? "";
         return new(file, place.StartLinePosition.Line + 1, place.StartLinePosition.Character + 1, problem.Id,
                    problem.GetMessage(), problem.Severity == DiagnosticSeverity.Error);
     }

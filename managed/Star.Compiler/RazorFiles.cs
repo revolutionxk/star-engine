@@ -26,7 +26,7 @@ internal sealed class RazorFiles : AnalyzerConfigOptionsProvider
         _root = request.IsRelease ? "" : request.Root;
         var imports = Path.Combine(_root, "Code", "_Imports.razor");
         Texts = [.. request.Razor.Select(file => new RazorText(PathOf(file, request), File.ReadAllText(file)))];
-        if (Texts.All(text => text.Path != imports))
+        if (Texts.All(text => Path.GetFullPath(text.Path) != Path.GetFullPath(imports)))
             Texts = Texts.Add(new RazorText(imports, Imports));
         GlobalOptions = new Options(new()
         {

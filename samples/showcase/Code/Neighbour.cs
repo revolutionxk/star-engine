@@ -9,7 +9,7 @@ public sealed class Neighbour : Script
         if (Scene.All<PointAndWalk>().FirstOrDefault() is not { } walker)
             return;
         var away = Vector3.Distance(walker.Transform.WorldPosition, Transform.WorldPosition);
-        if (Loaded is not { IsValid: true } && away < Reach)
+        if (Loaded is not { IsValid: true } && away < Reach && Scene.Prepare(Name))
             Loaded = Scene.Add(Name, Transform.WorldPosition);
         else if (Loaded is { IsValid: true } && away > Reach + 2)
         {

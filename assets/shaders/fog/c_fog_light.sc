@@ -40,7 +40,7 @@ vec3 lampReaching(vec3 position, vec3 way, int index)
         return color.rgb * phase(dot(way, -aim.xyz), u_fogAir.w);
 
     vec3 toLight = place.xyz - position;
-    float away2 = max(dot(toLight, toLight), 0.01);
+    float away2 = max(dot(toLight, toLight), 0.16);
     float window = saturate(1.0 - square(away2 * place.w));
     float reach = window * window / away2;
     vec3 L = toLight / sqrt(away2);

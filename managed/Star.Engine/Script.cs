@@ -34,6 +34,9 @@ public abstract class Script : Component
 
     protected internal virtual void OnTriggerExit(Entity other) { }
 
+    /// <summary>Runs while the entity is selected in the editor, with the game stopped too. Draw with DebugOverlay what the properties mean, such as a reach.</summary>
+    protected internal virtual void OnDrawGizmos() { }
+
     /// <summary>Runs when the animation of this entity, or of one inside it, gets to an event such as a step.</summary>
     protected internal virtual void OnAnimationEvent(string name) { }
 }

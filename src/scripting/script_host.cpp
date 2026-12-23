@@ -36,6 +36,7 @@ namespace star::scripting {
         ScriptRequests requests;
         std::vector<TypeId> types;
         std::vector<TypeId> scripts;
+        std::vector<TypeId> drawers;
         std::vector<WaitingScript> waiting;
         std::unordered_map<TypeId, nlohmann::json> mirrored;
         u64 mirrored_entity{0};
@@ -177,6 +178,8 @@ namespace star::scripting {
             } else {
                 ecs::register_dynamic_component(component, events());
                 scripts.push_back(id);
+                if (script.value("has_gizmos", false))
+                    drawers.push_back(id);
             }
         }
     }
@@ -276,6 +279,7 @@ namespace star::scripting {
         }
         m_impl->types.clear();
         m_impl->scripts.clear();
+        m_impl->drawers.clear();
         m_impl->register_types(nlohmann::json::parse(answer));
         ecs::ReadContext reading{resources};
         for (auto* world : worlds)
@@ -369,6 +373,22 @@ namespace star::scripting {
             return;
         for (const auto& [entity, name] : events)
             m_impl->managed.hear_animation(entity.id(), name.data(), static_cast<i32>(name.size()));
+    }
+
+    void ScriptHost::draw_gizmos(const std::span<const ecs::Entity> entities, const ScriptServices& services) {
+        if (m_impl->drawers.empty() || entities.empty())
+            return;
+        const auto& registry = reflection::TypeRegistry::instance();
+        set_native_context(services, m_impl->requests);
+        for (const auto& entity : entities)
+            for (const auto type : m_impl->drawers) {
+                const auto* storage = registry.extension<ecs::EcsComponentInfo>(type);
+                if (!storage->has(entity))
+                    continue;
+                const auto values = storage->serialize(entity, {*services.resources}).dump();
+                m_impl->managed.draw_gizmos(entity.id(), type.value(), values.data(), static_cast<i32>(values.size()));
+            }
+        set_native_context(m_impl->services, m_impl->requests);
     }
 
     void ScriptHost::listen_to(const GameInput& input) {

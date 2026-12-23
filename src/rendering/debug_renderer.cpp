@@ -19,6 +19,12 @@ namespace star::rendering {
     constexpr std::size_t MOST_FACE_VERTICES = 180'000;
     constexpr u32 ROUND_SIDES = 24;
     constexpr u32 ROUND_BANDS = 6;
+    constexpr u32 CONE_SIDES = 32;
+    constexpr u32 LINES_ALONG_CONE = 4;
+    constexpr f32 ARROW_HEAD = 0.25f;
+    constexpr f32 CORNER_SHARE = 0.25f;
+    constexpr f32 INNER_LINES = 0.35f;
+    constexpr f32 DARKEST_FACE = 0.45f;
 
     DebugRenderer::DebugRenderer(resources::ResourceManager& resources)
         : m_resources(resources), m_shader(resources.program(resources::BuiltinShader::Debug)) {
@@ -44,7 +50,8 @@ namespace star::rendering {
         if (m_layer == DebugLayer::OnTop)
             add(m_on_top.lines, color);
         else if (m_layer == DebugLayer::SeenThrough)
-            add(m_on_top.lines, (color & 0x00ffffffu) | static_cast<u32>(SEEN_THROUGH * 255.0f) << 24);
+            add(m_on_top.lines, (color & 0x00ffffffu) | static_cast<u32>(SEEN_THROUGH * static_cast<f32>(color >> 24))
+                                                            << 24);
     }
 
     void DebugRenderer::draw_line(const Vector3 from, const Vector3 to, const Color4 color) {
@@ -56,6 +63,10 @@ namespace star::rendering {
         if (m_fill <= 0.0f || faces.size() >= MOST_FACE_VERTICES)
             return;
         color.a *= m_fill;
+        if (m_fill >= 1.0f) {
+            const f32 lit = DARKEST_FACE + (1.0f - DARKEST_FACE) * std::abs((b - a).cross(c - a).normalized().y);
+            color = {color.r * lit, color.g * lit, color.b * lit, color.a};
+        }
         const u32 tint = pack_rgba(color);
         for (const auto& corner : {a, b, c})
             faces.push_back({corner.x, corner.y, corner.z, tint});
@@ -179,6 +190,82 @@ namespace star::rendering {
             push_line(at(x, half_height, z), at(x, -half_height, z), c);
     }
 
+    static std::pair<Vector3, Vector3> across(const Vector3& way) {
+        const Vector3 side = way.cross(std::abs(way.y) < 0.99f ? Vector3::up() : Vector3::right()).normalized();
+        return {side, way.cross(side)};
+    }
+
+    static Vector3 around(const Vector3& center, const std::pair<Vector3, Vector3>& axes, const f32 radius,
+                          const u32 step, const u32 steps) {
+        const f32 turn = static_cast<f32>(step % steps) / static_cast<f32>(steps) * 2.0f * std::numbers::pi_v<f32>;
+        return center + axes.first * (std::cos(turn) * radius) + axes.second * (std::sin(turn) * radius);
+    }
+
+    void DebugRenderer::draw_circle(const Vector3 center, const Vector3 normal, const f32 radius, const Color4 color,
+                                    const u32 segments) {
+        const auto axes = across(normal.normalized());
+        const u32 c = pack_rgba(color);
+        for (u32 i = 0; i < segments; ++i) {
+            const auto from = around(center, axes, radius, i, segments);
+            const auto to = around(center, axes, radius, i + 1, segments);
+            push_line(from, to, c);
+            draw_face(center, from, to, color);
+        }
+    }
+
+    void DebugRenderer::draw_cone(const Vector3 tip, const Vector3 direction, const f32 length, const f32 radius,
+                                  const Color4 color) {
+        const auto way = direction.normalized();
+        const auto base = tip + way * length;
+        const auto axes = across(way);
+        const u32 c = pack_rgba(color);
+        for (u32 i = 0; i < CONE_SIDES; ++i) {
+            const auto from = around(base, axes, radius, i, CONE_SIDES);
+            const auto to = around(base, axes, radius, i + 1, CONE_SIDES);
+            push_line(from, to, c);
+            if (i % (CONE_SIDES / LINES_ALONG_CONE) == 0)
+                push_line(tip, from, c);
+            draw_face(tip, from, to, color);
+        }
+    }
+
+    void DebugRenderer::draw_arrow(const Vector3 from, const Vector3 to, const Color4 color) {
+        const Vector3 way = to - from;
+        const f32 length = way.length();
+        if (length < 1e-4f)
+            return;
+        const f32 head = std::min(length * 0.4f, ARROW_HEAD);
+        draw_line(from, to - way * (head / length), color);
+        const f32 fill = std::exchange(m_fill, 1.0f);
+        draw_cone(to, -way, head, head * 0.35f, color);
+        m_fill = fill;
+    }
+
+    void DebugRenderer::draw_corners(const Vector3 center, const Vector3 half_extents, const Quaternion rotation,
+                                     const Color4 color) {
+        const u32 c = pack_rgba(color);
+        for (u32 corner = 0; corner < 8; ++corner) {
+            const Vector3 way{corner & 1 ? 1.0f : -1.0f, corner & 2 ? 1.0f : -1.0f, corner & 4 ? 1.0f : -1.0f};
+            const Vector3 at = way * half_extents;
+            for (const auto& axis : {Vector3{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}})
+                push_line(center + rotation * at, center + rotation * (at - at * axis * (2.0f * CORNER_SHARE)), c);
+        }
+    }
+
+    void DebugRenderer::draw_silhouette(const Vector3 center, const f32 radius, const Vector3 eye, const Color4 color) {
+        const Vector3 way = eye - center;
+        const f32 away = way.length();
+        const bool is_inside = away <= radius;
+        const f32 fill = std::exchange(m_fill, 0.0f);
+        draw_sphere(center, radius, {color.r, color.g, color.b, is_inside ? color.a : color.a * INNER_LINES}, 48);
+        if (!is_inside) {
+            const f32 share = radius / away;
+            draw_circle(center + way * (share * share), way, radius * std::sqrt(1.0f - share * share), color, 64);
+        }
+        m_fill = fill;
+        fill_round(center, radius, 0.0f, Quaternion::identity(), color);
+    }
+
     void DebugRenderer::draw_mesh(const Handle<resources::Mesh> mesh, const Matrix4& place, const Color4 color) {
         m_solids.push_back({mesh, place, color, m_layer, m_fill});
     }
@@ -215,8 +302,7 @@ namespace star::rendering {
     }
 
     static graphics::PipelineState state_of(const bool is_on_top, const bool is_face) {
-        const bool is_opaque = !is_on_top && !is_face;
-        return {.blend_mode = is_opaque ? graphics::BlendMode::Opaque : graphics::BlendMode::AlphaBlend,
+        return {.blend_mode = graphics::BlendMode::AlphaBlend,
                 .cull = graphics::CullMode::None,
                 .depth_test = is_on_top ? graphics::DepthTest::Always : graphics::DepthTest::LessEqual,
                 .primitive = is_face ? graphics::PrimitiveType::Triangles : graphics::PrimitiveType::Lines,

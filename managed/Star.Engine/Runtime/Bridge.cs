@@ -25,6 +25,7 @@ internal static unsafe class Bridge
             Touch = &Touch,
             HearAnimation = &HearAnimation,
             TellScreen = &TellScreen,
+            DrawGizmos = &DrawGizmos,
             Values = &GetValues,
             SetValues = &SetValues,
         };
@@ -87,6 +88,10 @@ internal static unsafe class Bridge
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void TellScreen(RawUiEvent* happened) => Safely(() => Ui.Receive(happened));
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void DrawGizmos(ulong entity, ulong type, byte* values, int size) =>
+        Safely(() => ScriptWorld.DrawGizmos(entity, type, new ReadOnlySpan<byte>(values, size)));
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void GetValues(ulong entity, ulong type, void* context,

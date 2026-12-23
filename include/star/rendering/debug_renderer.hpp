@@ -73,6 +73,17 @@ namespace star::rendering {
         void draw_capsule(Vector3 center, f32 radius, f32 half_height, Quaternion rotation = Quaternion::identity(),
                           Color4 color = {1, 1, 1, 1}, u32 segments = 24);
 
+        void draw_circle(Vector3 center, Vector3 normal, f32 radius, Color4 color = {1, 1, 1, 1}, u32 segments = 48);
+
+        void draw_cone(Vector3 tip, Vector3 direction, f32 length, f32 radius, Color4 color = {1, 1, 1, 1});
+
+        void draw_arrow(Vector3 from, Vector3 to, Color4 color = {1, 1, 1, 1});
+
+        void draw_corners(Vector3 center, Vector3 half_extents, Quaternion rotation = Quaternion::identity(),
+                          Color4 color = {1, 1, 1, 1});
+
+        void draw_silhouette(Vector3 center, f32 radius, Vector3 eye, Color4 color = {1, 1, 1, 1});
+
         void draw_mesh(Handle<resources::Mesh> mesh, const Matrix4& place, Color4 color = {1, 1, 1, 1});
 
         void draw_frustum(const Matrix4& view_proj, Color4 color = {1, 1, 1, 1});

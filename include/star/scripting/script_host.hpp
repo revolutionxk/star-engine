@@ -138,6 +138,7 @@ namespace star::scripting {
         void send(std::span<const physics::Contact> contacts);
         void send(std::span<const animation::AnimationEvent> events);
 
+        void draw_gizmos(std::span<const ecs::Entity> entities, const ScriptServices& services);
         void listen_to(const GameInput& input);
 
         void mirror(const ecs::Entity& entity);

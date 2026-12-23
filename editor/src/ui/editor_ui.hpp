@@ -19,6 +19,7 @@
 #include "settings_window.hpp"
 #include "star/application/graphics_menu.hpp"
 #include "star/application/layer.hpp"
+#include "star/rendering/debug_overlay.hpp"
 #include "star/rendering/render_view.hpp"
 #include "star/runtime/collider_view.hpp"
 #include "star/runtime/navigation_view.hpp"
@@ -120,5 +121,6 @@ namespace star::editor {
         f32 m_since_screens_checked{0.0f};
         runtime::ColliderView m_collider_view;
         runtime::NavigationView m_navigation_view;
+        rendering::DebugOverlay m_gizmos;
     };
 } // namespace star::editor

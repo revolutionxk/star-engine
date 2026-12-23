@@ -133,7 +133,7 @@ namespace star::editor {
         };
         m_popups.open_menu(at, {toggle("Grid", &Preferences::show_grid),
                                 toggle("Icons of lights and cameras", &Preferences::show_icons),
-                                toggle("Outlines of lights and cameras", &Preferences::show_outlines),
+                                toggle("Shapes of what is selected", &Preferences::show_outlines),
                                 toggle("Colliders", &Preferences::show_colliders),
                                 toggle("Navigation", &Preferences::show_navigation)});
     }
@@ -165,7 +165,7 @@ namespace star::editor {
         take_picked();
     }
 
-    void ScenePanel::draw(const bool can_interact) {
+    void ScenePanel::draw(const bool can_interact, const rendering::DebugOverlay& gizmos) {
         draw_image();
         const ImVec2 position = ImGui::GetItemRectMin();
         const ImVec2 size = ImGui::GetItemRectSize();
@@ -177,6 +177,7 @@ namespace star::editor {
         m_gizmo.manipulate(selection.entity(), selection.topmost(), position, size, viewport(), m_editor.commands());
         ImGui::EndDisabled();
         draw_labels(m_editor.simulation().overlay());
+        draw_labels(gizmos);
 
         const auto markers = m_preferences.show_icons ? draw_markers(position, size) : std::vector<Marker>{};
         const bool can_select =

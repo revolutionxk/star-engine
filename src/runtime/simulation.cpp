@@ -52,17 +52,30 @@ namespace star::runtime {
         if (m_screens)
             static_cast<void>(m_screens->take_sounds());
         if (m_scripts)
-            m_scripts->begin({.scene = m_scene,
-                              .physics = &m_physics,
-                              .navigation = &m_navigation,
-                              .animation = &m_animation,
-                              .audio = &m_audio,
-                              .overlay = &m_overlay,
-                              .resources = m_resources,
-                              .input = m_input,
-                              .screens = m_screens,
-                              .settings = &m_settings,
-                              .controls = &m_controls});
+            m_scripts->begin(services(*m_scene, *m_resources, m_overlay));
+    }
+
+    scripting::ScriptServices Simulation::services(scene::Scene& scene, resources::ResourceManager& resources,
+                                                   rendering::DebugOverlay& overlay) {
+        return {.scene = &scene,
+                .physics = &m_physics,
+                .navigation = &m_navigation,
+                .animation = &m_animation,
+                .audio = &m_audio,
+                .overlay = &overlay,
+                .resources = &resources,
+                .input = m_input,
+                .screens = m_screens,
+                .settings = &m_settings,
+                .controls = &m_controls};
+    }
+
+    rendering::DebugOverlay Simulation::gizmos_of(const std::span<const ecs::Entity> entities, scene::Scene& scene,
+                                                  resources::ResourceManager& resources,
+                                                  scripting::ScriptHost& scripts) {
+        rendering::DebugOverlay drawn;
+        scripts.draw_gizmos(entities, services(scene, resources, drawn));
+        return drawn;
     }
 
     void Simulation::stop() {

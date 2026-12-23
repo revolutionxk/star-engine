@@ -61,11 +61,17 @@ STAR_NATIVE(source_voice, u64(u64 entity))
 STAR_NATIVE(source_sound, const char*(u64 entity))
 STAR_NATIVE(set_source_sound, void(u64 entity, const char* uuid, const char* name))
 STAR_NATIVE(overlay_line, void(const Vector3* from, const Vector3* to, const PackedVector4* color, f32 seconds, u8 is_on_top))
+STAR_NATIVE(overlay_arrow, void(const Vector3* from, const Vector3* to, const PackedVector4* color, f32 seconds, u8 is_on_top))
 STAR_NATIVE(overlay_box, void(const Vector3* center, const Vector3* half_size, const Quaternion* rotation,
-                              const PackedVector4* color, f32 seconds, u8 is_on_top))
-STAR_NATIVE(overlay_sphere, void(const Vector3* center, f32 radius, const PackedVector4* color, f32 seconds, u8 is_on_top))
+                              const PackedVector4* color, f32 seconds, u8 is_on_top, f32 fill))
+STAR_NATIVE(overlay_sphere, void(const Vector3* center, f32 radius, const PackedVector4* color, f32 seconds, u8 is_on_top,
+                                 f32 fill))
 STAR_NATIVE(overlay_capsule, void(const Vector3* from, const Vector3* to, f32 radius, const PackedVector4* color, f32 seconds,
-                                  u8 is_on_top))
+                                  u8 is_on_top, f32 fill))
+STAR_NATIVE(overlay_circle, void(const Vector3* center, const Vector3* normal, f32 radius, const PackedVector4* color,
+                                 f32 seconds, u8 is_on_top, f32 fill))
+STAR_NATIVE(overlay_cone, void(const Vector3* tip, const Vector3* direction, f32 length, f32 radius,
+                               const PackedVector4* color, f32 seconds, u8 is_on_top, f32 fill))
 STAR_NATIVE(overlay_text, void(const Vector3* place, const char* text, const PackedVector4* color, f32 seconds))
 STAR_NATIVE(raycast, u8(const Vector3* origin, const Vector3* way, u64 ignored, u32 layers, RayHit* hit))
 STAR_NATIVE(sweep, u8(const Volume* volume, const Vector3* way, u64 ignored, u32 layers, RayHit* hit))

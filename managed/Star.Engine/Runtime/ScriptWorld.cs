@@ -6,6 +6,7 @@ internal static unsafe class ScriptWorld
 {
     private static readonly Dictionary<ulong, List<Script>> ByEntity = [];
     private static readonly List<Entity> Doomed = [];
+    private static readonly Dictionary<(ulong Entity, ulong Type), Script> Shown = [];
     private static List<Script> _scripts = [];
     private static List<GameSystem> _systems = [];
     private static bool _isRunning;
@@ -155,6 +156,29 @@ internal static unsafe class ScriptWorld
         Finish();
     }
 
+    public static void DrawGizmos(ulong entity, ulong type, ReadOnlySpan<byte> values)
+    {
+        if ((Find(entity, type) ?? Show(entity, type, values)) is { } script)
+            Run(script, s => s.OnDrawGizmos(), nameof(Script.OnDrawGizmos));
+    }
+
+    public static void ForgetShown() => Shown.Clear();
+
+    private static Script? Show(ulong entity, ulong type, ReadOnlySpan<byte> values)
+    {
+        if (GameCode.Find(type) is not { } description)
+            return null;
+        if (!Shown.TryGetValue((entity, type), out var script))
+        {
+            script = description.Create();
+            script.Entity = new Entity(entity);
+            Shown[(entity, type)] = script;
+        }
+        var reader = new Utf8JsonReader(values);
+        description.ReadValues(JsonElement.ParseValue(ref reader), script);
+        return script;
+    }
+
     private static Script Attach(ulong entity, ScriptType type)
     {
         var script = type.Create();
@@ -265,5 +289,6 @@ internal static unsafe class ScriptWorld
         _scripts = [];
         ByEntity.Clear();
         Doomed.Clear();
+        ForgetShown();
     }
 }

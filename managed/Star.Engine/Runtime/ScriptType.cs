@@ -98,6 +98,7 @@ internal sealed class ScriptType
         HasUpdate = Overrides(nameof(Script.OnUpdate));
         HasLateUpdate = Overrides(nameof(Script.OnLateUpdate));
         HasFixedUpdate = Overrides(nameof(Script.OnFixedUpdate));
+        HasGizmos = Overrides(nameof(Script.OnDrawGizmos));
         IsScreen = type.IsAssignableTo(typeof(Screen));
     }
 
@@ -108,6 +109,7 @@ internal sealed class ScriptType
     public bool HasUpdate { get; }
     public bool HasLateUpdate { get; }
     public bool HasFixedUpdate { get; }
+    public bool HasGizmos { get; }
     public bool IsScreen { get; }
 
     public static bool IsScript(Type type) => type.IsAssignableTo(typeof(Script));
@@ -124,6 +126,7 @@ internal sealed class ScriptType
         var initial = Create();
         json.WriteStartObject();
         json.WriteString("name", Name);
+        json.WriteBoolean("has_gizmos", HasGizmos);
         json.WriteStartArray("fields");
         foreach (var property in Properties)
         {

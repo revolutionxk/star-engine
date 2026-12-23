@@ -45,6 +45,12 @@ namespace star::rendering {
                     const auto rotation =
                         length > 1e-4f ? Quaternion::looking_along(way) * upright : Quaternion::identity();
                     debug.draw_capsule(drawn.from + way * 0.5f, drawn.radius, length * 0.5f, rotation, color);
+                } else if constexpr (std::is_same_v<T, OverlayCircle>) {
+                    debug.draw_circle(drawn.center, drawn.normal, drawn.radius, color);
+                } else if constexpr (std::is_same_v<T, OverlayCone>) {
+                    debug.draw_cone(drawn.tip, drawn.direction, drawn.length, drawn.radius, color);
+                } else if constexpr (std::is_same_v<T, OverlayArrow>) {
+                    debug.draw_arrow(drawn.from, drawn.to, color);
                 }
             },
             shape);
@@ -53,8 +59,11 @@ namespace star::rendering {
     void DebugOverlay::draw(DebugRenderer& debug) const {
         for (const auto& [shape, style, is_from_fixed_step] : m_items) {
             debug.use_layer(style.is_on_top ? DebugLayer::OnTop : DebugLayer::InScene);
+            debug.use_fill(style.fill);
             draw_shape(debug, shape, style.color);
         }
+        debug.use_fill(0.0f);
+        debug.use_layer(DebugLayer::InScene);
     }
 
     std::vector<DebugOverlay::Label> DebugOverlay::labels() const {

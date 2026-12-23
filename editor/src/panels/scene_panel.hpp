@@ -29,7 +29,7 @@ namespace star::editor {
 
         void show_in(ui::Model& model) override;
         void update(f32 delta_time) override;
-        void draw(bool can_interact);
+        void draw(bool can_interact, const rendering::DebugOverlay& gizmos);
         void focus_selection() const;
         [[nodiscard]] f32 move_step() const;
 

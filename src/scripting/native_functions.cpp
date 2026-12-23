@@ -561,11 +561,12 @@ namespace star::scripting {
     }
 
     static void add_to_overlay(rendering::DebugOverlay::Shape shape, const PackedVector4* color, const f32 seconds,
-                               const u8 is_on_top) {
+                               const u8 is_on_top, const f32 fill = 0.0f) {
         if (s_services.overlay)
-            s_services.overlay->add(
-                std::move(shape),
-                {.color = {color->x, color->y, color->z, color->w}, .seconds = seconds, .is_on_top = is_on_top != 0});
+            s_services.overlay->add(std::move(shape), {.color = {color->x, color->y, color->z, color->w},
+                                                       .seconds = seconds,
+                                                       .fill = fill,
+                                                       .is_on_top = is_on_top != 0});
     }
 
     static void overlay_line(const Vector3* from, const Vector3* to, const PackedVector4* color, const f32 seconds,
@@ -573,19 +574,34 @@ namespace star::scripting {
         add_to_overlay(rendering::OverlayLine{*from, *to}, color, seconds, is_on_top);
     }
 
+    static void overlay_arrow(const Vector3* from, const Vector3* to, const PackedVector4* color, const f32 seconds,
+                              const u8 is_on_top) {
+        add_to_overlay(rendering::OverlayArrow{*from, *to}, color, seconds, is_on_top);
+    }
+
     static void overlay_box(const Vector3* center, const Vector3* half_size, const Quaternion* rotation,
-                            const PackedVector4* color, const f32 seconds, const u8 is_on_top) {
-        add_to_overlay(rendering::OverlayBox{*center, *half_size, *rotation}, color, seconds, is_on_top);
+                            const PackedVector4* color, const f32 seconds, const u8 is_on_top, const f32 fill) {
+        add_to_overlay(rendering::OverlayBox{*center, *half_size, *rotation}, color, seconds, is_on_top, fill);
     }
 
     static void overlay_sphere(const Vector3* center, const f32 radius, const PackedVector4* color, const f32 seconds,
-                               const u8 is_on_top) {
-        add_to_overlay(rendering::OverlaySphere{*center, radius}, color, seconds, is_on_top);
+                               const u8 is_on_top, const f32 fill) {
+        add_to_overlay(rendering::OverlaySphere{*center, radius}, color, seconds, is_on_top, fill);
     }
 
     static void overlay_capsule(const Vector3* from, const Vector3* to, const f32 radius, const PackedVector4* color,
-                                const f32 seconds, const u8 is_on_top) {
-        add_to_overlay(rendering::OverlayCapsule{*from, *to, radius}, color, seconds, is_on_top);
+                                const f32 seconds, const u8 is_on_top, const f32 fill) {
+        add_to_overlay(rendering::OverlayCapsule{*from, *to, radius}, color, seconds, is_on_top, fill);
+    }
+
+    static void overlay_circle(const Vector3* center, const Vector3* normal, const f32 radius,
+                               const PackedVector4* color, const f32 seconds, const u8 is_on_top, const f32 fill) {
+        add_to_overlay(rendering::OverlayCircle{*center, *normal, radius}, color, seconds, is_on_top, fill);
+    }
+
+    static void overlay_cone(const Vector3* tip, const Vector3* direction, const f32 length, const f32 radius,
+                             const PackedVector4* color, const f32 seconds, const u8 is_on_top, const f32 fill) {
+        add_to_overlay(rendering::OverlayCone{*tip, *direction, length, radius}, color, seconds, is_on_top, fill);
     }
 
     static void overlay_text(const Vector3* place, const char* text, const PackedVector4* color, const f32 seconds) {

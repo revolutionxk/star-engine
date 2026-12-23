@@ -28,6 +28,7 @@ namespace star::scripting {
     X(touch, void(const ScriptContact* contacts, i32 count))                                                           \
     X(hear_animation, void(u64 entity, const char* name, i32 size))                                                    \
     X(tell_screen, void(const ScreenEvent* event))                                                                     \
+    X(draw_gizmos, void(u64 entity, u64 type, const char* values, i32 size))                                           \
     X(values, void(u64 entity, u64 type, void* context, Receive* receive))                                             \
     X(set_values, void(u64 entity, u64 type, const char* values, i32 size))
 

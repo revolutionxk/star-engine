@@ -331,8 +331,10 @@ namespace star::editor {
         if (is_editing) {
             m_navigation_view.follow(m_editor.scene().world(), m_editor.resources(), delta_time);
             m_navigation_view.draw(debug);
-        } else
+        } else {
             m_navigation_view.draw(m_editor.simulation().navigation(), debug);
+            runtime::NavigationView::draw_paths(m_editor.scene().world(), m_editor.simulation().navigation(), debug);
+        }
     }
 
     void EditorUi::pre_render(const f32 delta_time) {
@@ -365,8 +367,14 @@ namespace star::editor {
                 m_collider_view.draw(entity, m_editor.resources(), debug);
             debug.use_layer(rendering::DebugLayer::InScene);
         }
-        if (m_preferences.show_outlines)
-            draw_entity_gizmos(m_editor.scene(), m_editor.resources(), debug, selection);
+        m_gizmos.clear();
+        if (m_preferences.show_outlines) {
+            draw_entity_gizmos(selection, m_editor.resources(), m_scene->viewport().camera_position(), debug);
+            if (auto* scripts = m_editor.code().scripts())
+                m_gizmos = m_editor.simulation().gizmos_of(selection.entities(), m_editor.scene(), m_editor.resources(),
+                                                           *scripts);
+            m_gizmos.draw(debug);
+        }
         draw_selected_bounds(selection, m_editor.resources(), debug);
         draw_navigation(delta_time);
     }
@@ -398,7 +406,7 @@ namespace star::editor {
             ImGui::End();
             ImGui::PopStyleVar(2);
         };
-        show(*m_scene, [this] { m_scene->draw(can_use_viewport(mouse_pixel())); });
+        show(*m_scene, [this] { m_scene->draw(can_use_viewport(mouse_pixel()), m_gizmos); });
         show(*m_game, [this] { m_game->draw(m_editor.simulation().overlay()); });
     }
 

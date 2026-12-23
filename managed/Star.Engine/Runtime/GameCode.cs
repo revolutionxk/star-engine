@@ -34,6 +34,7 @@ internal static class GameCode
 
     public static byte[] Load(byte[] code, byte[] symbols)
     {
+        ScriptWorld.ForgetShown();
         Forget(code.Length > 0 ? Swap(code, symbols) : Drop());
 
         using var text = new MemoryStream();

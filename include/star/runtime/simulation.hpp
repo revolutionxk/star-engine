@@ -35,6 +35,10 @@ namespace star::runtime {
         void set_paused(bool is_paused);
         void listen_to(const scripting::GameInput& input);
 
+        [[nodiscard]] rendering::DebugOverlay gizmos_of(std::span<const ecs::Entity> entities, scene::Scene& scene,
+                                                        resources::ResourceManager& resources,
+                                                        scripting::ScriptHost& scripts);
+
         void show_screens_on(ui::Canvas& canvas) noexcept {
             m_screens = &canvas;
         }
@@ -68,6 +72,8 @@ namespace star::runtime {
 
       private:
         void begin();
+        [[nodiscard]] scripting::ScriptServices services(scene::Scene& scene, resources::ResourceManager& resources,
+                                                         rendering::DebugOverlay& overlay);
         void open_scene(const std::string& name);
         void play_screen_sounds();
         void age_particles(f32 delta_time) const;

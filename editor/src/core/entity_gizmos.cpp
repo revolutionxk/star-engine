@@ -1,6 +1,7 @@
 #include "entity_gizmos.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "placement.hpp"
@@ -14,154 +15,167 @@
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/rendering/components/particles.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/rendering/debug_renderer.hpp"
 #include "star/resources/resource_manager.hpp"
-#include "star/scene/scene.hpp"
 
 namespace star::editor {
-    constexpr f32 DEG2RAD = 0.01745329252f;
     constexpr Color4 VOLUME_COLOR{1.0f, 0.8f, 0.35f, 1.0f};
     constexpr Color4 PROBE_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
     constexpr Color4 SOUND_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
+    constexpr Color4 CAMERA_COLOR{0.35f, 0.8f, 1.0f, 1.0f};
+    constexpr Color4 EMITTER_COLOR{1.0f, 0.45f, 0.75f, 1.0f};
     constexpr Color4 SELECTED_COLOR{1.0f, 0.7f, 0.25f, 1.0f};
     constexpr Color4 AREA_COLOR{0.3f, 0.85f, 1.0f, 1.0f};
+    constexpr f32 REACH_FILL = 0.05f;
+    constexpr f32 VOLUME_FILL = 0.04f;
+    constexpr f32 EMITTER_FILL = 0.15f;
     constexpr f32 EYE_RADIUS = 0.15f;
+    constexpr f32 CAMERA_REACH = 6.0f;
+    constexpr f32 SUN_RADIUS = 0.35f;
+    constexpr f32 SUN_REACH = 1.7f;
 
-    static void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
-        const Vector3 seed = std::abs(n.y) < 0.99f ? Vector3::up() : Vector3::right();
-        a = n.cross(seed).normalized();
-        b = n.cross(a).normalized();
-    }
+    struct GizmoPen {
+        rendering::DebugRenderer& debug;
+        const resources::ResourceManager& resources;
+        Vector3 eye;
+    };
 
-    static void draw_camera(const ecs::Entity& entity, const components::Camera& camera,
-                            rendering::DebugRenderer& debug, const bool selected) {
-        const Vector3 position = ecs::world_position(entity);
-        const Quaternion rotation = ecs::world_rotation(entity);
-        const Vector3 fwd = (rotation * Vector3::forward()).normalized();
-        const Vector3 right = (rotation * Vector3::right()).normalized();
-        const Vector3 up = (rotation * Vector3::up()).normalized();
-
-        const Color4 color = selected ? Color4{1.0f, 0.85f, 0.2f, 1.0f} : Color4{0.35f, 0.8f, 1.0f, 1.0f};
-
-        const f32 tan_half = std::tan(camera.fov_y * DEG2RAD * 0.5f);
-        const f32 n = camera.near_plane;
-        const f32 f = std::min(camera.far_plane, n + 6.0f);
-        const f32 hn = tan_half * n, wn = hn * camera.aspect_ratio;
-        const f32 hf = tan_half * f, wf = hf * camera.aspect_ratio;
-
-        const Vector3 cn = position + fwd * n;
-        const Vector3 cf = position + fwd * f;
-
-        const Vector3 near_c[4] = {cn + up * hn - right * wn, cn + up * hn + right * wn, cn - up * hn + right * wn,
-                                   cn - up * hn - right * wn};
-        const Vector3 far_c[4] = {cf + up * hf - right * wf, cf + up * hf + right * wf, cf - up * hf + right * wf,
-                                  cf - up * hf - right * wf};
-
-        for (int i = 0; i < 4; ++i) {
-            debug.draw_line(near_c[i], near_c[(i + 1) % 4], color);
-            debug.draw_line(far_c[i], far_c[(i + 1) % 4], color);
-            debug.draw_line(near_c[i], far_c[i], color);
-            debug.draw_line(position, near_c[i], color);
+    static void draw_camera(const ecs::Entity& entity, const components::Camera& camera, const GizmoPen& pen) {
+        const auto position = ecs::world_position(entity);
+        const auto rotation = ecs::world_rotation(entity);
+        const auto corners_at = [&](const f32 away) {
+            const f32 up = std::tan(radians(camera.fov_y) * 0.5f) * away;
+            const f32 side = up * camera.aspect_ratio;
+            const auto at = [&](const f32 x, const f32 y) {
+                return position + rotation * (Vector3::forward() * away + Vector3{x, y, 0.0f});
+            };
+            return std::array{at(-side, up), at(side, up), at(side, -up), at(-side, -up)};
+        };
+        const auto near_corners = corners_at(camera.near_plane);
+        const auto far_corners = corners_at(std::min(camera.far_plane, camera.near_plane + CAMERA_REACH));
+        pen.debug.use_fill(REACH_FILL);
+        for (std::size_t i = 0; i < near_corners.size(); ++i) {
+            const std::size_t next = (i + 1) % near_corners.size();
+            pen.debug.draw_line(near_corners[i], near_corners[next], CAMERA_COLOR);
+            pen.debug.draw_line(far_corners[i], far_corners[next], CAMERA_COLOR);
+            pen.debug.draw_line(near_corners[i], far_corners[i], CAMERA_COLOR);
+            pen.debug.draw_face(near_corners[i], near_corners[next], far_corners[next], CAMERA_COLOR);
+            pen.debug.draw_face(near_corners[i], far_corners[next], far_corners[i], CAMERA_COLOR);
         }
-
-        debug.draw_box(position - fwd * 0.16f, Vector3{0.17f, 0.12f, 0.15f}, rotation, color);
-        const Vector3 fin = cn + up * (hn * 1.5f);
-        debug.draw_line(near_c[0], fin, color);
-        debug.draw_line(near_c[1], fin, color);
+        const auto top = (far_corners[0] + far_corners[1]) * 0.5f;
+        const auto side = (far_corners[1] - far_corners[0]) * 0.06f;
+        const auto tip = top + (far_corners[0] - far_corners[3]) * 0.09f;
+        pen.debug.use_fill(1.0f);
+        pen.debug.draw_face(top - side, top + side, tip, CAMERA_COLOR);
     }
 
-    static void draw_light(const ecs::Entity& entity, const components::Light& light, rendering::DebugRenderer& debug,
-                           const bool selected) {
-        const Vector3 position = ecs::world_position(entity);
-        const Vector3 dir = ecs::world_forward(entity);
-
-        const Color4 color = selected ? Color4{1.0f, 0.9f, 0.35f, 1.0f}
-                                      : Color4{std::max(light.color.r, 0.45f), std::max(light.color.g, 0.4f),
-                                               std::max(light.color.b, 0.2f), 1.0f};
-
+    static void draw_light(const ecs::Entity& entity, const components::Light& light, const GizmoPen& pen) {
+        const auto position = ecs::world_position(entity);
+        const auto way = ecs::world_forward(entity);
+        const Color4 color{std::max(light.color.r, 0.45f), std::max(light.color.g, 0.4f), std::max(light.color.b, 0.2f),
+                           1.0f};
+        pen.debug.use_fill(REACH_FILL);
         switch (light.type) {
             case components::Light::Type::Directional: {
-                Vector3 a, b;
-                perpendicular_basis(dir, a, b);
-                constexpr f32 length = 1.7f;
-                debug.draw_ray(position, dir, length, color);
-                for (int k = 0; k < 4; ++k) {
-                    constexpr f32 radius = 0.3f;
-                    const f32 ang = static_cast<f32>(k) * 1.57079633f;
-                    const Vector3 o = position + a * (std::cos(ang) * radius) + b * (std::sin(ang) * radius);
-                    debug.draw_ray(o, dir, length, color);
+                constexpr int RAYS = 4;
+                const auto rotation = ecs::world_rotation(entity);
+                pen.debug.use_fill(EMITTER_FILL);
+                pen.debug.draw_circle(position, way, SUN_RADIUS, color);
+                pen.debug.draw_arrow(position, position + way * SUN_REACH, color);
+                for (int i = 0; i < RAYS; ++i) {
+                    const f32 turn = radians(360.0f * static_cast<f32>(i) / RAYS);
+                    const auto from =
+                        position + rotation * Vector3{std::cos(turn) * SUN_RADIUS, std::sin(turn) * SUN_RADIUS, 0.0f};
+                    pen.debug.draw_arrow(from, from + way * (SUN_REACH * 0.7f), color);
                 }
                 break;
             }
-            case components::Light::Type::Point: {
-                debug.draw_sphere(position, light.range, color, 24);
+            case components::Light::Type::Point:
+                pen.debug.draw_silhouette(position, light.range, pen.eye, color);
                 break;
-            }
             case components::Light::Type::Spot: {
-                const f32 half = light.outer_cone_angle_deg * DEG2RAD;
-                const f32 length = light.range;
-                const f32 base_r = std::tan(half) * length;
-                const Vector3 base = position + dir * length;
-                Vector3 a, b;
-                perpendicular_basis(dir, a, b);
-
-                constexpr int SEG = 24;
-                Vector3 prev{};
-                for (int k = 0; k <= SEG; ++k) {
-                    const f32 ang = static_cast<f32>(k) / SEG * 6.28318531f;
-                    const Vector3 p = base + a * (std::cos(ang) * base_r) + b * (std::sin(ang) * base_r);
-                    if (k > 0)
-                        debug.draw_line(prev, p, color);
-                    if (k % 6 == 0)
-                        debug.draw_line(position, p, color);
-                    prev = p;
-                }
+                const auto radius_of = [&](const f32 angle) { return std::tan(radians(angle)) * light.range; };
+                pen.debug.draw_cone(position, way, light.range, radius_of(light.outer_cone_angle_deg), color);
+                pen.debug.use_fill(0.0f);
+                pen.debug.draw_circle(position + way * light.range, way, radius_of(light.inner_cone_angle_deg),
+                                      {color.r, color.g, color.b, 0.4f});
                 break;
             }
         }
     }
 
-    static void draw_sound(const ecs::Entity& entity, const components::SoundSource& source,
-                           const resources::ResourceManager& resources, rendering::DebugRenderer& debug) {
-        const auto* sound = resources.get(source.sound);
+    static void draw_sound(const ecs::Entity& entity, const components::SoundSource& source, const GizmoPen& pen) {
+        const auto* sound = pen.resources.get(source.sound);
         const bool decides = sound && !sound->is_plain_file;
         if (!(decides ? sound->is_3d : source.is_3d))
             return;
-        const Vector3 position = ecs::world_position(entity);
-        debug.draw_sphere(position, decides ? sound->radius : source.radius, SOUND_COLOR, 24);
-        debug.draw_sphere(position, decides ? sound->distance : source.distance, SOUND_COLOR, 48);
+        const auto position = ecs::world_position(entity);
+        pen.debug.use_fill(VOLUME_FILL);
+        pen.debug.draw_silhouette(position, decides ? sound->distance : source.distance, pen.eye, SOUND_COLOR);
+        pen.debug.use_fill(EMITTER_FILL);
+        pen.debug.draw_silhouette(position, decides ? sound->radius : source.radius, pen.eye, SOUND_COLOR);
     }
 
-    static void draw_volume(const ecs::Entity& entity, const Vector3& size, const Color4& color,
+    static void draw_emitter(const ecs::Entity& entity, const components::Particles& particles, const GizmoPen& pen) {
+        using Shape = components::Particles::Shape;
+        const auto position = ecs::world_position(entity);
+        const auto rotation = ecs::world_rotation(entity);
+        const auto up = rotation * Vector3::up();
+        const f32 radius = particles.radius;
+        pen.debug.use_fill(EMITTER_FILL);
+        switch (particles.shape) {
+            case Shape::Point:
+                break;
+            case Shape::Sphere:
+                pen.debug.draw_silhouette(position, radius, pen.eye, EMITTER_COLOR);
+                break;
+            case Shape::Box:
+                pen.debug.draw_box(position, particles.box * 0.5f, rotation, EMITTER_COLOR);
+                break;
+            case Shape::Dome:
+            case Shape::Cone:
+            case Shape::Ring:
+                pen.debug.draw_circle(position, up, radius, EMITTER_COLOR);
+                break;
+        }
+        pen.debug.draw_arrow(position, position + up * std::max(radius * 1.5f, 0.6f), EMITTER_COLOR);
+    }
+
+    static void draw_volume(const ecs::Entity& entity, const Vector3& size, const f32 bottom, const Color4& color,
+                            const GizmoPen& pen) {
+        pen.debug.use_fill(VOLUME_FILL);
+        pen.debug.draw_box(ecs::world_position(entity) + Vector3{0.0f, size.y * (0.5f + bottom), 0.0f}, size * 0.5f,
+                           Quaternion::identity(), color);
+    }
+
+    void draw_entity_gizmos(const Selection& selection, const resources::ResourceManager& resources, const Vector3& eye,
                             rendering::DebugRenderer& debug) {
-        debug.draw_box(ecs::world_position(entity) + Vector3{0.0f, size.y * 0.5f, 0.0f}, size * 0.5f,
-                       Quaternion::identity(), color);
-    }
-
-    void draw_entity_gizmos(const scene::Scene& scene, const resources::ResourceManager& resources,
-                            rendering::DebugRenderer& debug, const Selection& selection) {
-        scene.world().each<const components::Camera, const components::Transform>(
-            [&](const ecs::Entity& entity, const components::Camera& camera, const components::Transform&) {
-                draw_camera(entity, camera, debug, selection.contains(entity));
-            });
-        scene.world().each<const components::Light, const components::Transform>(
-            [&](const ecs::Entity& entity, const components::Light& light, const components::Transform&) {
-                draw_light(entity, light, debug, selection.contains(entity));
-            });
+        const GizmoPen pen{debug, resources, eye};
         for (const auto& entity : selection.entities()) {
+            if (!entity.has<components::Transform>())
+                continue;
+            if (const auto* camera = entity.get<components::Camera>())
+                draw_camera(entity, *camera, pen);
+            if (const auto* light = entity.get<components::Light>())
+                draw_light(entity, *light, pen);
             if (const auto* source = entity.get<components::SoundSource>())
-                draw_sound(entity, *source, resources, debug);
+                draw_sound(entity, *source, pen);
+            if (const auto* particles = entity.get<components::Particles>())
+                draw_emitter(entity, *particles, pen);
             if (const auto* area = entity.get<components::NavigationArea>())
-                debug.draw_box(ecs::world_position(entity), area->size * 0.5f, Quaternion::identity(), AREA_COLOR);
+                draw_volume(entity, area->size, -0.5f, AREA_COLOR, pen);
             if (const auto* volume = entity.get<components::IndirectLightVolume>())
-                draw_volume(entity, volume->size, VOLUME_COLOR, debug);
+                draw_volume(entity, volume->size, 0.0f, VOLUME_COLOR, pen);
             if (const auto* probe = entity.get<components::ReflectionProbe>()) {
-                draw_volume(entity, probe->size, PROBE_COLOR, debug);
-                debug.draw_sphere(ecs::world_position(entity) + Vector3{0.0f, probe->height, 0.0f}, EYE_RADIUS,
-                                  PROBE_COLOR);
+                draw_volume(entity, probe->size, 0.0f, PROBE_COLOR, pen);
+                debug.use_fill(EMITTER_FILL);
+                debug.draw_silhouette(ecs::world_position(entity) + Vector3{0.0f, probe->height, 0.0f}, EYE_RADIUS, eye,
+                                      PROBE_COLOR);
             }
         }
+        debug.use_fill(0.0f);
     }
 
     void draw_selected_bounds(const Selection& selection, const resources::ResourceManager& resources,
@@ -176,7 +190,7 @@ namespace star::editor {
             const auto place =
                 mesh ? components::Transform::from_matrix(ecs::world_matrix(entity)) : components::Transform{};
             const Vector3 center = place.position + place.rotation * (bounds.center() * place.scale);
-            debug.draw_box(center, bounds.half_extents() * place.scale, place.rotation, SELECTED_COLOR);
+            debug.draw_corners(center, bounds.half_extents() * place.scale, place.rotation, SELECTED_COLOR);
         }
     }
 } // namespace star::editor

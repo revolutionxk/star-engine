@@ -31,6 +31,24 @@ namespace star::rendering {
         f32 radius{0.5f};
     };
 
+    struct OverlayCircle {
+        Vector3 center;
+        Vector3 normal;
+        f32 radius{0.5f};
+    };
+
+    struct OverlayCone {
+        Vector3 tip;
+        Vector3 direction;
+        f32 length{1.0f};
+        f32 radius{0.5f};
+    };
+
+    struct OverlayArrow {
+        Vector3 from;
+        Vector3 to;
+    };
+
     struct OverlayText {
         Vector3 place;
         std::string text;
@@ -41,6 +59,7 @@ namespace star::rendering {
         struct Style {
             Color4 color{1.0f, 1.0f, 1.0f, 1.0f};
             f32 seconds{0.0f};
+            f32 fill{0.0f};
             bool is_on_top{false};
         };
 
@@ -50,7 +69,8 @@ namespace star::rendering {
             std::string text;
         };
 
-        using Shape = std::variant<OverlayLine, OverlayBox, OverlaySphere, OverlayCapsule, OverlayText>;
+        using Shape = std::variant<OverlayLine, OverlayBox, OverlaySphere, OverlayCapsule, OverlayCircle, OverlayCone,
+                                   OverlayArrow, OverlayText>;
 
         void add(Shape shape, const Style& style);
         void begin_fixed_step();

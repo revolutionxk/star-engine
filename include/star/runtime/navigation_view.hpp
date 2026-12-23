@@ -17,6 +17,9 @@ namespace star::runtime {
         void forget();
         void draw(const navigation::NavigationSystem& navigation, rendering::DebugRenderer& debug);
 
+        static void draw_paths(const ecs::World& world, const navigation::NavigationSystem& navigation,
+                               rendering::DebugRenderer& debug);
+
         void draw(rendering::DebugRenderer& debug) {
             draw(m_navigation, debug);
         }

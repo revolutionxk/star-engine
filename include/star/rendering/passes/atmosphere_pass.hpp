@@ -52,8 +52,13 @@ namespace star::rendering {
         graphics::UniformId m_post_params;
         graphics::UniformId m_s_transmittance;
         graphics::UniformId m_s_multi_scatter;
+        graphics::UniformId m_cloud_shape;
+
+        [[nodiscard]] bool clouds_moved(bool has_clouds) const;
 
         std::optional<AtmosphereSnapshot> m_captured;
+        std::optional<components::Clouds> m_captured_clouds;
+        Vector2 m_captured_drift{0.0f, 0.0f};
         u32 m_revision{0};
     };
 } // namespace star::rendering

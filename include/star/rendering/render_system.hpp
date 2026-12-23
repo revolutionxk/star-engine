@@ -12,6 +12,7 @@
 #include "star/rendering/render_quality.hpp"
 #include "star/rendering/shadow_atlas.hpp"
 #include "star/rendering/shadow_settings.hpp"
+#include "star/rendering/sky/cloud_layer.hpp"
 #include "star/rendering/view_uniforms.hpp"
 
 namespace star {
@@ -167,6 +168,10 @@ namespace star::rendering {
             m_indirect = indirect;
         }
 
+        [[nodiscard]] CloudLayer& clouds() noexcept {
+            return m_clouds;
+        }
+
         [[nodiscard]] const SunLight& sun() const noexcept {
             return m_sun;
         }
@@ -230,6 +235,7 @@ namespace star::rendering {
         Vector4 m_time{0.0f, 0.0f, 0.0f, 0.0f};
         SunLight m_sun;
         Color3 m_ambient{0.0f, 0.0f, 0.0f};
+        CloudLayer m_clouds;
         std::vector<Vector4> m_light_data;
         std::vector<LightBounds> m_light_bounds;
         u32 m_directional_count{0};

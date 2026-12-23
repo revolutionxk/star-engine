@@ -74,7 +74,7 @@ void main()
     vec3 way = normalize(offset);
 
     float density = u_fogAir.x * exp(-max(position.y - u_fogAir.y, 0.0) * u_fogAir.z);
-    vec3 light = u_sunColor.rgb * (phase(dot(way, u_sunDirection.xyz), u_fogAir.w) * sunReaching(position, viewDepth));
+    vec3 light = u_sunColor.rgb * (phase(dot(way, u_sunDirection.xyz), u_fogAir.w) * sunReaching(position, viewDepth) * underClouds(position));
 
     int directional = int(u_lightGrid.z);
     for (int i = 0; i < directional; ++i)

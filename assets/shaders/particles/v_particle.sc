@@ -26,7 +26,7 @@ vec3 lightInside(vec3 position, vec3 normal, vec4 clip)
     {
         s.flatNormal = sun;
         float lit = u_sunColor.w > 0.5 ? sunShadow(position, sun, sun, clip.w, int(u_sunColor.w), vec2_splat(0.5)) : 1.0;
-        sum += u_sunColor.rgb * (lit * (0.35 + 0.65 * square(saturate(dot(normal, sun) * 0.5 + 0.5))));
+        sum += u_sunColor.rgb * (lit * underClouds(position) * (0.35 + 0.65 * square(saturate(dot(normal, sun) * 0.5 + 0.5))));
     }
 
     int cell = gridCell(clip.xy / max(clip.w, 1e-3), clip.w);

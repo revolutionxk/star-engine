@@ -55,6 +55,9 @@ namespace star::resources {
         {BuiltinShader::MotionTiles, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_motion_tiles)},
         {BuiltinShader::MotionSpread, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_motion_spread)},
         {BuiltinShader::MotionBlur, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_motion_blur)},
+        {BuiltinShader::Clouds, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_clouds)},
+        {BuiltinShader::CloudsSteady, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_clouds_steady)},
+        {BuiltinShader::CloudsMix, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_clouds_mix)},
         {BuiltinShader::IblBrdf, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_brdf)},
         {BuiltinShader::IblIrradiance, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_irradiance)},
         {BuiltinShader::IblPrefilter, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_ibl_prefilter)},
@@ -77,6 +80,7 @@ namespace star::resources {
 
     const EmbeddedCompute COMPUTE_PROGRAMS[] = {
         {BuiltinShader::FogLight, BGFX_EMBEDDED_SHADER(c_fog_light)},
+        {BuiltinShader::CloudNoise, BGFX_EMBEDDED_SHADER(c_cloud_noise)},
         {BuiltinShader::FogSum, BGFX_EMBEDDED_SHADER(c_fog_sum)},
         {BuiltinShader::ParticleStep, BGFX_EMBEDDED_SHADER(c_particle_step)},
         {BuiltinShader::ParticleSort, BGFX_EMBEDDED_SHADER(c_particle_sort)},

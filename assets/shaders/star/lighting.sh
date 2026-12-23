@@ -48,6 +48,8 @@ int gridCell(vec2 ndc, float viewDepth)
     return int(at.x + (at.y + slice * GRID_ROWS) * GRID_COLUMNS);
 }
 
+#include "cloud_shadows.sh"
+
 vec3 cascadeTint(float viewDepth, int count)
 {
     int cascade = cascadeAt(viewDepth, count, 0.0);
@@ -136,6 +138,8 @@ Light lightReaching(Surface s, vec4 clip, vec2 pixel, float receivesShadow)
         float lit = cascades > 0 && receivesShadow > 0.5
             ? sunShadow(s.position, s.flatNormal, sun, viewDepth, cascades, noise)
             : 1.0;
+        if (lit > 0.0)
+            lit *= underClouds(s.position);
         if (lit > 0.0)
             addLight(sum, s, sun, sunHighlight(s, sun), u_sunColor.rgb * lit);
     }

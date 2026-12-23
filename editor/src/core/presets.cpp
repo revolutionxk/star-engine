@@ -10,6 +10,7 @@
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/fog.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
@@ -236,7 +237,8 @@ namespace star::editor {
                [](const PresetSource&) { return saved(Transform{}, components::IndirectLightVolume{}); }},
               {"Reflection probe", "aperture",
                [](const PresetSource&) { return saved(Transform{}, components::ReflectionProbe{}); }},
-              {"Fog", "cloud-fog", [](const PresetSource&) { return saved(components::Fog{}); }, false}}},
+              {"Fog", "cloud-fog", [](const PresetSource&) { return saved(components::Fog{}); }, false},
+              {"Clouds", "cloud", [](const PresetSource&) { return saved(components::Clouds{}); }, false}}},
             {"Effects", "sparkles", effects()},
             {"Decals",
              "stamp",

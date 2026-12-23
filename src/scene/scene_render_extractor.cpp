@@ -7,6 +7,7 @@
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/fog.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
@@ -52,6 +53,7 @@ namespace star::scene {
         flecs::query<const components::Light> lights;
         flecs::query<const components::Atmosphere> atmospheres;
         flecs::query<const components::Fog> fogs;
+        flecs::query<const components::Clouds> clouds;
         flecs::query<const components::IndirectLightVolume> light_volumes;
         flecs::query<const components::ReflectionProbe> reflection_probes;
         flecs::query<const components::Particles> particles;
@@ -65,6 +67,7 @@ namespace star::scene {
             lights = w.query<const components::Light>();
             atmospheres = w.query<const components::Atmosphere>();
             fogs = w.query<const components::Fog>();
+            clouds = w.query<const components::Clouds>();
             light_volumes = w.query<const components::IndirectLightVolume>();
             reflection_probes = w.query<const components::ReflectionProbe>();
             particles = w.query<const components::Particles>();
@@ -201,6 +204,11 @@ namespace star::scene {
                 .ambient = fog.ambient,
                 .distance = fog.distance,
             };
+        });
+
+        m_cache->clouds.each([&](const flecs::entity, const components::Clouds& clouds) {
+            if (clouds.enabled && !out.clouds)
+                out.clouds = clouds;
         });
 
         m_cache->particles.each([&](const flecs::entity e, const components::Particles& particles) {

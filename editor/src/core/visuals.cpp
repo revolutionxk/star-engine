@@ -19,6 +19,7 @@
 #include "star/physics/components/rigid_body.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/fog.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
@@ -54,6 +55,8 @@ namespace star::editor {
             return {"globe", "b"};
         if (entity.has<components::Fog>())
             return {"cloud-fog", "a"};
+        if (entity.has<components::Clouds>())
+            return {"cloud", "b"};
         if (entity.has<components::Particles>())
             return {"sparkles", "o"};
         if (entity.has<components::Decal>())
@@ -94,6 +97,8 @@ namespace star::editor {
             return {"globe", "b"};
         if (name == "Fog")
             return {"cloud-fog", "a"};
+        if (name == "Clouds")
+            return {"cloud", "b"};
         if (name == "Particles")
             return {"sparkles", "o"};
         if (name == "Decal")
@@ -140,7 +145,7 @@ namespace star::editor {
             return "Sound";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||
-            name == "PrimaryCamera" || name == "Particles" || name == "Decal")
+            name == "PrimaryCamera" || name == "Particles" || name == "Decal" || name == "Clouds")
             return "Rendering";
         if (name == "NavigationArea" || name == "NavigationAgent")
             return "Navigation";

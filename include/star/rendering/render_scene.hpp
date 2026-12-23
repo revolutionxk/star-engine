@@ -7,6 +7,7 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
+#include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/particles.hpp"
 #include "star/rendering/material_property.hpp"
@@ -136,6 +137,7 @@ namespace star::rendering {
         std::vector<LightSnapshot> lights;
         std::optional<AtmosphereSnapshot> atmosphere;
         std::optional<FogSnapshot> fog;
+        std::optional<components::Clouds> clouds;
         std::vector<LightVolumeSnapshot> light_volumes;
         std::vector<ReflectionProbeSnapshot> reflection_probes;
         std::vector<RenderableSnapshot> renderables;
@@ -153,6 +155,7 @@ namespace star::rendering {
             lights.clear();
             atmosphere.reset();
             fog.reset();
+            clouds.reset();
             light_volumes.clear();
             reflection_probes.clear();
             renderables.clear();

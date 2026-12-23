@@ -13,6 +13,7 @@
 #include "star/rendering/passes/atmosphere_pass.hpp"
 #include "star/rendering/passes/auto_exposure_pass.hpp"
 #include "star/rendering/passes/bloom_pass.hpp"
+#include "star/rendering/passes/cloud_pass.hpp"
 #include "star/rendering/passes/debug_render_pass.hpp"
 #include "star/rendering/passes/decal_pass.hpp"
 #include "star/rendering/passes/effect_pass.hpp"
@@ -60,6 +61,7 @@ namespace star::rendering {
         add_pass(std::make_unique<FogPass>(device, resources, *m_render_system));
         add_pass(std::make_unique<FogSkyPass>(resources, *m_render_system));
         add_pass(std::make_unique<OpaquePass>(*m_render_system));
+        add_pass(std::make_unique<CloudPass>(resources, *m_render_system));
         add_pass(std::make_unique<SkyRenderPass>(*m_render_system, resources));
         add_pass(std::make_unique<TransparentPass>(*m_render_system));
         add_pass(std::make_unique<ParticleStepPass>(*m_particles));

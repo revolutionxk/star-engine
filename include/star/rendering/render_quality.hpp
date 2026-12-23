@@ -31,6 +31,7 @@ namespace star::rendering {
         Detail reflections = Detail::High;
         Detail indirect_light = Detail::High;
         Detail fog = Detail::High;
+        Detail clouds = Detail::High;
         Detail particles = Detail::High;
         Detail decals = Detail::High;
         Detail depth_of_field = Detail::High;
@@ -63,6 +64,8 @@ namespace star {
                 attr::Tooltip{"Light that surfaces pass to each other inside indirect light volumes"},
             field("fog", "Fog", &rendering::RenderQuality::fog) | rendering::DETAILS |
                 attr::Tooltip{"Light crossing the air"},
+            field("clouds", "Clouds", &rendering::RenderQuality::clouds) | rendering::DETAILS |
+                attr::Tooltip{"How finely they are drawn in the sky. Their shadows do not change"},
             field("particles", "Particles", &rendering::RenderQuality::particles) | rendering::DETAILS |
                 attr::Tooltip{"How many there are, and whether light reaches them"},
             field("decals", "Decals", &rendering::RenderQuality::decals) | rendering::DETAILS |

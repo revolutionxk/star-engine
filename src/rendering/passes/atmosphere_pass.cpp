@@ -12,6 +12,8 @@ namespace star::rendering {
     constexpr f32 GROUND_VIEW_HEIGHT = 0.002f;
     constexpr f32 NOTICEABLE_SUN_MOVE = 0.002f;
     constexpr u32 CAPTURE_WIDTH = 256;
+    constexpr f32 NOTICEABLE_DRIFT = 250.0f;
+    constexpr CloudSteps CAPTURED_CLOUDS{.along = 24.0f, .to_sun = 3.0f};
 
     static bool same_air(const AtmosphereSnapshot& a, const AtmosphereSnapshot& b) {
         return a.turbidity == b.turbidity && a.ground_color == b.ground_color;
@@ -42,6 +44,7 @@ namespace star::rendering {
         m_post_params = gpu.uniform("u_postParams", graphics::UniformType::Vec4);
         m_s_transmittance = gpu.uniform("s_transmittance", graphics::UniformType::Sampler);
         m_s_multi_scatter = gpu.uniform("s_multiScatter", graphics::UniformType::Sampler);
+        m_cloud_shape = gpu.uniform("u_cloudShape", graphics::UniformType::Vec4);
     }
 
     void AtmospherePass::draw(const RenderContext& ctx, const std::string_view label, const RenderTarget& target,
@@ -58,7 +61,23 @@ namespace star::rendering {
             gpu.set_texture(m_s_transmittance, 0, m_transmittance.color_texture());
         if (shader == resources::BuiltinShader::SkyView || shader == resources::BuiltinShader::SkyCapture)
             gpu.set_texture(m_s_multi_scatter, 1, m_multi_scatter.color_texture());
+        if (shader == resources::BuiltinShader::SkyCapture) {
+            constexpr Vector4 CLEAR_SKY{};
+            const auto& clouds = m_render_system.clouds();
+            if (clouds.is_ready())
+                clouds.bind(gpu, m_render_system.sun(), CAPTURED_CLOUDS, false);
+            else
+                gpu.set_uniform(m_cloud_shape, &CLEAR_SKY);
+        }
         draw_fullscreen(gpu, view, m_resources.program(shader));
+    }
+
+    bool AtmospherePass::clouds_moved(const bool has_clouds) const {
+        const auto& clouds = m_render_system.clouds();
+        if (!has_clouds)
+            return m_captured_clouds.has_value();
+        return m_captured_clouds != clouds.look() ||
+               (clouds.drift() - m_captured_drift).length() > NOTICEABLE_DRIFT * clouds.look()->size;
     }
 
     void AtmospherePass::render(const RenderContext& ctx) {
@@ -76,9 +95,13 @@ namespace star::rendering {
             draw(ctx, "SkyTransmittance", m_transmittance, BuiltinShader::SkyTransmittance, sky, 0.0f);
             draw(ctx, "SkyMultiScatter", m_multi_scatter, BuiltinShader::SkyMultiScatter, sky, 0.0f);
         }
-        if (air_changed || !same_light(*m_captured, sky)) {
+        auto& clouds = m_render_system.clouds();
+        const bool has_clouds = ctx.frame.quality.clouds != Detail::Off && clouds.look() && clouds.prepare(ctx);
+        if (air_changed || !same_light(*m_captured, sky) || clouds_moved(has_clouds)) {
             draw(ctx, "SkyCapture", m_capture, BuiltinShader::SkyCapture, sky, GROUND_VIEW_HEIGHT);
             m_captured = sky;
+            m_captured_clouds = has_clouds ? clouds.look() : std::nullopt;
+            m_captured_drift = clouds.drift();
             ++m_revision;
         }
         m_render_system.set_environment({

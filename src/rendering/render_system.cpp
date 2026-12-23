@@ -92,7 +92,7 @@ namespace star::rendering {
     }
 
     RenderSystem::RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs)
-        : m_device(device), m_resources(resource_manager), m_jobs(jobs), m_draws(device),
+        : m_device(device), m_resources(resource_manager), m_jobs(jobs), m_draws(device), m_clouds(device),
           m_no_decals(device.create_texture({.width = 1, .height = 1, .layers = 2, .name = "No decals"})) {}
 
     RenderSystem::~RenderSystem() {
@@ -193,6 +193,8 @@ namespace star::rendering {
         m_shadow_atlas.plan(m_quality.shadows == Detail::Off ? lights.first(0) : lights, eye,
                             m_device.caps().homogeneous_depth);
         collect_lights(scene);
+        m_clouds.update(scene.clouds, delta_time);
+        m_clouds.add_shadows(m_light_data, eye, m_sun.direction);
         m_draws.build(scene, m_resources);
     }
 
@@ -256,6 +258,9 @@ namespace star::rendering {
 
         if (!is_transparent && images.texture(resource_names::DECALS).is_valid())
             values.decals.x = static_cast<f32>(decal_layers(m_quality.decals));
+
+        values.cloud_shadow = m_clouds.shadow_place();
+        values.cloud_shadow_table = m_clouds.shadow_table();
 
         const auto& caps = m_device.caps();
         for (u32 i = 0; i < m_shadow.cascade_count; ++i) {

@@ -25,6 +25,7 @@
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input.hpp"
 #include "star/project/project.hpp"
+#include "star/rendering/debug_overlay.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
@@ -568,6 +569,38 @@ namespace star::scripting {
     static void set_source_sound(const u64 id, const char* uuid, const char* name) {
         if (auto* source = source_of(id))
             source->sound = *uuid || *name ? sound_of(uuid, name) : Handle<resources::Sound>{};
+    }
+
+    static void add_to_overlay(rendering::DebugOverlay::Shape shape, const PackedVector4* color, const f32 seconds,
+                               const u8 is_on_top) {
+        if (s_services.overlay)
+            s_services.overlay->add(
+                std::move(shape),
+                {.color = {color->x, color->y, color->z, color->w}, .seconds = seconds, .is_on_top = is_on_top != 0});
+    }
+
+    static void overlay_line(const Vector3* from, const Vector3* to, const PackedVector4* color, const f32 seconds,
+                             const u8 is_on_top) {
+        add_to_overlay(rendering::OverlayLine{*from, *to}, color, seconds, is_on_top);
+    }
+
+    static void overlay_box(const Vector3* center, const Vector3* half_size, const Quaternion* rotation,
+                            const PackedVector4* color, const f32 seconds, const u8 is_on_top) {
+        add_to_overlay(rendering::OverlayBox{*center, *half_size, *rotation}, color, seconds, is_on_top);
+    }
+
+    static void overlay_sphere(const Vector3* center, const f32 radius, const PackedVector4* color, const f32 seconds,
+                               const u8 is_on_top) {
+        add_to_overlay(rendering::OverlaySphere{*center, radius}, color, seconds, is_on_top);
+    }
+
+    static void overlay_capsule(const Vector3* from, const Vector3* to, const f32 radius, const PackedVector4* color,
+                                const f32 seconds, const u8 is_on_top) {
+        add_to_overlay(rendering::OverlayCapsule{*from, *to, radius}, color, seconds, is_on_top);
+    }
+
+    static void overlay_text(const Vector3* place, const char* text, const PackedVector4* color, const f32 seconds) {
+        add_to_overlay(rendering::OverlayText{*place, text}, color, seconds, true);
     }
 
     static u8 raycast(const Vector3* origin, const Vector3* direction, const f32 reach, const u64 ignored,

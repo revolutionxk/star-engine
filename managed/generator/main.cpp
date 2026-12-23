@@ -56,6 +56,10 @@ static std::string name_in_csharp(Same<Vector3>) {
     return "Vector3";
 }
 
+static std::string name_in_csharp(Same<PackedVector4>) {
+    return "Color";
+}
+
 static std::string name_in_csharp(Same<Quaternion>) {
     return "Quaternion";
 }

@@ -41,7 +41,8 @@ namespace star::ui {
             return take(bytes);
         if (const auto bytes = m_resources.read_file(path))
             return take(*bytes);
-        return false;
+        constexpr std::string_view plain = ".rcss";
+        return path.ends_with(plain) && LoadFile(path.substr(0, path.size() - plain.size()) + ".scss", contents);
     }
 
     Rml::FileHandle UiFiles::Open(const Rml::String& path) {

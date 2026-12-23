@@ -33,8 +33,9 @@ namespace star::publish {
             add_scene(first_scene, *scene);
             if (m_code.is_usable()) {
                 add_what_scripts_open();
-                for (const auto& name : files_of_kind(m_project.code_dir(), project::layout::STYLE_EXTENSION))
-                    add_file(name);
+                for (const auto extension : project::layout::STYLE_EXTENSIONS)
+                    for (const auto& name : files_of_kind(m_project.code_dir(), extension))
+                        add_file(name);
                 write(resources::AssetKind::File, {.name = runtime::CODE_FILE}, m_code.code);
                 write(resources::AssetKind::File, {.name = runtime::SYMBOLS_FILE}, m_code.symbols);
             }

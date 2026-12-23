@@ -174,7 +174,7 @@ namespace star::editor {
             return {"globe", "b"};
         if (is_any({".png", ".jpg", ".jpeg", ".tga", ".bmp"}))
             return {"image", "g"};
-        if (is_any({".rml", ".rcss"}))
+        if (is_any({".rml", ".rcss", ".scss", ".css"}))
             return {"monitor", "b"};
         return {"file", "a"};
     }

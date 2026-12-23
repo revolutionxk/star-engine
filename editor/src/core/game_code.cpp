@@ -102,7 +102,7 @@ namespace star::editor {
                     it.disable_recursion_pending();
             } else if (is_code(kind) || is_screen(kind) || is_generator(kind))
                 files.code.emplace(it->path(), it->last_write_time(ec));
-            else if (kind == project::layout::STYLE_EXTENSION)
+            else if (std::ranges::contains(project::layout::STYLE_EXTENSIONS, kind.string()))
                 files.styles.emplace(it->path(), it->last_write_time(ec));
         }
         return files;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -19,7 +20,7 @@ namespace star::project {
         inline constexpr std::string_view SOUND_EXTENSION = ".starsound";
         inline constexpr std::string_view CODE_EXTENSION = ".cs";
         inline constexpr std::string_view SCREEN_EXTENSION = ".razor";
-        inline constexpr std::string_view STYLE_EXTENSION = ".rcss";
+        inline constexpr std::array<std::string_view, 3> STYLE_EXTENSIONS{".rcss", ".scss", ".css"};
         inline constexpr std::string_view CODE = "Code";
         inline constexpr std::string_view ASSETS = "Assets";
         inline constexpr std::string_view SCENES = "Assets/Scenes";

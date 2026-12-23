@@ -13,8 +13,9 @@
 namespace star::ui {
     void UiPass::render(const rendering::RenderContext& ctx) {
         for (const auto& canvas : m_canvases) {
-            const bool on_viewport = canvas->viewport() && canvas->viewport()->display_framebuffer().is_valid();
-            if (on_viewport == (m_stage == Stage::Viewports) && !canvas->is_empty())
+            const auto* viewport = canvas->viewport();
+            const bool is_shown = !viewport || viewport->display_framebuffer().is_valid();
+            if (is_shown && (viewport != nullptr) == (m_stage == Stage::Viewports) && !canvas->is_empty())
                 draw(ctx, *canvas);
         }
     }

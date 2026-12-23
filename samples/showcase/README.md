@@ -31,6 +31,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Physics/Joints | Press play: a door on hinges, a ball on a rope, a spring, a chain, a bridge of planks, a windmill and a lift with motors, and a shelf that breaks |
 | Physics/Gravity Gun | Press play and walk with WASD: right click picks things up, left click throws them. Crates and bottles break when they are hit hard, the bodies fall and get up. F6 saves the game and F9 goes back to it |
 | Performance/Crowd | 1600 objects in a handful of draws. Press play: one C# system moves them all |
+| Performance/City | Press play and walk with WASD: a hundred furnished houses. Far things keep fewer triangles, and what is behind a wall is not drawn. Open Metrics, or see the triangles in View as, Lit and edges |
 | Interface/Hud, Interface/Menu | Screens of a game in RML, seen in the Game panel |
 | Interface/Stage | A Razor form that changes the scene as you type: `@bind`, a component with a callback, a box that asks before it is ticked |
 | Interface/Shop | A shop in Razor: a list with a search, a `GameSystem` through `@inject`, a question answered with `await`, goods that take time to arrive |

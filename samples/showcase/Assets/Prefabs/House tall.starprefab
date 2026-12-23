@@ -1,0 +1,795 @@
+{
+ "prefab": {
+  "children": [
+   {
+    "components": {
+     "Collider": {
+      "shape": "Box",
+      "half_extents": {
+       "x": 1.0,
+       "y": 1.0,
+       "z": 1.0
+      }
+     },
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Orange.starmat",
+       "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+      },
+      "mesh": {
+       "name": "__default_cube"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 0.0,
+       "y": 2.8,
+       "z": -4.6
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 4.6,
+       "y": 2.8,
+       "z": 0.15
+      }
+     }
+    },
+    "name": "Back",
+    "id": 1
+   },
+   {
+    "components": {
+     "Collider": {
+      "shape": "Box",
+      "half_extents": {
+       "x": 1.0,
+       "y": 1.0,
+       "z": 1.0
+      }
+     },
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Orange.starmat",
+       "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+      },
+      "mesh": {
+       "name": "__default_cube"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": -4.6,
+       "y": 2.8,
+       "z": 0.0
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 0.15,
+       "y": 2.8,
+       "z": 4.6
+      }
+     }
+    },
+    "name": "Left",
+    "id": 2
+   },
+   {
+    "components": {
+     "Collider": {
+      "shape": "Box",
+      "half_extents": {
+       "x": 1.0,
+       "y": 1.0,
+       "z": 1.0
+      }
+     },
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Orange.starmat",
+       "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+      },
+      "mesh": {
+       "name": "__default_cube"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 4.6,
+       "y": 2.8,
+       "z": 0.0
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 0.15,
+       "y": 2.8,
+       "z": 4.6
+      }
+     }
+    },
+    "name": "Right",
+    "id": 3
+   },
+   {
+    "components": {
+     "Collider": {
+      "shape": "Box",
+      "half_extents": {
+       "x": 1.0,
+       "y": 1.0,
+       "z": 1.0
+      }
+     },
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Orange.starmat",
+       "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+      },
+      "mesh": {
+       "name": "__default_cube"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": -2.75,
+       "y": 2.8,
+       "z": 4.6
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 1.8499999999999999,
+       "y": 2.8,
+       "z": 0.15
+      }
+     }
+    },
+    "name": "Front left",
+    "id": 4
+   },
+   {
+    "components": {
+     "Collider": {
+      "shape": "Box",
+      "half_extents": {
+       "x": 1.0,
+       "y": 1.0,
+       "z": 1.0
+      }
+     },
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Orange.starmat",
+       "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+      },
+      "mesh": {
+       "name": "__default_cube"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 2.75,
+       "y": 2.8,
+       "z": 4.6
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 1.8499999999999999,
+       "y": 2.8,
+       "z": 0.15
+      }
+     }
+    },
+    "name": "Front right",
+    "id": 5
+   },
+   {
+    "components": {
+     "Collider": {
+      "shape": "Box",
+      "half_extents": {
+       "x": 1.0,
+       "y": 1.0,
+       "z": 1.0
+      }
+     },
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Orange.starmat",
+       "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+      },
+      "mesh": {
+       "name": "__default_cube"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 0.0,
+       "y": 3.9499999999999997,
+       "z": 4.6
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 0.92,
+       "y": 1.65,
+       "z": 0.15
+      }
+     }
+    },
+    "name": "Over the door",
+    "id": 6
+   },
+   {
+    "components": {
+     "Collider": {
+      "shape": "Box",
+      "half_extents": {
+       "x": 1.0,
+       "y": 1.0,
+       "z": 1.0
+      }
+     },
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Dark.starmat",
+       "uuid": "651bb824af47b6b5b809d01d0d88b9eb"
+      },
+      "mesh": {
+       "name": "__default_cube"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 0.0,
+       "y": 5.75,
+       "z": 0.0
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 4.8999999999999995,
+       "y": 0.15,
+       "z": 4.8999999999999995
+      }
+     }
+    },
+    "name": "Roof",
+    "id": 7
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Models/BoomBox.glb#mat0_BoomBox_Mat",
+       "uuid": "134a71161ff26723b1641e7bd13b3179"
+      },
+      "mesh": {
+       "name": "Assets/Models/BoomBox.glb#m0_p0",
+       "uuid": "741be004a758a3eb7ce8a00dd35d4249"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": -3.1,
+       "y": 0.62,
+       "z": -3.2
+      },
+      "rotation": {
+       "x": 0.0,
+       "y": 0.04118778737861163,
+       "z": 0.0,
+       "w": 0.9991514230440021
+      },
+      "scale": {
+       "x": 60.0,
+       "y": 60.0,
+       "z": 60.0
+      }
+     }
+    },
+    "name": "Radio 00",
+    "id": 8
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Models/WaterBottle.glb#mat0_BottleMat",
+       "uuid": "7cb8b2dfb1689bcbab024d1b47c42c50"
+      },
+      "mesh": {
+       "name": "Assets/Models/WaterBottle.glb#m0_p0",
+       "uuid": "d69d64859d65d556ee0c24a615a1aa2c"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": -1.0500000000000003,
+       "y": 0.7,
+       "z": -3.2
+      },
+      "rotation": {
+       "x": 0.0,
+       "y": 0.6294745183237422,
+       "z": 0.0,
+       "w": 0.7770211263415512
+      },
+      "scale": {
+       "x": 5.5,
+       "y": 5.5,
+       "z": 5.5
+      }
+     }
+    },
+    "name": "Bottle 01",
+    "id": 9
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Chrome.starmat",
+       "uuid": "968215503661d9a7a24b0b23a4423ffc"
+      },
+      "mesh": {
+       "name": "__default_sphere"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 0.9999999999999996,
+       "y": 0.6,
+       "z": -3.2
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 0.6,
+       "y": 0.6,
+       "z": 0.6
+      }
+     }
+    },
+    "name": "Ball 02",
+    "id": 10
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Models/BoomBox.glb#mat0_BoomBox_Mat",
+       "uuid": "134a71161ff26723b1641e7bd13b3179"
+      },
+      "mesh": {
+       "name": "Assets/Models/BoomBox.glb#m0_p0",
+       "uuid": "741be004a758a3eb7ce8a00dd35d4249"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 3.0499999999999994,
+       "y": 0.62,
+       "z": -3.2
+      },
+      "rotation": {
+       "x": 0.0,
+       "y": 0.7694756486254851,
+       "z": 0.0,
+       "w": 0.6386761512475544
+      },
+      "scale": {
+       "x": 60.0,
+       "y": 60.0,
+       "z": 60.0
+      }
+     }
+    },
+    "name": "Radio 03",
+    "id": 11
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Models/WaterBottle.glb#mat0_BottleMat",
+       "uuid": "7cb8b2dfb1689bcbab024d1b47c42c50"
+      },
+      "mesh": {
+       "name": "Assets/Models/WaterBottle.glb#m0_p0",
+       "uuid": "d69d64859d65d556ee0c24a615a1aa2c"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": -3.1,
+       "y": 0.7,
+       "z": -0.8000000000000003
+      },
+      "rotation": {
+       "x": 0.0,
+       "y": 0.2597938969483471,
+       "z": 0.0,
+       "w": -0.9656640881323026
+      },
+      "scale": {
+       "x": 5.5,
+       "y": 5.5,
+       "z": 5.5
+      }
+     }
+    },
+    "name": "Bottle 10",
+    "id": 12
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Chrome.starmat",
+       "uuid": "968215503661d9a7a24b0b23a4423ffc"
+      },
+      "mesh": {
+       "name": "__default_sphere"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": -1.0500000000000003,
+       "y": 0.6,
+       "z": -0.8000000000000003
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 0.6,
+       "y": 0.6,
+       "z": 0.6
+      }
+     }
+    },
+    "name": "Ball 11",
+    "id": 13
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Models/BoomBox.glb#mat0_BoomBox_Mat",
+       "uuid": "134a71161ff26723b1641e7bd13b3179"
+      },
+      "mesh": {
+       "name": "Assets/Models/BoomBox.glb#m0_p0",
+       "uuid": "741be004a758a3eb7ce8a00dd35d4249"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 0.9999999999999996,
+       "y": 0.62,
+       "z": -0.8000000000000003
+      },
+      "rotation": {
+       "x": 0.0,
+       "y": 0.6713250934623317,
+       "z": 0.0,
+       "w": -0.7411630177550629
+      },
+      "scale": {
+       "x": 60.0,
+       "y": 60.0,
+       "z": 60.0
+      }
+     }
+    },
+    "name": "Radio 12",
+    "id": 14
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Models/WaterBottle.glb#mat0_BottleMat",
+       "uuid": "7cb8b2dfb1689bcbab024d1b47c42c50"
+      },
+      "mesh": {
+       "name": "Assets/Models/WaterBottle.glb#m0_p0",
+       "uuid": "d69d64859d65d556ee0c24a615a1aa2c"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 3.0499999999999994,
+       "y": 0.7,
+       "z": -0.8000000000000003
+      },
+      "rotation": {
+       "x": 0.0,
+       "y": 0.4806636991388932,
+       "z": 0.0,
+       "w": 0.8769050167094015
+      },
+      "scale": {
+       "x": 5.5,
+       "y": 5.5,
+       "z": 5.5
+      }
+     }
+    },
+    "name": "Bottle 13",
+    "id": 15
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Chrome.starmat",
+       "uuid": "968215503661d9a7a24b0b23a4423ffc"
+      },
+      "mesh": {
+       "name": "__default_sphere"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": -3.1,
+       "y": 0.6,
+       "z": 1.5999999999999996
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 0.6,
+       "y": 0.6,
+       "z": 0.6
+      }
+     }
+    },
+    "name": "Ball 20",
+    "id": 16
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Models/BoomBox.glb#mat0_BoomBox_Mat",
+       "uuid": "134a71161ff26723b1641e7bd13b3179"
+      },
+      "mesh": {
+       "name": "Assets/Models/BoomBox.glb#m0_p0",
+       "uuid": "741be004a758a3eb7ce8a00dd35d4249"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": -1.0500000000000003,
+       "y": 0.62,
+       "z": 1.5999999999999996
+      },
+      "rotation": {
+       "x": 0.0,
+       "y": 0.5950127572846559,
+       "z": 0.0,
+       "w": -0.803716255072965
+      },
+      "scale": {
+       "x": 60.0,
+       "y": 60.0,
+       "z": 60.0
+      }
+     }
+    },
+    "name": "Radio 21",
+    "id": 17
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Models/WaterBottle.glb#mat0_BottleMat",
+       "uuid": "7cb8b2dfb1689bcbab024d1b47c42c50"
+      },
+      "mesh": {
+       "name": "Assets/Models/WaterBottle.glb#m0_p0",
+       "uuid": "d69d64859d65d556ee0c24a615a1aa2c"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 0.9999999999999996,
+       "y": 0.7,
+       "z": 1.5999999999999996
+      },
+      "rotation": {
+       "x": 0.0,
+       "y": 0.4222723741381,
+       "z": 0.0,
+       "w": 0.9064689967339051
+      },
+      "scale": {
+       "x": 5.5,
+       "y": 5.5,
+       "z": 5.5
+      }
+     }
+    },
+    "name": "Bottle 22",
+    "id": 18
+   },
+   {
+    "components": {
+     "MeshRenderer": {
+      "cast_shadow": true,
+      "layer": 0,
+      "material": {
+       "name": "Assets/Materials/Chrome.starmat",
+       "uuid": "968215503661d9a7a24b0b23a4423ffc"
+      },
+      "mesh": {
+       "name": "__default_sphere"
+      },
+      "receive_shadow": true,
+      "visible": true
+     },
+     "Transform": {
+      "position": {
+       "x": 3.0499999999999994,
+       "y": 0.6,
+       "z": 1.5999999999999996
+      },
+      "rotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "scale": {
+       "x": 0.6,
+       "y": 0.6,
+       "z": 0.6
+      }
+     }
+    },
+    "name": "Ball 23",
+    "id": 19
+   }
+  ],
+  "components": {
+   "Transform": {
+    "position": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "rotation": {
+     "w": 1.0,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "scale": {
+     "x": 1.0,
+     "y": 1.0,
+     "z": 1.0
+    }
+   }
+  },
+  "name": "House tall"
+ },
+ "version": 1
+}

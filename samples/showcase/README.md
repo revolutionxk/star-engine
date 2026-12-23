@@ -45,6 +45,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Characters/Alive | Press play: bodies of bones and muscles that keep their balance. Each one is pushed in its own way: they give in, stagger, hold where it hurts, put their arms out in a fall and get up |
 | Characters/Blend | Press play: three bodies walk while balls are thrown at them. The first shows the animation and turns physical when it is hit, the second is always alive, the third mixes the two in halves |
 | Sound/Yard | Press play and walk: a radio, a beacon that moves and crates that thud as hard as they fall, each heard from where it is. The sliders are the volumes of an options menu |
+| Sound/Rooms | Press play and walk with WASD: a car goes by with the radio on and its pitch drops, a bell is muffled by the walls until you get in, and a hall echoes every step and every crate you throw |
 | Gameplay/Level | A small game in C#: walk with WASD, jump with space, open the door, take the coins, dodge the turret. Coins, crates and bullets are prefabs |
 | Gameplay/Chase | Guards that walk their rounds and run after you around walls and through a door that opens. Pick Navigation to see where they can go |
 | Gameplay/World | Press play and click where to walk. The scenes at the two ends are added when you get close and taken out when you leave, and the way through them is found again |

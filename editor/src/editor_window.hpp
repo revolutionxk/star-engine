@@ -117,6 +117,12 @@ namespace star::editor {
         [[nodiscard]] std::string create_graph(const resources::AssetId& rig, const std::string& clip = {});
         void give_graph(const ecs::Entity& animated, const std::string& asset);
 
+        [[nodiscard]] std::string create_sound(const std::string& clip);
+        [[nodiscard]] ecs::Entity spawn_sound(const std::string& asset, const ecs::Entity& parent);
+        void give_sound(const ecs::Entity& entity, const std::string& asset);
+        void hear(const std::string& asset);
+        [[nodiscard]] bool is_heard(const std::string& asset);
+
         void create_prefab(const ecs::Entity& entity, std::filesystem::path folder = {});
         [[nodiscard]] ecs::Entity spawn_prefab(const std::string& asset, const ecs::Entity& parent);
         void open_prefab_of(const ecs::Entity& instance);

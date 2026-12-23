@@ -12,6 +12,7 @@
 #include "star/platform/system.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/asset_meta.hpp"
+#include "star/resources/sound/sound.hpp"
 #include "star/scene/scene.hpp"
 #include "star/ui/dom.hpp"
 
@@ -38,8 +39,9 @@ namespace star::editor {
         model.on("select", [this, file](const int index) {
             const auto& path = file(index).path;
             m_selected = path.filename().string();
-            if (path.extension() == project::layout::MATERIAL_EXTENSION)
-                m_editor.selection().select_material(m_editor.projects().active()->to_relative(path).generic_string());
+            if (path.extension() == project::layout::MATERIAL_EXTENSION ||
+                path.extension() == project::layout::SOUND_EXTENSION)
+                m_editor.selection().select_asset(m_editor.projects().active()->to_relative(path).generic_string());
         });
         model.on("open", [this, file](const int index) { open(File{file(index)}); });
         model.on("drop", [this](Rml::Event& event) {
@@ -146,12 +148,14 @@ namespace star::editor {
 
     void ContentPanel::open_menu(const Vector2& at, const File& file) {
         const auto extension = lowercase(file.path.extension().string());
+        const auto name = file.path.filename().string();
         const char* verb =
             file.is_folder                                   ? "Open"
             : extension == project::layout::PREFAB_EXTENSION ? "Open prefab"
             : extension == project::layout::SCENE_EXTENSION  ? "Open scene"
             : extension == ".glb" || extension == ".gltf"    ? "Add to the scene"
             : extension == ".hdr"                            ? "Use as environment"
+            : resources::is_sound(name)                      ? "Play"
             : extension == project::layout::SHADER_EXTENSION || extension == project::layout::GRAPH_EXTENSION ? "Edit"
                                                                                                               : nullptr;
         std::vector<MenuItem> items;
@@ -164,6 +168,13 @@ namespace star::editor {
                                                                       "#rig"};
                                  if (const auto asset = m_editor.create_graph(rig); !asset.empty())
                                      m_editor.open_asset(project->resolve(asset));
+                             }});
+        if (resources::is_sound_file(name))
+            items.push_back({.label = "New sound with this file", .action = [this, file] {
+                                 const auto* project = m_editor.projects().active();
+                                 const auto clip = project->to_relative(file.path).generic_string();
+                                 if (auto asset = m_editor.create_sound(clip); !asset.empty())
+                                     m_editor.selection().select_asset(std::move(asset));
                              }});
         items.push_back({.label = "Show in folder", .action = [file] { platform::show_file(file.path); }});
         items.emplace_back();

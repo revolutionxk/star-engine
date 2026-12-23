@@ -15,12 +15,14 @@
 #include "star/animation/components/attachment.hpp"
 #include "star/animation/components/morphs.hpp"
 #include "star/animation/pose.hpp"
+#include "star/audio/components/sound_source.hpp"
 #include "star/ecs/entity_path.hpp"
 #include "star/ecs/unknown_components.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/material_property.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/resources/sound/sound.hpp"
 #include "star/scene/components/prefab_instance.hpp"
 #include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
@@ -71,14 +73,20 @@ namespace star::editor {
             open_add_menu({origin.x, origin.y + ui::size_of(button).y + 3.0f * ui::scale_of(button)});
         });
         model.on("save_material", [this] { save_material(); });
+        model.show("is_heard", m_is_heard);
+        model.on("hear", [this] { m_editor.hear(m_subject.asset); });
     }
 
     InspectorPanel::Subject InspectorPanel::current_subject() const {
         const auto& selection = m_editor.selection();
-        if (const auto* name = selection.material()) {
+        if (const auto* name = selection.asset()) {
             const auto& resources = m_editor.resources();
+            if (resources::is_sound(*name)) {
+                const auto* sound = resources.get(resources.find<resources::Sound>(*name));
+                return {.asset = *name, .clips = sound ? sound->clips.size() : 0};
+            }
             const auto* material = resources.get(resources.find<resources::Material>(*name));
-            return {.material = *name,
+            return {.asset = *name,
                     .shader = material ? material->shader : Handle<resources::Shader>{},
                     .shader_revision = m_editor.shader_revision()};
         }
@@ -154,6 +162,7 @@ namespace star::editor {
                 m_editor.mirror_scripts(m_editor.selection().entity());
             if (is_visible())
                 m_sheet.refresh();
+            m_is_heard = *m_kind == "sound" && m_editor.is_heard(m_subject.asset);
             return;
         }
         if (m_is_shown)
@@ -162,12 +171,14 @@ namespace star::editor {
         if (!m_is_shown)
             return;
         m_subject = std::move(subject);
-        if (!m_subject.material.empty())
-            show_material(m_subject.material);
+        if (resources::is_sound(m_subject.asset))
+            show_sound(m_subject.asset);
+        else if (!m_subject.asset.empty())
+            show_material(m_subject.asset);
         else if (m_subject.entity != 0)
             show_entity(m_editor.selection().entity());
         else
-            show_nothing("Select an entity or a material to edit it here.");
+            show_nothing("Select an entity, a material or a sound to edit it here.");
         m_sheet.publish();
     }
 
@@ -269,12 +280,28 @@ namespace star::editor {
             add_model_slot(section.properties, entity, edit);
             add_graph_slot(section.properties, entity, edit);
         }
+        const bool is_source = type.id == reflection::id_of<components::SoundSource>();
+        if (is_source)
+            add_sound_slot(section.properties, entity, edit);
         const auto own = section.properties.all().size();
         m_sheet.add_type(section, type, [info, entity] { return info->data(entity); }, edit, owner_of(entity, type.id));
         if (is_animator)
             for (auto& property : section.properties.all() | std::views::drop(own))
                 if (property.label != "Speed" && property.label != "Playing")
                     property.is_enabled = [entity] { return !entity.get<components::Animator>()->graph.is_valid(); };
+        if (is_source) {
+            const auto decides = [this, entity] {
+                const auto* sound = m_editor.resources().get(entity.get<components::SoundSource>()->sound);
+                return !sound || sound->is_plain_file;
+            };
+            for (auto& property : section.properties.all() | std::views::drop(own))
+                if (property.label == "Mixer" || property.label == "Is 3D")
+                    property.is_enabled = decides;
+                else if (property.label == "Radius" || property.label == "Distance")
+                    property.is_enabled = [decides, entity] {
+                        return decides() && entity.get<components::SoundSource>()->is_3d;
+                    };
+        }
         if (type.id == reflection::id_of<components::Morphs>())
             add_morphs(section.properties, entity, edit);
         if (type.id == reflection::id_of<components::MaterialInstance>())
@@ -378,6 +405,24 @@ namespace star::editor {
             });
     }
 
+    void InspectorPanel::add_sound_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+        const auto& resources = m_editor.resources();
+        auto& slot = list.add_asset(
+            "Sound", "volume-2",
+            [&resources, entity] { return resources.id_of(entity.get<components::SoundSource>()->sound).name; },
+            [this, entity](const std::string& asset) {
+                if (resources::is_sound(asset))
+                    m_editor.give_sound(entity, asset);
+            });
+        slot.tip = "Drop a sound here. A .starsound decides its own mixer and how far it is heard";
+        slot.is_changed = [entity] { return entity.get<components::SoundSource>()->sound.is_valid(); };
+        slot.reset = [entity, edit] {
+            edit.begin();
+            entity.get_mut<components::SoundSource>()->sound = {};
+            edit.commit();
+        };
+    }
+
     void InspectorPanel::add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
         const auto find = [entity](const std::string_view name) -> Vector4* {
             for (auto& property : entity.get_mut<components::MaterialInstance>()->parameters)
@@ -440,7 +485,7 @@ namespace star::editor {
     void InspectorPanel::open_add_menu(const Vector2& at) const {
         const auto entity = m_editor.selection().entity();
         std::vector<MenuItem> items;
-        for (const char* category : {"Rendering", "Animation", "Physics", "Interface", "Scripts"}) {
+        for (const char* category : {"Rendering", "Animation", "Physics", "Sound", "Interface", "Scripts"}) {
             MenuItem group{.label = category};
             for (const auto* type : component_types()) {
                 const auto* info = component_info(type->id);
@@ -553,12 +598,77 @@ namespace star::editor {
         texture("Emissive", &resources::Material::emissive_texture);
     }
 
+    void InspectorPanel::show_sound(const std::string& name) {
+        auto& resources = m_editor.resources();
+        const auto handle = resources.load_sound({.name = name});
+        if (!handle) {
+            show_nothing(describe(handle.error()));
+            return;
+        }
+        m_kind = "sound";
+        m_hint = std::string{};
+        m_name = std::filesystem::path{name}.stem().string();
+        m_icon = "/icons/audio-waveform.svg";
+        m_color = "b";
+        m_subject.clips = resources.get(*handle)->clips.size();
+
+        const auto sound = [&resources, handle = *handle]() -> resources::Sound& { return *resources.get(handle); };
+        const auto save = [this, &resources, handle = *handle] {
+            if (const auto saved = resources.save_sound(handle); !saved)
+                m_editor.notifications().error("The sound was not saved", describe(saved.error()));
+        };
+        const auto load = [this, &resources](const std::string& asset) -> Handle<resources::SoundClip> {
+            const auto clip = resources::is_sound_file(asset) ? resources.load_sound_clip({.name = asset})
+                                                              : fail(resources::AssetError::Unsupported, asset);
+            if (!clip)
+                m_editor.notifications().error("The file was not used", describe(clip.error()));
+            return clip.value_or({});
+        };
+
+        auto& files = m_sheet.add_section("Files", "audio-lines", "b").properties;
+        for (std::size_t i = 0; i < m_subject.clips; ++i) {
+            auto& slot = files.add_asset(
+                std::to_string(i + 1), "audio-lines",
+                [&resources, sound, i] {
+                    return i < sound().clips.size() ? resources.id_of(sound().clips[i]).name : std::string{};
+                },
+                [sound, save, load, i](const std::string& asset) {
+                    if (const auto clip = load(asset); clip.is_valid()) {
+                        sound().clips[i] = clip;
+                        save();
+                    }
+                });
+            slot.is_changed = [] { return true; };
+            slot.reset = [sound, save, i] {
+                sound().clips.erase(sound().clips.begin() + static_cast<std::ptrdiff_t>(i));
+                save();
+            };
+        }
+        files
+            .add_asset(
+                "Add", "plus", [] { return std::string{}; },
+                [sound, save, load](const std::string& asset) {
+                    if (const auto clip = load(asset); clip.is_valid()) {
+                        sound().clips.push_back(clip);
+                        save();
+                    }
+                })
+            .tip =
+            "Drop a .wav, .ogg, .mp3 or .flac here. Each play picks one of the files, never the same twice in a row";
+
+        auto& types = reflection::TypeRegistry::instance();
+        types.register_type<resources::Sound>();
+        m_sheet.add_type(m_sheet.add_section("Sound", "volume-2", "b"),
+                         *types.find(reflection::id_of<resources::Sound>()), [sound] { return &sound(); },
+                         {.begin = [] {}, .commit = save});
+    }
+
     void InspectorPanel::save_material() const {
         auto& resources = m_editor.resources();
-        const auto material = resources.load_material({.name = m_subject.material});
+        const auto material = resources.load_material({.name = m_subject.asset});
         if (!material)
             return;
-        if (const auto saved = resources.save_material(*material, m_subject.material))
+        if (const auto saved = resources.save_material(*material, m_subject.asset))
             m_editor.notifications().info("Material saved");
         else
             m_editor.notifications().error("The material was not saved", describe(saved.error()));

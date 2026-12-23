@@ -10,6 +10,7 @@
 #include "popups.hpp"
 #include "star/core/text.hpp"
 #include "star/project/project.hpp"
+#include "star/resources/sound/sound.hpp"
 
 namespace star::editor {
     using reflection::RuntimeField;
@@ -271,6 +272,17 @@ namespace star::editor {
                 std::string{"package"}, [ref] { return ref.get().prefab.name; },
                 [ref, edit, resolve = owner.resolve](const std::string& asset) {
                     if (!asset.ends_with(project::layout::PREFAB_EXTENSION))
+                        return;
+                    edit.begin();
+                    ref.set({resolve({.name = asset})});
+                    edit.commit();
+                });
+        } else if (kind == typeid(resources::SoundRef)) {
+            const auto ref = as_is<resources::SoundRef>(field, data);
+            maker = make<AssetField>(
+                std::string{"volume-2"}, [ref] { return ref.get().sound.name; },
+                [ref, edit, resolve = owner.resolve](const std::string& asset) {
+                    if (!resources::is_sound(asset))
                         return;
                     edit.begin();
                     ref.set({resolve({.name = asset})});

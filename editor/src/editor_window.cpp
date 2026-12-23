@@ -15,6 +15,7 @@
 #include "scenes/sample_scene.hpp"
 #include "star/animation/components/animator.hpp"
 #include "star/application/application.hpp"
+#include "star/audio/components/sound_source.hpp"
 #include "star/core/file.hpp"
 #include "star/core/text.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -24,6 +25,7 @@
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/import/gltf_importer.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/resources/sound/sound_asset.hpp"
 #include "star/scene/components/prefab_instance.hpp"
 #include "star/scene/prefab_library.hpp"
 #include "star/scene/scene.hpp"
@@ -115,8 +117,10 @@ namespace star::editor {
     }
 
     void EditorWindow::on_frame(const f32 delta_time, const f32 alpha) {
-        if (m_play_state == PlayState::Editing)
+        if (m_play_state == PlayState::Editing) {
             m_simulation.animation().update(scene().world(), resources(), 0.0f);
+            m_simulation.audio().update_preview();
+        }
         if (m_play_state != PlayState::Playing)
             return;
         m_simulation.update(delta_time, alpha);
@@ -234,8 +238,10 @@ namespace star::editor {
             }
         } else if (extension == project::layout::GRAPH_EXTENSION)
             give_graph(entity, asset);
+        else if (resources::is_sound(asset))
+            give_sound(entity, asset);
         else if (extension != project::layout::MATERIAL_EXTENSION)
-            m_notifications.error("This can't go on an entity", "Drop a prefab, a material or a model");
+            m_notifications.error("This can't go on an entity", "Drop a prefab, a material, a model or a sound");
         else if (!entity.is_valid() || !entity.has<components::MeshRenderer>())
             m_notifications.error("The material was not applied", "Drop it on an entity that has a mesh");
         else if (const auto material = load_material(asset); material.is_valid())
@@ -284,6 +290,76 @@ namespace star::editor {
             return {};
         }
         return project.to_relative(file).generic_string();
+    }
+
+    std::string EditorWindow::create_sound(const std::string& clip) {
+        const auto& project = *m_projects.active();
+        const auto file =
+            project::free_path(project.root() / project::layout::SOUNDS, std::filesystem::path{clip}.stem().string(),
+                               project::layout::SOUND_EXTENSION);
+        const auto loaded = resources().load_sound_clip({.name = clip});
+        std::error_code failure;
+        std::filesystem::create_directories(file.parent_path(), failure);
+        if (loaded && !failure)
+            failure = write_file(file, resources::sound_to_json({.clips = {*loaded}}, resources()).dump(4));
+        if (!loaded || failure) {
+            m_notifications.error("The sound was not created", loaded ? failure.message() : describe(loaded.error()));
+            return {};
+        }
+        return project.to_relative(file).generic_string();
+    }
+
+    ecs::Entity EditorWindow::spawn_sound(const std::string& asset, const ecs::Entity& parent) {
+        const auto sound = resources().load_sound({.name = asset});
+        if (!sound) {
+            m_notifications.error("The sound was not added", describe(sound.error()));
+            return {};
+        }
+        const auto entity = scene().create_entity(std::filesystem::path{asset}.stem().string(), parent);
+        entity.set(components::Transform{});
+        entity.set(components::SoundSource{.sound = *sound});
+        return entity;
+    }
+
+    void EditorWindow::give_sound(const ecs::Entity& entity, const std::string& asset) {
+        if (!entity.is_valid()) {
+            if (const auto added = spawn_sound(asset, scene().root()); added.is_valid()) {
+                m_commands.push(
+                    std::make_unique<AddEntityCommand>(scene().world(), added, "Add " + std::string{added.name()}));
+                m_selection.select(added);
+            }
+            return;
+        }
+        const auto sound = resources().load_sound({.name = asset});
+        if (!sound) {
+            m_notifications.error("The sound was not used", describe(sound.error()));
+            return;
+        }
+        const auto type = reflection::id_of<components::SoundSource>();
+        const auto* source = entity.get<components::SoundSource>();
+        const auto before = source ? *source : components::SoundSource{};
+        auto after = before;
+        after.sound = *sound;
+        std::vector<std::unique_ptr<Command>> steps;
+        if (!source)
+            steps.push_back(std::make_unique<AddComponentCommand>(entity, type, ""));
+        steps.push_back(std::make_unique<SetComponentCommand>(entity, type, before, after, ""));
+        m_commands.push(std::make_unique<GroupCommand>(std::move(steps), "Use a sound"));
+    }
+
+    void EditorWindow::hear(const std::string& asset) {
+        auto& audio = m_simulation.audio();
+        const auto sound = resources().load_sound({.name = asset});
+        if (!sound)
+            m_notifications.error("The sound can't be played", describe(sound.error()));
+        else if (audio.is_previewing(*sound))
+            audio.stop_preview();
+        else
+            audio.preview(*sound, resources());
+    }
+
+    bool EditorWindow::is_heard(const std::string& asset) {
+        return m_simulation.audio().is_previewing(resources().find<resources::Sound>(asset));
     }
 
     void EditorWindow::add_script(const ecs::Entity& entity, const std::filesystem::path& file) {
@@ -409,9 +485,14 @@ namespace star::editor {
                 m_notifications.info("Imported " + *name);
             else
                 m_notifications.error("The picture was not imported", describe(name.error()));
+        } else if (project && resources::is_sound_file(path.filename().string())) {
+            if (const auto name = import_asset(*project, path, project::layout::SOUNDS))
+                m_notifications.info("Imported " + *name);
+            else
+                m_notifications.error("The sound was not imported", describe(name.error()));
         } else
             m_notifications.error("This file was not imported",
-                                  "Drop a .glb or .gltf model, an .hdr environment or a picture");
+                                  "Drop a .glb or .gltf model, an .hdr environment, a picture or a sound");
     }
 
     void EditorWindow::open_asset(const std::filesystem::path& path) {
@@ -419,7 +500,9 @@ namespace star::editor {
         if (extension == project::layout::SCENE_EXTENSION || extension == project::layout::PREFAB_EXTENSION)
             open_scene(path);
         else if (extension == project::layout::MATERIAL_EXTENSION)
-            m_selection.select_material(m_projects.active()->to_relative(path).generic_string());
+            m_selection.select_asset(m_projects.active()->to_relative(path).generic_string());
+        else if (resources::is_sound(path.filename().string()))
+            hear(m_projects.active()->to_relative(path).generic_string());
         else if (extension == project::layout::GRAPH_EXTENSION)
             m_events.publish(GraphOpened{m_projects.active()->to_relative(path).generic_string()});
         else if (extension == ".glb" || extension == ".gltf")
@@ -499,10 +582,12 @@ namespace star::editor {
         if (m_play_state == PlayState::Editing) {
             m_code->finish();
             m_scene_snapshot.emplace(scene());
+            m_simulation.audio().stop_preview();
             m_simulation.show_screens_on(ui().game());
             m_simulation.start(scene(), resources(), m_code->scripts());
             m_events.publish(PlayStarted{});
         }
+        m_simulation.set_paused(false);
         m_play_state = PlayState::Playing;
     }
 
@@ -511,6 +596,7 @@ namespace star::editor {
             m_play_state = PlayState::Paused;
         else if (m_play_state == PlayState::Paused)
             m_play_state = PlayState::Playing;
+        m_simulation.set_paused(m_play_state == PlayState::Paused);
     }
 
     void EditorWindow::stop() {

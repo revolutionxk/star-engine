@@ -1,6 +1,8 @@
 #include "presets.hpp"
 
 #include "color.hpp"
+#include "star/audio/components/sound_listener.hpp"
+#include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/physics/components/collider.hpp"
@@ -101,6 +103,18 @@ namespace star::editor {
                    {0.5f, 0.5f, 0.5f}),
               body("Solid ground", CUBE, fixed(0.8f), {.half_extents = {10.0f, 0.25f, 10.0f}}, {10.0f, 0.25f, 10.0f}),
               body("Solid wall", CUBE, fixed(0.5f), {.half_extents = {2.0f, 1.5f, 0.1f}}, {2.0f, 1.5f, 0.1f})}},
+            {"Sound",
+             "volume-2",
+             {{"Sound source", "volume-2",
+               [](const PresetSource&) { return saved(Transform{}, components::SoundSource{}); }},
+              {"Music", "audio-lines",
+               [](const PresetSource&) {
+                   return saved(
+                       components::SoundSource{.mixer = resources::Mixer::Music, .loops = true, .is_3d = false});
+               },
+               false},
+              {"Sound listener", "ear",
+               [](const PresetSource&) { return saved(Transform{}, components::SoundListener{}); }}}},
             {"Camera and screen",
              "camera",
              {{"Camera", "camera", camera},

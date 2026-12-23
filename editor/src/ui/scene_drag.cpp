@@ -13,6 +13,7 @@
 #include "star/core/text.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/import/gltf_importer.hpp"
+#include "star/resources/sound/sound.hpp"
 #include "star/scene/raycast.hpp"
 #include "star/scene/scene.hpp"
 #include "star/ui/canvas.hpp"
@@ -108,6 +109,11 @@ namespace star::editor {
             return std::make_unique<CarriedEntity>(m_editor.scene().world(), m_editor.resources(),
                                                    [this, asset]() -> std::optional<ecs::Entity> {
                                                        return m_editor.spawn_prefab(asset, m_editor.scene().root());
+                                                   });
+        if (resources::is_sound(asset))
+            return std::make_unique<CarriedEntity>(m_editor.scene().world(), m_editor.resources(),
+                                                   [this, asset]() -> std::optional<ecs::Entity> {
+                                                       return m_editor.spawn_sound(asset, m_editor.scene().root());
                                                    });
         if (extension == ".hdr")
             return std::make_unique<CarriedFile>("Use as the environment", open);

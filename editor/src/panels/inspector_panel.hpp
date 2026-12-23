@@ -35,7 +35,8 @@ namespace star::editor {
       private:
         struct Subject {
             u64 entity{0};
-            std::string material;
+            std::string asset;
+            std::size_t clips{0};
             std::vector<reflection::TypeId> components;
             Handle<resources::Shader> shader;
             u32 shader_revision{0};
@@ -58,6 +59,7 @@ namespace star::editor {
         [[nodiscard]] PropertyOwner owner_of(const ecs::Entity& entity, reflection::TypeId type) const;
         void show_entity(const ecs::Entity& entity);
         void show_material(const std::string& name);
+        void show_sound(const std::string& name);
         void add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type);
         void add_missing(const ecs::Entity& entity, const std::string& name);
         void add_mesh_slots(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
@@ -65,6 +67,7 @@ namespace star::editor {
         void add_morphs(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void add_graph_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         [[nodiscard]] std::vector<std::string> names_for(const ecs::Entity& entity, reflection::TypeId type) const;
+        void add_sound_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;
         void save_material() const;
@@ -87,5 +90,6 @@ namespace star::editor {
         ui::Value<std::string> m_icon;
         ui::Value<std::string> m_color;
         ui::Value<int> m_name_key{0};
+        ui::Value<bool> m_is_heard{false};
     };
 } // namespace star::editor

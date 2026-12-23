@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
@@ -12,12 +13,14 @@
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/rendering/debug_renderer.hpp"
+#include "star/resources/resource_manager.hpp"
 #include "star/scene/scene.hpp"
 
 namespace star::editor {
     constexpr f32 DEG2RAD = 0.01745329252f;
     constexpr Color4 VOLUME_COLOR{1.0f, 0.8f, 0.35f, 1.0f};
     constexpr Color4 PROBE_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
+    constexpr Color4 SOUND_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
     constexpr Color4 BODY_COLOR{0.55f, 0.9f, 0.55f, 1.0f};
     constexpr f32 EYE_RADIUS = 0.15f;
 
@@ -139,7 +142,19 @@ namespace star::editor {
             debug.draw_line(feet + side * radius + y * low, feet + side * radius + y * high, BODY_COLOR);
     }
 
-    void draw_entity_gizmos(const scene::Scene& scene, rendering::DebugRenderer& debug, const ecs::Entity& selected) {
+    static void draw_sound(const ecs::Entity& entity, const components::SoundSource& source,
+                           const resources::ResourceManager& resources, rendering::DebugRenderer& debug) {
+        const auto* sound = resources.get(source.sound);
+        const bool decides = sound && !sound->is_plain_file;
+        if (!(decides ? sound->is_3d : source.is_3d))
+            return;
+        const Vector3 position = ecs::world_position(entity);
+        debug.draw_sphere(position, decides ? sound->radius : source.radius, SOUND_COLOR, 24);
+        debug.draw_sphere(position, decides ? sound->distance : source.distance, SOUND_COLOR, 48);
+    }
+
+    void draw_entity_gizmos(const scene::Scene& scene, const resources::ResourceManager& resources,
+                            rendering::DebugRenderer& debug, const ecs::Entity& selected) {
         scene.world().each<const components::Camera, const components::Transform>(
             [&](const ecs::Entity& entity, const components::Camera& camera, const components::Transform&) {
                 draw_camera(entity, camera, debug, entity == selected);
@@ -150,6 +165,8 @@ namespace star::editor {
             });
         if (const auto* controller = selected.is_valid() ? selected.get<components::CharacterController>() : nullptr)
             draw_character(selected, *controller, debug);
+        if (const auto* source = selected.is_valid() ? selected.get<components::SoundSource>() : nullptr)
+            draw_sound(selected, *source, resources, debug);
         if (const auto* volume = selected.is_valid() ? selected.get<components::IndirectLightVolume>() : nullptr)
             debug.draw_box(ecs::world_position(selected) + Vector3{0.0f, volume->size.y * 0.5f, 0.0f},
                            volume->size * 0.5f, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, VOLUME_COLOR);

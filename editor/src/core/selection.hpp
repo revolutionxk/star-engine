@@ -13,7 +13,7 @@ namespace star::editor {
             m_selected = entity;
         }
 
-        void select_material(std::string name) {
+        void select_asset(std::string name) {
             m_selected = std::move(name);
         }
 
@@ -26,7 +26,7 @@ namespace star::editor {
             return entity && entity->is_valid() ? *entity : ecs::Entity{};
         }
 
-        [[nodiscard]] const std::string* material() const noexcept {
+        [[nodiscard]] const std::string* asset() const noexcept {
             return std::get_if<std::string>(&m_selected);
         }
 

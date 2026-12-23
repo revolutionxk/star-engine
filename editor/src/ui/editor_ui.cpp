@@ -329,7 +329,7 @@ namespace star::editor {
         if (m_preferences.show_grid)
             debug.draw_grid({});
         if (m_preferences.show_outlines)
-            draw_entity_gizmos(m_editor.scene(), debug, m_editor.selection().entity());
+            draw_entity_gizmos(m_editor.scene(), m_editor.resources(), debug, m_editor.selection().entity());
     }
 
     void EditorUi::on_imgui_init() {

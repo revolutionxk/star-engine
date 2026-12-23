@@ -8,6 +8,8 @@
 
 #include "star/animation/components/animator.hpp"
 #include "star/animation/components/attachment.hpp"
+#include "star/audio/components/sound_listener.hpp"
+#include "star/audio/components/sound_source.hpp"
 #include "star/core/json_file.hpp"
 #include "star/core/text.hpp"
 #include "star/ecs/components/camera.hpp"
@@ -22,6 +24,7 @@
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/material_asset.hpp"
+#include "star/resources/sound/sound.hpp"
 #include "star/ui/components/ui_screen.hpp"
 #include "star/ui/dom.hpp"
 
@@ -64,6 +67,10 @@ namespace star::editor {
             return {"person-standing", "m"};
         if (entity.has<components::RigidBody>())
             return {"weight", "m"};
+        if (entity.has<components::SoundSource>())
+            return {"volume-2", "b"};
+        if (entity.has<components::SoundListener>())
+            return {"ear", "b"};
         return {"circle-dashed", "a"};
     }
 
@@ -100,6 +107,10 @@ namespace star::editor {
             return {"component", "m"};
         if (name == "CharacterController")
             return {"person-standing", "m"};
+        if (name == "SoundSource")
+            return {"volume-2", "b"};
+        if (name == "SoundListener")
+            return {"ear", "b"};
         return {"file-code", "o"};
     }
 
@@ -110,6 +121,8 @@ namespace star::editor {
             return "Interface";
         if (name == "Animator" || name == "Attachment" || name == "Morphs")
             return "Animation";
+        if (name == "SoundSource" || name == "SoundListener")
+            return "Sound";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||
             name == "PrimaryCamera")
@@ -151,6 +164,10 @@ namespace star::editor {
             return {"sparkles", "m"};
         if (is_any({project::layout::GRAPH_EXTENSION}))
             return {"workflow", "o"};
+        if (is_any({project::layout::SOUND_EXTENSION}))
+            return {"audio-waveform", "b"};
+        if (resources::is_sound_file(name))
+            return {"audio-lines", "b"};
         if (is_any({".gltf", ".glb", ".obj", ".fbx"}))
             return {"box", "k"};
         if (is_any({".hdr", ".exr"}))

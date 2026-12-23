@@ -12,6 +12,7 @@
 #include "star/core/text.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/math/json.hpp"
+#include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/atmosphere.hpp"
@@ -59,6 +60,8 @@ namespace star::editor {
             return {"bone", "k"};
         if (entity.has<components::MeshRenderer>())
             return {"box", "k"};
+        if (entity.has<components::CharacterController>())
+            return {"person-standing", "m"};
         if (entity.has<components::RigidBody>())
             return {"weight", "m"};
         return {"circle-dashed", "a"};
@@ -93,11 +96,13 @@ namespace star::editor {
             return {"weight", "m"};
         if (name == "Collider")
             return {"component", "m"};
+        if (name == "CharacterController")
+            return {"person-standing", "m"};
         return {"file-code", "o"};
     }
 
     std::string_view category_of_component(const std::string_view name) {
-        if (name == "RigidBody" || name == "Collider")
+        if (name == "RigidBody" || name == "Collider" || name == "CharacterController")
             return "Physics";
         if (name == "UiScreen")
             return "Interface";

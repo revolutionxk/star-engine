@@ -6,6 +6,7 @@
 #include "star/ecs/raycast.hpp"
 #include "star/ecs/world.hpp"
 #include "star/math/math.hpp"
+#include "star/physics/character_motion.hpp"
 #include "star/physics/physics_world.hpp"
 
 namespace star::physics {
@@ -57,7 +58,9 @@ namespace star::physics {
         void accept_moves(const flecs::world& world, bool are_smooth);
         void show(const flecs::world& world, f32 alpha);
 
+        Vector3 m_gravity;
         PhysicsWorld m_world;
+        CharacterMotion m_characters{m_world};
         std::unordered_map<BodyHandle, BodyState> m_body_states;
     };
 } // namespace star::physics

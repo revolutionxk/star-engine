@@ -220,7 +220,7 @@ namespace star::editor {
     void PropertyList::add_fields(const reflection::RuntimeTypeInfo& type, const Data& data, const Edit& edit,
                                   const std::string_view skipped, const PropertyOwner& owner) {
         for (const auto& field : type.fields) {
-            if (field.has_attr<attr::HideInEditor>() || field.key == skipped)
+            if (field.has_attr<attr::HideInEditor>() || field.has_attr<attr::GameOnly>() || field.key == skipped)
                 continue;
             if (const auto group = field.find_attr<attr::Group>())
                 add_group(std::string{group->name});

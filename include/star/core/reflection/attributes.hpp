@@ -35,6 +35,8 @@ namespace star::reflection::attr {
 
     struct HideInEditor {};
 
+    struct GameOnly {};
+
     template<size_t N>
     struct EnumOptions {
         std::array<std::string_view, N> labels{};

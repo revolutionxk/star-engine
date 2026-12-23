@@ -10,7 +10,7 @@
 #include "star/physics/components/rigid_body.hpp"
 
 namespace star::physics {
-    PhysicsSystem::PhysicsSystem(const Vector3& gravity) : m_world(gravity) {}
+    PhysicsSystem::PhysicsSystem(const Vector3& gravity) : m_gravity(gravity), m_world(gravity) {}
 
     static BodyDesc describe_body(const components::RigidBody& rigid_body, const components::Collider& collider) {
         return {
@@ -44,6 +44,7 @@ namespace star::physics {
             if (state.made_from.motion == MotionType::Kinematic)
                 m_world.carry_body(body, state.current.position, state.current.rotation, fixed_dt);
 
+        m_characters.update(world, m_gravity, fixed_dt);
         m_world.step(fixed_dt);
 
         for (auto& [body, state] : m_body_states) {
@@ -53,22 +54,26 @@ namespace star::physics {
             (void)m_world.body_transform(body, state.current.position, state.current.rotation);
         }
         show(flecs_world, 1.0f);
+        m_characters.blend(world, 1.0f);
     }
 
     void PhysicsSystem::settle(ecs::World& world) {
         sync_bodies(world.native());
+        m_characters.sync(world);
         blend(world, 1.0f);
     }
 
     void PhysicsSystem::blend(ecs::World& world, const f32 alpha) {
         accept_moves(world.native(), false);
         show(world.native(), alpha);
+        m_characters.blend(world, alpha);
     }
 
     void PhysicsSystem::reset(ecs::World& world) {
         for (const auto& body : m_body_states | std::views::keys)
             m_world.remove_body(body);
         m_body_states.clear();
+        m_characters.reset();
         m_world.forget_contacts();
         world.native().each([](components::RigidBody& rigid_body) { rigid_body.body = INVALID_BODY; });
     }
@@ -85,11 +90,13 @@ namespace star::physics {
     std::optional<ecs::RaycastHit> PhysicsSystem::raycast(const ecs::World& world, const Ray& ray,
                                                           const f32 max_distance, const ecs::Entity& ignored) const {
         const auto* own = ignored.is_valid() ? ignored.get<components::RigidBody>() : nullptr;
-        const auto hit = m_world.raycast(ray, max_distance, own ? own->body : INVALID_BODY);
-        const auto state = hit ? m_body_states.find(hit->body) : m_body_states.end();
-        if (state == m_body_states.end())
+        const auto hit = m_world.raycast(ray, max_distance,
+                                         own                  ? own->body
+                                         : ignored.is_valid() ? m_characters.body_of(ignored.id())
+                                                              : INVALID_BODY);
+        if (!hit || !world.is_alive(hit->owner))
             return std::nullopt;
-        return ecs::RaycastHit{.entity = world.entity(state->second.entity),
+        return ecs::RaycastHit{.entity = world.entity(hit->owner),
                                .point = ray.at(hit->distance),
                                .normal = hit->normal,
                                .distance = hit->distance};

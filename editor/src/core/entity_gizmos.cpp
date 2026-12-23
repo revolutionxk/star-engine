@@ -7,6 +7,7 @@
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/math/math.hpp"
+#include "star/physics/components/character_controller.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
@@ -17,6 +18,7 @@ namespace star::editor {
     constexpr f32 DEG2RAD = 0.01745329252f;
     constexpr Color4 VOLUME_COLOR{1.0f, 0.8f, 0.35f, 1.0f};
     constexpr Color4 PROBE_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
+    constexpr Color4 BODY_COLOR{0.55f, 0.9f, 0.55f, 1.0f};
     constexpr f32 EYE_RADIUS = 0.15f;
 
     static void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
@@ -113,6 +115,30 @@ namespace star::editor {
         }
     }
 
+    static void draw_character(const ecs::Entity& entity, const components::CharacterController& controller,
+                               rendering::DebugRenderer& debug) {
+        constexpr int SEGMENTS = 24;
+        const Vector3 feet = ecs::world_position(entity);
+        const f32 radius = controller.radius;
+        const f32 low = radius;
+        const f32 high = std::max(controller.height - radius, low);
+        const auto ring = [&](const f32 height, const f32 angle, const Vector3& a, const Vector3& b) {
+            return feet + Vector3{0.0f, height, 0.0f} + (a * std::cos(angle) + b * std::sin(angle)) * radius;
+        };
+        const Vector3 x = Vector3::right(), y = Vector3::up(), z{0.0f, 0.0f, 1.0f};
+        for (int i = 0; i < SEGMENTS; ++i) {
+            const f32 from = static_cast<f32>(i) / SEGMENTS * 2.0f * math::Constantsf::pi;
+            const f32 to = static_cast<f32>(i + 1) / SEGMENTS * 2.0f * math::Constantsf::pi;
+            debug.draw_line(ring(low, from, x, z), ring(low, to, x, z), BODY_COLOR);
+            debug.draw_line(ring(high, from, x, z), ring(high, to, x, z), BODY_COLOR);
+            const f32 cap = i < SEGMENTS / 2 ? high : low;
+            debug.draw_line(ring(cap, from, x, y), ring(cap, to, x, y), BODY_COLOR);
+            debug.draw_line(ring(cap, from, z, y), ring(cap, to, z, y), BODY_COLOR);
+        }
+        for (const Vector3& side : {x, x * -1.0f, z, z * -1.0f})
+            debug.draw_line(feet + side * radius + y * low, feet + side * radius + y * high, BODY_COLOR);
+    }
+
     void draw_entity_gizmos(const scene::Scene& scene, rendering::DebugRenderer& debug, const ecs::Entity& selected) {
         scene.world().each<const components::Camera, const components::Transform>(
             [&](const ecs::Entity& entity, const components::Camera& camera, const components::Transform&) {
@@ -122,6 +148,8 @@ namespace star::editor {
             [&](const ecs::Entity& entity, const components::Light& light, const components::Transform&) {
                 draw_light(entity, light, debug, entity == selected);
             });
+        if (const auto* controller = selected.is_valid() ? selected.get<components::CharacterController>() : nullptr)
+            draw_character(selected, *controller, debug);
         if (const auto* volume = selected.is_valid() ? selected.get<components::IndirectLightVolume>() : nullptr)
             debug.draw_box(ecs::world_position(selected) + Vector3{0.0f, volume->size.y * 0.5f, 0.0f},
                            volume->size * 0.5f, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, VOLUME_COLOR);

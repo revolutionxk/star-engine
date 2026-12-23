@@ -53,8 +53,37 @@ namespace star::physics {
 
     struct BodyHit {
         BodyHandle body{INVALID_BODY};
+        u64 owner{0};
         Vector3 normal;
         f32 distance{0.0f};
+    };
+
+    using CharacterHandle = u32;
+    inline constexpr CharacterHandle NO_CHARACTER = 0;
+
+    struct CharacterDesc {
+        f32 radius{0.3f};
+        f32 height{1.8f};
+        f32 max_slope{50.0f};
+        f32 mass{70.0f};
+        f32 strength{100.0f};
+
+        [[nodiscard]] bool operator==(const CharacterDesc&) const = default;
+    };
+
+    struct CharacterStep {
+        Vector3 velocity;
+        Vector3 gravity;
+        f32 step_height{0.3f};
+        f32 dt{0.0f};
+    };
+
+    struct CharacterPlace {
+        Vector3 position;
+        Vector3 ground_normal{0.0f, 1.0f, 0.0f};
+        Vector3 ground_velocity;
+        u64 ground{0};
+        bool is_on_ground{false};
     };
 
     class PhysicsWorld {
@@ -82,6 +111,14 @@ namespace star::physics {
         void apply_force(BodyHandle handle, const Vector3& force) const;
         [[nodiscard]] Vector3 angular_velocity(BodyHandle handle) const;
         void set_angular_velocity(BodyHandle handle, const Vector3& velocity) const;
+
+        [[nodiscard]] CharacterHandle create_character(const CharacterDesc& desc, const Vector3& position, u64 owner);
+        void remove_character(CharacterHandle handle);
+        [[nodiscard]] bool reshape_character(CharacterHandle handle, const CharacterDesc& desc);
+        void place_character(CharacterHandle handle, const Vector3& position);
+        [[nodiscard]] CharacterPlace character_place(CharacterHandle handle) const;
+        [[nodiscard]] CharacterPlace move_character(CharacterHandle handle, const CharacterStep& step);
+        [[nodiscard]] BodyHandle body_of_character(CharacterHandle handle) const;
 
         [[nodiscard]] std::optional<BodyHit> raycast(const Ray& ray, f32 max_distance,
                                                      BodyHandle ignored = INVALID_BODY) const;

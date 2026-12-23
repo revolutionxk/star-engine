@@ -4,6 +4,7 @@
 #include "star/animation/components/attachment.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
+#include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/rendering/components/atmosphere.hpp"

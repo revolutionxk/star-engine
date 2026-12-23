@@ -43,6 +43,9 @@
               "rig": {
                 "name": "Assets/Models/CesiumMan.glb#rig"
               },
+              "animation_graph": {
+                "name": "Assets/Animations/Fox.staranim"
+              },
               "clip": "Clip 1",
               "speed": 1.0,
               "time": 0.0,
@@ -1378,6 +1381,9 @@
             "Animator": {
               "rig": {
                 "name": "Assets/Models/Fox.glb#rig"
+              },
+              "animation_graph": {
+                "name": "Assets/Animations/Fox.staranim"
               },
               "clip": "Survey",
               "speed": 1.0,

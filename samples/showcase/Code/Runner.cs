@@ -5,6 +5,8 @@ public sealed class Runner : Script
     [Property, Range(0, 30, 0.5f), Tip("How fast it turns")] public float Turn = 9;
     [Property, Range(0, 5, 0.05f), Tip("In meters")] public float JumpHeight = 0.9f;
     [Property, Tip("The animated model")] public Entity? Model;
+    [Property, Tip("What it looks at when it is close")] public Entity? Toy;
+    [Property, Range(0, 30, 0.1f), Tip("In meters")] public float SeesUpTo = 5;
 
     private CharacterController _body = null!;
     private Animator _animator = null!;
@@ -19,14 +21,14 @@ public sealed class Runner : Script
     protected override void OnUpdate()
     {
         _wantsToJump |= Input.Pressed(Key.Space);
+        _animator.Set("speed", _body.Velocity.WithY(0).Length);
+        _animator.Set("grounded", _body.OnGround);
 
-        var speed = _body.Velocity.WithY(0).Length;
-        (_animator.Clip, _animator.Speed) = speed switch
-        {
-            < 0.15f => ("Survey", 1),
-            _ when speed < (Walk + Run) / 2 => ("Walk", speed / Walk),
-            _ => ("Run", speed / Run),
-        };
+        if (Toy is not { IsValid: true })
+            return;
+        var toy = Toy.Transform.WorldPosition;
+        _animator.Set("curious", (toy - Transform.WorldPosition).Length < SeesUpTo ? 1f : 0f);
+        _animator.Set("look", toy);
     }
 
     protected override void OnFixedUpdate()

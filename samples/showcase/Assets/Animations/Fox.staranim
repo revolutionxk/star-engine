@@ -1,0 +1,350 @@
+{
+    "star_animation_graph": {
+        "model": {
+            "name": "Assets/Models/Fox.glb#rig"
+        },
+        "more_clips": [],
+        "parameters": [
+            {
+                "name": "speed",
+                "kind": "Number",
+                "number": 0.0,
+                "smallest": 0.0,
+                "largest": 5.0,
+                "smoothing": 0.1,
+                "on": false,
+                "point": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                }
+            },
+            {
+                "name": "grounded",
+                "kind": "Switch",
+                "number": 0.0,
+                "smallest": 0.0,
+                "largest": 1.0,
+                "smoothing": 0.0,
+                "on": true,
+                "point": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                }
+            },
+            {
+                "name": "curious",
+                "kind": "Number",
+                "number": 0.0,
+                "smallest": 0.0,
+                "largest": 1.0,
+                "smoothing": 0.3,
+                "on": false,
+                "point": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                }
+            },
+            {
+                "name": "look",
+                "kind": "Point",
+                "number": 0.0,
+                "smallest": 0.0,
+                "largest": 1.0,
+                "smoothing": 0.15,
+                "on": false,
+                "point": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                }
+            }
+        ],
+        "events": [
+            {
+                "clip": "Walk",
+                "name": "step",
+                "time": 0.1
+            },
+            {
+                "clip": "Walk",
+                "name": "step",
+                "time": 0.45
+            },
+            {
+                "clip": "Run",
+                "name": "step",
+                "time": 0.15
+            }
+        ],
+        "graph": {
+            "nodes": [
+                {
+                    "kind": "States",
+                    "id": 1,
+                    "title": "Movement",
+                    "place": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "inputs": [],
+                    "states": [
+                        {
+                            "name": "Stand",
+                            "place": {
+                                "x": 0.0,
+                                "y": 0.0
+                            },
+                            "graph": {
+                                "nodes": [
+                                    {
+                                        "kind": "Clip",
+                                        "id": 1,
+                                        "title": "",
+                                        "place": {
+                                            "x": 0.0,
+                                            "y": 0.0
+                                        },
+                                        "inputs": [],
+                                        "clip": "Survey",
+                                        "speed": 1.0,
+                                        "speed_by": "",
+                                        "loops": true,
+                                        "moves_the_root": false
+                                    }
+                                ],
+                                "output": 1,
+                                "output_place": {
+                                    "x": 280.0,
+                                    "y": 0.0
+                                }
+                            }
+                        },
+                        {
+                            "name": "Move",
+                            "place": {
+                                "x": 300.0,
+                                "y": 0.0
+                            },
+                            "graph": {
+                                "nodes": [
+                                    {
+                                        "kind": "Clip",
+                                        "id": 1,
+                                        "title": "",
+                                        "place": {
+                                            "x": 0.0,
+                                            "y": -40.0
+                                        },
+                                        "inputs": [],
+                                        "clip": "Walk",
+                                        "speed": 1.0,
+                                        "speed_by": "",
+                                        "loops": true,
+                                        "moves_the_root": false
+                                    },
+                                    {
+                                        "kind": "Clip",
+                                        "id": 2,
+                                        "title": "",
+                                        "place": {
+                                            "x": 0.0,
+                                            "y": 50.0
+                                        },
+                                        "inputs": [],
+                                        "clip": "Run",
+                                        "speed": 1.0,
+                                        "speed_by": "",
+                                        "loops": true,
+                                        "moves_the_root": false
+                                    },
+                                    {
+                                        "kind": "Blend",
+                                        "id": 3,
+                                        "title": "",
+                                        "place": {
+                                            "x": 270.0,
+                                            "y": -20.0
+                                        },
+                                        "inputs": [
+                                            1,
+                                            2
+                                        ],
+                                        "parameter": "speed",
+                                        "in_step": true,
+                                        "points": [
+                                            1.15,
+                                            3.3
+                                        ]
+                                    }
+                                ],
+                                "output": 3,
+                                "output_place": {
+                                    "x": 540.0,
+                                    "y": -20.0
+                                }
+                            }
+                        },
+                        {
+                            "name": "Air",
+                            "place": {
+                                "x": 150.0,
+                                "y": 150.0
+                            },
+                            "graph": {
+                                "nodes": [
+                                    {
+                                        "kind": "Clip",
+                                        "id": 1,
+                                        "title": "",
+                                        "place": {
+                                            "x": 0.0,
+                                            "y": 0.0
+                                        },
+                                        "inputs": [],
+                                        "clip": "Run",
+                                        "speed": 0.35,
+                                        "speed_by": "",
+                                        "loops": true,
+                                        "moves_the_root": false
+                                    }
+                                ],
+                                "output": 1,
+                                "output_place": {
+                                    "x": 280.0,
+                                    "y": 0.0
+                                }
+                            }
+                        }
+                    ],
+                    "transitions": [
+                        {
+                            "from": 0,
+                            "to": 1,
+                            "seconds": 0.2,
+                            "waits_for_the_end": false,
+                            "in_step": false,
+                            "conditions": [
+                                {
+                                    "parameter": "speed",
+                                    "test": "Above",
+                                    "value": 0.15
+                                }
+                            ]
+                        },
+                        {
+                            "from": 1,
+                            "to": 0,
+                            "seconds": 0.25,
+                            "waits_for_the_end": false,
+                            "in_step": false,
+                            "conditions": [
+                                {
+                                    "parameter": "speed",
+                                    "test": "Below",
+                                    "value": 0.15
+                                }
+                            ]
+                        },
+                        {
+                            "from": 0,
+                            "to": 2,
+                            "seconds": 0.12,
+                            "waits_for_the_end": false,
+                            "in_step": false,
+                            "conditions": [
+                                {
+                                    "parameter": "grounded",
+                                    "test": "Off",
+                                    "value": 0.0
+                                }
+                            ]
+                        },
+                        {
+                            "from": 1,
+                            "to": 2,
+                            "seconds": 0.12,
+                            "waits_for_the_end": false,
+                            "in_step": true,
+                            "conditions": [
+                                {
+                                    "parameter": "grounded",
+                                    "test": "Off",
+                                    "value": 0.0
+                                }
+                            ]
+                        },
+                        {
+                            "from": 2,
+                            "to": 1,
+                            "seconds": 0.15,
+                            "waits_for_the_end": false,
+                            "in_step": false,
+                            "conditions": [
+                                {
+                                    "parameter": "grounded",
+                                    "test": "On",
+                                    "value": 0.0
+                                },
+                                {
+                                    "parameter": "speed",
+                                    "test": "Above",
+                                    "value": 0.15
+                                }
+                            ]
+                        },
+                        {
+                            "from": 2,
+                            "to": 0,
+                            "seconds": 0.2,
+                            "waits_for_the_end": false,
+                            "in_step": false,
+                            "conditions": [
+                                {
+                                    "parameter": "grounded",
+                                    "test": "On",
+                                    "value": 0.0
+                                }
+                            ]
+                        }
+                    ],
+                    "start": 0,
+                    "anywhere_place": {
+                        "x": 0.0,
+                        "y": -110.0
+                    }
+                },
+                {
+                    "kind": "LookAt",
+                    "id": 2,
+                    "title": "",
+                    "place": {
+                        "x": 270.0,
+                        "y": 0.0
+                    },
+                    "inputs": [
+                        1
+                    ],
+                    "joint": "b_Head_05",
+                    "target": "look",
+                    "forward": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 1.0
+                    },
+                    "joints": 2.0,
+                    "most": 65.0,
+                    "weight": 1.0,
+                    "weight_by": "curious"
+                }
+            ],
+            "output": 2,
+            "output_place": {
+                "x": 540.0,
+                "y": 0.0
+            }
+        }
+    }
+}

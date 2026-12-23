@@ -1,0 +1,710 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 3.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": -0.34615685778006333,
+            "y": 0.2416283945124098,
+            "z": 0.09275245049666295,
+            "w": 0.9017694448716104
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Floor.starmat",
+            "uuid": "93d28e7b267d2f56d4d06dd12df3a5d7"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -0.25,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 12.0,
+            "y": 0.25,
+            "z": 12.0
+          }
+        }
+      },
+      "name": "Ground"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 17.0,
+            "y": -0.25,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 5.0,
+            "y": 0.25,
+            "z": 2.5
+          }
+        }
+      },
+      "name": "Way east"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": -17.5,
+            "y": -0.25,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 5.5,
+            "y": 0.25,
+            "z": 2.5
+          }
+        }
+      },
+      "name": "Way west"
+    },
+    {
+      "components": {
+        "Neighbour": {
+          "Name": "Physics/Joints"
+        },
+        "Transform": {
+          "position": {
+            "x": 38.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Joints"
+    },
+    {
+      "components": {
+        "Neighbour": {
+          "Name": "Characters/Alive"
+        },
+        "Transform": {
+          "position": {
+            "x": -37.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Alive"
+    },
+    {
+      "components": {
+        "NavigationArea": {
+          "size": {
+            "x": 120.0,
+            "y": 10.0,
+            "z": 40.0
+          },
+          "radius": 0.35
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Navigation"
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Gold.starmat",
+            "uuid": "39b39d8b69b2f2852a460bd1b6e77bc2"
+          },
+          "mesh": {
+            "name": "__default_sphere"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.4,
+            "y": 0.02,
+            "z": 0.4
+          }
+        }
+      },
+      "name": "Mark"
+    },
+    {
+      "components": {
+        "Game.Screens.Hint": {
+          "Text": "Click where to walk. The two scenes at the ends come and go as you get close. F6 saves, F9 goes back"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Hud"
+    },
+    {
+      "components": {
+        "CharacterController": {
+          "height": 1.8,
+          "radius": 0.35,
+          "acceleration": 25.0
+        },
+        "NavigationAgent": {
+          "speed": 6.0,
+          "radius": 0.35
+        },
+        "PointAndWalk": {
+          "Mark": "Mark"
+        },
+        "QuickSave": {
+          "Name": "World"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Player",
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "cast_shadow": true,
+              "layer": 0,
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              },
+              "mesh": {
+                "name": "__default_capsule"
+              },
+              "receive_shadow": true,
+              "visible": true
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.9,
+                "z": 0.0
+              },
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.45,
+                "y": 0.45,
+                "z": 0.45
+              }
+            }
+          },
+          "name": "Body"
+        }
+      ]
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Blue.starmat",
+            "uuid": "21834e9c1045e562f429583b07127fe7"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": -4.0,
+            "y": 0.7,
+            "z": -4.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.9,
+            "y": 0.7,
+            "z": 0.9
+          }
+        }
+      },
+      "name": "Block 1"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Green.starmat",
+            "uuid": "a376ea906c86791901374050c11e3668"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 5.0,
+            "y": 0.7,
+            "z": -6.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.9,
+            "y": 0.7,
+            "z": 0.9
+          }
+        }
+      },
+      "name": "Block 2"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Red.starmat",
+            "uuid": "502b7f4cb62defe66cc6800225dfc761"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 6.0,
+            "y": 0.7,
+            "z": 5.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.9,
+            "y": 0.7,
+            "z": 0.9
+          }
+        }
+      },
+      "name": "Block 3"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/White.starmat",
+            "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": -6.0,
+            "y": 0.7,
+            "z": 6.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.9,
+            "y": 0.7,
+            "z": 0.9
+          }
+        }
+      },
+      "name": "Block 4"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Wood.starmat",
+            "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.7,
+            "z": -8.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.9,
+            "y": 0.7,
+            "z": 0.9
+          }
+        }
+      },
+      "name": "Block 5"
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 55.0,
+          "near_plane": 0.10000000149011612
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 13.0,
+            "z": 11.0
+          },
+          "rotation": {
+            "x": -0.4067366430758002,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 0.9135454576426009
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        "FollowCamera": {
+          "Target": "Player",
+          "Offset": {
+            "x": 0.0,
+            "y": 13.0,
+            "z": 11.0
+          },
+          "Aim": 0.6
+        }
+      },
+      "name": "Main Camera"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Hud",
+  "version": 4
+}

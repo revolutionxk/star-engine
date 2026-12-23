@@ -29,6 +29,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |
 | Physics/Playground | Press play: a wall, bounciness, friction, and dominoes that end in a bomb |
 | Physics/Joints | Press play: a door on hinges, a ball on a rope, a spring, a chain, a bridge of planks, a windmill and a lift with motors, and a shelf that breaks |
+| Physics/Gravity Gun | Press play and walk with WASD: right click picks things up, left click throws them. Crates and bottles break when they are hit hard, the bodies fall and get up. F6 saves the game and F9 goes back to it |
 | Performance/Crowd | 1600 objects in a handful of draws. Press play: one C# system moves them all |
 | Interface/Hud, Interface/Menu | Screens of a game in RML, seen in the Game panel |
 | Interface/Stage | A Razor form that changes the scene as you type: `@bind`, a component with a callback, a box that asks before it is ticked |
@@ -46,6 +47,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Sound/Yard | Press play and walk: a radio, a beacon that moves and crates that thud as hard as they fall, each heard from where it is. The sliders are the volumes of an options menu |
 | Gameplay/Level | A small game in C#: walk with WASD, jump with space, open the door, take the coins, dodge the turret. Coins, crates and bullets are prefabs |
 | Gameplay/Chase | Guards that walk their rounds and run after you around walls and through a door that opens. Pick Navigation to see where they can go |
+| Gameplay/World | Press play and click where to walk. The scenes at the two ends are added when you get close and taken out when you leave, and the way through them is found again |
 | Gameplay/Storm | Dodge the crates, their shadows show where they land. The whole match is one `async` method |
 
 The code is in `Code`, and `Showcase.sln` opens it in your IDE. Change one while the game runs, and it goes on with the new code.

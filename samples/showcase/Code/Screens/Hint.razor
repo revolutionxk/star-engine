@@ -1,0 +1,12 @@
+@inherits Screen
+
+@if (HasCrosshair)
+{
+	<div class="dot"></div>
+}
+<p class="hint">@Text</p>
+
+@code {
+	[Property] public string Text = "";
+	[Property] public bool HasCrosshair;
+}

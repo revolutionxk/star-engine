@@ -25,6 +25,8 @@ namespace star::physics {
     constexpr f32 RISE_SECONDS = 1.6f;
     constexpr f32 TROUBLED_SECONDS = 0.8f;
     constexpr f32 LEAST_UPRIGHT = 0.5f;
+    constexpr f32 FOOT_SETTLES = 4.0f;
+    constexpr f32 LEFT_BEHIND = 0.25f;
     constexpr f32 WALKING_SPEED = 0.3f;
     constexpr f32 STILL_SECONDS = 0.15f;
     constexpr f32 LONGEST_FALL = 6.0f;
@@ -204,8 +206,11 @@ namespace star::physics {
         for (std::size_t i = 0; i < 2; ++i) {
             const auto now = end_of(body, m_legs[i].parts);
             const bool has_slid = m_feet[i].time >= 1.0f && flat(now - m_feet[i].place).length() > m_hip_height * 0.3f;
+            const Vector3 on_ground{now.x, senses.ground + m_ankle, now.z};
             if (!m_has_feet || has_slid)
-                m_feet[i] = {.place = {now.x, senses.ground + m_ankle, now.z}};
+                m_feet[i] = {.place = on_ground};
+            else if (m_feet[i].time >= 1.0f)
+                m_feet[i].place = m_feet[i].place.lerp(on_ground, std::min(dt * FOOT_SETTLES, 1.0f));
         }
         m_has_feet = true;
         const auto support = flat(m_feet[0].place + m_feet[1].place) * 0.5f;
@@ -217,7 +222,6 @@ namespace star::physics {
         const f32 leaning = lean.length();
         if (leaning > m_hip_height * STEP_AT || is_stepping)
             m_troubled = TROUBLED_SECONDS;
-        m_troubled = std::max(m_troubled - dt, 0.0f);
         if (leaning > m_hip_height * FALL_AT) {
             change_mood(Mood::Falling);
             return;
@@ -278,12 +282,14 @@ namespace star::physics {
         const f32 torque = weight * m_hip_height * (0.25f + 0.9f * body.settings.balance) * share;
         if (m_hips_hold == NO_JOINT)
             m_hips_hold = world.hold_body(body.bones[0].body);
-        const auto stood = body.wanted[0].position + m_drift;
+        const auto along =
+            spring_of(mass, 0.9f, 0.9f, (weight * 0.8f * body.settings.balance + mass * m_drive) * share);
+        const auto stood = body.wanted[0].position + m_drift + m_pace * (along.damping / along.stiffness);
         const f32 height = std::lerp(m_rise_from, body.wanted[0].position.y - body.floor, m_risen);
         world.drive_hold(m_hips_hold,
                          {.position = {stood.x, senses.ground + height, stood.z},
                           .rotation = body.wanted[0].rotation,
-                          .along = spring_of(mass, 0.9f, 0.9f, weight * 0.8f * body.settings.balance * share),
+                          .along = along,
                           .up = senses.has_ground ? spring_of(mass, 3.0f, 1.0f, weight * 1.8f * share) : Spring{},
                           .turn = spring_of(spin, 2.5f, 1.0f, torque)});
         const i32 chest = m_arms.empty() ? -1 : body.plan.parts[m_arms[0].parts[0]].parent;
@@ -292,8 +298,9 @@ namespace star::physics {
         const auto part = static_cast<std::size_t>(chest);
         if (m_chest_hold == NO_JOINT)
             m_chest_hold = world.hold_body(body.bones[part].body);
+        const f32 firm = std::max(1.0f - 1.8f * std::ranges::max(m_numb), 0.05f);
         world.drive_hold(m_chest_hold, {.rotation = body.wanted[part].rotation,
-                                        .turn = spring_of(spin * 0.6f, 2.5f, 1.0f, torque * 0.7f)});
+                                        .turn = spring_of(spin * 0.6f * firm, 2.5f, 1.0f, torque * 0.7f * firm)});
     }
 
     void RagdollReflexes::let_down(PhysicsWorld& world) const {
@@ -303,7 +310,10 @@ namespace star::physics {
 
     void RagdollReflexes::stand(PhysicsWorld& world, const RagdollBody& body, const Senses& senses, const f32 dt) {
         const auto moved = flat(body.wanted[0].position - m_last_wanted) + flat(m_taken);
+        const auto faster = (moved / dt - m_pace) * std::min(dt * 12.0f, 1.0f);
         const bool is_walking = moved.length() > WALKING_SPEED * dt || are_feet_moving(body, dt);
+        m_pace += faster;
+        m_drive = faster.length() / dt + (is_walking ? GRAVITY * 0.6f : 0.0f);
         m_drift.y = senses.ground - body.floor;
         if (body.settings.takes_steps && m_legs.size() == 2 && !is_walking)
             keep_feet(world, body, senses, dt);
@@ -312,9 +322,14 @@ namespace star::physics {
         if (m_mood != Mood::Standing)
             return;
         m_airborne = senses.has_ground ? 0.0f : m_airborne + dt;
-        const f32 away = flat(senses.hips - body.wanted[0].position - m_drift).length();
+        const f32 away = flat(senses.hips - body.wanted[0].position - m_drift).length() - m_pace.length() * 0.3f;
         const f32 standing = body.wanted[0].position.y - body.floor;
-        if (senses.up.y < LEAST_UPRIGHT || away > m_hip_height * 0.75f || m_airborne > 0.35f ||
+        const f32 thrown = flat(senses.velocity - m_pace).length() * std::sqrt(m_hip_height / GRAVITY);
+        const bool is_swept =
+            is_walking && std::ranges::max(m_numb) > 0.2f && thrown > m_hip_height * (0.8f + body.settings.balance);
+        if (away > m_hip_height * LEFT_BEHIND)
+            m_troubled = TROUBLED_SECONDS;
+        if (is_swept || senses.up.y < LEAST_UPRIGHT || away > m_hip_height * 0.75f || m_airborne > 0.35f ||
             (senses.has_ground && senses.hips.y - senses.ground < standing * 0.55f)) {
             change_mood(Mood::Falling);
             return;
@@ -323,7 +338,7 @@ namespace star::physics {
     }
 
     void RagdollReflexes::fall(const RagdollBody& body, const Senses& senses) {
-        if (!body.settings.protects)
+        if (!body.settings.protects || senses.hips.y - senses.ground < m_hip_height * 0.35f)
             return;
         const auto lean = flat(senses.velocity).length() > 0.4f ? flat(senses.velocity) : flat(senses.up);
         const auto way = straight(lean, Vector3::forward());
@@ -400,6 +415,7 @@ namespace star::physics {
             return;
         }
         m_is_limp = false;
+        m_troubled = std::max(m_troubled - dt, 0.0f);
         notice_hits(world, body, dt);
         const auto senses = sense(world, body);
         for (u32 i = 0; i < body.bones.size(); ++i) {

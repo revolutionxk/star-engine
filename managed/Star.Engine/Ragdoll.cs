@@ -17,6 +17,6 @@ public sealed unsafe partial class Ragdoll
     /// <summary>Gives the skeleton back to the animation.</summary>
     public void StandUp() => State = RagdollState.Animated;
 
-    /// <summary>Hits the bone closest to a place in the world. It has to be alive or limp.</summary>
+    /// <summary>Hits the bone closest to a place in the world. Nothing happens while it is only animated.</summary>
     public void Push(Vector3 impulse, Vector3 point) => Native.Functions.RagdollPush(Entity.Id, &impulse, &point);
 }

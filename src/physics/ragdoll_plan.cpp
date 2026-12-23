@@ -165,15 +165,16 @@ namespace star::physics {
             if (chain.size() < 2)
                 continue;
             const auto tip = tip_of(plan, rest, chain.back());
-            const f32 start = place(chain.front()).y;
-            if (tip.y < lowest + height * 0.15f && start > lowest + height * 0.25f) {
+            const auto start = place(chain.front());
+            const auto way = tip - start;
+            if (tip.y < lowest + height * 0.15f && start.y > lowest + height * 0.25f) {
                 const auto end = chain.size() > 2 ? place(chain[2]) : tip;
                 toes += tip - end;
                 const auto& last = plan.parts[chain[std::min<std::size_t>(chain.size() - 1, 2)]];
                 const f32 sole = last.capsule.radius * std::abs(rest[last.joint].decompose().scale.x);
                 plan.ankle = std::max({plan.ankle, end.y - lowest, sole});
                 plan.legs.push_back(chain);
-            } else if (start > place(0).y + height * 0.12f && tip.y < highest - height * 0.02f)
+            } else if (start.y > place(0).y + height * 0.12f && way.y < std::hypot(way.x, way.z))
                 plan.arms.push_back(chain);
         }
         const auto root = rest[plan.parts[0].joint].decompose();

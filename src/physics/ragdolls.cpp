@@ -8,6 +8,7 @@
 
 #include "star/ecs/world.hpp"
 #include "star/ecs/world_transform.hpp"
+#include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/ragdoll.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/rig/rig.hpp"
@@ -15,10 +16,31 @@
 namespace star::physics {
     constexpr f32 FASTEST_START = 30.0f;
     constexpr f32 HARD_PUSH = 260.0f;
+    constexpr f32 LONGEST_JUMP = 1.0f;
+    constexpr f32 REACTION_SECONDS = 0.06f;
 
     static Matrix4 matrix_of(const math::Placement<f32>& place) {
         return Matrix4::translate(place.position) * Matrix4::from_quaternion(place.rotation) *
                Matrix4::scale(place.scale);
+    }
+
+    static std::vector<Matrix4> mix(const resources::Rig& rig, const std::vector<Matrix4>& from,
+                                    const std::vector<Matrix4>& to, const f32 amount) {
+        if (amount <= 0.0f || amount >= 1.0f)
+            return amount <= 0.0f ? from : to;
+        std::vector<Matrix4> mixed;
+        mixed.reserve(from.size());
+        for (std::size_t i = 0; i < from.size(); ++i) {
+            if (rig.joints[i].parent < 0) {
+                mixed.push_back(matrix_of(resources::blend(from[i].decompose(), to[i].decompose(), amount)));
+                continue;
+            }
+            const auto parent = static_cast<std::size_t>(rig.joints[i].parent);
+            const auto start = (from[parent].inversed() * from[i]).decompose();
+            const auto end = (to[parent].inversed() * to[i]).decompose();
+            mixed.push_back(mixed[parent] * matrix_of(resources::blend(start, end, amount)));
+        }
+        return mixed;
     }
 
     static Vector3 held_back(const Vector3& velocity) {
@@ -106,20 +128,44 @@ namespace star::physics {
                 doll.reflexes.act(m_bodies, body_of(doll), dt);
     }
 
-    void Ragdolls::go_along(const ecs::Entity& entity, Doll& doll) const {
-        const auto mover = group_above(entity);
-        auto* transform = mover.get_mut<components::Transform>();
-        if (!transform || !doll.settings.moves_entity || doll.bones.empty())
-            return;
-        const auto drift = doll.reflexes.take_drift();
-        if (drift.length_squared() < 1e-10f)
-            return;
-        const auto place = ecs::world_position(mover) + drift;
-        const auto parent = mover.parent();
-        transform->position = parent.is_valid() ? ecs::world_to_local(parent, place) : place;
+    void Ragdolls::notice_jumps(const ecs::Entity& entity, Doll& doll, const f32 delta_time) {
+        const auto place = ecs::world_position(group_above(entity));
+        const f32 furthest = LONGEST_JUMP + FASTEST_START * delta_time;
+        if (!doll.bones.empty() && place.distance_squared_to(doll.place) > furthest * furthest) {
+            let_go(doll);
+            doll.animated.clear();
+        }
     }
 
-    void Ragdolls::show_bodies(const Doll& doll, std::vector<Matrix4>& joints, const f32 alpha) const {
+    void Ragdolls::go_along(const ecs::Entity& entity, Doll& doll) const {
+        const auto mover = group_above(entity);
+        doll.place = ecs::world_position(mover);
+        auto* transform = mover.get_mut<components::Transform>();
+        const bool is_calm = doll.settings.state == RagdollState::Reacts && doll.share <= 0.0f;
+        if (!transform || !doll.settings.moves_entity || doll.bones.empty() || is_calm)
+            return;
+        auto drift = doll.reflexes.take_drift();
+        if (mover.has<components::CharacterController>())
+            drift.y = 0.0f;
+        if (drift.length_squared() < 1e-10f)
+            return;
+        doll.place += drift;
+        const auto parent = mover.parent();
+        transform->position = parent.is_valid() ? ecs::world_to_local(parent, doll.place) : doll.place;
+    }
+
+    void Ragdolls::take_pushes(Doll& doll) {
+        for (const auto& [impulse, point] : std::exchange(doll.pushes, {})) {
+            if (doll.bones.empty())
+                return;
+            const auto away = [&point](const Bone& bone) { return bone.now.position.distance_squared_to(point); };
+            m_bodies.apply_impulse_at(std::ranges::min_element(doll.bones, {}, away)->body, impulse, point);
+            doll.reflexes.feel(body_of(doll), point, impulse.length() / HARD_PUSH);
+        }
+    }
+
+    std::vector<Matrix4> Ragdolls::pose_of_bodies(const Doll& doll, const std::vector<Matrix4>& joints,
+                                                  const f32 alpha) {
         std::vector<Matrix4> moved;
         for (std::size_t i = 0; i < doll.bones.size(); ++i) {
             const auto& [body, joint, before, now] = doll.bones[i];
@@ -127,8 +173,10 @@ namespace star::physics {
                                        before.rotation.slerp(now.rotation, alpha), now.scale}) *
                             joints[doll.plan->parts[i].joint].inversed());
         }
-        for (std::size_t joint = 0; joint < joints.size(); ++joint)
-            joints[joint] = moved[static_cast<std::size_t>(std::max(doll.plan->part_of[joint], 0))] * joints[joint];
+        auto pose = joints;
+        for (std::size_t joint = 0; joint < pose.size(); ++joint)
+            pose[joint] = moved[static_cast<std::size_t>(std::max(doll.plan->part_of[joint], 0))] * pose[joint];
+        return pose;
     }
 
     void Ragdolls::let_go(Doll& doll) {
@@ -154,49 +202,55 @@ namespace star::physics {
         if (doll.plan->parts.empty())
             return;
 
+        doll.settings = *ragdoll;
+        notice_jumps(entity, doll, delta_time);
         go_along(entity, doll);
         const auto world = ecs::world_matrix(entity);
-        for (auto& joint : joints)
-            joint = world * joint;
+        const auto back = world.inversed();
         auto animated = joints;
-        doll.settings = *ragdoll;
+        for (auto& joint : animated)
+            joint = world * joint;
         doll.floor = ecs::world_position(entity).y;
         doll.wanted.clear();
         for (const auto& part : doll.plan->parts)
-            doll.wanted.push_back(joints[part.joint].decompose());
+            doll.wanted.push_back(animated[part.joint].decompose());
 
         const bool is_body = ragdoll->state != RagdollState::Animated;
-        if (is_body && doll.bones.empty())
-            fall(entity, *ragdoll, doll, joints, delta_time);
-        else if (!is_body && !doll.bones.empty()) {
+        if (is_body && doll.bones.empty()) {
+            fall(entity, *ragdoll, doll, animated, delta_time);
+            doll.share = 0.0f;
+        } else if (!is_body && !doll.bones.empty()) {
             let_go(doll);
             doll.recovering = ragdoll->recovers;
+            for (auto& joint : doll.shown)
+                joint = back * joint;
         }
-        for (const auto& [impulse, point] : std::exchange(doll.pushes, {})) {
-            if (doll.bones.empty())
-                break;
-            const auto away = [&point](const Bone& bone) { return bone.now.position.distance_squared_to(point); };
-            m_bodies.apply_impulse_at(std::ranges::min_element(doll.bones, {}, away)->body, impulse, point);
-            doll.reflexes.feel(body_of(doll), point, impulse.length() / HARD_PUSH);
-        }
+        take_pushes(doll);
 
         if (!doll.bones.empty()) {
-            show_bodies(doll, joints, alpha);
-            const auto& root = joints[doll.plan->parts.front().joint];
-            ragdoll->position = {root[3].x, root[3].y, root[3].z};
-            doll.shown = joints;
-        } else if (doll.recovering > 0.0f && doll.shown.size() == joints.size()) {
-            const f32 left = math::smoothstep(0.0f, 1.0f, doll.recovering / std::max(ragdoll->recovers, 1e-3f));
+            const f32 recovery = std::max(ragdoll->recovers, 1e-3f);
+            const bool was_shown = doll.share > 0.0f;
+            if (ragdoll->state != RagdollState::Reacts)
+                doll.share = 1.0f;
+            else
+                doll.share += doll.reflexes.is_troubled() ? delta_time / REACTION_SECONDS : -delta_time / recovery;
+            doll.share = std::clamp(doll.share, 0.0f, 1.0f);
+            const auto bodies = pose_of_bodies(doll, animated, alpha);
+            doll.shown = mix(rig, animated, bodies, math::smoothstep(0.0f, 1.0f, doll.share) * ragdoll->weight);
+            const auto& hips = bodies[doll.plan->parts.front().joint];
+            ragdoll->position = {hips[3].x, hips[3].y, hips[3].z};
             for (std::size_t i = 0; i < joints.size(); ++i)
-                joints[i] = matrix_of(resources::blend(joints[i].decompose(), doll.shown[i].decompose(), left));
+                joints[i] = back * doll.shown[i];
+            if (was_shown && doll.share <= 0.0f)
+                let_go(doll);
+        } else if (doll.recovering > 0.0f && doll.shown.size() == joints.size()) {
+            joints = mix(rig, joints, doll.shown,
+                         math::smoothstep(0.0f, 1.0f, doll.recovering / std::max(ragdoll->recovers, 1e-3f)));
             doll.recovering -= delta_time;
         }
         ragdoll->has_fallen = !doll.bones.empty() && (ragdoll->state == RagdollState::Limp ||
                                                       doll.reflexes.mood() != RagdollReflexes::Mood::Standing);
         doll.animated = std::move(animated);
-        const auto back = world.inversed();
-        for (auto& joint : joints)
-            joint = back * joint;
     }
 
     void Ragdolls::push(const ecs::Entity& entity, const Vector3& impulse, const Vector3& point) {

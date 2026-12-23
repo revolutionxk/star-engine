@@ -52,6 +52,10 @@ namespace star::physics {
             return std::exchange(m_drift, {});
         }
 
+        [[nodiscard]] bool is_troubled() const noexcept {
+            return m_mood != Mood::Standing || m_troubled > 0.0f;
+        }
+
         [[nodiscard]] Mood mood() const noexcept {
             return m_mood;
         }
@@ -120,6 +124,8 @@ namespace star::physics {
         Vector3 m_usual_lean{};
         bool m_is_limp{false};
         Vector3 m_last_wanted{};
+        Vector3 m_pace{};
+        f32 m_drive{0.0f};
         Mood m_mood{Mood::Standing};
         f32 m_hip_height{1.0f};
         f32 m_since{0.0f};

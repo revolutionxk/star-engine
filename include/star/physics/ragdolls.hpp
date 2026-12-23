@@ -84,13 +84,18 @@ namespace star::physics {
             std::vector<Matrix4> shown;
             std::vector<Push> pushes;
             f32 recovering{0.0f};
+            f32 share{0.0f};
+            Vector3 place;
         };
 
         void fall(const ecs::Entity& entity, const components::Ragdoll& ragdoll, Doll& doll,
                   const std::vector<Matrix4>& joints, f32 delta_time);
         [[nodiscard]] static RagdollBody body_of(const Doll& doll);
         void go_along(const ecs::Entity& entity, Doll& doll) const;
-        void show_bodies(const Doll& doll, std::vector<Matrix4>& joints, f32 alpha) const;
+        void notice_jumps(const ecs::Entity& entity, Doll& doll, f32 delta_time);
+        void take_pushes(Doll& doll);
+        [[nodiscard]] static std::vector<Matrix4> pose_of_bodies(const Doll& doll, const std::vector<Matrix4>& joints,
+                                                                 f32 alpha);
         void let_go(Doll& doll);
 
         PhysicsWorld& m_bodies;

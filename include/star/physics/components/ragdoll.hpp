@@ -7,6 +7,7 @@
 namespace star::physics {
     enum class RagdollState : u8 {
         Animated,
+        Reacts,
         Alive,
         Limp
     };
@@ -29,6 +30,7 @@ namespace star::components {
         f32 gets_up{2.0f};
         bool moves_entity{true};
         f32 recovers{0.4f};
+        f32 weight{1.0f};
 
         Vector3 position;
         bool has_fallen{false};
@@ -42,9 +44,10 @@ namespace star {
         static constexpr std::string_view name = "Ragdoll";
         static constexpr bool is_component = true;
         static constexpr auto fields = std::make_tuple(
-            field("state", "State", &Ragdoll::state) | attr::EnumOptions("Animated", "Alive", "Limp") |
+            field("state", "State", &Ragdoll::state) | attr::EnumOptions("Animated", "Reacts", "Alive", "Limp") |
                 attr::Tooltip{"Alive is a body of bones and muscles that follows the animation, keeps its balance and "
-                              "feels what hits it. Limp has no muscles"},
+                              "feels what hits it. Reacts shows the animation, and that body only while something "
+                              "hits it. Limp has no muscles"},
             field("mass", "Mass", &Ragdoll::mass) | attr::Speed{0.5f} | attr::Range{0.1f, 100000.0f} |
                 attr::Tooltip{"Kilograms of the whole body"},
             field("thickness", "Thickness", &Ragdoll::thickness) | attr::Speed{0.01f} | attr::Range{0.1f, 4.0f} |
@@ -67,6 +70,8 @@ namespace star {
                 attr::Tooltip{"Seconds on the ground. 0 stays there"},
             field("moves_entity", "Moves the entity", &Ragdoll::moves_entity) |
                 attr::Tooltip{"The entity goes where the steps and the falls take the body"},
+            field("weight", "Physics", &Ragdoll::weight) | attr::Speed{0.01f} | attr::Range{0.0f, 1.0f} |
+                attr::Tooltip{"How much of the pose comes from the physics. The rest is the animation"},
             field("recovers", "Recovers in", &Ragdoll::recovers) | attr::Speed{0.01f} | attr::Range{0.0f, 10.0f} |
                 attr::Tooltip{"Seconds to go from the physics back to the animation"},
 

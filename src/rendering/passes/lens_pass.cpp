@@ -23,7 +23,7 @@ namespace star::rendering {
     constexpr std::array<f32, 5> FOCUS_TAPS{0.0f, 20.0f, 32.0f, 48.0f, 80.0f};
     constexpr f32 SHUTTER = 1.0f / 48.0f;
     constexpr f32 TILES_ALONG_HEIGHT = 40.0f;
-    constexpr std::array<f32, 5> MOTION_TAPS{0.0f, 6.0f, 10.0f, 16.0f, 28.0f};
+    constexpr std::array<f32, 5> MOTION_TAPS{0.0f, 8.0f, 14.0f, 24.0f, 40.0f};
 
     static const CameraSnapshot* lens_of(const FrameContext& frame, const PostProcessSettings& settings) {
         const bool sees_the_game = frame.view && !frame.view->camera && !frame.view->is_capture;

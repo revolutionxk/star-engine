@@ -11,7 +11,7 @@ SAMPLER2D(s_tiles, 3);
 uniform vec4 u_motion;
 uniform vec4 u_motionTiles;
 
-#define MOST_TAPS 32
+#define MOST_TAPS 40
 
 float awayAt(float depth)
 {

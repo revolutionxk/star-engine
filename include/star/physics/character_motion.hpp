@@ -20,8 +20,6 @@ namespace star::physics {
         void blend(const ecs::World& world, f32 alpha);
         void reset();
 
-        [[nodiscard]] BodyHandle body_of(u64 entity) const;
-
       private:
         struct State {
             CharacterHandle handle{NO_CHARACTER};

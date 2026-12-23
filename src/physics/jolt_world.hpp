@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <mutex>
 #include <ranges>
@@ -11,6 +12,7 @@
 #include <unordered_set>
 #include <utility>
 
+#include "collision_shapes.hpp"
 #include "star/physics/physics_world.hpp"
 
 // clang-format off
@@ -21,15 +23,15 @@
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
+#include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/RayCast.h>
-#include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
-#include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/RegisterTypes.h>
 // clang-format on
@@ -84,20 +86,70 @@ namespace star::physics {
         }
     };
 
-    class SolidBodyFilter final : public BodyFilter {
-      public:
-        explicit SolidBodyFilter(const BodyID& ignored) : m_ignored(ignored) {}
+    [[nodiscard]] inline CollisionGroup group_of(const u64 entity) {
+        const auto id = static_cast<CollisionGroup::GroupID>(entity);
+        return {nullptr, entity != 0 ? id : CollisionGroup::cInvalidGroup, CollisionGroup::cInvalidSubGroup};
+    }
 
-        bool ShouldCollide(const BodyID& body) const override {
-            return body != m_ignored;
-        }
+    [[nodiscard]] inline bool is_same_group(const CollisionGroup& a, const CollisionGroup& b) {
+        return a.GetGroupID() != CollisionGroup::cInvalidGroup && a.GetGroupID() == b.GetGroupID();
+    }
+
+    class OtherGroups : public BodyFilter {
+      public:
+        explicit OtherGroups(const u64 group) : m_group(group_of(group)) {}
 
         bool ShouldCollideLocked(const Body& body) const override {
-            return !body.IsSensor();
+            return !is_same_group(m_group, body.GetCollisionGroup());
         }
 
       private:
-        BodyID m_ignored;
+        CollisionGroup m_group;
+    };
+
+    class SolidOtherGroups final : public OtherGroups {
+      public:
+        using OtherGroups::OtherGroups;
+
+        bool ShouldCollideLocked(const Body& body) const override {
+            return !body.IsSensor() && OtherGroups::ShouldCollideLocked(body);
+        }
+    };
+
+    struct Surface {
+        f32 friction{0.0f};
+        f32 restitution{0.0f};
+    };
+
+    class Surfaces {
+      public:
+        void keep(const BodyID& body, std::vector<Surface> of_parts) {
+            m_parts[body] = std::move(of_parts);
+        }
+
+        void forget(const BodyID& body) {
+            m_parts.erase(body);
+        }
+
+        void mix(const Body& first, const Body& second, const ContactManifold& manifold,
+                 ContactSettings& settings) const {
+            const auto a = at(first, manifold.mSubShapeID1);
+            const auto b = at(second, manifold.mSubShapeID2);
+            settings.mCombinedFriction = std::sqrt(a.friction * b.friction);
+            settings.mCombinedRestitution = std::max(a.restitution, b.restitution);
+        }
+
+      private:
+        [[nodiscard]] Surface at(const Body& body, const SubShapeID& part) const {
+            const auto known = m_parts.find(body.GetID());
+            if (known == m_parts.end() || body.GetShape()->GetSubType() != EShapeSubType::StaticCompound)
+                return {body.GetFriction(), body.GetRestitution()};
+            SubShapeID rest;
+            return known
+                ->second[static_cast<const StaticCompoundShape*>(body.GetShape())->GetSubShapeIndexFromID(part, rest)];
+        }
+
+        std::unordered_map<BodyID, std::vector<Surface>> m_parts;
     };
 
     class JoltInitGuard {
@@ -124,8 +176,23 @@ namespace star::physics {
 
     class ContactLog final : public ContactListener {
       public:
+        explicit ContactLog(const Surfaces& surfaces) : m_surfaces(surfaces) {}
+
+        ValidateResult OnContactValidate(const Body& first, const Body& second, RVec3Arg,
+                                         const CollideShapeResult&) override {
+            return is_same_group(first.GetCollisionGroup(), second.GetCollisionGroup())
+                       ? ValidateResult::RejectAllContactsForThisBodyPair
+                       : ValidateResult::AcceptAllContactsForThisBodyPair;
+        }
+
+        void OnContactPersisted(const Body& first, const Body& second, const ContactManifold& manifold,
+                                ContactSettings& settings) override {
+            m_surfaces.mix(first, second, manifold, settings);
+        }
+
         void OnContactAdded(const Body& first, const Body& second, const ContactManifold& manifold,
-                            ContactSettings&) override {
+                            ContactSettings& settings) override {
+            m_surfaces.mix(first, second, manifold, settings);
             const bool is_trigger = first.IsSensor() || second.IsSensor();
             if (!is_trigger && (m_characters.contains(first.GetID()) || m_characters.contains(second.GetID())))
                 return;
@@ -227,6 +294,7 @@ namespace star::physics {
             m_touching.erase(state);
         }
 
+        const Surfaces& m_surfaces;
         std::mutex m_mutex;
         std::vector<std::pair<Pair, Contact>> m_added;
         std::vector<Pair> m_removed;
@@ -252,7 +320,9 @@ namespace star::physics {
         JobSystemThreadPool job_system{cMaxPhysicsJobs, cMaxPhysicsBarriers,
                                        std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1)};
         PhysicsSystem physics_system;
-        ContactLog contacts;
+        Surfaces surfaces;
+        ContactLog contacts{surfaces};
+        CollisionShapes shapes;
         std::unordered_map<CharacterHandle, Character> characters;
         CharacterHandle next_character{1};
 
@@ -276,12 +346,4 @@ namespace star::physics {
             bodies.ActivateBodiesInAABox(bounds, {}, {});
         }
     };
-
-    [[nodiscard]] inline Vec3 to_jolt(const math::Vector3& v) {
-        return {v.x, v.y, v.z};
-    }
-
-    [[nodiscard]] inline math::Vector3 from_jolt(const Vec3& v) {
-        return {v.GetX(), v.GetY(), v.GetZ()};
-    }
 } // namespace star::physics

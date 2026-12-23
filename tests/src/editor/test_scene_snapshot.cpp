@@ -113,7 +113,7 @@ TEST_CASE("Undo still works after a play session", "[editor][snapshot]") {
         stack.push(std::make_unique<DestroyEntityCommand>(world, crate, "Delete"));
         (void)scene.create_entity("Debris");
 
-        physics.reset(world);
+        physics.reset();
         snapshot.restore();
         stack.resume();
 

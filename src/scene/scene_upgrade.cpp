@@ -1,8 +1,11 @@
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <utility>
 
 #include "star/math/json.hpp"
+#include "star/scene/prefab.hpp"
 #include "star/scene/scene_serializer.hpp"
 
 namespace star::scene {
@@ -159,6 +162,74 @@ namespace star::scene {
         });
     }
 
+    static nlohmann::json* object_in(nlohmann::json& node, const char* key) {
+        const auto found = node.find(key);
+        return found != node.end() && found->is_object() ? &*found : nullptr;
+    }
+
+    static void move_surface_to_collider(nlohmann::json& components, const bool is_whole) {
+        auto* body = object_in(components, "RigidBody");
+        if (!body || (is_whole && !components.contains("Collider")))
+            return;
+        for (const auto& [key, old_default] : {std::pair{"friction", 0.2f}, std::pair{"restitution", 0.0f}}) {
+            if (const auto value = body->find(key); value != body->end())
+                components["Collider"][key] = *value;
+            else if (is_whole)
+                components["Collider"][key] = old_default;
+            body->erase(key);
+        }
+        if (!is_whole && body->empty())
+            components.erase("RigidBody");
+    }
+
+    static void take_scale_out_of_collider(nlohmann::json& components, const Vector3& scale) {
+        auto* collider = object_in(components, "Collider");
+        if (!collider)
+            return;
+        const auto divided = [](const f32 size, const f32 by) { return size / std::max(std::abs(by), 1e-6f); };
+        const auto shape = collider->find("shape");
+        const bool is_known = shape != collider->end();
+        const auto is = [&](const char* name, const int number) {
+            return !is_known || *shape == name || *shape == number;
+        };
+        const f32 across = std::max(std::abs(scale.x), std::abs(scale.z));
+        if (const auto half = collider->find("half_extents"); half != collider->end() && is("Box", 0)) {
+            const auto size = half->get<Vector3>();
+            *half = Vector3{divided(size.x, scale.x), divided(size.y, scale.y), divided(size.z, scale.z)};
+        }
+        if (const auto radius = collider->find("radius"); radius != collider->end())
+            if (is("Sphere", 1) || is("Capsule", 2))
+                *radius = divided(radius->get<f32>(), is("Capsule", 2) ? across : std::max(across, std::abs(scale.y)));
+        if (const auto height = collider->find("half_height"); height != collider->end() && is("Capsule", 2))
+            *height = divided(height->get<f32>(), scale.y);
+    }
+
+    static void let_colliders_follow_scale(nlohmann::json& node, const Vector3& scale_above, const bool is_whole) {
+        if (!node.is_object())
+            return;
+        auto scale = scale_above;
+        if (auto* components = object_in(node, "components")) {
+            if (auto* transform = object_in(*components, "Transform"))
+                scale = scale * transform->value("scale", Vector3{1.0f, 1.0f, 1.0f});
+            move_surface_to_collider(*components, is_whole);
+            take_scale_out_of_collider(*components, scale);
+        }
+        if (const auto children = node.find("children"); children != node.end())
+            for (auto& child : *children)
+                let_colliders_follow_scale(child, scale, is_whole);
+        if (const auto added = node.find("added"); added != node.end())
+            for (auto& child : *added)
+                let_colliders_follow_scale(child, scale, true);
+        if (const auto changes = node.find("changes"); changes != node.end())
+            let_colliders_follow_scale(*changes, scale, false);
+    }
+
+    void upgrade_prefab(nlohmann::json& document) {
+        if (document.value("version", 0u) < 2)
+            let_colliders_follow_scale(document["prefab"], {1.0f, 1.0f, 1.0f}, true);
+        document["version"] = PREFAB_VERSION;
+    }
+
     Result<nlohmann::json, SceneError> upgrade_scene(nlohmann::json document) {
         if (!document.is_object())
             return fail(SceneError::Malformed);
@@ -178,6 +249,9 @@ namespace star::scene {
                 move_sun_to_light(document);
             if (version < 3)
                 turn_lights_with_transforms(document);
+            if (const auto entities = document.find("entities"); version < 4 && entities != document.end())
+                for (auto& entity : *entities)
+                    let_colliders_follow_scale(entity, {1.0f, 1.0f, 1.0f}, true);
         } catch (const nlohmann::json::exception& error) {
             return fail(SceneError::Malformed, {}, error.what());
         }

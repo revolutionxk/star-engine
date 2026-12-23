@@ -19,14 +19,18 @@ namespace star::physics {
         return m_impl->contacts.take();
     }
 
+    void PhysicsWorld::take_meshes_from(const resources::ResourceManager& resources) {
+        m_impl->shapes.take_meshes_from(resources);
+    }
+
+    void PhysicsWorld::forget_unused_meshes() {
+        m_impl->shapes.forget_unused();
+    }
+
     BodyHandle PhysicsWorld::create_body(const BodyDesc& desc) const {
-        RefConst<Shape> shape;
-        if (desc.shape == ColliderShape::Sphere)
-            shape = new SphereShape(desc.radius);
-        else if (desc.shape == ColliderShape::Capsule)
-            shape = new CapsuleShape(desc.half_height, desc.radius);
-        else
-            shape = new BoxShape(Vec3(desc.half_extents.x, desc.half_extents.y, desc.half_extents.z));
+        const auto shape = m_impl->shapes.whole(desc.colliders, desc.motion != MotionType::Dynamic && !desc.is_trigger);
+        if (!shape)
+            return INVALID_BODY;
 
         EMotionType motion = EMotionType::Dynamic;
         switch (desc.motion) {
@@ -46,11 +50,16 @@ namespace star::physics {
         BodyCreationSettings settings(shape, RVec3(desc.position.x, desc.position.y, desc.position.z),
                                       Quat(desc.rotation.x, desc.rotation.y, desc.rotation.z, desc.rotation.w), motion,
                                       layer);
-        settings.mFriction = desc.friction;
-        settings.mRestitution = desc.restitution;
+        settings.mFriction = desc.colliders.front().friction;
+        settings.mRestitution = desc.colliders.front().restitution;
         settings.mIsSensor = desc.is_trigger;
         settings.mCollideKinematicVsNonDynamic = desc.is_trigger;
         settings.mUserData = desc.owner;
+        settings.mCollisionGroup = group_of(desc.group);
+        if (shape->MustBeStatic()) {
+            settings.mOverrideMassProperties = EOverrideMassProperties::MassAndInertiaProvided;
+            settings.mMassPropertiesOverride = {1.0f, Mat44::sIdentity()};
+        }
         if (desc.locks_rotation)
             settings.mAllowedDOFs =
                 EAllowedDOFs::TranslationX | EAllowedDOFs::TranslationY | EAllowedDOFs::TranslationZ;
@@ -58,6 +67,12 @@ namespace star::physics {
         BodyInterface& bodies = m_impl->physics_system.GetBodyInterface();
         const BodyID id = bodies.CreateAndAddBody(settings, motion == EMotionType::Static ? EActivation::DontActivate
                                                                                           : EActivation::Activate);
+        if (desc.colliders.size() > 1) {
+            std::vector<Surface> surfaces;
+            for (const auto& collider : desc.colliders)
+                surfaces.push_back({collider.friction, collider.restitution});
+            m_impl->surfaces.keep(id, std::move(surfaces));
+        }
         return id.GetIndexAndSequenceNumber();
     }
 
@@ -69,6 +84,7 @@ namespace star::physics {
         BodyInterface& bodies = m_impl->physics_system.GetBodyInterface();
         bodies.RemoveBody(id);
         bodies.DestroyBody(id);
+        m_impl->surfaces.forget(id);
     }
 
     bool PhysicsWorld::body_transform(const BodyHandle handle, Vector3& out_position, Quaternion& out_rotation) const {
@@ -144,11 +160,11 @@ namespace star::physics {
     }
 
     std::optional<BodyHit> PhysicsWorld::raycast(const Ray& ray, const f32 max_distance,
-                                                 const BodyHandle ignored) const {
+                                                 const u64 ignored_group) const {
         const auto way = ray.direction * max_distance;
         const RRayCast cast{RVec3(ray.origin.x, ray.origin.y, ray.origin.z), Vec3(way.x, way.y, way.z)};
         RayCastResult hit;
-        const SolidBodyFilter filter{BodyID{ignored}};
+        const SolidOtherGroups filter{ignored_group};
         if (!m_impl->physics_system.GetNarrowPhaseQuery().CastRay(cast, hit, {}, {}, filter))
             return std::nullopt;
 

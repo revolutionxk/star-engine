@@ -5,6 +5,7 @@
 #include <ranges>
 #include <utility>
 
+#include "../core/collider_fit.hpp"
 #include "../core/commands/entity_commands.hpp"
 #include "../core/visuals.hpp"
 #include "../editor_window.hpp"
@@ -23,6 +24,7 @@
 #include "star/rendering/material_property.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound.hpp"
+#include "star/runtime/collision_meshes.hpp"
 #include "star/scene/components/prefab_instance.hpp"
 #include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
@@ -302,6 +304,8 @@ namespace star::editor {
                         return decides() && entity.get<components::SoundSource>()->is_3d;
                     };
         }
+        if (type.id == reflection::id_of<components::Collider>())
+            add_collider_shape(section.properties, own, entity, edit);
         if (type.id == reflection::id_of<components::Morphs>())
             add_morphs(section.properties, entity, edit);
         if (type.id == reflection::id_of<components::MaterialInstance>())
@@ -405,6 +409,58 @@ namespace star::editor {
             });
     }
 
+    void InspectorPanel::add_collider_shape(PropertyList& list, const std::size_t own, const ecs::Entity& entity,
+                                            const Edit& edit) const {
+        using physics::ColliderShape;
+        auto& resources = m_editor.resources();
+        const auto shape_is = [entity](const std::initializer_list<ColliderShape> shapes) {
+            return [entity, wanted = std::vector<ColliderShape>{shapes}] {
+                return std::ranges::contains(wanted, entity.get<components::Collider>()->shape);
+            };
+        };
+        for (auto& property : list.all() | std::views::drop(own))
+            if (property.label == "Half size")
+                property.is_enabled = shape_is({ColliderShape::Box});
+            else if (property.label == "Radius")
+                property.is_enabled = shape_is({ColliderShape::Sphere, ColliderShape::Capsule});
+            else if (property.label == "Half height")
+                property.is_enabled = shape_is({ColliderShape::Capsule});
+
+        auto& slot = list.add_asset(
+            "Mesh", "box",
+            [&resources, entity] {
+                const auto own_mesh = entity.get<components::Collider>()->mesh;
+                std::vector<physics::PlacedMesh> shown;
+                if (!own_mesh.is_valid())
+                    runtime::meshes_shown_by(entity, shown);
+                return resources.id_of(shown.empty() ? own_mesh : shown.front().mesh).name;
+            },
+            [this, &resources, entity, edit](const std::string& asset) {
+                const auto mesh = resources.load_mesh({.name = asset + "#m0_p0"});
+                if (!mesh) {
+                    m_editor.notifications().error("The mesh was not used", describe(mesh.error()));
+                    return;
+                }
+                edit.begin();
+                entity.get_mut<components::Collider>()->mesh = *mesh;
+                edit.commit();
+            });
+        slot.tip = "Drop a simpler model here to collide with it instead of the mesh that shows";
+        slot.is_enabled = shape_is({ColliderShape::Hull, ColliderShape::Mesh});
+        slot.is_changed = [entity] { return entity.get<components::Collider>()->mesh.is_valid(); };
+        slot.reset = [entity, edit] {
+            edit.begin();
+            entity.get_mut<components::Collider>()->mesh = {};
+            edit.commit();
+        };
+        list.add_button("Fit to the mesh", [&resources, entity, edit] {
+            edit.begin();
+            auto* collider = entity.get_mut<components::Collider>();
+            *collider = fitted_to_mesh(entity, *collider, resources);
+            edit.commit();
+        });
+    }
+
     void InspectorPanel::add_sound_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
         const auto& resources = m_editor.resources();
         auto& slot = list.add_asset(
@@ -482,6 +538,18 @@ namespace star::editor {
         });
     }
 
+    static std::unique_ptr<Command> add_command(const ecs::Entity& entity, const reflection::TypeId type,
+                                                const std::string& label, const resources::ResourceManager& resources) {
+        auto add = std::make_unique<AddComponentCommand>(entity, type, label);
+        if (type != reflection::id_of<components::Collider>())
+            return add;
+        std::vector<std::unique_ptr<Command>> steps;
+        steps.push_back(std::move(add));
+        steps.push_back(std::make_unique<SetComponentCommand>(entity, type, components::Collider{},
+                                                              first_collider(entity, resources), label));
+        return std::make_unique<GroupCommand>(std::move(steps), label);
+    }
+
     void InspectorPanel::open_add_menu(const Vector2& at) const {
         const auto entity = m_editor.selection().entity();
         std::vector<MenuItem> items;
@@ -497,7 +565,7 @@ namespace star::editor {
                                        .action =
                                            [this, entity, id = type->id, title] {
                                                m_editor.commands().push(
-                                                   std::make_unique<AddComponentCommand>(entity, id, "Add " + title));
+                                                   add_command(entity, id, "Add " + title, m_editor.resources()));
                                            },
                                        .icon = visual_of_component(type->name).icon});
             }

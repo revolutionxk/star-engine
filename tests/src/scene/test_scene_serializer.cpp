@@ -8,9 +8,9 @@
 #include "star/core/file.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
+#include "star/ecs/world_transform.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
-#include "star/ecs/world_transform.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
@@ -171,7 +171,6 @@ TEST_CASE_METHOD(test::ResourcesFixture, "Scenes saved before versions existed s
     CHECK(lamp.get<components::Camera>()->fov_y == 70.0f);
     CHECK(lamp.get<components::Camera>()->near_plane == 0.5f);
     CHECK(lamp.get<components::RigidBody>()->motion == physics::MotionType::Static);
-    CHECK(lamp.get<components::RigidBody>()->body == physics::INVALID_BODY);
     CHECK(lamp.get<components::Collider>()->shape == physics::ColliderShape::Sphere);
     CHECK(lamp.get<components::Collider>()->half_extents == Vector3{4.0f, 5.0f, 6.0f});
     CHECK(lamp.get<components::MeshRenderer>()->mesh == resources.cube_mesh());

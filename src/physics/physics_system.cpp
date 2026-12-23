@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <ranges>
-#include <vector>
+#include <tuple>
+#include <utility>
 
+#include "star/core/logger.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/components/collider.hpp"
@@ -12,21 +14,7 @@
 namespace star::physics {
     PhysicsSystem::PhysicsSystem(const Vector3& gravity) : m_gravity(gravity), m_world(gravity) {}
 
-    static BodyDesc describe_body(const components::RigidBody& rigid_body, const components::Collider& collider) {
-        return {
-            .shape = collider.shape,
-            .half_extents = collider.half_extents,
-            .radius = collider.radius,
-            .half_height = collider.half_height,
-            .motion = rigid_body.motion,
-            .friction = rigid_body.friction,
-            .restitution = rigid_body.restitution,
-            .locks_rotation = rigid_body.locks_rotation,
-            .is_trigger = collider.is_trigger,
-        };
-    }
-
-    PhysicsSystem::Pose PhysicsSystem::Pose::of(const flecs::entity& entity) {
+    PhysicsSystem::Pose PhysicsSystem::Pose::of(const ecs::Entity& entity) {
         return {ecs::world_position(entity), ecs::world_rotation(entity)};
     }
 
@@ -36,64 +24,83 @@ namespace star::physics {
                rotation.w == other.rotation.w;
     }
 
+    void PhysicsSystem::take_meshes_from(const resources::ResourceManager& resources, MeshFinder find_meshes) {
+        m_world.take_meshes_from(resources);
+        m_world.forget_unused_meshes();
+        m_find_meshes = std::move(find_meshes);
+    }
+
     void PhysicsSystem::update(ecs::World& world, const f32 fixed_dt) {
-        const auto& flecs_world = world.native();
-        sync_bodies(flecs_world);
-        accept_moves(flecs_world, true);
-        for (const auto& [body, state] : m_body_states)
+        sync_bodies(world);
+        accept_moves(world, true);
+        follow_entities(world, fixed_dt);
+        for (const auto& state : m_bodies | std::views::values)
             if (state.made_from.motion == MotionType::Kinematic)
-                m_world.carry_body(body, state.current.position, state.current.rotation, fixed_dt);
+                m_world.carry_body(state.body, state.current.position, state.current.rotation, fixed_dt);
 
         m_characters.update(world, m_gravity, fixed_dt);
         m_world.step(fixed_dt);
 
-        for (auto& [body, state] : m_body_states) {
+        for (auto& state : m_bodies | std::views::values) {
             if (state.made_from.motion != MotionType::Dynamic)
                 continue;
             state.previous = state.current;
-            (void)m_world.body_transform(body, state.current.position, state.current.rotation);
+            (void)m_world.body_transform(state.body, state.current.position, state.current.rotation);
         }
-        show(flecs_world, 1.0f);
+        show(world, 1.0f);
         m_characters.blend(world, 1.0f);
     }
 
     void PhysicsSystem::settle(ecs::World& world) {
-        sync_bodies(world.native());
+        sync_bodies(world);
         m_characters.sync(world);
         blend(world, 1.0f);
     }
 
     void PhysicsSystem::blend(ecs::World& world, const f32 alpha) {
-        accept_moves(world.native(), false);
-        show(world.native(), alpha);
+        accept_moves(world, false);
+        show(world, alpha);
         m_characters.blend(world, alpha);
     }
 
-    void PhysicsSystem::reset(ecs::World& world) {
-        for (const auto& body : m_body_states | std::views::keys)
-            m_world.remove_body(body);
-        m_body_states.clear();
+    void PhysicsSystem::reset() {
+        for (const auto& state : m_bodies | std::views::values)
+            m_world.remove_body(state.body);
+        m_bodies.clear();
         m_characters.reset();
         m_world.forget_contacts();
-        world.native().each([](components::RigidBody& rigid_body) { rigid_body.body = INVALID_BODY; });
+    }
+
+    static void collect(const ecs::Entity& entity, const auto& add) {
+        if (entity.has<components::Collider>() && entity.has<components::Transform>())
+            add(entity);
+        for (const auto& child : entity.children())
+            if (!child.has<components::RigidBody>())
+                collect(child, add);
     }
 
     BodyHandle PhysicsSystem::body_of(const ecs::Entity& entity) {
-        const auto* rigid_body = entity.is_valid() ? entity.get<components::RigidBody>() : nullptr;
-        if (!rigid_body || !entity.has<components::Collider>() || !entity.has<components::Transform>())
+        if (!entity.is_valid() || !entity.has<components::RigidBody>() || !entity.has<components::Transform>())
             return INVALID_BODY;
-        if (!owns_body(entity.id(), rigid_body->body))
-            create_body(entity.native());
-        return rigid_body->body;
+        if (const auto known = m_bodies.find({entity.id()}); known != m_bodies.end())
+            return known->second.body;
+
+        std::vector<Part> solids;
+        std::vector<Part> triggers;
+        collect(entity, [&](const ecs::Entity& found) {
+            const bool is_trigger = found.get<components::Collider>()->is_trigger;
+            (is_trigger ? triggers : solids).push_back({entity.id(), is_trigger, found});
+        });
+        const auto& parts = solids.empty() ? triggers : solids;
+        if (parts.empty())
+            return INVALID_BODY;
+        keep_body({entity.id()}, entity, parts);
+        return m_bodies.at({entity.id()}).body;
     }
 
     std::optional<ecs::RaycastHit> PhysicsSystem::raycast(const ecs::World& world, const Ray& ray,
                                                           const f32 max_distance, const ecs::Entity& ignored) const {
-        const auto* own = ignored.is_valid() ? ignored.get<components::RigidBody>() : nullptr;
-        const auto hit = m_world.raycast(ray, max_distance,
-                                         own                  ? own->body
-                                         : ignored.is_valid() ? m_characters.body_of(ignored.id())
-                                                              : INVALID_BODY);
+        const auto hit = m_world.raycast(ray, max_distance, ignored.is_valid() ? group_above(ignored).id() : 0);
         if (!hit || !world.is_alive(hit->owner))
             return std::nullopt;
         return ecs::RaycastHit{.entity = world.entity(hit->owner),
@@ -102,66 +109,105 @@ namespace star::physics {
                                .distance = hit->distance};
     }
 
-    bool PhysicsSystem::owns_body(const u64 entity, const BodyHandle body) const {
-        const auto it = m_body_states.find(body);
-        return it != m_body_states.end() && it->second.entity == entity;
-    }
+    void PhysicsSystem::sync_bodies(const ecs::World& world) {
+        m_parts.clear();
+        world.each<const components::Collider, const components::Transform>(
+            [this](const ecs::Entity& entity, const components::Collider& collider, const auto&) {
+                m_parts.push_back({body_above(entity).id(), collider.is_trigger, entity});
+            });
+        std::ranges::sort(m_parts, {},
+                          [](const Part& part) { return std::tuple{part.owner, part.is_trigger, part.collider.id()}; });
 
-    void PhysicsSystem::sync_bodies(const flecs::world& world) {
-        std::vector<flecs::entity> changed;
-        std::erase_if(m_body_states, [&](const auto& entry) {
-            const auto& [body, state] = entry;
-            if (world.is_alive(state.entity)) {
-                const flecs::entity entity{world, state.entity};
-                const auto* rigid_body = entity.try_get<components::RigidBody>();
-                const auto* collider = entity.try_get<components::Collider>();
-                if (rigid_body && rigid_body->body == body && collider && entity.has<components::Transform>()) {
-                    if (describe_body(*rigid_body, *collider) != state.made_from)
-                        changed.push_back(entity);
-                    return false;
-                }
-            }
-            m_world.remove_body(body);
-            return true;
-        });
-
-        for (const auto& entity : changed) {
-            const auto old = entity.try_get<components::RigidBody>()->body;
-            const auto velocity = m_world.linear_velocity(old);
-            const auto spin = m_world.angular_velocity(old);
-            m_world.remove_body(old);
-            m_body_states.erase(old);
-            create_body(entity);
-            const auto fresh = entity.try_get<components::RigidBody>()->body;
-            m_world.set_linear_velocity(fresh, velocity);
-            m_world.set_angular_velocity(fresh, spin);
+        for (auto& state : m_bodies | std::views::values)
+            state.is_present = false;
+        for (std::size_t begin = 0; begin < m_parts.size();) {
+            const std::span rest{m_parts.begin() + static_cast<std::ptrdiff_t>(begin), m_parts.end()};
+            const auto is_same = [&rest](const Part& part) { return part.owner == rest.front().owner; };
+            const auto all =
+                rest.first(static_cast<std::size_t>(std::ranges::find_if_not(rest, is_same) - rest.begin()));
+            const auto solids = static_cast<std::size_t>(std::ranges::find(all, true, &Part::is_trigger) - all.begin());
+            const auto owner = world.entity(all.front().owner);
+            keep_body({owner.id()}, owner, solids > 0 ? all.first(solids) : all);
+            if (solids > 0)
+                for (std::size_t i = solids; i < all.size(); ++i)
+                    keep_body({all[i].collider.id(), true}, all[i].collider, all.subspan(i, 1));
+            begin += all.size();
         }
-
-        world.each([this](const flecs::entity entity, const components::Transform&,
-                          const components::RigidBody& rigid_body, const components::Collider&) {
-            if (!owns_body(entity.id(), rigid_body.body))
-                create_body(entity);
+        std::erase_if(m_bodies, [this](const auto& entry) {
+            if (!entry.second.is_present)
+                m_world.remove_body(entry.second.body);
+            return !entry.second.is_present;
         });
     }
 
-    void PhysicsSystem::create_body(const flecs::entity& entity) {
-        auto& rigid_body = *entity.try_get_mut<components::RigidBody>();
-        const auto made_from = describe_body(rigid_body, *entity.try_get<components::Collider>());
-        const auto pose = Pose::of(entity);
-        auto desc = made_from;
+    void PhysicsSystem::keep_body(const BodyKey& key, const ecs::Entity& owner, const std::span<const Part> parts) {
+        const auto [entry, is_new] = m_bodies.try_emplace(key);
+        auto& state = entry->second;
+        const auto* rigid_body = key.is_part ? nullptr : owner.get<components::RigidBody>();
+        const bool is_trigger = parts.front().is_trigger;
+        state.is_present = true;
+        state.follows_entity = !rigid_body;
+
+        m_wanted.colliders.clear();
+        for (const auto& part : parts)
+            describe_collider(part.collider, owner, m_find_meshes, m_wanted.colliders);
+        const bool is_carried = key.is_part || (state.has_moved && !is_trigger);
+        m_wanted.motion = rigid_body ? rigid_body->motion : is_carried ? MotionType::Kinematic : MotionType::Static;
+        m_wanted.locks_rotation = rigid_body && rigid_body->locks_rotation;
+        m_wanted.is_trigger = is_trigger;
+        m_wanted.owner = owner.id();
+        m_wanted.group = group_above(owner).id();
+
+        if (is_new) {
+            state.made_from = m_wanted;
+            const auto pose = Pose::of(owner);
+            state.previous = state.current = state.shown = pose;
+            make_body(state, owner, pose);
+            return;
+        }
+        if (m_wanted == state.made_from)
+            return;
+        const auto velocity = m_world.linear_velocity(state.body);
+        const auto spin = m_world.angular_velocity(state.body);
+        m_world.remove_body(state.body);
+        state.made_from = m_wanted;
+        make_body(state, owner, state.current);
+        if (m_wanted.motion == MotionType::Dynamic) {
+            m_world.set_linear_velocity(state.body, velocity);
+            m_world.set_angular_velocity(state.body, spin);
+        }
+    }
+
+    void PhysicsSystem::make_body(BodyState& state, const ecs::Entity& owner, const Pose& pose) const {
+        auto desc = state.made_from;
         desc.position = pose.position;
         desc.rotation = pose.rotation;
-        desc.owner = entity.id();
-        rigid_body.body = m_world.create_body(desc);
-        m_body_states[rigid_body.body] = {
-            .entity = entity.id(), .made_from = made_from, .previous = pose, .current = pose, .shown = pose};
+        state.body = m_world.create_body(desc);
+        if (state.body == INVALID_BODY)
+            STAR_LOG_WARN(LogCategory::Physics, "'{}' collides with nothing, its collider has no mesh", owner.name());
     }
 
-    void PhysicsSystem::accept_moves(const flecs::world& world, const bool are_smooth) {
-        for (auto& [body, state] : m_body_states) {
-            if (!world.is_alive(state.entity))
+    void PhysicsSystem::follow_entities(const ecs::World& world, const f32 dt) {
+        for (auto& [key, state] : m_bodies) {
+            if (!state.follows_entity)
                 continue;
-            const auto pose = Pose::of(flecs::entity{world, state.entity});
+            const auto pose = Pose::of(world.entity(key.entity));
+            if (pose.is_exactly(state.current))
+                continue;
+            state.previous = state.current;
+            state.current = state.shown = pose;
+            if (state.made_from.motion == MotionType::Static) {
+                state.has_moved = true;
+                m_world.set_body_transform(state.body, pose.position, pose.rotation);
+            }
+        }
+    }
+
+    void PhysicsSystem::accept_moves(const ecs::World& world, const bool are_smooth) {
+        for (auto& [key, state] : m_bodies) {
+            if (state.follows_entity || !world.is_alive(key.entity))
+                continue;
+            const auto pose = Pose::of(world.entity(key.entity));
             const bool is_kinematic = state.made_from.motion == MotionType::Kinematic;
             if (are_smooth && is_kinematic)
                 state.previous = state.current;
@@ -171,23 +217,23 @@ namespace star::physics {
                 state.previous = pose;
             state.current = state.shown = pose;
             if (!is_kinematic)
-                m_world.set_body_transform(body, pose.position, pose.rotation);
+                m_world.set_body_transform(state.body, pose.position, pose.rotation);
         }
     }
 
-    void PhysicsSystem::show(const flecs::world& world, const f32 alpha) {
+    void PhysicsSystem::show(const ecs::World& world, const f32 alpha) {
         struct Moving {
-            flecs::entity entity;
+            ecs::Entity entity;
             i32 depth;
             BodyState* state;
         };
 
         std::vector<Moving> moving;
-        for (auto& state : m_body_states | std::views::values) {
-            const flecs::entity entity{world, state.entity};
-            if (state.made_from.motion != MotionType::Static && world.is_alive(state.entity) &&
-                entity.has<components::Transform>())
-                moving.push_back({entity, entity.depth(flecs::ChildOf), &state});
+        for (auto& [key, state] : m_bodies) {
+            if (state.follows_entity || state.made_from.motion == MotionType::Static || !world.is_alive(key.entity))
+                continue;
+            if (const auto entity = world.entity(key.entity); entity.has<components::Transform>())
+                moving.push_back({entity, entity.native().depth(flecs::ChildOf), &state});
         }
         std::ranges::sort(moving, {}, &Moving::depth);
 
@@ -200,8 +246,8 @@ namespace star::physics {
             state->shown = Pose::of(entity);
             if (state->shown.is_exactly(pose))
                 continue;
-            const flecs::entity parent = entity.parent();
-            auto* transform = entity.try_get_mut<components::Transform>();
+            const auto parent = entity.parent();
+            auto* transform = entity.get_mut<components::Transform>();
             transform->position = parent.is_valid() ? ecs::world_to_local(parent, pose.position) : pose.position;
             transform->rotation =
                 parent.is_valid() ? ecs::world_rotation(parent).inverse() * pose.rotation : pose.rotation;

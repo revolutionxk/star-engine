@@ -128,7 +128,8 @@ namespace star::editor {
         };
         m_popups.open_menu(at, {toggle("Grid", &Preferences::show_grid),
                                 toggle("Icons of lights and cameras", &Preferences::show_icons),
-                                toggle("Outlines of lights and cameras", &Preferences::show_outlines)});
+                                toggle("Outlines of lights and cameras", &Preferences::show_outlines),
+                                toggle("Colliders", &Preferences::show_colliders)});
     }
 
     void ScenePanel::focus_selection() const {
@@ -154,6 +155,7 @@ namespace star::editor {
         m_gizmo.set_step(is_snapping() ? step_setting() : 0.0f);
         m_gizmo.manipulate(m_editor.selection().entity(), position, size, viewport(), m_editor.commands());
         ImGui::EndDisabled();
+        draw_labels(m_editor.simulation().overlay());
 
         const auto marker = draw_markers();
         if (m_sun.is_over() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {

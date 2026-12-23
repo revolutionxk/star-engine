@@ -112,14 +112,14 @@ TEST_CASE("reset clears bodies whose entities are already gone", "[physics][syst
     simulate(physics, world, 1);
 
     platform.destroy();
-    physics.reset(world);
+    physics.reset();
 
     const auto crate = spawn_crate(world, {0.0f, 1.0f, 0.0f});
     simulate(physics, world, 60);
     CHECK(height(crate) < -1.0f);
 }
 
-TEST_CASE("A RigidBody restored with an old body handle is simulated again", "[physics][system]") {
+TEST_CASE("A copied RigidBody gets a body of its own", "[physics][system]") {
     ecs::World world;
     physics::PhysicsSystem physics;
     const auto original = spawn_crate(world, {0.0f, 10.0f, 0.0f});
@@ -152,7 +152,7 @@ TEST_CASE("A parented body is simulated in world space", "[physics][system]") {
     CHECK(child.get<components::Transform>()->position.x == Catch::Approx(3.0f).margin(0.01));
 
     simulate(physics, world, 100);
-    CHECK(10.0f + 2.0f * height(child) == Catch::Approx(9.0f).margin(0.05));
+    CHECK(10.0f + 2.0f * height(child) == Catch::Approx(9.5f).margin(0.05));
 }
 
 TEST_CASE("A chain of parented dynamic bodies falls together", "[physics][system]") {

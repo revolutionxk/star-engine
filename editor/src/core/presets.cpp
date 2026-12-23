@@ -38,10 +38,15 @@ namespace star::editor {
                 }};
     }
 
-    static Preset body(std::string name, const MeshOf mesh, const RigidBody& rigid_body, const Collider& collider,
-                       const Vector3& scale = {1.0f, 1.0f, 1.0f}) {
+    static Preset falling(std::string name, const MeshOf mesh, const Collider& collider, const Vector3& scale) {
         return {std::move(name), "weight", [=](const PresetSource& source) {
-                    return saved(Transform{.scale = scale}, renderer_of(source, mesh), rigid_body, collider);
+                    return saved(Transform{.scale = scale}, renderer_of(source, mesh), RigidBody{}, collider);
+                }};
+    }
+
+    static Preset solid(std::string name, const MeshOf mesh, const Collider& collider, const Vector3& scale) {
+        return {std::move(name), "weight", [=](const PresetSource& source) {
+                    return saved(Transform{.scale = scale}, renderer_of(source, mesh), collider);
                 }};
     }
 
@@ -69,14 +74,11 @@ namespace star::editor {
 
     static std::vector<PresetGroup> make_groups() {
         using physics::ColliderShape;
-        using physics::MotionType;
         using resources::ResourceManager;
         constexpr auto CUBE = &ResourceManager::cube_mesh;
         constexpr auto SPHERE = &ResourceManager::sphere_mesh;
         constexpr auto PLANE = &ResourceManager::plane_mesh;
-        const auto fixed = [](const f32 friction) {
-            return RigidBody{.motion = MotionType::Static, .friction = friction};
-        };
+        constexpr Vector3 WHOLE{1.0f, 1.0f, 1.0f};
 
         return {
             {"Shapes",
@@ -98,11 +100,12 @@ namespace star::editor {
               {"Fog", "cloud-fog", [](const PresetSource&) { return saved(components::Fog{}); }, false}}},
             {"Physics",
              "weight",
-             {body("Crate", CUBE, {.friction = 0.6f}, {}, {0.5f, 0.5f, 0.5f}),
-              body("Ball", SPHERE, {.friction = 0.4f, .restitution = 0.7f}, {.shape = ColliderShape::Sphere},
-                   {0.5f, 0.5f, 0.5f}),
-              body("Solid ground", CUBE, fixed(0.8f), {.half_extents = {10.0f, 0.25f, 10.0f}}, {10.0f, 0.25f, 10.0f}),
-              body("Solid wall", CUBE, fixed(0.5f), {.half_extents = {2.0f, 1.5f, 0.1f}}, {2.0f, 1.5f, 0.1f})}},
+             {falling("Crate", CUBE, {.half_extents = WHOLE, .friction = 0.6f}, {0.5f, 0.5f, 0.5f}),
+              falling("Ball", SPHERE,
+                      {.shape = ColliderShape::Sphere, .radius = 1.0f, .friction = 0.4f, .restitution = 0.7f},
+                      {0.5f, 0.5f, 0.5f}),
+              solid("Solid ground", CUBE, {.half_extents = WHOLE, .friction = 0.8f}, {10.0f, 0.25f, 10.0f}),
+              solid("Solid wall", CUBE, {.half_extents = WHOLE}, {2.0f, 1.5f, 0.1f})}},
             {"Sound",
              "volume-2",
              {{"Sound source", "volume-2",

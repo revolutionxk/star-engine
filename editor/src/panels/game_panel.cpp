@@ -9,7 +9,8 @@ namespace star::editor {
         m_has_camera = viewport().has_camera();
     }
 
-    void GamePanel::draw() const {
+    void GamePanel::draw(const rendering::DebugOverlay& overlay) const {
         draw_image();
+        draw_labels(overlay);
     }
 } // namespace star::editor

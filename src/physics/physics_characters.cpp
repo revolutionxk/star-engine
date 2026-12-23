@@ -42,7 +42,10 @@ namespace star::physics {
         auto& character = m_impl->characters[handle];
         character.body = new CharacterVirtual(&settings, RVec3(to_jolt(position)), Quat::sIdentity(), owner,
                                               &m_impl->physics_system);
-        m_impl->contacts.know_character(character.body->GetInnerBodyID());
+        const auto body = character.body->GetInnerBodyID();
+        m_impl->contacts.know_character(body);
+        if (const BodyLockWrite lock{m_impl->physics_system.GetBodyLockInterface(), body}; lock.Succeeded())
+            lock.GetBody().SetCollisionGroup(group_of(owner));
         return handle;
     }
 
@@ -60,7 +63,8 @@ namespace star::physics {
         const auto& system = m_impl->physics_system;
         const auto shape = capsule_on_feet(desc);
         if (!body.SetShape(shape, MOST_OVERLAP, system.GetDefaultBroadPhaseLayerFilter(object_layers::MOVING),
-                           system.GetDefaultLayerFilter(object_layers::MOVING), {}, {}, m_impl->temp_allocator))
+                           system.GetDefaultLayerFilter(object_layers::MOVING), OtherGroups{body.GetUserData()}, {},
+                           m_impl->temp_allocator))
             return false;
         body.SetInnerBodyShape(shape);
         body.SetMaxSlopeAngle(DegreesToRadians(desc.max_slope));
@@ -74,13 +78,8 @@ namespace star::physics {
         const auto& system = m_impl->physics_system;
         body.SetPosition(RVec3(to_jolt(position)));
         body.RefreshContacts(system.GetDefaultBroadPhaseLayerFilter(object_layers::MOVING),
-                             system.GetDefaultLayerFilter(object_layers::MOVING), {}, {}, m_impl->temp_allocator);
-    }
-
-    BodyHandle PhysicsWorld::body_of_character(const CharacterHandle handle) const {
-        const auto it = m_impl->characters.find(handle);
-        return it != m_impl->characters.end() ? it->second.body->GetInnerBodyID().GetIndexAndSequenceNumber()
-                                              : INVALID_BODY;
+                             system.GetDefaultLayerFilter(object_layers::MOVING), OtherGroups{body.GetUserData()}, {},
+                             m_impl->temp_allocator);
     }
 
     CharacterPlace PhysicsWorld::character_place(const CharacterHandle handle) const {
@@ -107,7 +106,8 @@ namespace star::physics {
         settings.mStickToFloorStepDown = Vec3(0.0f, -std::max(step.step_height, STICK_TO_GROUND), 0.0f);
         body.ExtendedUpdate(step.dt, to_jolt(step.gravity), settings,
                             system.GetDefaultBroadPhaseLayerFilter(object_layers::MOVING),
-                            system.GetDefaultLayerFilter(object_layers::MOVING), {}, {}, m_impl->temp_allocator);
+                            system.GetDefaultLayerFilter(object_layers::MOVING), OtherGroups{body.GetUserData()}, {},
+                            m_impl->temp_allocator);
 
         std::set<u64> touching;
         for (const auto& contact : body.GetActiveContacts()) {

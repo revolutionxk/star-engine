@@ -33,4 +33,21 @@ namespace star::editor {
         ImGui::SetCursorPos({(room.x - size.x) * 0.5f, (room.y - size.y) * 0.5f});
         ImGui::Image(m_viewport->color_texture().id, size, {0.0f, flip ? 1.0f : 0.0f}, {1.0f, flip ? 0.0f : 1.0f});
     }
+
+    void ViewportPanel::draw_labels(const rendering::DebugOverlay& overlay) const {
+        const ImVec2 origin = ImGui::GetItemRectMin();
+        const ImVec2 size = ImGui::GetItemRectSize();
+        for (const auto& [place, color, text] : overlay.labels()) {
+            const Vector4 clip = m_viewport->cur_view_proj() * Vector4{place.x, place.y, place.z, 1.0f};
+            if (clip.w <= 1e-4f)
+                continue;
+            const ImVec2 extent = ImGui::CalcTextSize(text.c_str());
+            const ImVec2 at{origin.x + (clip.x / clip.w * 0.5f + 0.5f) * size.x - extent.x * 0.5f,
+                            origin.y + (0.5f - clip.y / clip.w * 0.5f) * size.y - extent.y * 0.5f};
+            auto* canvas = ImGui::GetWindowDrawList();
+            canvas->AddRectFilled({at.x - 4.0f, at.y - 2.0f}, {at.x + extent.x + 4.0f, at.y + extent.y + 2.0f},
+                                  IM_COL32(0, 0, 0, 150), 3.0f);
+            canvas->AddText(at, ImGui::ColorConvertFloat4ToU32({color.r, color.g, color.b, color.a}), text.c_str());
+        }
+    }
 } // namespace star::editor

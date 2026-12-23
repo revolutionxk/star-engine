@@ -67,6 +67,7 @@ namespace star::editor {
         void add_morphs(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void add_graph_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         [[nodiscard]] std::vector<std::string> names_for(const ecs::Entity& entity, reflection::TypeId type) const;
+        void add_collider_shape(PropertyList& list, std::size_t own, const ecs::Entity& entity, const Edit& edit) const;
         void add_sound_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;

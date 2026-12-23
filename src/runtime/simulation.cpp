@@ -5,6 +5,7 @@
 #include "star/core/logger.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/runtime/collision_meshes.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_serializer.hpp"
 
@@ -23,6 +24,7 @@ namespace star::runtime {
         m_scene = &scene;
         m_resources = &resources;
         m_scripts = scripts;
+        m_physics.take_meshes_from(resources, &meshes_shown_by);
         begin();
     }
 
@@ -35,6 +37,7 @@ namespace star::runtime {
                               .physics = &m_physics,
                               .animation = &m_animation,
                               .audio = &m_audio,
+                              .overlay = &m_overlay,
                               .resources = m_resources,
                               .input = m_input,
                               .screens = m_screens});
@@ -45,8 +48,9 @@ namespace star::runtime {
             return;
         if (m_scripts)
             m_scripts->end();
-        m_physics.reset(m_scene->world());
+        m_physics.reset();
         m_audio.end();
+        m_overlay.clear();
         m_scene = nullptr;
     }
 
@@ -58,6 +62,7 @@ namespace star::runtime {
     void Simulation::fixed_update(const f32 fixed_dt) {
         if (!m_scene)
             return;
+        m_overlay.begin_fixed_step();
         m_physics.settle(m_scene->world());
         if (m_scripts)
             m_scripts->fixed_update(fixed_dt);
@@ -69,6 +74,7 @@ namespace star::runtime {
     void Simulation::update(const f32 delta_time, const f32 alpha) {
         if (!m_scene)
             return;
+        m_overlay.begin_frame(delta_time);
         m_physics.blend(m_scene->world(), alpha);
         if (m_scripts) {
             m_scripts->update(delta_time);
@@ -91,8 +97,9 @@ namespace star::runtime {
 
         if (m_scripts)
             m_scripts->end();
-        m_physics.reset(m_scene->world());
+        m_physics.reset();
         m_audio.leave_scene();
+        m_overlay.clear();
         const auto report = scene::deserialize_scene(*m_scene, std::move(*document), *m_resources);
         if (!report)
             STAR_LOG_ERROR(LogCategory::Game, "The scene was not opened. {}: {}", file, describe(report.error()));

@@ -270,7 +270,7 @@ star_add_module(star_application
 
 star_add_module(star_physics
         SOURCES ${STAR_PHYSICS_SRC}
-        DEPS star_core star_ecs star_math Jolt
+        DEPS star_core star_ecs star_math star_resources Jolt
 )
 
 star_add_module(star_scripting

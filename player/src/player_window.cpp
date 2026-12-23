@@ -15,7 +15,7 @@ namespace star::player {
 
     bool PlayerWindow::on_initialize() {
         m_viewport = std::make_unique<rendering::Viewport>(device());
-        m_view = renderer().add_view({.viewport = m_viewport.get(), .draw_debug = true});
+        m_view = renderer().add_view({.viewport = m_viewport.get()});
         m_scene = &scenes().create_scene("Game");
         use(m_settings);
         m_graphics = std::make_unique<application::GraphicsMenu>(ui().game(), m_settings);
@@ -57,6 +57,7 @@ namespace star::player {
 
     void PlayerWindow::on_frame(const f32 delta_time, const f32 alpha) {
         m_game.simulation().update(delta_time, alpha);
+        m_game.simulation().overlay().draw(renderer().overlays());
         if (const bool is_locked = m_game.simulation().locks_mouse();
             std::exchange(m_is_mouse_locked, is_locked) != is_locked)
             window().set_relative_mouse_mode(is_locked);

@@ -55,9 +55,7 @@ TEST_CASE("a capsule body is created and falls", "[physics][world]") {
 
     BodyDesc desc;
     desc.motion = MotionType::Dynamic;
-    desc.shape = ColliderShape::Capsule;
-    desc.radius = 0.3f;
-    desc.half_height = 0.6f;
+    desc.colliders = {{.shape = ColliderShape::Capsule, .radius = 0.3f, .half_height = 0.6f}};
     desc.position = {0.0f, 10.0f, 0.0f};
     const BodyHandle body = world.create_body(desc);
 

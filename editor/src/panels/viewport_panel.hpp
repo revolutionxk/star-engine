@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "../ui/panel.hpp"
+#include "star/rendering/debug_overlay.hpp"
 #include "star/rendering/viewport.hpp"
 #include "star/ui/dom.hpp"
 
@@ -36,6 +37,7 @@ namespace star::editor {
 
       protected:
         void draw_image() const;
+        void draw_labels(const rendering::DebugOverlay& overlay) const;
 
       private:
         std::unique_ptr<rendering::Viewport> m_viewport;

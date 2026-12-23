@@ -1,11 +1,14 @@
 #pragma once
 
+#include <functional>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
 #include "star/ecs/raycast.hpp"
 #include "star/ecs/world.hpp"
 #include "star/math/math.hpp"
+#include "star/physics/body_shape.hpp"
 #include "star/physics/character_motion.hpp"
 #include "star/physics/physics_world.hpp"
 
@@ -14,10 +17,12 @@ namespace star::physics {
       public:
         explicit PhysicsSystem(const Vector3& gravity = {0.0f, -9.81f, 0.0f});
 
+        void take_meshes_from(const resources::ResourceManager& resources, MeshFinder find_meshes);
+
         void update(ecs::World& world, f32 fixed_dt);
         void settle(ecs::World& world);
         void blend(ecs::World& world, f32 alpha);
-        void reset(ecs::World& world);
+        void reset();
 
         [[nodiscard]] BodyHandle body_of(const ecs::Entity& entity);
 
@@ -40,27 +45,53 @@ namespace star::physics {
             Vector3 position{};
             Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
 
-            [[nodiscard]] static Pose of(const flecs::entity& entity);
+            [[nodiscard]] static Pose of(const ecs::Entity& entity);
             [[nodiscard]] bool is_exactly(const Pose& other) const noexcept;
         };
 
-        struct BodyState {
+        struct BodyKey {
             u64 entity{0};
+            bool is_part{false};
+
+            [[nodiscard]] bool operator==(const BodyKey&) const = default;
+        };
+
+        struct BodyKeyHash {
+            [[nodiscard]] std::size_t operator()(const BodyKey& key) const noexcept {
+                return std::hash<u64>{}(key.entity << 1 | (key.is_part ? 1 : 0));
+            }
+        };
+
+        struct BodyState {
+            BodyHandle body{INVALID_BODY};
             BodyDesc made_from;
             Pose previous;
             Pose current;
             Pose shown;
+            bool follows_entity{false};
+            bool has_moved{false};
+            bool is_present{true};
         };
 
-        [[nodiscard]] bool owns_body(u64 entity, BodyHandle body) const;
-        void sync_bodies(const flecs::world& world);
-        void create_body(const flecs::entity& entity);
-        void accept_moves(const flecs::world& world, bool are_smooth);
-        void show(const flecs::world& world, f32 alpha);
+        struct Part {
+            u64 owner{0};
+            bool is_trigger{false};
+            ecs::Entity collider;
+        };
+
+        void sync_bodies(const ecs::World& world);
+        void keep_body(const BodyKey& key, const ecs::Entity& owner, std::span<const Part> parts);
+        void make_body(BodyState& state, const ecs::Entity& owner, const Pose& pose) const;
+        void follow_entities(const ecs::World& world, f32 dt);
+        void accept_moves(const ecs::World& world, bool are_smooth);
+        void show(const ecs::World& world, f32 alpha);
 
         Vector3 m_gravity;
         PhysicsWorld m_world;
         CharacterMotion m_characters{m_world};
-        std::unordered_map<BodyHandle, BodyState> m_body_states;
+        MeshFinder m_find_meshes;
+        std::unordered_map<BodyKey, BodyState, BodyKeyHash> m_bodies;
+        std::vector<Part> m_parts;
+        BodyDesc m_wanted;
     };
 } // namespace star::physics

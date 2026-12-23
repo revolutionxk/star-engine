@@ -14,7 +14,7 @@ namespace star::editor {
 
         void show_in(ui::Model& model) override;
         void update(f32 delta_time) override;
-        void draw() const;
+        void draw(const rendering::DebugOverlay& overlay) const;
 
       private:
         ui::Value<bool> m_has_camera{true};

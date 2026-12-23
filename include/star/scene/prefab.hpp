@@ -16,7 +16,7 @@ namespace star::resources {
 namespace star::scene {
     class Scene;
 
-    inline constexpr u32 PREFAB_VERSION = 1;
+    inline constexpr u32 PREFAB_VERSION = 2;
 
     [[nodiscard]] Result<ecs::Entity, resources::AssetError> spawn_prefab(Scene& scene,
                                                                           const resources::AssetId& prefab,

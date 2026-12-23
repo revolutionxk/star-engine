@@ -130,6 +130,7 @@ namespace star::editor {
         shown.add_switch("Grid", setting(m_preferences, &Preferences::show_grid));
         shown.add_switch("Icons", setting(m_preferences, &Preferences::show_icons));
         shown.add_switch("Outlines", setting(m_preferences, &Preferences::show_outlines));
+        shown.add_switch("Colliders", setting(m_preferences, &Preferences::show_colliders));
 
         auto& snapping = m_sheet.add_section("Snapping", "magnet", "k");
         snapping.toggle = Toggle{setting(m_preferences, &Preferences::snaps), edit};

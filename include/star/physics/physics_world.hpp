@@ -4,8 +4,14 @@
 #include <optional>
 #include <vector>
 
+#include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
+
+namespace star::resources {
+    struct Mesh;
+    class ResourceManager;
+} // namespace star::resources
 
 namespace star::physics {
     enum class MotionType {
@@ -18,26 +24,40 @@ namespace star::physics {
         Box,
         Sphere,
         Capsule,
+        Hull,
+        Mesh,
     };
 
     using BodyHandle = u32;
     inline constexpr BodyHandle INVALID_BODY = 0xFFFFFFFFu;
 
-    struct BodyDesc {
+    struct ColliderDesc {
         ColliderShape shape = ColliderShape::Box;
         Vector3 half_extents{0.5f, 0.5f, 0.5f};
         f32 radius = 0.5f;
         f32 half_height = 0.5f;
+        Handle<resources::Mesh> mesh{};
+        Vector3 mesh_scale{1.0f, 1.0f, 1.0f};
+
+        Vector3 position{};
+        Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
+        f32 friction = 0.5f;
+        f32 restitution = 0.0f;
+
+        [[nodiscard]] bool operator==(const ColliderDesc&) const = default;
+    };
+
+    struct BodyDesc {
+        std::vector<ColliderDesc> colliders{ColliderDesc{}};
 
         Vector3 position{};
         Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
 
         MotionType motion = MotionType::Dynamic;
-        f32 friction = 0.2f;
-        f32 restitution = 0.0f;
         bool locks_rotation = false;
         bool is_trigger = false;
         u64 owner = 0;
+        u64 group = 0;
 
         [[nodiscard]] bool operator==(const BodyDesc&) const = default;
     };
@@ -94,6 +114,9 @@ namespace star::physics {
         PhysicsWorld(const PhysicsWorld&) = delete;
         PhysicsWorld& operator=(const PhysicsWorld&) = delete;
 
+        void take_meshes_from(const resources::ResourceManager& resources);
+        void forget_unused_meshes();
+
         void step(f32 dt);
         [[nodiscard]] std::vector<Contact> take_contacts();
         void forget_contacts();
@@ -118,10 +141,8 @@ namespace star::physics {
         void place_character(CharacterHandle handle, const Vector3& position);
         [[nodiscard]] CharacterPlace character_place(CharacterHandle handle) const;
         [[nodiscard]] CharacterPlace move_character(CharacterHandle handle, const CharacterStep& step);
-        [[nodiscard]] BodyHandle body_of_character(CharacterHandle handle) const;
 
-        [[nodiscard]] std::optional<BodyHit> raycast(const Ray& ray, f32 max_distance,
-                                                     BodyHandle ignored = INVALID_BODY) const;
+        [[nodiscard]] std::optional<BodyHit> raycast(const Ray& ray, f32 max_distance, u64 ignored_group = 0) const;
 
       private:
         struct Impl;

@@ -6,6 +6,7 @@
 #include "star/audio/audio_system.hpp"
 #include "star/core/types.hpp"
 #include "star/physics/physics_system.hpp"
+#include "star/rendering/debug_overlay.hpp"
 #include "star/scripting/script_host.hpp"
 
 namespace star::resources {
@@ -39,6 +40,10 @@ namespace star::runtime {
             return m_animation;
         }
 
+        [[nodiscard]] const rendering::DebugOverlay& overlay() const noexcept {
+            return m_overlay;
+        }
+
         [[nodiscard]] audio::AudioSystem& audio() noexcept {
             return m_audio;
         }
@@ -53,6 +58,7 @@ namespace star::runtime {
         physics::PhysicsSystem m_physics;
         animation::AnimationSystem m_animation;
         audio::AudioSystem m_audio;
+        rendering::DebugOverlay m_overlay;
         scene::Scene* m_scene{nullptr};
         resources::ResourceManager* m_resources{nullptr};
         scripting::ScriptHost* m_scripts{nullptr};

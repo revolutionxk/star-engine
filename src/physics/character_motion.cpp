@@ -158,9 +158,4 @@ namespace star::physics {
             m_world.remove_character(state.handle);
         m_states.clear();
     }
-
-    BodyHandle CharacterMotion::body_of(const u64 entity) const {
-        const auto it = m_states.find(entity);
-        return it != m_states.end() ? m_world.body_of_character(it->second.handle) : INVALID_BODY;
-    }
 } // namespace star::physics

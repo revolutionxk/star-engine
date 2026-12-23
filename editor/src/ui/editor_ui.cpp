@@ -328,8 +328,19 @@ namespace star::editor {
         auto& debug = m_editor.renderer().debug();
         if (m_preferences.show_grid)
             debug.draw_grid({});
+        const auto selected = m_editor.selection().entity();
+        auto& overlays = m_editor.renderer().overlays();
+        m_editor.simulation().overlay().draw(overlays);
+        if (m_preferences.show_colliders) {
+            overlays.use_layer(rendering::DebugLayer::SeenThrough);
+            m_collider_view.draw_all(m_editor.scene().world(), m_editor.resources(), overlays);
+        } else if (selected.is_valid()) {
+            debug.use_layer(rendering::DebugLayer::SeenThrough);
+            m_collider_view.draw(selected, m_editor.resources(), debug);
+            debug.use_layer(rendering::DebugLayer::InScene);
+        }
         if (m_preferences.show_outlines)
-            draw_entity_gizmos(m_editor.scene(), m_editor.resources(), debug, m_editor.selection().entity());
+            draw_entity_gizmos(m_editor.scene(), m_editor.resources(), debug, selected);
     }
 
     void EditorUi::on_imgui_init() {
@@ -360,7 +371,7 @@ namespace star::editor {
             ImGui::PopStyleVar(2);
         };
         show(*m_scene, [this] { m_scene->draw(can_use_viewport(mouse_pixel())); });
-        show(*m_game, [this] { m_game->draw(); });
+        show(*m_game, [this] { m_game->draw(m_editor.simulation().overlay()); });
     }
 
     bool EditorUi::on_shortcut(const platform::KeyEvent& event) {

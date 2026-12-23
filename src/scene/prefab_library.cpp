@@ -9,6 +9,7 @@
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/components/prefab_instance.hpp"
 #include "star/scene/prefab.hpp"
+#include "star/scene/scene_serializer.hpp"
 
 namespace star::scene {
     using components::PrefabInstance;
@@ -36,7 +37,7 @@ namespace star::scene {
     }
 
     Result<ecs::Entity, AssetError> PrefabLibrary::open(const std::string& name) {
-        const auto document = m_resources->load_document(resources::AssetKind::Prefab, name);
+        auto document = m_resources->load_document(resources::AssetKind::Prefab, name);
         if (!document)
             return std::unexpected(document.error());
         const auto body = document->find("prefab");
@@ -47,6 +48,7 @@ namespace star::scene {
 
         ecs::ReadContext context{*m_resources};
         try {
+            upgrade_prefab(*document);
             const auto source = TreeReader{*this, m_world, context}.entity(*body, m_root);
             for (const auto& problem : context.problems)
                 STAR_LOG_WARN(LogCategory::Scene, "{}: {}", name, problem);

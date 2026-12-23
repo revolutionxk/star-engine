@@ -20,6 +20,7 @@
 #include "star/application/graphics_menu.hpp"
 #include "star/application/layer.hpp"
 #include "star/rendering/render_view.hpp"
+#include "star/runtime/collider_view.hpp"
 #include "toasts.hpp"
 #include "tooltips.hpp"
 #include "top_bar.hpp"
@@ -115,5 +116,6 @@ namespace star::editor {
 
         std::filesystem::file_time_type m_screens_changed{};
         f32 m_since_screens_checked{0.0f};
+        runtime::ColliderView m_collider_view;
     };
 } // namespace star::editor

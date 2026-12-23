@@ -16,6 +16,7 @@ namespace star::editor {
         bool show_grid{true};
         bool show_icons{true};
         bool show_outlines{true};
+        bool show_colliders{false};
         bool reopen_project{true};
         bool snaps{false};
         f32 snap_move{0.25f};
@@ -36,6 +37,7 @@ namespace star::editor {
             member("show_grid", &Preferences::show_grid);
             member("show_icons", &Preferences::show_icons);
             member("show_outlines", &Preferences::show_outlines);
+            member("show_colliders", &Preferences::show_colliders);
             member("snaps", &Preferences::snaps);
             member("snap_move", &Preferences::snap_move);
             member("snap_turn", &Preferences::snap_turn);

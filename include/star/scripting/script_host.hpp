@@ -31,6 +31,10 @@ namespace star::platform {
     class Input;
 } // namespace star::platform
 
+namespace star::rendering {
+    class DebugOverlay;
+} // namespace star::rendering
+
 namespace star::resources {
     class ResourceManager;
 } // namespace star::resources
@@ -54,6 +58,7 @@ namespace star::scripting {
         physics::PhysicsSystem* physics{nullptr};
         animation::AnimationSystem* animation{nullptr};
         audio::AudioSystem* audio{nullptr};
+        rendering::DebugOverlay* overlay{nullptr};
         resources::ResourceManager* resources{nullptr};
         GameInput input;
         ui::Canvas* screens{nullptr};

@@ -17,7 +17,7 @@ namespace star::resources {
 namespace star::scene {
     class Scene;
 
-    inline constexpr u32 SCENE_VERSION = 3;
+    inline constexpr u32 SCENE_VERSION = 4;
 
     enum class SceneError : u8 {
         NotFound,
@@ -33,6 +33,7 @@ namespace star::scene {
     };
 
     [[nodiscard]] Result<nlohmann::json, SceneError> upgrade_scene(nlohmann::json document);
+    void upgrade_prefab(nlohmann::json& document);
 
     [[nodiscard]] nlohmann::json serialize_scene(const Scene& scene, const resources::ResourceManager& resources);
     [[nodiscard]] Result<SceneReport, SceneError> deserialize_scene(Scene& scene, nlohmann::json document,

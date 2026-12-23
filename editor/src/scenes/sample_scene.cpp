@@ -111,16 +111,13 @@ namespace star::editor {
 
         scene.create_entity("PhysicsGround")
             .set<components::Transform>({.position = Vector3{0.0f, -1.5f, 0.0f}})
-            .set<components::RigidBody>({.motion = physics::MotionType::Static})
-            .set<components::Collider>(
-                {.shape = physics::ColliderShape::Box, .half_extents = Vector3{20.0f, 0.5f, 20.0f}});
+            .set<components::Collider>({.half_extents = Vector3{20.0f, 0.5f, 20.0f}});
 
         const auto physics_mat = material("GreenPhysics", Vector4{0.25f, 0.85f, 0.35f, 1.0f}, 0.0f, 0.4f);
         scene.create_entity("PhysicsCube")
             .set<components::Transform>({.position = Vector3{0.0f, 6.0f, 3.0f}, .scale = Vector3{0.8f, 0.8f, 0.8f}})
             .set<components::MeshRenderer>({.mesh = cube_mesh, .material = physics_mat})
-            .set<components::RigidBody>({.motion = physics::MotionType::Dynamic})
-            .set<components::Collider>(
-                {.shape = physics::ColliderShape::Box, .half_extents = Vector3{0.8f, 0.8f, 0.8f}});
+            .set<components::RigidBody>({})
+            .set<components::Collider>({.half_extents = Vector3{1.0f, 1.0f, 1.0f}});
     }
 } // namespace star::editor

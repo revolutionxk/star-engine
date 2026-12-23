@@ -1,0 +1,57 @@
+@inherits Screen
+
+<div class="bag">
+	<div class="head">
+		<h1>Backpack</h1>
+		<p class="@(Weight > Limit ? "heavy" : "")">@Weight of @Limit kg</p>
+	</div>
+	<div class="cells">
+		@foreach (var item in _items)
+		{
+			<button class="item @item.Rarity @(item == _chosen ? "chosen" : "")" @key="item" count="@(item.Count > 1 ? item.Count : null)"
+			        style="grid-area: span @item.Height / span @item.Width" @onclick="() => _chosen = item">
+				<i class="@item.Shape"/>
+			</button>
+		}
+	</div>
+	<div class="story">
+		@if (_chosen is { } chosen)
+		{
+			<h2 class="@chosen.Rarity">@chosen.Name</h2>
+			<p>@chosen.Story</p>
+			<button class="drop" @onclick="Drop">Drop</button>
+		}
+		else
+		{
+			<p>Pick an item to read about it.</p>
+		}
+	</div>
+</div>
+
+@code {
+	private record Item(string Name, string Rarity, string Shape, int Width, int Height, int Weight, string Story, int Count = 1);
+
+	private const int Limit = 40;
+
+	private readonly List<Item> _items =
+	[
+		new("Dawn blade", "legendary", "blade", 1, 3, 9, "It is warm to the touch an hour before sunrise."),
+		new("Relay core", "epic", "gem", 2, 2, 12, "Still humming. Someone is looking for it."),
+		new("Field ration", "common", "disc", 1, 1, 1, "Tastes like cardboard, keeps for years.", 6),
+		new("Medicine", "rare", "cross", 1, 1, 1, "Two doses close a wound, three put you to sleep.", 3),
+		new("Convoy map", "rare", "map", 2, 1, 1, "The north gate is circled twice."),
+		new("Signal flare", "common", "flame", 1, 1, 2, "Red means help, green means hurry.", 4),
+		new("Plate", "epic", "shield", 2, 2, 14, "Dented in all the right places."),
+		new("Bolts", "common", "disc", 1, 1, 3, "For the crossbow you sold last week.", 24),
+	];
+
+	private Item? _chosen;
+
+	private int Weight => _items.Sum(item => item.Weight);
+
+	private void Drop()
+	{
+		_items.Remove(_chosen!);
+		_chosen = null;
+	}
+}

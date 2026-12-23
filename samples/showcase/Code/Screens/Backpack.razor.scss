@@ -1,0 +1,122 @@
+@use "sass:math";
+
+$ink: #eef1f6;
+$night: #12161f;
+$cell: 104dp;
+$gap: 10dp;
+$rarities: (common: #9aa6b8, rare: #4da3ff, epic: #b678ff, legendary: #ffb347);
+$shapes: (
+	blade: polygon(50% 0, 66% 12%, 66% 70%, 84% 74%, 84% 80%, 60% 80%, 60% 100%, 40% 100%, 40% 80%, 16% 80%, 16% 74%, 34% 70%, 34% 12%),
+	gem: polygon(25% 8%, 75% 8%, 100% 38%, 50% 96%, 0 38%),
+	disc: circle(42%),
+	cross: polygon(35% 8%, 65% 8%, 65% 35%, 92% 35%, 92% 65%, 65% 65%, 65% 92%, 35% 92%, 35% 65%, 8% 65%, 8% 35%, 35% 35%),
+	map: polygon(0 16%, 33% 4%, 66% 16%, 100% 4%, 100% 84%, 66% 96%, 33% 84%, 0 96%),
+	flame: polygon(50% 0, 78% 34%, 88% 64%, 72% 94%, 28% 94%, 12% 64%, 30% 44%, 40% 56%),
+	shield: polygon(50% 0, 96% 14%, 92% 60%, 50% 100%, 8% 60%, 4% 14%)
+);
+
+@function shade($color, $amount) {
+	@return mix($color, $night, $amount);
+}
+
+%button {
+	padding: 0;
+	transition: background-color 140ms ease-out, scale 140ms ease-out;
+	&:active { scale: 0.97; }
+}
+
+.bag {
+	position: absolute;
+	left: 90dp;
+	top: 90dp;
+	width: $cell * 6 + $gap * 5;
+	padding: 32dp;
+	color: $ink;
+	background: linear-gradient(rgba($night, 0.72), rgba($night, 0.72)) padding-box, linear-gradient(150deg, #ffffff70, #ffffff10 45%, #ffb34770) border-box;
+	border: 2dp solid transparent;
+	border-radius: 26dp;
+	backdrop-filter: blur(22dp) saturate(1.3);
+	font-size: 21dp;
+	pointer-events: auto;
+
+	&:has(.chosen) .story { background: rgba(white, 0.07); }
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 20dp;
+
+	h1 { font-size: 40dp; }
+	p { font-variant-numeric: tabular-nums; }
+	.heavy { text-decoration: underline wavy tomato; text-underline-offset: 6dp; }
+}
+
+.cells {
+	display: grid;
+	grid-template-columns: repeat(6, $cell);
+	grid-template-rows: repeat(4, $cell);
+	grid-auto-flow: dense;
+	gap: $gap;
+}
+
+.item {
+	@extend %button;
+	position: relative;
+	border: 2dp solid transparent;
+	border-radius: 12dp;
+
+	i { display: block; position: absolute; inset: 16%; }
+
+	&[count]::after {
+		content: "×" attr(count);
+		position: absolute;
+		right: 9dp;
+		bottom: 5dp;
+		font-size: 18dp;
+	}
+}
+
+@each $name, $color in $rarities {
+	.item.#{$name} {
+		background-color: shade($color, 22%);
+		&:hover { background-color: shade($color, 36%); }
+		&.chosen { border: 2dp dashed $color; }
+		i { background: linear-gradient(160deg, lighten($color, 18%), darken($color, 14%)); }
+	}
+
+	h2.#{$name} {
+		color: transparent;
+		background: linear-gradient(90deg, $color, lighten($color, 24%));
+		background-clip: text;
+	}
+}
+
+@each $name, $shape in $shapes {
+	.#{$name} { clip-path: $shape; }
+}
+
+.story {
+	display: grid;
+	grid-template: "name drop" auto "text drop" auto / 1fr auto;
+	align-items: center;
+	column-gap: 20dp;
+	min-height: 86dp;
+	margin-top: 22dp;
+	padding: 16dp 20dp;
+	border-radius: 14dp;
+	background: rgba(white, 0.03);
+
+	h2 { grid-area: name; font-size: 28dp; }
+	p { grid-area: text; color: rgba($ink, 0.72); }
+}
+
+.drop {
+	@extend %button;
+	grid-area: drop;
+	padding: math.div($gap, 2) 24dp;
+	background-color: rgba(white, 0.12);
+	border-radius: 10dp;
+	&:hover { background-color: rgba(tomato, 0.7); }
+}

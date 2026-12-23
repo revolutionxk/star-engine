@@ -29,6 +29,8 @@ cmake -P samples/showcase/fetch_models.cmake
 | Interface/Stage | A Razor form that changes the scene as you type: `@bind`, a component with a callback, a box that asks before it is ticked |
 | Interface/Shop | A shop in Razor: a list with a search, a `GameSystem` through `@inject`, a question answered with `await`, goods that take time to arrive |
 | Interface/Radio | A talk over the radio: the keyboard, the focus, and a field that waits for its turn |
+| Interface/Photo | A photo mode: filters, glass, blend modes and masks over the running scene, all in CSS |
+| Interface/Backpack | A backpack in SCSS: a grid with items of several sizes, cut shapes, layered backgrounds, `:has()` and `::after` |
 | Characters/Fox | Press play and walk with WASD, run with shift. An animation graph blends the clips by speed, the head follows the ball, and a crate sits on a joint of its back |
 | Characters/Course | The fox on stairs, slopes of 20, 35 and 50 degrees, platforms that move and a low passage. Space jumps |
 | Characters/Shapes | A mesh with eight shapes. The animation moves them, and so do the sliders of a Razor screen |
@@ -38,7 +40,7 @@ cmake -P samples/showcase/fetch_models.cmake
 
 The code is in `Code`, and `Showcase.sln` opens it in your IDE. Change one while the game runs, and it goes on with the new code.
 
-The screens in Razor are in `Code/Screens`, each with its style beside it, such as `Shop.razor` and `Shop.razor.rcss`. Press play, change one and save. It reloads and keeps what you had done, even in the middle of an `await`.
+The screens in Razor are in `Code/Screens`, each with its style beside it, such as `Shop.razor` and `Shop.razor.rcss`, or `Backpack.razor.scss` to write it in SCSS. Press play, change one and save. It reloads and keeps what you had done, even in the middle of an `await`.
 
 ## Credits
 

@@ -466,7 +466,8 @@ namespace star::resources {
     void ResourceManager::release(const Mesh& mesh) const {
         m_device.destroy_buffer(mesh.vertex_buffer);
         m_device.destroy_buffer(mesh.index_buffer);
-        for (const auto optional : {mesh.skin_buffer, mesh.edge_buffer, mesh.outline_buffer.value_or({})})
+        for (const auto optional :
+             {mesh.skin_buffer, mesh.edge_buffer, mesh.outline_buffer.value_or(Handle<graphics::Buffer>{})})
             if (optional.is_valid())
                 m_device.destroy_buffer(optional);
     }

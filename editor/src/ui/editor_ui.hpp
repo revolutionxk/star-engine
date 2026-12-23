@@ -64,6 +64,7 @@ namespace star::editor {
         bool on_shortcut(const platform::KeyEvent& event);
         void follow_focus();
         void update_game_screens(f32 delta_time);
+        [[nodiscard]] std::string work_going_on();
         void focus_game();
         void unfocus_game();
         void share_input();

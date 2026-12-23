@@ -16,6 +16,8 @@ namespace star::resources {
         [[nodiscard]] static ShaderCompiler beside_the_program();
         [[nodiscard]] static std::vector<graphics::ShaderLanguage> languages_of_this_system();
         [[nodiscard]] static std::vector<ShaderParameter> parameters_of(const std::string& source);
+        [[nodiscard]] static ShaderKind kind_of(const std::string& source);
+        [[nodiscard]] u64 fingerprint() const;
 
         [[nodiscard]] Result<RawShader, AssetError>
         compile(const std::string& name, const std::string& source,

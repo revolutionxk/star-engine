@@ -34,6 +34,7 @@
 #include "star/rendering/debug_renderer.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
 #include "star/rendering/renderer.hpp"
+#include "star/resources/resource_manager.hpp"
 #include "star/scene/scene.hpp"
 #include "star/ui/ui.hpp"
 #include "themes.hpp"
@@ -247,10 +248,7 @@ namespace star::editor {
         m_palette->update();
         if (const auto folder = m_editor.take_project_folder())
             m_projects->set_folder(*folder);
-        const auto importing = m_editor.imports_in_flight().size();
-        m_top_bar->set_task(importing > 0
-                                ? fmt::format("Importing {} {}", importing, importing == 1 ? "model" : "models")
-                                : m_build->status());
+        m_top_bar->set_task(work_going_on());
         m_top_bar->update(delta_time);
         m_toasts->update(delta_time);
         using platform::KeyCode;
@@ -267,6 +265,21 @@ namespace star::editor {
         auto& renderer = m_editor.renderer();
         renderer.view(m_scene_view)->enabled = m_scene->is_visible();
         renderer.view(m_game_view)->enabled = m_game->is_visible();
+    }
+
+    std::string EditorUi::work_going_on() {
+        const auto counted = [](const std::string_view verb, const std::size_t count, const std::string_view thing) {
+            return fmt::format("{} {} {}{}", verb, count, thing, count == 1 ? "" : "s");
+        };
+        if (auto building = m_build->status(); !building.empty())
+            return building;
+        if (const auto models = m_editor.imports_in_flight().size(); models > 0)
+            return counted("Importing", models, "model");
+        if (m_editor.code().is_compiling())
+            return "Compiling the scripts";
+        if (const auto shaders = m_editor.resources().shaders_on_the_way().size(); shaders > 0)
+            return counted("Compiling", shaders, "shader");
+        return {};
     }
 
     void EditorUi::focus_game() {

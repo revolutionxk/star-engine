@@ -41,8 +41,8 @@ namespace star::editor {
             return m_revision;
         }
 
-        [[nodiscard]] bool is_building() const noexcept {
-            return m_build.valid();
+        [[nodiscard]] bool is_compiling() const noexcept {
+            return m_build.valid() && m_building != m_loaded;
         }
 
       private:

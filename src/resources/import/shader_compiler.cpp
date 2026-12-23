@@ -8,6 +8,7 @@
 #include <sstream>
 
 #include "star/core/file.hpp"
+#include "star/core/hash.hpp"
 #include "star/core/platform.hpp"
 #include "star/core/uuid.hpp"
 #include "star/platform/system.hpp"
@@ -80,7 +81,7 @@ namespace star::resources {
         return std::regex_search(source, std::regex{"\\bvoid\\s+" + name + "\\s*\\("});
     }
 
-    static std::optional<ShaderKind> kind_of(const std::string& source) {
+    static std::optional<ShaderKind> kind_in(const std::string& source) {
         if (has_function(source, "effect"))
             return ShaderKind::Effect;
         if (has_function(source, "grade"))
@@ -170,6 +171,28 @@ namespace star::resources {
 #endif
     }
 
+    ShaderKind ShaderCompiler::kind_of(const std::string& source) {
+        return kind_in(source).value_or(ShaderKind::Surface);
+    }
+
+    u64 ShaderCompiler::fingerprint() const {
+        std::error_code ec;
+        std::vector<std::filesystem::path> files;
+        for (std::filesystem::recursive_directory_iterator it{m_library, ec}, end; !ec && it != end; it.increment(ec))
+            if (it->is_regular_file(ec) &&
+                (it->path().extension() == ".sh" || it->path().filename() == "varying.def.sc"))
+                files.push_back(it->path());
+        std::ranges::sort(files);
+        Hasher hasher;
+        hasher.add(std::filesystem::file_size(m_program, ec));
+        for (const auto& file : files)
+            if (const auto bytes = read_file(file)) {
+                hasher.add(bytes->size());
+                hasher.add(bytes->data(), bytes->size());
+            }
+        return hasher.value();
+    }
+
     std::vector<std::string> ShaderCompiler::arguments_for(const Job& job) const {
         return {m_program.string(),
                 "-f",
@@ -192,7 +215,7 @@ namespace star::resources {
 
     Result<RawShader, AssetError> ShaderCompiler::compile(const std::string& name, const std::string& source,
                                                           const std::vector<ShaderLanguage>& languages) const {
-        const auto kind = kind_of(source);
+        const auto kind = kind_in(source);
         if (!kind)
             return fail(AssetError::Malformed, name, "it needs a surface(), vertex(), effect() or grade() function");
         std::error_code ec;

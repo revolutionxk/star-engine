@@ -6,6 +6,9 @@ namespace star::editor {
     constexpr f32 SECONDS_BETWEEN_LOOKS = 0.4f;
 
     void ShaderWatcher::update(const std::filesystem::path& project, const f32 delta_time) {
+        for (const auto& [shader, name, result, is_new] : m_resources.collect_shaders())
+            m_compiled(name, result, is_new);
+
         m_waited += delta_time;
         if (m_waited < SECONDS_BETWEEN_LOOKS)
             return;
@@ -21,7 +24,7 @@ namespace star::editor {
             if (is_new || seen->second == written)
                 continue;
             seen->second = written;
-            m_reloaded(name, m_resources.reload_shader(shader));
+            m_resources.reload_shader_aside(shader);
         }
     }
 } // namespace star::editor

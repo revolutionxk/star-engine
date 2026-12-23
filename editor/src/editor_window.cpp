@@ -64,19 +64,21 @@ namespace star::editor {
     }
 
     bool EditorWindow::on_initialize() {
+        resources().compile_shaders_aside(application::Application::instance().jobs());
         auto& scene = scenes().create_scene("MainScene");
         scene.world().enable_explorer();
         build_empty_scene(scene);
 
         m_icons = std::make_unique<IconRegistry>(resources());
-        m_shader_watcher = std::make_unique<ShaderWatcher>(resources(), [this](const auto& name, const auto& result) {
-            ++m_shader_revision;
-            const auto shader = std::filesystem::path{name}.stem().string();
-            if (result)
-                m_notifications.info("Reloaded the shader " + shader);
-            else
-                m_notifications.error("The shader " + shader + " has an error", result.error().detail);
-        });
+        m_shader_watcher = std::make_unique<ShaderWatcher>(
+            resources(), [this](const auto& name, const auto& result, const bool is_new) {
+                ++m_shader_revision;
+                const auto shader = std::filesystem::path{name}.stem().string();
+                if (result && !is_new)
+                    m_notifications.info("Reloaded the shader " + shader);
+                else if (!result)
+                    m_notifications.error("The shader " + shader + " has an error", result.error().detail);
+            });
         m_code = std::make_unique<GameCode>(resources(), m_notifications);
         m_model_loader =
             std::make_unique<resources::AsyncModelLoader>(application::Application::instance().jobs(), resources());

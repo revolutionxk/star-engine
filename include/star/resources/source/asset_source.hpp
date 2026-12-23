@@ -22,6 +22,11 @@ namespace star::resources {
         [[nodiscard]] virtual Result<RawTexture, AssetError> load_texture(const std::string& name, TextureUse use) = 0;
         [[nodiscard]] virtual Result<RawShader, AssetError>
         load_shader(const std::string& name, const std::vector<graphics::ShaderLanguage>& languages) = 0;
+
+        [[nodiscard]] virtual bool has_shader_ready(const std::string&, const std::vector<graphics::ShaderLanguage>&) {
+            return true;
+        }
+
         [[nodiscard]] virtual Result<nlohmann::json, AssetError> load_document(AssetKind kind,
                                                                                const std::string& name) = 0;
 

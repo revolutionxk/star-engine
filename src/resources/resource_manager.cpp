@@ -1,11 +1,13 @@
 #include "star/resources/resource_manager.hpp"
 
 #include <algorithm>
+#include <ranges>
 #include <utility>
 
 #include "shader/builtin_shader_registry.hpp"
 #include "star/core/common.hpp"
 #include "star/core/file.hpp"
+#include "star/core/job_system.hpp"
 #include "star/graphics/buffer.hpp"
 #include "star/graphics/device.hpp"
 #include "star/graphics/shader.hpp"
@@ -81,6 +83,7 @@ namespace star::resources {
         remove_if<Terrain>(from_project);
         remove_if<Texture>(from_project);
         remove_if<Shader>(from_project);
+        m_shader_work.clear();
         m_asset_source = std::move(source);
     }
 
@@ -276,17 +279,19 @@ namespace star::resources {
     }
 
     Result<Shader, AssetError> ResourceManager::read_shader(const std::string& name) {
-        const auto language = m_device.caps().shader_language;
-        const auto raw = m_asset_source->load_shader(name, {language});
-        if (!raw)
-            return std::unexpected(raw.error());
+        return m_asset_source->load_shader(name, {m_device.caps().shader_language}).and_then([&](const RawShader& raw) {
+            return program_shader(name, raw);
+        });
+    }
 
-        const auto variant = std::ranges::find(raw->variants, language, &RawShader::Variant::language);
-        if (variant == raw->variants.end())
+    Result<Shader, AssetError> ResourceManager::program_shader(const std::string& name, const RawShader& raw) const {
+        const auto language = m_device.caps().shader_language;
+        const auto variant = std::ranges::find(raw.variants, language, &RawShader::Variant::language);
+        if (variant == raw.variants.end())
             return fail(AssetError::Unsupported, name, "it was not compiled for this system");
 
         using Stage = graphics::ShaderDescriptor::Stage;
-        Shader shader{.kind = raw->kind, .parameters = raw->parameters};
+        Shader shader{.kind = raw.kind, .parameters = raw.parameters};
         for (std::size_t pass = 0; pass < SHADER_PASS_COUNT; ++pass) {
             const auto& [vertex, fragment] = variant->programs[pass];
             if (vertex.empty() || fragment.empty())
@@ -312,7 +317,12 @@ namespace star::resources {
     }
 
     Result<Handle<Shader>, AssetError> ResourceManager::load_shader(const AssetId& id) {
-        return load<Shader>(id, {}, [this](const AssetId& asset) {
+        return load<Shader>(id, {}, [this](const AssetId& asset) -> Result<Handle<Shader>, AssetError> {
+            if (m_jobs && !m_asset_source->has_shader_ready(asset.name, {m_device.caps().shader_language})) {
+                const auto handle = m_shaders.add(asset, shader_on_the_way(asset.name));
+                compile_aside(handle, asset.name, true);
+                return handle;
+            }
             return read_shader(asset.name)
                 .or_else([&](const Error<AssetError>& error) { return without_programs(asset.name, error); })
                 .transform([&](Shader shader) { return m_shaders.add(asset, std::move(shader)); });
@@ -332,6 +342,74 @@ namespace star::resources {
         }
         release(std::exchange(*shader, std::move(*reloaded)));
         return {};
+    }
+
+    Shader ResourceManager::shader_on_the_way(const std::string& name) const {
+        const auto bytes = m_asset_source->read_file(name);
+        const std::string source = bytes ? std::string{bytes->begin(), bytes->end()} : std::string{};
+        return {.kind = ShaderCompiler::kind_of(source), .parameters = ShaderCompiler::parameters_of(source)};
+    }
+
+    void ResourceManager::reload_shader_aside(const Handle<Shader> handle) {
+        const auto name = m_shaders.id_of(handle).name;
+        if (m_shaders.get(handle) && m_jobs && !is_builtin(name))
+            compile_aside(handle, name, false);
+    }
+
+    void ResourceManager::compile_aside(const Handle<Shader> handle, const std::string& name, const bool is_new) {
+        std::erase_if(m_shader_work, [handle](const auto& work) { return work->shader == handle; });
+        const auto work = std::make_shared<ShaderWork>();
+        work->shader = handle;
+        work->name = name;
+        work->is_new = is_new;
+        m_shader_work.push_back(work);
+        start_shaders();
+    }
+
+    void ResourceManager::start_shaders() {
+        constexpr u32 WORKERS_PER_SHADER = 5;
+        const auto at_once = std::max(1u, m_jobs->worker_count() / WORKERS_PER_SHADER);
+        for (const auto& work : m_shader_work | std::views::take(at_once)) {
+            if (std::exchange(work->is_started, true))
+                continue;
+            m_jobs->dispatch([work, source = m_asset_source, language = m_device.caps().shader_language] {
+                work->raw = source->load_shader(work->name, {language});
+                work->is_done.store(true, std::memory_order_release);
+            });
+        }
+    }
+
+    std::vector<ResourceManager::CompiledShader> ResourceManager::collect_shaders() {
+        std::vector<std::shared_ptr<ShaderWork>> done;
+        std::erase_if(m_shader_work, [&done](const auto& work) {
+            if (work->is_done.load(std::memory_order_acquire))
+                done.push_back(work);
+            return !done.empty() && done.back() == work;
+        });
+        if (done.empty())
+            return {};
+        start_shaders();
+
+        std::vector<CompiledShader> compiled;
+        for (const auto& work : done) {
+            auto* shader = m_shaders.get(work->shader);
+            if (!shader)
+                continue;
+            auto made = work->raw.and_then([&](const RawShader& raw) { return program_shader(work->name, raw); });
+            if (made)
+                release(std::exchange(*shader, std::move(*made)));
+            else
+                shader->problem = describe(made.error());
+            compiled.push_back({work->shader, work->name, made.transform([](const Shader&) {}), work->is_new});
+        }
+        return compiled;
+    }
+
+    std::vector<std::string> ResourceManager::shaders_on_the_way() const {
+        std::vector<std::string> names;
+        for (const auto& work : m_shader_work)
+            names.push_back(work->name);
+        return names;
     }
 
     Result<void, AssetError> ResourceManager::save_material(const Handle<Material> handle,

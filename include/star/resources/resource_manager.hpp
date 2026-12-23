@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <filesystem>
 #include <limits>
 #include <memory>
@@ -22,6 +23,10 @@
 #include "star/resources/source/asset_source.hpp"
 #include "star/resources/terrain/terrain.hpp"
 #include "star/resources/texture/texture.hpp"
+
+namespace star {
+    class JobSystem;
+} // namespace star
 
 namespace star::graphics {
     class Device;
@@ -69,6 +74,21 @@ namespace star::resources {
         [[nodiscard]] Result<void, AssetError> save_sound(Handle<Sound> handle) const;
         [[nodiscard]] Result<void, AssetError> save_terrain(Handle<Terrain> handle) const;
         [[nodiscard]] Result<void, AssetError> reload_shader(Handle<Shader> handle);
+
+        struct CompiledShader {
+            Handle<Shader> shader;
+            std::string name;
+            Result<void, AssetError> result;
+            bool is_new{false};
+        };
+
+        void compile_shaders_aside(JobSystem& jobs) noexcept {
+            m_jobs = &jobs;
+        }
+
+        void reload_shader_aside(Handle<Shader> handle);
+        [[nodiscard]] std::vector<CompiledShader> collect_shaders();
+        [[nodiscard]] std::vector<std::string> shaders_on_the_way() const;
 
         Handle<Mesh> add(const std::string& name, Mesh mesh, const UUID& uuid = {});
         Handle<Texture> add(const std::string& name, Texture texture, const UUID& uuid = {});
@@ -181,7 +201,20 @@ namespace star::resources {
         [[nodiscard]] Result<Handle<T>, AssetError> load(const AssetId& id, std::string_view variant,
                                                          const Load& read_and_add);
 
+        struct ShaderWork {
+            Handle<Shader> shader;
+            std::string name;
+            bool is_new{false};
+            bool is_started{false};
+            std::atomic<bool> is_done{false};
+            Result<RawShader, AssetError> raw{};
+        };
+
         [[nodiscard]] Result<Shader, AssetError> read_shader(const std::string& name);
+        [[nodiscard]] Result<Shader, AssetError> program_shader(const std::string& name, const RawShader& raw) const;
+        [[nodiscard]] Shader shader_on_the_way(const std::string& name) const;
+        void compile_aside(Handle<Shader> handle, const std::string& name, bool is_new);
+        void start_shaders();
         [[nodiscard]] Result<Shader, AssetError> without_programs(const std::string& name,
                                                                   const Error<AssetError>& error) const;
 
@@ -236,6 +269,8 @@ namespace star::resources {
 
         u32 m_largest_texture{std::numeric_limits<u32>::max()};
         std::filesystem::path m_asset_root;
-        std::unique_ptr<AssetSource> m_asset_source;
+        std::shared_ptr<AssetSource> m_asset_source;
+        JobSystem* m_jobs{nullptr};
+        std::vector<std::shared_ptr<ShaderWork>> m_shader_work;
     };
 } // namespace star::resources

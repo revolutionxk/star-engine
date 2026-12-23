@@ -14,6 +14,7 @@ internal static class GameCode
     private static Dictionary<ulong, ScriptType> _types = [];
 
     public static IReadOnlyList<Type> Systems { get; private set; } = [];
+    public static Type? LoadingScreen { get; private set; }
 
     public static string NameOf(string file)
     {
@@ -35,6 +36,7 @@ internal static class GameCode
     public static byte[] Load(byte[] code, byte[] symbols)
     {
         ScriptWorld.ForgetShown();
+        Loading.CloseScreen();
         Forget(code.Length > 0 ? Swap(code, symbols) : Drop());
 
         using var text = new MemoryStream();
@@ -58,7 +60,7 @@ internal static class GameCode
                                               symbols.Length > 0 ? new MemoryStream(symbols) : null);
         var types = assembly.GetTypes()
                             .Where(type => ScriptType.IsScript(type) && !type.IsAbstract && !type.IsGenericTypeDefinition &&
-                                           type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, []) != null)
+                                           !type.IsAssignableTo(typeof(Star.LoadingScreen)) && type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, []) != null)
                             .Select(type => new ScriptType(type))
                             .ToDictionary(type => type.Id);
 
@@ -67,6 +69,7 @@ internal static class GameCode
                           .OrderBy(type => type.GetCustomAttribute<OrderAttribute>()?.Number ?? 0)
                           .ThenBy(type => type.FullName, StringComparer.Ordinal)
                           .ToArray();
+        LoadingScreen = assembly.GetTypes().FirstOrDefault(type => type.IsAssignableTo(typeof(Star.LoadingScreen)) && !type.IsAbstract);
         context.Version = new GameVersion(assembly, symbols);
         if (_context is { Version: { } old })
         {
@@ -82,6 +85,7 @@ internal static class GameCode
     {
         ScriptWorld.End();
         Systems = [];
+        LoadingScreen = null;
         return Use(null, []);
     }
 

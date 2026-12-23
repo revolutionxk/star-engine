@@ -24,6 +24,8 @@ namespace star::scripting {
     X(end, void())                                                                                                     \
     X(create, void(u64 entity, u64 type, const char* values, i32 size))                                                \
     X(destroy, void(u64 entity, u64 type))                                                                             \
+    X(continue_loading, void(const char* news, i32 size, void* context, Receive* receive))                             \
+    X(end_loading, void())                                                                                             \
     X(update, void(f32 delta, f32 time))                                                                               \
     X(fixed_update, void(f32 delta, f32 time))                                                                         \
     X(touch, void(const ScriptContact* contacts, i32 count))                                                           \

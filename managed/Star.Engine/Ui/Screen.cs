@@ -90,6 +90,8 @@ public abstract class Screen : Script, Microsoft.AspNetCore.Components.IComponen
         _renderer.Draw(() => _handle.Render(_content));
     }
 
+    internal void Raise() => _renderer?.Raise();
+
     internal void Close(bool isReloading = false)
     {
         _renderer?.Close(isReloading);

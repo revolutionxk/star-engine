@@ -837,16 +837,16 @@ namespace star::scripting {
         s_requests->locks_mouse = is_locked != 0;
     }
 
-    static void scene_load(const char* name, const i32 size) {
-        s_requests->scene = {.name = text_of(name, size)};
+    static void scene_load(const char* name, const i32 size, const u8 shows_screen) {
+        s_requests->scene = {.name = text_of(name, size), .shows_screen = shows_screen != 0};
     }
 
     static u8 scene_prepare(const char* name, const i32 size) {
         return !s_services.prepare_scene || s_services.prepare_scene(text_of(name, size));
     }
 
-    static f32 scene_progress() {
-        return s_services.loading_progress ? s_services.loading_progress() : 1.0f;
+    static u8 scene_is_loading() {
+        return s_services.is_loading && s_services.is_loading();
     }
 
     static u64 scene_add(const char* name, const i32 size, const Vector3* position, const Quaternion* rotation) {

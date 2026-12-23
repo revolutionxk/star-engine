@@ -20,6 +20,8 @@ internal static unsafe class Bridge
             End = &End,
             Create = &Create,
             Destroy = &Destroy,
+            ContinueLoading = &ContinueLoading,
+            EndLoading = &EndLoading,
             Update = &Update,
             FixedUpdate = &FixedUpdate,
             Touch = &Touch,
@@ -62,6 +64,14 @@ internal static unsafe class Bridge
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void Destroy(ulong entity, ulong type) => Safely(() => ScriptWorld.Remove(entity, type));
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void ContinueLoading(byte* news, int size, void* context,
+                                        delegate* unmanaged[Cdecl]<void*, byte*, int, void> receive) =>
+        Safely(() => Send(Loading.Continue(new ReadOnlySpan<byte>(news, size)), context, receive));
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void EndLoading() => Safely(Loading.End);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void Update(float delta, float time)

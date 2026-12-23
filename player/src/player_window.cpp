@@ -8,8 +8,6 @@
 #include "star/ui/ui.hpp"
 
 namespace star::player {
-    constexpr std::chrono::milliseconds TIME_TO_UPLOAD{10};
-
     PlayerWindow::PlayerWindow(runtime::Game& game)
         : AppWindow(game.title()), m_game(game),
           m_settings_file(platform::user_data_path(game.title()) / "graphics.json"),
@@ -25,46 +23,22 @@ namespace star::player {
 
         m_game.simulation().keep_files_in(platform::user_data_path(m_game.title()));
         m_game.simulation().show_screens_on(ui().game());
-        m_loading = std::make_unique<application::LoadingView>(ui().game(), m_game.title());
+        m_game.simulation().draw_with(renderer());
         renderer().start_gradually();
-        const auto loaded = m_game.load(*m_scene, resources(), scripting::ScriptFolders::in(platform::base_path()));
-        if (!loaded)
-            STAR_LOG_ERROR(LogCategory::Game, "The game cannot start. {}", describe(loaded.error()));
-        return loaded.has_value();
-    }
-
-    void PlayerWindow::continue_loading(const f32 delta_time) {
-        if (!m_loading)
-            return;
-        if (!m_is_scene_there) {
-            const auto loaded = m_game.continue_loading(TIME_TO_UPLOAD);
-            if (!loaded) {
-                STAR_LOG_ERROR(LogCategory::Game, "The game cannot start. {}", describe(loaded.error()));
-                application::Application::instance().quit(EXIT_FAILURE);
-                return;
-            }
-            m_is_scene_there = *loaded;
-            if (m_is_scene_there)
-                renderer().start_gradually();
-        } else if (!m_loading->is_leaving() && !renderer().is_starting()) {
-            m_game.start();
-            m_loading->leave();
-        }
-        m_loading->update(m_game.loading_progress(), delta_time);
-        if (m_loading->is_gone())
-            m_loading.reset();
+        const auto started = m_game.start(*m_scene, resources(), scripting::ScriptFolders::in(platform::base_path()));
+        if (!started)
+            STAR_LOG_ERROR(LogCategory::Game, "The scripts cannot start. {}", describe(started.error()));
+        return started.has_value();
     }
 
     void PlayerWindow::on_shutdown() {
         m_game.stop();
-        m_loading.reset();
         m_graphics.reset();
         renderer().remove_view(m_view);
         m_viewport.reset();
     }
 
-    void PlayerWindow::on_update(const f32 delta_time) {
-        continue_loading(delta_time);
+    void PlayerWindow::on_update(const f32) {
         const auto size = this->size();
         m_viewport->resize(static_cast<u32>(size.x), static_cast<u32>(size.y));
         m_game.simulation().listen_to(
@@ -89,5 +63,7 @@ namespace star::player {
             window().set_relative_mouse_mode(is_locked);
         if (m_game.simulation().wants_to_quit())
             application::Application::instance().quit();
+        if (m_game.simulation().has_failed())
+            application::Application::instance().quit(EXIT_FAILURE);
     }
 } // namespace star::player

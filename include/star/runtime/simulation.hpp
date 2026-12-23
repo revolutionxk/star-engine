@@ -15,12 +15,17 @@
 #include "star/platform/input/input_map.hpp"
 #include "star/project/game_settings.hpp"
 #include "star/rendering/debug_overlay.hpp"
+#include "star/runtime/loading_screen.hpp"
 #include "star/scene/scene_loading.hpp"
 #include "star/scripting/script_host.hpp"
 
 namespace star::resources {
     class ResourceManager;
 } // namespace star::resources
+
+namespace star::rendering {
+    class Renderer;
+} // namespace star::rendering
 
 namespace star::scene {
     class Scene;
@@ -31,7 +36,8 @@ namespace star::runtime {
       public:
         void use(const project::GameSettings& settings);
         void keep_files_in(const std::filesystem::path& folder);
-        void start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts);
+        void start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts,
+                   const std::string& first_scene = {});
         void stop();
 
         void fixed_update(f32 fixed_dt);
@@ -45,6 +51,18 @@ namespace star::runtime {
 
         void show_screens_on(ui::Canvas& canvas) noexcept {
             m_screens = &canvas;
+        }
+
+        void draw_with(rendering::Renderer& renderer) noexcept {
+            m_renderer = &renderer;
+        }
+
+        void set_title(std::string title) {
+            m_loading_screen.set_title(std::move(title));
+        }
+
+        [[nodiscard]] bool has_failed() const noexcept {
+            return !m_has_scene && !m_next;
         }
 
         [[nodiscard]] bool is_running() const noexcept {
@@ -76,10 +94,14 @@ namespace star::runtime {
 
       private:
         void begin();
+        void settle();
+        [[nodiscard]] bool is_held() const noexcept;
+        [[nodiscard]] bool is_loading() const noexcept;
         [[nodiscard]] scripting::ScriptServices services(scene::Scene& scene, resources::ResourceManager& resources,
                                                          rendering::DebugOverlay& overlay);
         void ask_for(const scripting::SceneRequest& request);
-        void continue_loading();
+        void read_ahead();
+        void continue_loading(f32 delta_time);
         void enter(const std::string& file, scene::SceneLoading::Document document);
         [[nodiscard]] bool prepare_scene(const std::string& name);
         void play_screen_sounds();
@@ -107,10 +129,14 @@ namespace star::runtime {
             scripting::SceneRequest request;
             std::string file;
             std::unique_ptr<scene::SceneLoading> loading;
-            f32 progress{0.0f};
         };
 
         std::optional<NextScene> m_next;
+        LoadingScreen m_loading_screen;
+        rendering::Renderer* m_renderer{nullptr};
+        f32 m_read_share{0.0f};
+        bool m_is_settling{false};
+        bool m_has_scene{true};
         std::map<std::string, std::unique_ptr<scene::SceneLoading>> m_ahead;
     };
 } // namespace star::runtime

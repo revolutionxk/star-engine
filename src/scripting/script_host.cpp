@@ -296,7 +296,7 @@ namespace star::scripting {
     }
 
     void ScriptHost::begin(const ScriptServices& services) {
-        end();
+        leave_scene();
         m_impl->services = services;
         m_impl->requests = {.start_scripts = [impl = m_impl.get()] { impl->start_waiting(); }};
         m_impl->time = m_impl->fixed_time = 0.0f;
@@ -319,10 +319,45 @@ namespace star::scripting {
     }
 
     void ScriptHost::end() {
+        leave_scene();
+        m_impl->managed.end_loading();
+        show_screens_on(nullptr);
+    }
+
+    LoadingLook ScriptHost::continue_loading(const LoadingNews& news) {
+        if (!m_impl->is_running)
+            return {};
+        tell_screens(m_impl->managed.tell_screen);
+        if (news.is_settling)
+            m_impl->start_waiting();
+        const auto told =
+            nlohmann::json{{"title", news.title},       {"read", news.read},       {"read_share", news.read_share},
+                           {"seconds", news.seconds},   {"delta", news.delta},     {"is_settling", news.is_settling},
+                           {"is_ready", news.is_ready}, {"is_open", news.is_open}, {"is_leaving", news.is_leaving}}
+                .dump();
+        std::string answer;
+        m_impl->managed.continue_loading(told.data(), static_cast<i32>(told.size()), &answer, &receive_text);
+        if (answer.empty())
+            return {};
+        const auto look = nlohmann::json::parse(answer);
+        return {.title = look.at("title"),
+                .subtitle = look.at("subtitle"),
+                .background = look.at("background"),
+                .progress = look.at("progress"),
+                .seconds_to_leave = look.at("seconds_to_leave"),
+                .steps_left = look.at("steps_left"),
+                .is_own_screen = look.at("is_own_screen"),
+                .can_leave = look.at("can_leave")};
+    }
+
+    void ScriptHost::end_loading() {
+        m_impl->managed.end_loading();
+    }
+
+    void ScriptHost::leave_scene() {
         if (!m_impl->is_running)
             return;
         m_impl->managed.end();
-        show_screens_on(nullptr);
         forget_queries();
         m_impl->is_running = false;
         m_impl->waiting.clear();

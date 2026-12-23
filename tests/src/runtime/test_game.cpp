@@ -56,9 +56,8 @@ TEST_CASE("A game starts from its pack and runs its physics", "[runtime]") {
     CHECK(game->title() == "Falling");
 
     scene::Scene scene{"Game"};
-    REQUIRE(game->load(scene, resources, {}));
-    REQUIRE(game->continue_loading(std::chrono::seconds{1}).value_or(false));
-    game->start();
+    REQUIRE(game->start(scene, resources, {}));
+    game->simulation().update(0.0f, 1.0f);
     for (int i = 0; i < 30; ++i)
         game->simulation().fixed_update(1.0f / 60.0f);
 
@@ -96,9 +95,8 @@ TEST_CASE("A game whose first scene is missing does not start", "[runtime]") {
     auto game = runtime::Game::open(file);
     REQUIRE(game.has_value());
     scene::Scene scene{"Game"};
-    REQUIRE(game->load(scene, resources, {}));
-    const auto loaded = game->continue_loading(std::chrono::seconds{1});
-    REQUIRE_FALSE(loaded);
-    CHECK(loaded.error() == runtime::GameError::SceneFailed);
-    CHECK(loaded.error().subject == MAIN_SCENE);
+    REQUIRE(game->start(scene, resources, {}));
+    CHECK_FALSE(game->simulation().has_failed());
+    game->simulation().update(0.0f, 1.0f);
+    CHECK(game->simulation().has_failed());
 }

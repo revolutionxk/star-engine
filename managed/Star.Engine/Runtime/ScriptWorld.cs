@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 
 namespace Star.Runtime;
@@ -14,6 +15,10 @@ internal static unsafe class ScriptWorld
 
     public static IReadOnlyList<Script> Scripts => _scripts;
     public static IReadOnlyList<GameSystem> Systems => _systems;
+
+    public static IReadOnlyList<LoadingStep> Steps =>
+        [.. _systems.Select(system => system.Step).Concat(_scripts.Select(script => script.Step))
+                    .OfType<LoadingStep>().Where(step => step != LoadingStep.Nothing)];
 
     public static void Begin()
     {
@@ -107,12 +112,22 @@ internal static unsafe class ScriptWorld
 
     public static void SaveLater(string file) => Saves.Add(file);
 
+    public static int Load()
+    {
+        EndWaits();
+        var left = _systems.Count(system => !IsLoaded(system));
+        for (var i = 0; i < _scripts.Count; ++i)
+            if (_scripts[i].IsAlive && !IsLoaded(_scripts[i]))
+                ++left;
+        Finish();
+        if (left == 0)
+            Time.StartOver();
+        return left;
+    }
+
     public static void Update()
     {
-        MainThread.Continue();
-        Time.EndWaits();
-        Input.EndWaits();
-        SoundHandle.EndWaits();
+        EndWaits();
         Start();
         Each(system => system.OnUpdate(), nameof(GameSystem.OnUpdate));
         Each(type => type.HasUpdate, script => script.OnUpdate(), nameof(Script.OnUpdate));
@@ -138,7 +153,7 @@ internal static unsafe class ScriptWorld
                 continue;
             var other = new Entity(contact.Other);
             var collision = new Collision(other, contact.Point, contact.Normal, contact.Speed);
-            foreach (var script in scripts.ToArray())
+            foreach (var script in StartedOf(scripts))
                 switch (contact.IsTrigger != 0, contact.HasBegun != 0)
                 {
                     case (true, true): Run(script, s => s.OnTriggerEnter(other), nameof(Script.OnTriggerEnter)); break;
@@ -154,7 +169,7 @@ internal static unsafe class ScriptWorld
     {
         for (Entity? entity = animated; entity is not null; entity = entity.Parent)
             if (ByEntity.TryGetValue(entity.Id, out var scripts))
-                foreach (var script in scripts.ToArray())
+                foreach (var script in StartedOf(scripts))
                     Run(script, s => s.OnAnimationEvent(name), nameof(Script.OnAnimationEvent));
         Finish();
     }
@@ -162,7 +177,7 @@ internal static unsafe class ScriptWorld
     public static void BreakJoint(ulong entity)
     {
         if (ByEntity.TryGetValue(entity, out var scripts))
-            foreach (var script in scripts.ToArray())
+            foreach (var script in StartedOf(scripts))
                 Run(script, s => s.OnJointBreak(), nameof(Script.OnJointBreak));
         Finish();
     }
@@ -209,31 +224,61 @@ internal static unsafe class ScriptWorld
     private static void Start()
     {
         foreach (var system in _systems)
-            if (!system.HasStarted)
+            if (!system.HasStarted && IsLoaded(system))
             {
                 system.HasStarted = true;
                 Run(system, s => s.OnStart(), nameof(GameSystem.OnStart));
             }
         for (var i = 0; i < _scripts.Count; ++i)
-            if (!_scripts[i].HasStarted)
+            if (!_scripts[i].HasStarted && IsLoaded(_scripts[i]))
             {
                 _scripts[i].HasStarted = true;
                 Run(_scripts[i], script => script.OnStart(), nameof(Script.OnStart));
             }
     }
 
+    private static void EndWaits()
+    {
+        MainThread.Continue();
+        Time.EndWaits();
+        Input.EndWaits();
+        SoundHandle.EndWaits();
+        Scene.EndWaits();
+    }
+
+    private static bool IsLoaded(GameSystem system)
+    {
+        if (system.Step == null && system.GetType().GetMethod(nameof(GameSystem.OnLoad), BindingFlags.Instance | BindingFlags.NonPublic)!.DeclaringType == typeof(GameSystem))
+            system.Step = LoadingStep.Nothing;
+        if (system.Step == null)
+            (system.Step = new LoadingStep()).Follow(system.OnLoad, system.Problems, $"{system.GetType().Name}.{nameof(GameSystem.OnLoad)}");
+        return system.Step.IsDone;
+    }
+
+    private static bool IsLoaded(Script script)
+    {
+        if (script.Step == null && !script.Description.HasLoad)
+            script.Step = LoadingStep.Nothing;
+        if (script.Step == null)
+            (script.Step = new LoadingStep()).Follow(script.OnLoad, script.Problems, $"{script.GetType().Name}.{nameof(Script.OnLoad)} on {script.Entity}");
+        return script.Step.IsDone;
+    }
+
+    private static Script[] StartedOf(List<Script> scripts) => [.. scripts.Where(script => script.HasStarted)];
+
     private static void Each(Predicate<ScriptType> wants, Action<Script> work, string method)
     {
         var count = _scripts.Count;
         for (var i = 0; i < count; ++i)
-            if (wants(_scripts[i].Description))
+            if (_scripts[i].HasStarted && wants(_scripts[i].Description))
                 Run(_scripts[i], work, method);
     }
 
     private static void Each(Action<GameSystem> work, string method)
     {
         foreach (var system in _systems)
-            Run(system, work, method);
+            if (system.HasStarted)
+                Run(system, work, method);
     }
 
     private static void Run(GameSystem system, Action<GameSystem> work, string method)
@@ -307,6 +352,7 @@ internal static unsafe class ScriptWorld
         Time.ForgetWaits();
         Input.ForgetWaits();
         SoundHandle.ForgetWaits();
+        Scene.ForgetWaits();
         ++QueryShape.Revision;
         _systems = [];
         _scripts = [];

@@ -33,6 +33,7 @@ internal sealed partial class UiRenderer : Renderer
     private readonly HashSet<Type> _styled = [];
     private readonly ulong _body;
     private bool _isVisible = true;
+    private bool _isRaised;
 
     public UiRenderer(Screen screen, IReadOnlyList<object> kept) : this(screen, new Maker(kept)) { }
 
@@ -77,6 +78,13 @@ internal sealed partial class UiRenderer : Renderer
             return;
         _isVisible = isVisible;
         Ui.Show(_body, isVisible);
+    }
+
+    public void Raise()
+    {
+        if (!_isRaised)
+            Ui.SetAttribute(_body, "style", "z-index: 1000");
+        _isRaised = true;
     }
 
     public void Close(bool isReloading)

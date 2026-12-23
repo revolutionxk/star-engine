@@ -66,8 +66,32 @@ namespace star::scripting {
     struct SceneRequest {
         std::string name;
         bool is_save{false};
+        bool shows_screen{true};
 
         [[nodiscard]] bool operator==(const SceneRequest&) const = default;
+    };
+
+    struct LoadingNews {
+        std::string title;
+        f32 read{1.0f};
+        f32 read_share{0.0f};
+        f32 seconds{0.0f};
+        f32 delta{0.0f};
+        bool is_settling{false};
+        bool is_ready{false};
+        bool is_open{false};
+        bool is_leaving{false};
+    };
+
+    struct LoadingLook {
+        std::string title;
+        std::string subtitle;
+        std::string background;
+        f32 progress{0.0f};
+        f32 seconds_to_leave{0.0f};
+        u32 steps_left{0};
+        bool is_own_screen{false};
+        bool can_leave{true};
     };
 
     struct ScriptServices {
@@ -84,7 +108,7 @@ namespace star::scripting {
         platform::InputMap* controls{nullptr};
         std::string saves;
         std::function<bool(const std::string& scene)> prepare_scene;
-        std::function<f32()> loading_progress;
+        std::function<bool()> is_loading;
     };
 
     struct ScriptFolders {
@@ -143,7 +167,12 @@ namespace star::scripting {
         void read_styles_again();
 
         void begin(const ScriptServices& services);
+        void leave_scene();
         void end();
+
+        [[nodiscard]] LoadingLook continue_loading(const LoadingNews& news);
+        void end_loading();
+
         void update(f32 delta_time);
         void fixed_update(f32 fixed_dt);
         void send(std::span<const physics::Contact> contacts);

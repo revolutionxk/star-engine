@@ -14,6 +14,7 @@
 #include "star/project/project.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/particles.hpp"
+#include "star/rendering/renderer.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound_asset.hpp"
 #include "star/runtime/collision_meshes.hpp"
@@ -23,8 +24,9 @@
 
 namespace star::runtime {
     constexpr f32 NEXT_TO_A_WALL = 0.3f;
-    constexpr f32 ALMOST_ALL = 0.99f;
+    constexpr f32 SHARE_OF_READING = 0.8f;
     constexpr std::chrono::milliseconds TIME_TO_UPLOAD{2};
+    constexpr std::chrono::milliseconds TIME_TO_UPLOAD_WHEN_HELD{10};
 
     void Simulation::use(const project::GameSettings& settings) {
         m_settings = settings;
@@ -37,7 +39,8 @@ namespace star::runtime {
         m_saves = folder / "Saves";
     }
 
-    void Simulation::start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts) {
+    void Simulation::start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts,
+                           const std::string& first_scene) {
         stop();
         m_scene = &scene;
         m_resources = &resources;
@@ -46,7 +49,14 @@ namespace star::runtime {
         m_physics.take_grounds_from([&resources](const ecs::World& world, std::vector<physics::PlacedGround>& found) {
             grounds_in(world, resources, found);
         });
+        m_has_scene = first_scene.empty();
         begin();
+        if (m_has_scene) {
+            m_loading_screen.start(true, false);
+            settle();
+        } else {
+            ask_for({.name = first_scene});
+        }
     }
 
     void Simulation::begin() {
@@ -75,7 +85,7 @@ namespace star::runtime {
                 .controls = &m_controls,
                 .saves = m_saves.string(),
                 .prepare_scene = [this](const std::string& name) { return prepare_scene(name); },
-                .loading_progress = [this] { return m_next ? m_next->progress : 1.0f; }};
+                .is_loading = [this] { return is_loading(); }};
     }
 
     rendering::DebugOverlay Simulation::gizmos_of(const std::span<const ecs::Entity> entities, scene::Scene& scene,
@@ -97,6 +107,8 @@ namespace star::runtime {
         m_overlay.clear();
         m_next.reset();
         m_ahead.clear();
+        m_loading_screen.stop(nullptr);
+        m_is_settling = false;
         m_scene = nullptr;
     }
 
@@ -106,7 +118,7 @@ namespace star::runtime {
     }
 
     void Simulation::fixed_update(const f32 fixed_dt) {
-        if (!m_scene)
+        if (!m_scene || is_held())
             return;
         m_overlay.begin_fixed_step();
         m_times.measure(Stage::Physics, [&] { m_physics.settle(m_scene->world()); });
@@ -123,6 +135,10 @@ namespace star::runtime {
     void Simulation::update(const f32 delta_time, const f32 alpha) {
         if (!m_scene)
             return;
+        read_ahead();
+        continue_loading(delta_time);
+        if (is_held())
+            return;
         m_overlay.begin_frame(delta_time);
         m_times.measure(Stage::Physics, [&] { m_physics.blend(m_scene->world(), alpha); });
         if (m_scripts) {
@@ -130,7 +146,6 @@ namespace star::runtime {
             if (const auto next = m_scripts->take_requested_scene(); !next.name.empty())
                 ask_for(next);
         }
-        continue_loading();
         m_times.measure(Stage::Physics, [&] {
             m_navigation.follow_changes(m_scene->world(), m_physics.bodies(), delta_time);
             m_navigation.move_agents(m_scene->world(), delta_time);
@@ -213,6 +228,14 @@ namespace star::runtime {
         }
     }
 
+    bool Simulation::is_loading() const noexcept {
+        return m_next || m_is_settling;
+    }
+
+    bool Simulation::is_held() const noexcept {
+        return m_is_settling || !m_has_scene || m_loading_screen.covers();
+    }
+
     void Simulation::ask_for(const scripting::SceneRequest& request) {
         if (m_next && m_next->request == request)
             return;
@@ -222,6 +245,8 @@ namespace star::runtime {
             read = [file] { return scene::read_scene(file); };
         auto loading = std::make_unique<scene::SceneLoading>(*m_resources, std::move(read));
         m_next.emplace(request, std::move(file), std::move(loading));
+        m_read_share = SHARE_OF_READING;
+        m_loading_screen.start(request.shows_screen, !m_has_scene);
     }
 
     bool Simulation::prepare_scene(const std::string& name) {
@@ -233,7 +258,7 @@ namespace star::runtime {
         return !asked->second;
     }
 
-    void Simulation::continue_loading() {
+    void Simulation::read_ahead() {
         for (auto& loading : m_ahead | std::views::values) {
             if (!loading)
                 continue;
@@ -241,23 +266,41 @@ namespace star::runtime {
             if (loading->is_ready())
                 loading.reset();
         }
-        if (!m_next)
+    }
+
+    void Simulation::continue_loading(const f32 delta_time) {
+        if (!is_loading() && !m_loading_screen.is_open())
             return;
-        m_next->loading->update(TIME_TO_UPLOAD);
-        m_next->progress = std::max(m_next->progress, m_next->loading->progress().fraction() * ALMOST_ALL);
-        if (!m_next->loading->is_ready())
-            return;
-        const auto next = std::move(*std::exchange(m_next, std::nullopt));
-        enter(next.file, next.loading->take_document());
+        if (m_next) {
+            m_next->loading->update(is_held() ? TIME_TO_UPLOAD_WHEN_HELD : TIME_TO_UPLOAD);
+            if (m_next->loading->is_ready()) {
+                const auto next = std::move(*std::exchange(m_next, std::nullopt));
+                enter(next.file, next.loading->take_document());
+            }
+        }
+        const bool is_image_ready = !m_renderer || !m_loading_screen.is_open() || !m_renderer->is_starting();
+        m_loading_screen.update({.read = m_next ? m_next->loading->progress().fraction() : 1.0f,
+                                 .read_share = m_read_share,
+                                 .is_settling = m_is_settling,
+                                 .is_ready = !is_loading() && m_has_scene && is_image_ready},
+                                delta_time, m_screens, m_scripts);
+        m_is_settling = m_is_settling && m_loading_screen.has_steps_left();
+        if (!is_loading() && !m_loading_screen.is_open())
+            m_loading_screen.stop(m_scripts);
+    }
+
+    void Simulation::settle() {
+        m_is_settling = m_scripts != nullptr;
+        continue_loading(0.0f);
     }
 
     void Simulation::enter(const std::string& file, scene::SceneLoading::Document document) {
         if (!document) {
-            STAR_LOG_ERROR(LogCategory::Game, "The scene was not opened. {}: {}", file, describe(document.error()));
+            STAR_LOG_ERROR(LogCategory::Game, "The scene was not opened. {}", describe(document.error()));
             return;
         }
         if (m_scripts)
-            m_scripts->end();
+            m_scripts->leave_scene();
         m_navigation.reset();
         m_physics.reset();
         m_audio.leave_scene();
@@ -268,7 +311,11 @@ namespace star::runtime {
         else
             for (const auto& problem : report->problems)
                 STAR_LOG_WARN(LogCategory::Game, "{}: {}", file, problem);
+        m_has_scene = true;
         begin();
+        m_is_settling = m_scripts != nullptr;
+        if (m_renderer && m_loading_screen.is_open())
+            m_renderer->start_gradually();
     }
 
     void Simulation::listen_to(const scripting::GameInput& input) {

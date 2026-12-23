@@ -28,6 +28,7 @@ internal sealed partial class StateTransfer(GameVersion from, GameVersion to, IR
                 var fresh = type.Create();
                 fresh.Entity = script.Entity;
                 fresh.HasStarted = script.HasStarted;
+                fresh.Step = script.Step;
                 replaced[script] = fresh;
                 _moved[script] = fresh;
             }
@@ -38,6 +39,7 @@ internal sealed partial class StateTransfer(GameVersion from, GameVersion to, IR
             if (systems.FirstOrDefault(system => system.GetType().FullName == fresh.GetType().FullName) is { } old)
             {
                 fresh.HasStarted = old.HasStarted;
+                fresh.Step = old.Step;
                 _moved[old] = fresh;
                 kept.Add((old, fresh));
             }

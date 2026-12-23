@@ -29,5 +29,12 @@ public static class Time
         }
     }
 
+    internal static void StartOver()
+    {
+        for (var i = 0; i < Waits.Count; ++i)
+            Waits[i] = (Waits[i].End - Now, Waits[i].Done);
+        Now = 0;
+    }
+
     internal static void ForgetWaits() => Waits.Clear();
 }

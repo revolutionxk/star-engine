@@ -18,25 +18,13 @@ public static unsafe partial class Scene
     /// <summary>Runs the work now, or when the current Each ends.</summary>
     public static void Later(Action work) => Structure.Later(work);
 
-    /// <summary>Reads another scene in the background, such as "Assets/Scenes/Level 2.starscene", and opens it when it is
-    /// ready. The scene that is open keeps running until then.</summary>
-    public static void Load(string name) =>
-        Native.WithText(name, (text, size) => Native.Functions.SceneLoad((byte*)text, size));
+    /// <summary>Opens another scene, such as "Gameplay/Level 2". It is read in the background, and the loading screen covers
+    /// the wait if there is one. Without the screen, the scene that is open keeps running until the next one is ready.</summary>
+    public static void Load(string name, bool showScreen = true) =>
+        Native.WithText(name, (text, size) => Native.Functions.SceneLoad((byte*)text, size, showScreen ? (byte)1 : (byte)0));
 
-    /// <summary>Reads what a scene uses in the background and tells if it is all there. Ask again until it is, and then
-    /// Add and Load don't stop the game.</summary>
-    public static bool Prepare(string name)
-    {
-        var text = Encoding.UTF8.GetBytes(name);
-        fixed (byte* start = text)
-            return Native.Functions.ScenePrepare(start, text.Length) != 0;
-    }
-
-    /// <summary>True while the scene asked for with Load is being read.</summary>
-    public static bool IsLoading => LoadingProgress < 1;
-
-    /// <summary>How much of the scene asked for with Load was read, from 0 to 1.</summary>
-    public static float LoadingProgress => Native.Functions.SceneProgress();
+    /// <summary>True from Load until the new scene starts, so also inside OnLoad.</summary>
+    public static bool IsLoading => Native.Functions.SceneIsLoading() != 0;
 
     /// <summary>Puts another scene inside this one and returns the entity that holds it. Destroy it to take the scene out.
     /// The camera, the sky and the sun of the scene that is open are kept.</summary>
@@ -49,6 +37,48 @@ public static unsafe partial class Scene
             return Entity.From(Native.Functions.SceneAdd(start, text.Length, &position, &turn)) ??
                    throw new InvalidOperationException($"The scene \"{name}\" was not added");
     }
+
+    private static bool IsPrepared(string name)
+    {
+        var text = Encoding.UTF8.GetBytes(name);
+        fixed (byte* start = text)
+            return Native.Functions.ScenePrepare(start, text.Length) != 0;
+    }
+}
+
+public static partial class Scene
+{
+    private static readonly List<(string Name, TaskCompletionSource Done)> Waits = [];
+
+    /// <summary>Reads what a scene uses in the background, to make Load and Add quick later. Use it with await.</summary>
+    public static Task Prepare(string name)
+    {
+        if (IsPrepared(name))
+            return Task.CompletedTask;
+        var done = new TaskCompletionSource();
+        Waits.Add((name, done));
+        return done.Task;
+    }
+
+    /// <summary>The same as Add, without stopping the game while the scene is read. Use it with await.</summary>
+    public static async Task<Entity> AddAsync(string name, Vector3 position = default, Quaternion? rotation = null)
+    {
+        await Prepare(name);
+        return Add(name, position, rotation);
+    }
+
+    internal static void EndWaits()
+    {
+        if (Waits.Count == 0)
+            return;
+        foreach (var wait in Waits.Where(wait => IsPrepared(wait.Name)).ToArray())
+        {
+            Waits.Remove(wait);
+            wait.Done.SetResult();
+        }
+    }
+
+    internal static void ForgetWaits() => Waits.Clear();
 }
 
 public static unsafe class App

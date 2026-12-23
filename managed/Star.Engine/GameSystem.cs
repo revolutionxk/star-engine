@@ -9,7 +9,11 @@ public interface IComponent;
 public abstract partial class GameSystem
 {
     internal bool HasStarted { get; set; }
+    internal LoadingStep? Step { get; set; }
     internal ProblemLog Problems { get; } = new();
+
+    /// <summary>Runs before OnStart, and the game waits for it with the loading screen open.</summary>
+    protected internal virtual Task OnLoad(LoadingStep step) => Task.CompletedTask;
 
     protected internal virtual void OnStart() { }
 

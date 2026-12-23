@@ -1,10 +1,8 @@
 #pragma once
 
-#include <chrono>
 #include <filesystem>
 #include <memory>
 #include <string>
-#include <string_view>
 
 #include "star/core/result.hpp"
 #include "star/core/types.hpp"
@@ -12,17 +10,9 @@
 #include "star/resources/source/asset_source.hpp"
 #include "star/runtime/game_manifest.hpp"
 #include "star/runtime/simulation.hpp"
-#include "star/scene/scene_loading.hpp"
 #include "star/scripting/script_host.hpp"
 
 namespace star::runtime {
-    enum class GameError : u8 {
-        SceneFailed,
-        ScriptsFailed,
-    };
-
-    [[nodiscard]] std::string_view describe(GameError error);
-
     class Game {
       public:
         [[nodiscard]] static Result<Game, resources::PackError> open(const std::filesystem::path& pack_file);
@@ -35,11 +25,8 @@ namespace star::runtime {
             return m_manifest.settings;
         }
 
-        [[nodiscard]] Result<void, GameError> load(scene::Scene& scene, resources::ResourceManager& resources,
-                                                   const scripting::ScriptFolders& folders);
-        [[nodiscard]] Result<bool, GameError> continue_loading(std::chrono::microseconds budget);
-        [[nodiscard]] f32 loading_progress() const;
-        void start();
+        [[nodiscard]] Result<void, scripting::ScriptError>
+        start(scene::Scene& scene, resources::ResourceManager& resources, const scripting::ScriptFolders& folders);
         void stop();
 
         [[nodiscard]] Simulation& simulation() const noexcept {
@@ -57,8 +44,5 @@ namespace star::runtime {
         std::unique_ptr<resources::AssetSource> m_source;
         std::unique_ptr<scripting::ScriptHost> m_scripts;
         std::unique_ptr<Simulation> m_simulation;
-        std::unique_ptr<scene::SceneLoading> m_loading;
-        scene::Scene* m_scene{nullptr};
-        resources::ResourceManager* m_resources{nullptr};
     };
 } // namespace star::runtime

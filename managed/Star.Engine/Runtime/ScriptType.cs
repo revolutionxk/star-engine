@@ -95,6 +95,7 @@ internal sealed class ScriptType
         Name = type.FullName!;
         Id = ComponentIds.Hash(Name);
         Properties = PropertiesOf(type).ToArray();
+        HasLoad = Overrides(nameof(Script.OnLoad));
         HasUpdate = Overrides(nameof(Script.OnUpdate));
         HasLateUpdate = Overrides(nameof(Script.OnLateUpdate));
         HasFixedUpdate = Overrides(nameof(Script.OnFixedUpdate));
@@ -106,6 +107,7 @@ internal sealed class ScriptType
     public string Name { get; }
     public ulong Id { get; }
     public ScriptProperty[] Properties { get; }
+    public bool HasLoad { get; }
     public bool HasUpdate { get; }
     public bool HasLateUpdate { get; }
     public bool HasFixedUpdate { get; }

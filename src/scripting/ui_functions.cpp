@@ -283,7 +283,8 @@ namespace star::scripting {
     }
 
     void show_screens_on(ui::Canvas* canvas) {
-        s_canvas = canvas;
+        if (std::exchange(s_canvas, canvas) == canvas)
+            return;
         s_events.clear();
         s_loose.clear();
         s_screens.clear();

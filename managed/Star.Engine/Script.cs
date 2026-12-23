@@ -7,10 +7,16 @@ public abstract class Script : Component
 {
     internal ScriptType Description { get; set; } = null!;
     internal bool HasStarted { get; set; }
+    internal LoadingStep? Step { get; set; }
     internal bool IsAlive { get; set; } = true;
     internal ProblemLog Problems { get; } = new();
 
     internal override ulong TypeId => Description.Id;
+
+    /// <summary>Runs before OnStart, and the game waits for it with the loading screen open. Good for work that takes long,
+    /// such as making a level. Write step.Title and step.Progress for the screen, and "await Task.Yield()" now and then
+    /// to let it draw.</summary>
+    protected internal virtual Task OnLoad(LoadingStep step) => Task.CompletedTask;
 
     /// <summary>Runs once, before the first update.</summary>
     protected internal virtual void OnStart() { }

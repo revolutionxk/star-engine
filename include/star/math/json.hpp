@@ -83,9 +83,10 @@ namespace star::math {
 
     inline void from_json(const nlohmann::json& j, Gradient& gradient) {
         gradient.stops.clear();
-        for (const auto& stop : j)
-            gradient.stops.push_back(
-                {stop.value("time", 0.0f), stop.value("color", Vector4T<f32>{1.0f, 1.0f, 1.0f, 1.0f})});
-        std::ranges::stable_sort(gradient.stops, {}, &Gradient::Stop::time);
+        for (const auto& stop : j) {
+            const f32 time = stop.value("time", 0.0f);
+            gradient.stops.insert(std::ranges::upper_bound(gradient.stops, time, {}, &Gradient::Stop::time),
+                                  {time, stop.value("color", Vector4T<f32>{1.0f, 1.0f, 1.0f, 1.0f})});
+        }
     }
 } // namespace star::math

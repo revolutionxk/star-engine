@@ -23,6 +23,8 @@
 #include "star/ecs/unknown_components.hpp"
 #include "star/physics/components/joint.hpp"
 #include "star/rendering/components/decal.hpp"
+#include "star/rendering/components/image_zone.hpp"
+#include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/components/particles.hpp"
@@ -386,6 +388,14 @@ namespace star::editor {
             show_joint_kind(section.properties, own);
         if (type.id == reflection::id_of<components::Particles>())
             add_particle_texture(section.properties, edit);
+        if (type.id == reflection::id_of<components::ImageZone>())
+            add_zone_table(section.properties, edit);
+        if (type.id == reflection::id_of<components::Light>())
+            for (auto& property : section.properties.all() | std::views::drop(own))
+                if (property.label == "Width" || property.label == "Height")
+                    property.is_enabled = [entity] {
+                        return entity.get<components::Light>()->type == components::Light::Type::Area;
+                    };
         if (type.id == reflection::id_of<components::Morphs>())
             add_morphs(section.properties, edit);
         if (type.id == reflection::id_of<components::MaterialInstance>())
@@ -708,6 +718,29 @@ namespace star::editor {
             edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::SoundSource>()->sound = {}; });
     }
 
+    void InspectorPanel::add_zone_table(PropertyList& list, const Edit& edit) const {
+        auto& resources = m_editor.resources();
+        auto& slot = list.add_asset(
+            "Color table", "palette", name_of([&resources](const ecs::Entity& entity) {
+                return resources.id_of(entity.get<components::ImageZone>()->color_table).name;
+            }),
+            [this, &resources, edit](const std::string& asset) {
+                const auto table = resources.load_texture({.name = asset}, resources::TextureUse::Table);
+                if (!table) {
+                    m_editor.notifications().error("The color table was not used", describe(table.error()));
+                    return;
+                }
+                edited(edit, [&](const ecs::Entity& entity) {
+                    entity.get_mut<components::ImageZone>()->color_table = *table;
+                })();
+            });
+        slot.tip = "Drop a .cube file here, or a strip of squares such as 1024 by 32";
+        slot.is_changed =
+            any([](const ecs::Entity& entity) { return entity.get<components::ImageZone>()->color_table.is_valid(); });
+        slot.reset =
+            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::ImageZone>()->color_table = {}; });
+    }
+
     void InspectorPanel::add_particle_texture(PropertyList& list, const Edit& edit) const {
         auto& resources = m_editor.resources();
         auto& slot = list.add_asset(
@@ -929,6 +962,18 @@ namespace star::editor {
         surface.add_number("Clearcoat", number(&resources::Material::clearcoat), UNIT_STYLE, edit);
         surface.add_number("Coat roughness", number(&resources::Material::clearcoat_roughness), UNIT_STYLE, edit)
             .is_enabled = [material] { return material().clearcoat > 0.0f; };
+        surface.add_number("Glass", number(&resources::Material::transmission), UNIT_STYLE, edit).tip =
+            "How much light goes through. The roughness frosts it";
+        surface.add_number("Bends light", number(&resources::Material::refraction), UNIT_STYLE, edit).is_enabled =
+            [material] { return material().transmission > 0.0f; };
+        surface.add_number("Cloth", number(&resources::Material::sheen), UNIT_STYLE, edit).tip =
+            "A soft glow at the edges, such as velvet";
+        surface.add_color("Cloth color", color(&resources::Material::sheen_color), false, edit).is_enabled =
+            [material] { return material().sheen > 0.0f; };
+        surface.add_number("Skin", number(&resources::Material::subsurface), UNIT_STYLE, edit).tip =
+            "Light goes in and comes out around it, such as skin, wax and leaves";
+        surface.add_color("Inside color", color(&resources::Material::subsurface_color), false, edit).is_enabled =
+            [material] { return material().subsurface > 0.0f; };
         surface.add_color("Emissive", color(&resources::Material::emissive_color), false, edit);
         surface.add_number("Emissive strength", number(&resources::Material::emissive_strength),
                            {.step = 0.05f, .min = 0.0f, .max = 1000.0f}, edit);

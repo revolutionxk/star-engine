@@ -17,6 +17,9 @@ struct Surface
     float occlusion;
     float coat;
     float coatRoughness;
+    vec3 sheen;
+    float sheenRoughness;
+    vec3 wrap;
 };
 
 struct Light
@@ -67,6 +70,43 @@ float filteredA2(vec3 normal, float roughness)
     return min(square(square(roughness)) + spread, 1.0);
 }
 
+float sheenLobe(float NdH, float NdL, float NdV, float roughness)
+{
+    float sharpness = 1.0 / max(roughness * roughness, 0.02);
+    float sine2 = max(1.0 - NdH * NdH, 0.0078125);
+    float D = (2.0 + sharpness) * pow(sine2, sharpness * 0.5) * 0.5;
+    return D / max(4.0 * (NdL + NdV - NdL * NdV), 1e-3);
+}
+
+float sheenAround(float NdV, float roughness)
+{
+    float edge = 1.0 - NdV;
+    return saturate(0.12 + 0.55 * edge * edge * edge) * mix(1.4, 0.9, roughness);
+}
+
+vec3 wrapped(float NdL, vec3 wrap)
+{
+    vec3 wide = 1.0 + wrap;
+    return saturate((vec3_splat(NdL) + wrap) / (wide * wide));
+}
+
+vec3 sheenTowards(Surface s, vec3 L)
+{
+    float NdL = saturate(dot(s.normal, L));
+    float NdH = saturate(dot(s.normal, normalize(s.view + L)));
+    return s.sheen * (sheenLobe(NdH, max(NdL, 1e-3), s.NdV, s.sheenRoughness) * NdL);
+}
+
+bool isWrapped(Surface s)
+{
+    return dot(s.wrap, vec3_splat(1.0)) > 0.0;
+}
+
+bool isReached(Surface s, vec3 L)
+{
+    return dot(s.normal, L) > -max(s.wrap.r, max(s.wrap.g, s.wrap.b));
+}
+
 void addLight(inout Light sum, Surface s, vec3 L, vec3 highlight, vec3 radiance)
 {
     float NdL = saturate(dot(s.normal, L));
@@ -90,7 +130,11 @@ void addLight(inout Light sum, Surface s, vec3 L, vec3 highlight, vec3 radiance)
         specular = specular * under + vec3_splat(D_GGX(coatNdH, coatA2) * V_Kelemen(LdH) * coatF * coatNdL);
     }
 
-    sum.diffuse += s.diffuse * radiance * (NdL * under);
+    if (dot(s.sheen, vec3_splat(1.0)) > 0.0)
+        specular += sheenTowards(s, L);
+
+    vec3 spread = isWrapped(s) ? wrapped(dot(s.normal, L), s.wrap) : vec3_splat(NdL);
+    sum.diffuse += s.diffuse * radiance * spread * under;
     sum.specular += min(specular, vec3_splat(512.0)) * radiance;
 }
 

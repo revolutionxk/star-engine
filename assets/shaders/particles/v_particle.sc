@@ -46,12 +46,12 @@ vec3 lightInside(vec3 position, vec3 normal, vec4 clip)
         vec3 L = toLight / sqrt(away2);
         float reach = window * window / away2;
         if (color.w > SPOT_LIGHT)
-            reach *= square(saturate(dot(-L, aim.xyz) * shape.x + shape.y));
+            reach *= beamOf(dot(-L, aim.xyz), shape, color.w);
         if (reach > 0.0 && aim.w >= 0.0)
         {
             int face = int(aim.w) + (color.w > SPOT_LIGHT ? 0 : faceTowards(-L) * 5);
             s.flatNormal = L;
-            reach *= localShadow(face, L, shape.z * sqrt(away2), s, 0.0);
+            reach *= localShadow(face, L, shape.z * sqrt(away2), s, 0.0, 1.6, 0.0);
         }
         sum += color.rgb * (reach * (0.35 + 0.65 * square(saturate(dot(normal, L) * 0.5 + 0.5))));
     }

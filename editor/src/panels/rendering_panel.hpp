@@ -24,6 +24,7 @@ namespace star::editor {
 
       private:
         void build();
+        void add_color_table();
         void add_environment();
         void add_effects();
         void add_effect(std::size_t place);

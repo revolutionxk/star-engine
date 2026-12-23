@@ -29,6 +29,7 @@ namespace star::editor {
         m_sheet.add_groups(
             *types.find<rendering::ShadowSettings>(), [this] { return &m_editor.scene().render_settings().shadows; },
             edit);
+        add_color_table();
         add_environment();
         add_effects();
     }
@@ -102,6 +103,30 @@ namespace star::editor {
         add_shader_fields(
             section.properties, m_editor.resources(), m_shown.effects[place],
             [find]() -> resources::ShaderInputs* { return find() ? &find()->inputs : nullptr; }, edit);
+    }
+
+    void RenderingPanel::add_color_table() {
+        auto& list = m_sheet.add_section("Color table", "palette", "m").properties;
+        const auto post = [this]() -> rendering::PostProcessSettings& {
+            return m_editor.scene().render_settings().post;
+        };
+        auto& slot = list.add_asset(
+            "Table", "palette", [this, post] { return m_editor.resources().id_of(post().color_table).name; },
+            [this, post](const std::string& asset) {
+                const auto table = m_editor.resources().load_texture({.name = asset}, resources::TextureUse::Table);
+                if (!table) {
+                    m_editor.notifications().error("The color table was not used", describe(table.error()));
+                    return;
+                }
+                post().color_table = *table;
+                m_editor.mark_changed();
+            });
+        slot.tip = "Drop a .cube file here, or a strip of squares such as 1024 by 32";
+        slot.is_changed = [post] { return post().color_table.is_valid(); };
+        slot.reset = [this, post] {
+            post().color_table = {};
+            m_editor.mark_changed();
+        };
     }
 
     void RenderingPanel::add_environment() {

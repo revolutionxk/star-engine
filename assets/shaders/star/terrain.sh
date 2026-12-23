@@ -88,6 +88,10 @@ Material groundMaterial(Pixel pixel)
     material.clearcoat = 0.0;
     material.clearcoatRoughness = 1.0;
     material.emissive = vec3_splat(0.0);
+    material.sheen = vec3_splat(0.0);
+    material.subsurface = vec3_splat(0.0);
+    material.transmission = 0.0;
+    material.refraction = 0.0;
     material.normal = normal;
     if (quality() >= QUALITY_MEDIUM)
         material.normal = raisedBy(bump, pixel.position, normal, u_groundStyle.y * 0.022 * (1.0 - smoothstep(10.0, 45.0, away)));

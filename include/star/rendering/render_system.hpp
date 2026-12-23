@@ -56,7 +56,12 @@ namespace star::rendering {
 
         void describe_view(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void describe_output(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
-        void bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport);
+        void bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport, bool is_transparent = false);
+
+        [[nodiscard]] bool has_glass() const noexcept {
+            return m_has_glass;
+        }
+
         void bind_decals(graphics::DeviceContext& gpu, const Viewport& viewport);
         void draw_geometry(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_opaque(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
@@ -214,6 +219,7 @@ namespace star::rendering {
             bool is_shadow{false};
             bool flattens_near{false};
             bool is_wire{false};
+            bool is_transparent{false};
             Handle<graphics::Shader> program{};
             std::span<const u8> levels;
         };
@@ -262,6 +268,7 @@ namespace star::rendering {
         std::vector<u32> m_visible;
         std::vector<u32> m_opaque;
         std::vector<u32> m_transparent;
+        bool m_has_glass{false};
         std::vector<u32> m_casters;
         std::vector<u8> m_levels;
         std::vector<u8> m_caster_levels;

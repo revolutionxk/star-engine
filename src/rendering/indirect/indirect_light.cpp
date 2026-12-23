@@ -232,6 +232,9 @@ namespace star::rendering {
                 const f32 full = std::cos(radians(std::clamp(lamp.inner_cone_angle_deg, 0.0f, 89.0f)));
                 light.cone_scale = 1.0f / std::max(full - edge, 1e-4f);
                 light.cone_offset = -edge * light.cone_scale;
+            } else if (lamp.type == LightSnapshot::Type::Area) {
+                light.cone_scale = 1.0f;
+                light.cone_offset = 0.0f;
             }
             if (light.color.length_squared() > 0.0f)
                 lights.push_back(light);

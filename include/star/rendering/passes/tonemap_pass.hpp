@@ -25,6 +25,10 @@ namespace star::rendering {
         graphics::UniformId m_s_hdr;
         graphics::UniformId m_s_bloom;
         graphics::UniformId m_s_exposure;
+        graphics::UniformId m_s_table;
+        graphics::UniformId m_s_zone_table;
+        graphics::UniformId m_color_params;
+        graphics::UniformId m_table_params;
     };
 
     class FxaaPass final : public PostPass {

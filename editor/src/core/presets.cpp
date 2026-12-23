@@ -14,6 +14,7 @@
 #include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/fog.hpp"
+#include "star/rendering/components/image_zone.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -67,7 +68,9 @@ namespace star::editor {
                           .inner_cone_angle_deg = cone * 0.65f,
                           .outer_cone_angle_deg = cone,
                           .cast_shadows = true};
-        const auto rotation = type == Light::Type::Spot ? Quaternion::looking_along(Vector3::down()) : Quaternion{};
+        const auto rotation = type == Light::Type::Spot || type == Light::Type::Area
+                                  ? Quaternion::looking_along(Vector3::down())
+                                  : Quaternion{};
         return {std::move(name), "lightbulb",
                 [light, rotation](const PresetSource&) { return saved(Transform{.rotation = rotation}, light); }};
     }
@@ -235,10 +238,13 @@ namespace star::editor {
               lamp("Light bulb", Light::Type::Point, 2700.0f, 5.0f, 9.0f),
               lamp("Flashlight", Light::Type::Spot, 5600.0f, 14.0f, 25.0f, 18.0f),
               lamp("Stage light", Light::Type::Spot, 3200.0f, 20.0f, 18.0f, 28.0f),
+              lamp("Area light", Light::Type::Area, 5600.0f, 8.0f, 12.0f),
               {"Indirect light", "grid-3x3",
                [](const PresetSource&) { return saved(Transform{}, components::IndirectLightVolume{}); }},
               {"Reflection probe", "aperture",
                [](const PresetSource&) { return saved(Transform{}, components::ReflectionProbe{}); }},
+              {"Image zone", "palette",
+               [](const PresetSource&) { return saved(Transform{}, components::ImageZone{}); }},
               {"Fog", "cloud-fog", [](const PresetSource&) { return saved(components::Fog{}); }, false},
               {"Clouds", "cloud", [](const PresetSource&) { return saved(components::Clouds{}); }, false}}},
             {"Effects", "sparkles", effects()},

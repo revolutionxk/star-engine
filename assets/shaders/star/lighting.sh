@@ -15,6 +15,8 @@
 #define GRID_CELLS 3456
 #define LIGHT_TEXELS 4
 #define SPOT_LIGHT 1.5
+#define AREA_LIGHT 2.5
+#define PI 3.14159265
 #define SUN_RADIUS 0.0046
 
 uniform vec4 u_sunDirection;
@@ -69,15 +71,88 @@ int faceTowards(vec3 way)
     return way.z > 0.0 ? 4 : 5;
 }
 
-float localShadow(int face, vec3 L, float texel, Surface s, float turn)
+float beamOf(float along, vec4 shape, float kind)
+{
+    return kind > AREA_LIGHT ? saturate(along) : square(saturate(along * shape.x + shape.y));
+}
+
+float outOfItself(Surface s, vec3 L)
+{
+    return 0.25 * saturate(1.0 - dot(s.flatNormal, L) * 5.0);
+}
+
+float localShadow(int face, vec3 L, float texel, Surface s, float turn, float softness, float push)
 {
     float slope = sqrt(1.0 - square(saturate(dot(s.flatNormal, L))));
-    vec4 at = vec4(s.position + s.flatNormal * (texel * (1.0 + 2.0 * slope)) + L * texel, 1.0);
+    vec4 at = vec4(s.position + s.flatNormal * (texel * (1.0 + 2.0 * slope)) + L * max(texel, push), 1.0);
     vec4 tile = lightTexel(face + 4);
     float w = dot(lightTexel(face + 3), at);
     vec3 place = vec3(dot(lightTexel(face), at), dot(lightTexel(face + 1), at), dot(lightTexel(face + 2), at)) / w;
-    return litThrough(place, tile, vec2(1.0, u_shadowStyle.w) * (1.6 * u_detail.y), 0.0, turn,
+    return litThrough(place, tile, vec2(1.0, u_shadowStyle.w) * (softness * u_detail.y), 0.0, turn,
                       int(u_detail.z * 0.67));
+}
+
+vec3 edgeSeen(vec3 a, vec3 b)
+{
+    float along = dot(a, b);
+    float turn = (0.8543985 + (0.4965155 + 0.0145206 * abs(along)) * abs(along)) /
+                 (3.4175940 + (4.1616724 + abs(along)) * abs(along));
+    float scale = along > 0.0 ? turn : 0.5 * inversesqrt(max(1.0 - along * along, 1e-7)) - turn;
+    return cross(a, b) * scale;
+}
+
+void addAreaLight(inout Light sum, Surface s, vec4 place, vec3 color, vec4 aim, vec4 shape, float receives, float turn)
+{
+    vec3 above = abs(aim.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 across = normalize(cross(above, aim.xyz));
+    vec3 upwards = cross(aim.xyz, across);
+    vec3 right = across * cos(shape.w) + upwards * sin(shape.w);
+    vec3 up = cross(aim.xyz, right);
+    vec3 toCenter = place.xyz - s.position;
+    if (dot(toCenter, aim.xyz) >= 0.0)
+        return;
+
+    vec3 wide = right * shape.x;
+    vec3 tall = up * shape.y;
+    vec3 a = normalize(toCenter - wide - tall);
+    vec3 b = normalize(toCenter + wide - tall);
+    vec3 c = normalize(toCenter + wide + tall);
+    vec3 d = normalize(toCenter - wide + tall);
+    vec3 seen = edgeSeen(a, b) + edgeSeen(b, c) + edgeSeen(c, d) + edgeSeen(d, a);
+    float size = length(seen);
+    seen *= dot(seen, toCenter) < 0.0 ? -1.0 : 1.0;
+    float cover = max((size * size + dot(seen, s.normal)) / (size + 1.0), 0.0);
+
+    float away2 = max(dot(toCenter, toCenter), 1e-4);
+    float window = square(saturate(1.0 - square(away2 * place.w)));
+    if (window <= 0.0 || cover <= 0.0)
+        return;
+    float lit = window;
+    vec3 L = toCenter * inversesqrt(away2);
+    if (aim.w >= 0.0 && receives > 0.5)
+        lit *= localShadow(int(aim.w), L, shape.z * sqrt(away2), s, turn, 5.0, outOfItself(s, L));
+
+    vec3 R = reflect(-s.view, s.normal);
+    float facing = dot(R, aim.xyz);
+    vec3 hit = facing < -1e-4 ? R * (dot(toCenter, aim.xyz) / facing) : R * 1000.0;
+    vec2 at = vec2(dot(hit - toCenter, right), dot(hit - toCenter, up));
+    at = clamp(at, -shape.xy, shape.xy);
+    vec3 nearest = toCenter + right * at.x + up * at.y;
+    float reach2 = max(dot(nearest, nearest), 1e-4);
+    vec3 shine = nearest * inversesqrt(reach2);
+
+    float area = 4.0 * shape.x * shape.y;
+    float rough = sqrt(s.a2);
+    float widened = saturate(rough + sqrt(area) * inversesqrt(reach2) * 0.35);
+    Surface polished = s;
+    polished.sheen = vec3_splat(0.0);
+    Light glint;
+    glint.diffuse = vec3_splat(0.0);
+    glint.specular = vec3_splat(0.0);
+    if (dot(s.normal, shine) > 0.0)
+        addLight(glint, polished, shine, shine, color * (lit * saturate(dot(-shine, aim.xyz)) * square(rough / widened) / reach2));
+    sum.specular += glint.specular + sheenTowards(s, L) * color * (lit * saturate(dot(-L, aim.xyz)) / away2);
+    sum.diffuse += s.diffuse * color * (cover * lit * PI / area);
 }
 
 void addTableLight(inout Light sum, Surface s, int index, float receives, float turn)
@@ -86,6 +161,12 @@ void addTableLight(inout Light sum, Surface s, int index, float receives, float 
     vec4 color = lightTexel(index + 1);
     vec4 aim = lightTexel(index + 2);
     vec4 shape = lightTexel(index + 3);
+
+    if (color.w > AREA_LIGHT)
+    {
+        addAreaLight(sum, s, place, color.rgb, aim, shape, receives, turn);
+        return;
+    }
 
     vec3 L = -aim.xyz;
     float reach = 1.0;
@@ -99,15 +180,15 @@ void addTableLight(inout Light sum, Surface s, int index, float receives, float 
         L = toLight / away;
         reach = window * window / away2;
         if (color.w > SPOT_LIGHT)
-            reach *= square(saturate(dot(-L, aim.xyz) * shape.x + shape.y));
+            reach *= beamOf(dot(-L, aim.xyz), shape, color.w);
     }
 
-    if (reach <= 0.0 || dot(s.normal, L) <= 0.0)
+    if (reach <= 0.0 || !isReached(s, L))
         return;
     if (aim.w >= 0.0 && receives > 0.5)
     {
         int face = int(aim.w) + (color.w > SPOT_LIGHT ? 0 : faceTowards(-L) * 5);
-        reach *= localShadow(face, L, shape.z * away, s, turn);
+        reach *= localShadow(face, L, shape.z * away, s, turn, 1.6, isWrapped(s) ? outOfItself(s, L) : 0.0);
     }
     addLight(sum, s, L, L, color.rgb * reach);
 }
@@ -133,10 +214,10 @@ Light lightReaching(Surface s, vec4 clip, vec2 pixel, float receivesShadow)
     sum.specular = vec3_splat(0.0);
 
     vec3 sun = u_sunDirection.xyz;
-    if (dot(u_sunColor.rgb, vec3_splat(1.0)) > 0.0 && dot(s.normal, sun) > 0.0)
+    if (dot(u_sunColor.rgb, vec3_splat(1.0)) > 0.0 && isReached(s, sun))
     {
         float lit = cascades > 0 && receivesShadow > 0.5
-            ? sunShadow(s.position, s.flatNormal, sun, viewDepth, cascades, noise)
+            ? sunShadow(s.position + sun * (isWrapped(s) ? outOfItself(s, sun) : 0.0), s.flatNormal, sun, viewDepth, cascades, noise)
             : 1.0;
         if (lit > 0.0)
             lit *= underClouds(s.position);
@@ -183,6 +264,8 @@ Light lightAround(Surface s, vec3 albedo, vec4 reflected)
     Light sum;
     sum.diffuse = irradiance * s.diffuse * bouncedOcclusion(s.occlusion, albedo);
     sum.specular = mix(around, reflected.rgb, reflected.a) * mirrored;
+    if (dot(s.sheen, vec3_splat(1.0)) > 0.0)
+        sum.specular += irradiance * s.sheen * (sheenAround(s.NdV, s.sheenRoughness) * s.occlusion);
     if (s.coat > 0.0)
     {
         float coatF = (0.04 + 0.96 * fifth(1.0 - saturate(dot(s.flatNormal, s.view)))) * s.coat;

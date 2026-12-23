@@ -44,7 +44,7 @@ vec3 lampReaching(vec3 position, vec3 way, int index)
     float reach = window * window / away2;
     vec3 L = toLight / sqrt(away2);
     if (color.w > SPOT_LIGHT)
-        reach *= square(saturate(dot(-L, aim.xyz) * shape.x + shape.y));
+        reach *= beamOf(dot(-L, aim.xyz), shape, color.w);
     if (reach <= 0.0)
         return vec3_splat(0.0);
     if (aim.w >= 0.0)

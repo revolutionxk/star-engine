@@ -95,8 +95,12 @@ namespace star::rendering {
                             *texture);
     }
 
+    static bool is_see_through(const resources::Material& material) {
+        return material.alpha_mode == resources::AlphaMode::Blend || material.transmission > 0.0f;
+    }
+
     static LightBounds bounds_of(const LightSnapshot& light) {
-        if (light.type == LightSnapshot::Type::Point)
+        if (light.type == LightSnapshot::Type::Point || light.type == LightSnapshot::Type::Area)
             return {light.position, light.range};
         const f32 angle = radians(std::clamp(light.outer_cone_angle_deg, 1.0f, WIDEST_OUTER_ANGLE));
         if (angle > radians(45.0f))
@@ -139,6 +143,14 @@ namespace star::rendering {
             cone.y = -edge * cone.x;
         }
 
+        f32 turn = 0.0f;
+        if (light.type == LightSnapshot::Type::Area) {
+            const Vector3 above = std::abs(light.direction.y) < 0.99f ? Vector3::up() : Vector3::right();
+            const auto across = above.cross(light.direction).normalized();
+            cone = Vector2{light.width, light.height} * 0.5f;
+            turn = std::atan2(light.right.dot(light.direction.cross(across)), light.right.dot(across));
+        }
+
         const auto locals = m_shadow_atlas.locals();
         const auto shadow = std::ranges::find(locals, index, &LocalShadow::light);
         const bool is_shadowed = shadow != locals.end();
@@ -147,7 +159,7 @@ namespace star::rendering {
         m_light_data.emplace_back(color.x, color.y, color.z, static_cast<f32>(light.type));
         m_light_data.emplace_back(light.direction.x, light.direction.y, light.direction.z,
                                   is_shadowed ? static_cast<f32>(shadow - locals.begin()) : -1.0f);
-        m_light_data.emplace_back(cone.x, cone.y, is_shadowed ? shadow->texel_per_meter : 0.0f, 0.0f);
+        m_light_data.emplace_back(cone.x, cone.y, is_shadowed ? shadow->texel_per_meter : 0.0f, turn);
     }
 
     void RenderSystem::collect_lights(const RenderScene& scene) {
@@ -234,7 +246,9 @@ namespace star::rendering {
         m_opaque.clear();
         m_transparent.clear();
         for (const u32 i : m_visible)
-            (m_draws[i].material->alpha_mode == resources::AlphaMode::Blend ? m_transparent : m_opaque).push_back(i);
+            (is_see_through(*m_draws[i].material) ? m_transparent : m_opaque).push_back(i);
+        m_has_glass = std::ranges::any_of(m_transparent,
+                                          [this](const u32 i) { return m_draws[i].material->transmission > 0.0f; });
 
         const auto& eye = viewport.camera_position();
         const Sight sight{.eye = eye, .error_per_meter = detail.error / std::max(pixels, 1.0f)};
@@ -335,7 +349,8 @@ namespace star::rendering {
                              static_cast<f32>(m_directional_count), 0.0f};
         values.view_style = {
             !is_transparent && images.texture(resource_names::AO).is_valid() ? 1.0f : 0.0f,
-            !is_transparent && images.texture(resource_names::REFLECTIONS).is_valid() ? 1.0f : 0.0f,
+            images.texture(is_transparent ? resource_names::BEHIND : resource_names::REFLECTIONS).is_valid() ? 1.0f
+                                                                                                             : 0.0f,
             is_transparent ? 1.0f : 0.0f,
             m_shadow.visualize ? 1.0f : 0.0f,
         };
@@ -471,7 +486,8 @@ namespace star::rendering {
         bind(m_samplers.occlusion, OcclusionStage, material.occlusion_texture);
     }
 
-    void RenderSystem::bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport) {
+    void RenderSystem::bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport,
+                                     const bool is_transparent) {
         using graphics::Sampling;
         resolve_samplers(gpu);
         const auto white = m_resources.get(m_resources.white_texture())->handle;
@@ -488,8 +504,9 @@ namespace star::rendering {
         gpu.set_texture(m_samplers.dfg, DfgStage, or_else(m_ibl.dfg, white));
         gpu.set_texture(m_samplers.ambient_occlusion, AmbientOcclusionStage,
                         or_else(images.texture(resource_names::AO), white));
-        gpu.set_texture(m_samplers.reflections, ReflectionStage,
-                        or_else(images.texture(resource_names::REFLECTIONS), black));
+        gpu.set_texture(
+            m_samplers.reflections, ReflectionStage,
+            or_else(images.texture(is_transparent ? resource_names::BEHIND : resource_names::REFLECTIONS), black));
         if (const auto fog = images.texture(resource_names::FOG); fog.is_valid())
             gpu.set_texture(m_samplers.fog, FogStage, fog);
         gpu.set_texture(m_samplers.lights, LightStage, viewport.light_grid().texture(), Sampling::Point);
@@ -540,7 +557,7 @@ namespace star::rendering {
             gpu.set_texture(m_samplers.objects, ObjectStage, m_draws.objects(), graphics::Sampling::Point);
             bind_material(gpu, first, look);
             if (viewport)
-                bind_lighting(gpu, *viewport);
+                bind_lighting(gpu, *viewport, look.is_transparent);
             gpu.submit(view_id, program);
         }
     }
@@ -604,9 +621,10 @@ namespace star::rendering {
             return;
         gpu.keep_draw_order(view_id, true);
         m_view_uniforms.upload(gpu, view_id, values_of(viewport, true));
-        submit(gpu, view_id, m_transparent,
-               {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color, .levels = m_levels},
-               {.blend_mode = graphics::BlendMode::Premultiplied, .depth_write = false}, &viewport);
+        submit(
+            gpu, view_id, m_transparent,
+            {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color, .is_transparent = true, .levels = m_levels},
+            {.blend_mode = graphics::BlendMode::Premultiplied, .depth_write = false}, &viewport);
     }
 
     void RenderSystem::draw_casters(graphics::DeviceContext& gpu, const u32 view_id, const CasterView& view) {
@@ -617,7 +635,7 @@ namespace star::rendering {
         std::erase_if(m_casters, [this, &view](const u32 i) {
             const auto& item = m_draws[i];
             const f32 away = view.from_the_sun ? 1.0f : item.bounds.center().distance_to(view.light);
-            return !item.casts_shadow || item.material->alpha_mode == resources::AlphaMode::Blend ||
+            return !item.casts_shadow || is_see_through(*item.material) ||
                    (item.has_bounds && item.radius < view.texel * away);
         });
 

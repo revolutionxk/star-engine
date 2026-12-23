@@ -37,7 +37,7 @@
 #include "ui/editor_ui.hpp"
 
 namespace star::editor {
-    constexpr std::array<std::string_view, 4> TEXTURE_EXTENSIONS{".png", ".jpg", ".jpeg", ".tga"};
+    constexpr std::array<std::string_view, 5> TEXTURE_EXTENSIONS{".png", ".jpg", ".jpeg", ".tga", ".cube"};
 
     const char* name_of(const PlayState state) {
         switch (state) {

@@ -10,6 +10,7 @@
 #include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/fog.hpp"
+#include "star/rendering/components/image_zone.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/material_instance.hpp"
@@ -32,6 +33,8 @@ namespace star::scene {
                 return rendering::LightSnapshot::Type::Point;
             case components::Light::Type::Spot:
                 return rendering::LightSnapshot::Type::Spot;
+            case components::Light::Type::Area:
+                return rendering::LightSnapshot::Type::Area;
             case components::Light::Type::Directional:
             default:
                 return rendering::LightSnapshot::Type::Directional;
@@ -60,6 +63,7 @@ namespace star::scene {
         flecs::query<const components::ReflectionProbe> reflection_probes;
         flecs::query<const components::Particles> particles;
         flecs::query<const components::Decal> decals;
+        flecs::query<const components::ImageZone> image_zones;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
         flecs::query<const components::Terrain> terrains;
         TerrainMeshes terrain_meshes;
@@ -76,6 +80,7 @@ namespace star::scene {
             reflection_probes = w.query<const components::ReflectionProbe>();
             particles = w.query<const components::Particles>();
             decals = w.query<const components::Decal>();
+            image_zones = w.query<const components::ImageZone>();
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
             terrains = w.query<const components::Terrain>();
         }
@@ -155,6 +160,9 @@ namespace star::scene {
             snap.range = light.range;
             snap.inner_cone_angle_deg = light.inner_cone_angle_deg;
             snap.outer_cone_angle_deg = light.outer_cone_angle_deg;
+            snap.right = pose.rotation * Vector3::right();
+            snap.width = std::max(light.width, 0.01f);
+            snap.height = std::max(light.height, 0.01f);
             snap.cast_shadows = light.cast_shadows;
             out.lights.push_back(snap);
         });
@@ -222,6 +230,12 @@ namespace star::scene {
                                      .place = QueryCache::world_pose(e, poses).matrix,
                                      .texture = texture ? texture->handle : Handle<graphics::Texture>{},
                                      .look = particles});
+        });
+
+        m_cache->image_zones.each([&](const flecs::entity e, const components::ImageZone& zone) {
+            out.image_zones.push_back(
+                {.center = QueryCache::world_pose(e, poses).position() + Vector3{0.0f, zone.size.y * 0.5f, 0.0f},
+                 .look = zone});
         });
 
         m_cache->decals.each([&](const flecs::entity e, const components::Decal& decal) {

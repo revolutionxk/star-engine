@@ -1,0 +1,37 @@
+#include "star/rendering/passes/glass_pass.hpp"
+
+#include <algorithm>
+
+#include "star/graphics/device.hpp"
+#include "star/rendering/render_system.hpp"
+#include "star/rendering/render_target.hpp"
+#include "star/rendering/viewport.hpp"
+
+namespace star::rendering {
+    GlassPass::GlassPass(graphics::Device& device, resources::ResourceManager& resources,
+                         const PostProcessSettings& settings, const RenderSystem& render_system)
+        : PostPass(device, resources, settings, resources::BuiltinShader::Copy), m_render_system(render_system) {}
+
+    void GlassPass::resolve_uniforms(graphics::DeviceContext& gpu) {
+        m_source = gpu.uniform("s_src", graphics::UniformType::Sampler);
+    }
+
+    void GlassPass::render(const RenderContext& ctx) {
+        auto* viewport = ctx.frame.viewport;
+        if (!viewport || !m_render_system.has_glass() || ctx.frame.quality.reflections == Detail::Off ||
+            !ensure_ready(ctx.gpu))
+            return;
+        auto& images = viewport->resources();
+        const u32 width = std::max(viewport->render_width() / 2, 1u);
+        const u32 height = std::max(viewport->render_height() / 2, 1u);
+        const auto* behind = images.target("behind", width, height, graphics::TextureFormat::RGBA16F);
+        if (!behind)
+            return;
+        bind_target(ctx.gpu, ctx.view_id, *behind);
+        const Vector4 params{flip_v(m_device), 0.0f, 0.0f, 0.0f};
+        ctx.gpu.set_uniform(m_post_params, &params);
+        ctx.gpu.set_texture(m_source, 0, viewport->hdr_color_texture());
+        draw_fullscreen(ctx.gpu, ctx.view_id, m_shader);
+        images.publish(resource_names::BEHIND, behind->color_texture());
+    }
+} // namespace star::rendering

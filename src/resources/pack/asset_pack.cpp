@@ -60,6 +60,7 @@ namespace star::resources {
     AssetKind kind_of(const TextureUse use) {
         switch (use) {
             case TextureUse::Data:
+            case TextureUse::Table:
                 return AssetKind::DataTexture;
             case TextureUse::Normal:
                 return AssetKind::NormalTexture;

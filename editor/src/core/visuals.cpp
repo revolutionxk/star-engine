@@ -24,6 +24,7 @@
 #include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/fog.hpp"
+#include "star/rendering/components/image_zone.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -70,6 +71,8 @@ namespace star::editor {
             return {"route", "b"};
         if (entity.has<components::IndirectLightVolume>())
             return {"grid-3x3", "g"};
+        if (entity.has<components::ImageZone>())
+            return {"palette", "m"};
         if (entity.has<components::ReflectionProbe>())
             return {"aperture", "b"};
         if (entity.has<components::UiScreen>())
@@ -118,6 +121,8 @@ namespace star::editor {
             return {"route", "b"};
         if (name == "IndirectLightVolume")
             return {"grid-3x3", "g"};
+        if (name == "ImageZone")
+            return {"palette", "m"};
         if (name == "ReflectionProbe")
             return {"aperture", "b"};
         if (name == "UiScreen")
@@ -162,8 +167,9 @@ namespace star::editor {
         if (name == "SoundSource" || name == "SoundListener" || name == "ReverbZone")
             return "Sound";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
-            name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||
-            name == "PrimaryCamera" || name == "Particles" || name == "Decal" || name == "Clouds" || name == "Terrain")
+            name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "ImageZone" ||
+            name == "Camera" || name == "PrimaryCamera" || name == "Particles" || name == "Decal" || name == "Clouds" ||
+            name == "Terrain")
             return "Rendering";
         if (name == "NavigationArea" || name == "NavigationAgent")
             return "Navigation";
@@ -212,6 +218,8 @@ namespace star::editor {
             return {"audio-lines", "b"};
         if (is_any({".gltf", ".glb", ".obj", ".fbx"}))
             return {"box", "k"};
+        if (is_any({".cube"}))
+            return {"palette", "m"};
         if (is_any({".hdr", ".exr"}))
             return {"globe", "b"};
         if (is_any({".png", ".jpg", ".jpeg", ".tga", ".bmp"}))

@@ -8,6 +8,7 @@
 #include "star/rendering/render_scene.hpp"
 
 namespace star::rendering {
+    constexpr f32 AREA_ANGLE = 64.0f;
     constexpr u32 BLOCKS_PER_ROW = 4;
     constexpr u32 LOCAL_BLOCKS = BLOCKS_PER_ROW * BLOCKS_PER_ROW;
     constexpr u32 POINT_BLOCKS = 2;
@@ -32,7 +33,8 @@ namespace star::rendering {
 
     void ShadowAtlas::add_spot(const LightSnapshot& light, const u32 index, const u32 block,
                                const bool homogeneous_depth) {
-        const f32 half_width = std::tan(radians(std::clamp(light.outer_cone_angle_deg, 1.0f, 80.0f)));
+        const f32 angle = light.type == LightSnapshot::Type::Area ? AREA_ANGLE : light.outer_cone_angle_deg;
+        const f32 half_width = std::tan(radians(std::clamp(angle, 1.0f, 80.0f)));
         m_locals.push_back(seen_from(light, index, light.direction, half_width, local_tile(block), homogeneous_depth));
     }
 

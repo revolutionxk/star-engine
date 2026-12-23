@@ -5,6 +5,7 @@
 #include "star/core/logger.hpp"
 #include "star/ecs/asset_fields.hpp"
 #include "star/rendering/components/decal.hpp"
+#include "star/rendering/components/image_zone.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/components/particles.hpp"
@@ -19,6 +20,12 @@ namespace star::rendering {
         ecs::read_asset(j, "material", handle, context,
                         [&](const resources::AssetId& id) { return context.resources.load_material(id); },
                         {.albedo_color = MISSING_COLOR});
+    }
+
+    static void read_table(const nlohmann::json& j, Handle<resources::Texture>& handle, ecs::ReadContext& context) {
+        ecs::read_asset(j, "color_table", handle, context, [&](const resources::AssetId& id) {
+            return context.resources.load_texture(id, resources::TextureUse::Table);
+        });
     }
 
     static std::optional<nlohmann::json> write_property(const MaterialProperty& property) {
@@ -145,6 +152,7 @@ namespace star::rendering {
             {"effects", write_effects(value.post.effects, context)},
             {"shadows", ecs::to_json(value.shadows, context)},
             {"environment", context.resources.id_of(value.environment)},
+            {"color_table", context.resources.id_of(value.post.color_table)},
             {"environment_intensity", value.environment_intensity},
         };
     }
@@ -153,6 +161,7 @@ namespace star::rendering {
         ecs::from_json(j.value("post", nlohmann::json::object()), value.post, context);
         value.post.effects = read_effects(j.value("effects", nlohmann::json::array()), context);
         ecs::from_json(j.value("shadows", nlohmann::json::object()), value.shadows, context);
+        read_table(j, value.post.color_table, context);
         ecs::read_asset(j, "environment", value.environment, context, [&](const resources::AssetId& id) {
             return context.resources.load_texture(id, resources::TextureUse::Environment);
         });
@@ -161,6 +170,18 @@ namespace star::rendering {
 } // namespace star::rendering
 
 namespace star::components {
+    nlohmann::json to_json(const ImageZone& value, const ecs::WriteContext& context) {
+        auto j = ecs::to_json(value, context);
+        if (value.color_table.is_valid())
+            j["color_table"] = context.resources.id_of(value.color_table);
+        return j;
+    }
+
+    void from_json(const nlohmann::json& j, ImageZone& value, ecs::ReadContext& context) {
+        ecs::from_json(j, value, context);
+        rendering::read_table(j, value.color_table, context);
+    }
+
     nlohmann::json to_json(const Decal& value, const ecs::WriteContext& context) {
         auto j = ecs::to_json(value, context);
         if (value.material.is_valid())

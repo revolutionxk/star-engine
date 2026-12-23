@@ -286,6 +286,15 @@ namespace star::resources {
             m.clearcoat = gm->clearcoat.clearcoat_factor;
             m.clearcoat_roughness = gm->clearcoat.clearcoat_roughness_factor;
         }
+        if (gm->has_sheen) {
+            const auto* color = gm->sheen.sheen_color_factor;
+            m.sheen_color = {color[0], color[1], color[2], 1.0f};
+            m.sheen = 1.0f;
+        }
+        if (gm->has_transmission)
+            m.transmission = gm->transmission.transmission_factor;
+        if (gm->has_ior)
+            m.refraction = std::clamp((gm->ior.ior - 1.0f) * 0.4f, 0.0f, 1.0f);
         m.alpha_mode = alpha_mode_of(gm->alpha_mode);
         m.alpha_cutoff = gm->alpha_cutoff;
         m.double_sided = gm->double_sided != 0;

@@ -16,6 +16,7 @@
 #include "star/navigation/components/navigation_area.hpp"
 #include "star/physics/components/joint.hpp"
 #include "star/rendering/components/decal.hpp"
+#include "star/rendering/components/image_zone.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -97,6 +98,13 @@ namespace star::editor {
                         position + rotation * Vector3{std::cos(turn) * SUN_RADIUS, std::sin(turn) * SUN_RADIUS, 0.0f};
                     pen.debug.draw_arrow(from, from + way * (SUN_REACH * 0.7f), color);
                 }
+                break;
+            }
+            case components::Light::Type::Area: {
+                const auto rotation = ecs::world_rotation(entity);
+                pen.debug.use_fill(EMITTER_FILL);
+                pen.debug.draw_box(position, {light.width * 0.5f, light.height * 0.5f, 0.0f}, rotation, color);
+                pen.debug.draw_arrow(position, position + way * std::max(light.width, light.height) * 0.5f, color);
                 break;
             }
             case components::Light::Type::Point:
@@ -217,6 +225,8 @@ namespace star::editor {
                 draw_volume(entity, area->size, -0.5f, AREA_COLOR, pen);
             if (const auto* zone = entity.get<components::ReverbZone>(); zone && !zone->is_everywhere)
                 draw_volume(entity, zone->size, 0.0f, SOUND_COLOR, pen);
+            if (const auto* zone = entity.get<components::ImageZone>(); zone && !zone->is_everywhere)
+                draw_volume(entity, zone->size, 0.0f, AREA_COLOR, pen);
             if (const auto* volume = entity.get<components::IndirectLightVolume>())
                 draw_volume(entity, volume->size, 0.0f, VOLUME_COLOR, pen);
             if (const auto* probe = entity.get<components::ReflectionProbe>()) {

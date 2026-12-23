@@ -29,6 +29,12 @@ namespace star::resources {
         f32 occlusion_strength{1.0f};
         f32 clearcoat{0.0f};
         f32 clearcoat_roughness{0.05f};
+        Vector4 sheen_color{1.0f, 1.0f, 1.0f, 1.0f};
+        f32 sheen{0.0f};
+        Vector4 subsurface_color{1.0f, 0.35f, 0.2f, 1.0f};
+        f32 subsurface{0.0f};
+        f32 transmission{0.0f};
+        f32 refraction{0.2f};
 
         AlphaMode alpha_mode{AlphaMode::Opaque};
         f32 alpha_cutoff{0.5f};

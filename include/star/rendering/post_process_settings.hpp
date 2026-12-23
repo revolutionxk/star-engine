@@ -2,9 +2,14 @@
 
 #include <vector>
 
+#include "star/core/handle.hpp"
 #include "star/core/reflection/reflect.hpp"
 #include "star/core/types.hpp"
 #include "star/rendering/image_effect.hpp"
+
+namespace star::resources {
+    struct Texture;
+} // namespace star::resources
 
 namespace star::rendering {
     enum class Tonemap : u8 {
@@ -27,6 +32,16 @@ namespace star::rendering {
         f32 exposure_min_ev = -4.0f;
         f32 exposure_max_ev = 16.0f;
         f32 exposure_speed = 2.0f;
+
+        f32 temperature = 0.0f;
+        f32 tint = 0.0f;
+        f32 contrast = 1.0f;
+        f32 saturation = 1.0f;
+        f32 vignette = 0.0f;
+        f32 color_table_strength = 1.0f;
+        Handle<resources::Texture> color_table;
+        Handle<resources::Texture> zone_table;
+        f32 zone_table_strength = 0.0f;
 
         bool bloom_enabled = true;
         f32 bloom_threshold = 1.1f;
@@ -79,6 +94,20 @@ namespace star {
                 attr::EnabledBy{"auto_exposure"} | attr::Speed{0.1f} | attr::Range{-16.0f, 24.0f},
             field("exposure_speed", "Adaptation speed", &rendering::PostProcessSettings::exposure_speed) |
                 attr::EnabledBy{"auto_exposure"} | attr::Speed{0.05f} | attr::Range{0.1f, 16.0f},
+            field("temperature", "Temperature", &rendering::PostProcessSettings::temperature) | attr::Group{"Color"} |
+                attr::EnabledBy{"enabled"} | attr::Speed{0.01f} | attr::Range{-1.0f, 1.0f} |
+                attr::Tooltip{"Below 0 is colder and above is warmer"},
+            field("tint", "Tint", &rendering::PostProcessSettings::tint) | attr::EnabledBy{"enabled"} |
+                attr::Speed{0.01f} | attr::Range{-1.0f, 1.0f} | attr::Tooltip{"From green to magenta"},
+            field("contrast", "Contrast", &rendering::PostProcessSettings::contrast) | attr::EnabledBy{"enabled"} |
+                attr::Speed{0.01f} | attr::Range{0.0f, 2.0f},
+            field("saturation", "Saturation", &rendering::PostProcessSettings::saturation) |
+                attr::EnabledBy{"enabled"} | attr::Speed{0.01f} | attr::Range{0.0f, 2.0f},
+            field("vignette", "Vignette", &rendering::PostProcessSettings::vignette) | attr::EnabledBy{"enabled"} |
+                attr::Speed{0.01f} | attr::Range{0.0f, 1.0f} | attr::Tooltip{"Darkens the corners"},
+            field("color_table_strength", "Table strength", &rendering::PostProcessSettings::color_table_strength) |
+                attr::EnabledBy{"enabled"} | attr::Speed{0.01f} | attr::Range{0.0f, 1.0f} |
+                attr::Tooltip{"How much of the color table is used"},
             field("bloom", "Bloom", &rendering::PostProcessSettings::bloom_enabled) | attr::Group{"Bloom"},
             field("bloom_threshold", "Threshold", &rendering::PostProcessSettings::bloom_threshold) |
                 attr::EnabledBy{"bloom"} | attr::Speed{0.01f} | attr::Range{0.0f, 10.0f} |

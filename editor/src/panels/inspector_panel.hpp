@@ -76,6 +76,7 @@ namespace star::editor {
         void add_ground(PropertyList& list, const Edit& edit) const;
         void add_ground_tools(PropertyList& list) const;
         void add_particle_texture(PropertyList& list, const Edit& edit) const;
+        void add_zone_table(PropertyList& list, const Edit& edit) const;
         void add_overrides(PropertyList& list, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;
         void save_material() const;

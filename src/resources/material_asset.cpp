@@ -47,6 +47,12 @@ namespace star::resources {
         body["occlusion_strength"] = material.occlusion_strength;
         body["clearcoat"] = material.clearcoat;
         body["clearcoat_roughness"] = material.clearcoat_roughness;
+        body["sheen_color"] = material.sheen_color;
+        body["sheen"] = material.sheen;
+        body["subsurface_color"] = material.subsurface_color;
+        body["subsurface"] = material.subsurface;
+        body["transmission"] = material.transmission;
+        body["refraction"] = material.refraction;
         body["alpha_mode"] = ALPHA_MODES[static_cast<std::size_t>(material.alpha_mode)];
         body["alpha_cutoff"] = material.alpha_cutoff;
         body["double_sided"] = material.double_sided;
@@ -62,6 +68,12 @@ namespace star::resources {
         material.occlusion_strength = body.value("occlusion_strength", material.occlusion_strength);
         material.clearcoat = body.value("clearcoat", material.clearcoat);
         material.clearcoat_roughness = body.value("clearcoat_roughness", material.clearcoat_roughness);
+        material.sheen_color = body.value("sheen_color", material.sheen_color);
+        material.sheen = body.value("sheen", material.sheen);
+        material.subsurface_color = body.value("subsurface_color", material.subsurface_color);
+        material.subsurface = body.value("subsurface", material.subsurface);
+        material.transmission = body.value("transmission", material.transmission);
+        material.refraction = body.value("refraction", material.refraction);
         material.alpha_mode = alpha_mode_named(body.value("alpha_mode", std::string{}));
         material.alpha_cutoff = body.value("alpha_cutoff", material.alpha_cutoff);
         material.double_sided = body.value("double_sided", material.double_sided);

@@ -87,6 +87,11 @@ namespace star::rendering {
                                    (renderable.receive_shadow ? 1.0f : 0.0f) +
                                        (renderable.receives_decals ? 2.0f : 0.0f),
                                    material.double_sided ? 1.0f : 0.0f);
+        const auto scaled = [](const Vector4& color, const f32 amount, const f32 last) {
+            return Vector4{color.x * amount, color.y * amount, color.z * amount, last};
+        };
+        m_object_data.push_back(scaled(material.sheen_color, material.sheen, material.transmission));
+        m_object_data.push_back(scaled(material.subsurface_color, material.subsurface, material.refraction));
     }
 
     f32 DrawList::write_rows(const std::vector<Vector4>& rows) {
@@ -153,6 +158,7 @@ namespace star::rendering {
             item.scale = largest_scale(renderable.model_matrix);
             item.can_hide_others = item.has_bounds && !renderable.is_deformed() &&
                                    item.material->alpha_mode == resources::AlphaMode::Opaque &&
+                                   item.material->transmission <= 0.0f &&
                                    (item.material->shader == resources.default_shader() ||
                                     item.material->shader == resources.terrain_shader());
             if (item.has_bounds) {

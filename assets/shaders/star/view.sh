@@ -86,4 +86,13 @@ vec3 viewPlace(vec2 uv, float away)
     return vec3(ndcOf(uv) * u_lens.xy * away, -away);
 }
 
+float screenUpwards()
+{
+#if BGFX_SHADER_LANGUAGE_GLSL
+    return -1.0;
+#else
+    return 1.0;
+#endif
+}
+
 #endif

@@ -1,8 +1,12 @@
 #include "star/rendering/passes/tonemap_pass.hpp"
 
+#include <algorithm>
+#include <array>
+
 #include "star/graphics/device.hpp"
 #include "star/rendering/render_target.hpp"
 #include "star/rendering/viewport.hpp"
+#include "star/resources/resource_manager.hpp"
 
 namespace star::rendering {
     constexpr f32 SHARPNESS = 0.18f;
@@ -18,6 +22,10 @@ namespace star::rendering {
         m_s_hdr = gpu.uniform("s_hdr", UniformType::Sampler);
         m_s_bloom = gpu.uniform("s_bloom", UniformType::Sampler);
         m_s_exposure = gpu.uniform("s_exposure", UniformType::Sampler);
+        m_s_table = gpu.uniform("s_table", UniformType::Sampler);
+        m_s_zone_table = gpu.uniform("s_zoneTable", UniformType::Sampler);
+        m_color_params = gpu.uniform("u_colorParams", UniformType::Vec4, 2);
+        m_table_params = gpu.uniform("u_tableParams", UniformType::Vec4);
     }
 
     void TonemapPass::render(const RenderContext& ctx) {
@@ -63,6 +71,33 @@ namespace star::rendering {
         const Vector4 tonemap_params{static_cast<f32>(tonemap), auto_exposure ? 1.0f : 0.0f, 1.0f / static_cast<f32>(w),
                                      1.0f / static_cast<f32>(h)};
         gpu.set_uniform(m_tonemap_params, &tonemap_params);
+
+        const bool is_graded = m_settings.enabled;
+        const f32 warmth = is_graded ? std::clamp(m_settings.temperature, -1.0f, 1.0f) : 0.0f;
+        const f32 tint = is_graded ? std::clamp(m_settings.tint, -1.0f, 1.0f) : 0.0f;
+        const Vector3 balance{1.0f + 0.35f * warmth + 0.1f * tint, 1.0f + 0.03f * warmth - 0.2f * tint,
+                              1.0f - 0.45f * warmth + 0.1f * tint};
+        const f32 brightness = balance.dot({0.2126f, 0.7152f, 0.0722f});
+        const std::array color_params{Vector4{balance.x / brightness, balance.y / brightness, balance.z / brightness,
+                                              is_graded ? m_settings.vignette : 0.0f},
+                                      Vector4{is_graded ? std::max(m_settings.contrast, 0.0f) : 1.0f,
+                                              is_graded ? std::max(m_settings.saturation, 0.0f) : 1.0f,
+                                              static_cast<f32>(w) / static_cast<f32>(h), 0.0f}};
+        gpu.set_uniform(m_color_params, color_params.data(), 2);
+
+        const auto* table = is_graded ? m_resources.get(m_settings.color_table) : nullptr;
+        const auto* zone_table = is_graded ? m_resources.get(m_settings.zone_table) : nullptr;
+        const auto strength = [](const resources::Texture* image, const f32 wanted) {
+            return image && image->handle.is_valid() ? std::clamp(wanted, 0.0f, 1.0f) : 0.0f;
+        };
+        const auto steps = [](const resources::Texture* image) {
+            return image ? static_cast<f32>(image->height) : 2.0f;
+        };
+        const Vector4 table_params{strength(table, m_settings.color_table_strength), steps(table),
+                                   strength(zone_table, m_settings.zone_table_strength), steps(zone_table)};
+        gpu.set_uniform(m_table_params, &table_params);
+        gpu.set_texture(m_s_table, 3, table_params.x > 0.0f ? table->handle : lit);
+        gpu.set_texture(m_s_zone_table, 4, table_params.z > 0.0f ? zone_table->handle : lit);
 
         gpu.set_texture(m_s_hdr, 0, lit);
         gpu.set_texture(m_s_bloom, 1, bloom.is_valid() ? bloom : lit);

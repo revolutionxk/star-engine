@@ -12,7 +12,8 @@ namespace star::resources {
         Color,
         Data,
         Normal,
-        Environment
+        Environment,
+        Table
     };
 
     struct Texture {

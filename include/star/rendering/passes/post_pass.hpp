@@ -34,6 +34,7 @@ namespace star::rendering {
         inline constexpr std::string_view DECALS = "decals";
         inline constexpr std::string_view AO = "ao";
         inline constexpr std::string_view REFLECTIONS = "reflections";
+        inline constexpr std::string_view BEHIND = "behind";
         inline constexpr std::string_view FOG = "fog";
         inline constexpr std::string_view BLOOM = "bloom";
         inline constexpr std::string_view LDR = "ldr";

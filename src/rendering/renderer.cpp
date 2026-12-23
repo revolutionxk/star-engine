@@ -18,6 +18,7 @@
 #include "star/rendering/passes/decal_pass.hpp"
 #include "star/rendering/passes/effect_pass.hpp"
 #include "star/rendering/passes/fog_pass.hpp"
+#include "star/rendering/passes/glass_pass.hpp"
 #include "star/rendering/passes/ibl_pass.hpp"
 #include "star/rendering/passes/indirect_light_pass.hpp"
 #include "star/rendering/passes/lens_pass.hpp"
@@ -63,6 +64,7 @@ namespace star::rendering {
         add_pass(std::make_unique<OpaquePass>(*m_render_system));
         add_pass(std::make_unique<CloudPass>(resources, *m_render_system));
         add_pass(std::make_unique<SkyRenderPass>(*m_render_system, resources));
+        add_pass(std::make_unique<GlassPass>(device, resources, m_post_settings, *m_render_system));
         add_pass(std::make_unique<TransparentPass>(*m_render_system));
         add_pass(std::make_unique<ParticleStepPass>(*m_particles));
         add_pass(std::make_unique<ParticlePass>(*m_particles));
@@ -126,6 +128,38 @@ namespace star::rendering {
         return settings;
     }
 
+    static Vector3 eye_of(const RenderView& view, const RenderScene* scene) {
+        if (view.camera_transform)
+            return view.camera_transform->position;
+        return scene->primary_camera ? scene->primary_camera->position : Vector3{};
+    }
+
+    static void add_zones(const RenderScene& scene, const Vector3& eye, PostProcessSettings& settings) {
+        auto zones = scene.image_zones;
+        std::ranges::stable_sort(zones, {}, [](const ImageZoneSnapshot& zone) { return zone.look.order; });
+        for (const auto& [center, look] : zones) {
+            const auto away = eye - center;
+            const Vector3 outside{std::max(std::abs(away.x) - look.size.x * 0.5f, 0.0f),
+                                  std::max(std::abs(away.y) - look.size.y * 0.5f, 0.0f),
+                                  std::max(std::abs(away.z) - look.size.z * 0.5f, 0.0f)};
+            const f32 share =
+                look.is_everywhere ? 1.0f : 1.0f - std::min(outside.length() / std::max(look.fade, 0.01f), 1.0f);
+            if (share <= 0.0f)
+                continue;
+            settings.exposure *= std::lerp(1.0f, look.exposure, share);
+            settings.bloom_intensity *= std::lerp(1.0f, look.bloom, share);
+            settings.temperature += look.temperature * share;
+            settings.tint += look.tint * share;
+            settings.contrast *= std::lerp(1.0f, look.contrast, share);
+            settings.saturation *= std::lerp(1.0f, look.saturation, share);
+            settings.vignette = std::lerp(settings.vignette, 1.0f, look.vignette * share);
+            if (look.color_table.is_valid()) {
+                settings.zone_table = look.color_table;
+                settings.zone_table_strength = look.color_table_strength * share;
+            }
+        }
+    }
+
     void Renderer::render_views(const FrameContext& frame, graphics::DeviceContext& context) {
         FrameContext global_frame = frame;
         for (const auto& [id, view] : m_views) {
@@ -135,6 +169,8 @@ namespace star::rendering {
             const auto settings = m_post_settings;
             if (!shows_light(view.mode))
                 m_post_settings = untouched(settings);
+            else if (frame.scene)
+                add_zones(*frame.scene, eye_of(view, frame.scene), m_post_settings);
             prepare_view(view, frame.scene);
             if (frame.scene && frame.scene->active) {
                 if (!global_frame.viewport) {

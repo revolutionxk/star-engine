@@ -9,6 +9,7 @@
 #include "star/math/math.hpp"
 #include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
+#include "star/rendering/components/image_zone.hpp"
 #include "star/rendering/components/particles.hpp"
 #include "star/rendering/material_property.hpp"
 #include "star/rendering/render_settings.hpp"
@@ -42,7 +43,8 @@ namespace star::rendering {
         enum class Type : u8 {
             Directional,
             Point,
-            Spot
+            Spot,
+            Area
         };
 
         Type type{Type::Directional};
@@ -54,6 +56,9 @@ namespace star::rendering {
         f32 range{10.0f};
         f32 inner_cone_angle_deg{30.0f};
         f32 outer_cone_angle_deg{45.0f};
+        Vector3 right{1.0f, 0.0f, 0.0f};
+        f32 width{1.0f};
+        f32 height{1.0f};
         bool cast_shadows{false};
     };
 
@@ -132,8 +137,14 @@ namespace star::rendering {
         components::Decal look;
     };
 
+    struct ImageZoneSnapshot {
+        Vector3 center;
+        components::ImageZone look;
+    };
+
     struct RenderScene {
         std::optional<CameraSnapshot> primary_camera;
+        std::vector<ImageZoneSnapshot> image_zones;
         std::vector<LightSnapshot> lights;
         std::optional<AtmosphereSnapshot> atmosphere;
         std::optional<FogSnapshot> fog;
@@ -152,6 +163,7 @@ namespace star::rendering {
 
         void clear() noexcept {
             primary_camera.reset();
+            image_zones.clear();
             lights.clear();
             atmosphere.reset();
             fog.reset();

@@ -56,7 +56,9 @@ function also runs with the time of the last frame to find the velocity. `custom
 ### Material
 
 `baseColor`, `opacity`, `metallic`, `roughness`, `occlusion`, `clearcoat`, `clearcoatRoughness`,
-`normal` (world), `emissive`. It arrives filled from the textures and numbers of the material.
+`normal` (world), `emissive`, `sheen` (the glow of cloth), `subsurface` (light that comes out around
+it), `transmission` and `refraction` of glass. It arrives filled from the textures and numbers of the
+material.
 
 ### Image
 

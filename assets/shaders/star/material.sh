@@ -43,6 +43,10 @@ struct Material
     float clearcoatRoughness;
     vec3 normal;
     vec3 emissive;
+    vec3 sheen;
+    vec3 subsurface;
+    float transmission;
+    float refraction;
 };
 
 vec3 facing(vec3 normal, vec3 toEye, float doubleSided)
@@ -77,6 +81,12 @@ Material standardMaterial(Pixel pixel)
     material.occlusion = mix(1.0, texture2DBias(s_occlusion, pixel.uv, u_detail.x).x, factors.w);
     material.clearcoat = finish.x;
     material.clearcoatRoughness = finish.y;
+    vec4 cloth = objectTexel(pixel.object, 7);
+    vec4 inside = objectTexel(pixel.object, 8);
+    material.sheen = cloth.rgb;
+    material.transmission = cloth.a;
+    material.subsurface = inside.rgb;
+    material.refraction = inside.a;
     material.emissive = objectTexel(pixel.object, 5).rgb * texture2DBias(s_emissive, pixel.uv, u_detail.x).rgb;
     material.normal = pixel.normal;
     if (factors.z > 0.0)

@@ -8,7 +8,8 @@ namespace star::components {
         enum class Type {
             Directional,
             Point,
-            Spot
+            Spot,
+            Area
         };
 
         Type type = Type::Directional;
@@ -21,6 +22,9 @@ namespace star::components {
         f32 inner_cone_angle_deg{30.0f};
         f32 outer_cone_angle_deg{45.0f};
 
+        f32 width{1.0f};
+        f32 height{1.0f};
+
         bool cast_shadows{false};
     };
 } // namespace star::components
@@ -31,7 +35,7 @@ namespace star {
         static constexpr std::string_view name = "Light";
         static constexpr bool is_component = true;
         static constexpr auto fields = std::make_tuple(
-            field("type", "Type", &components::Light::type) | attr::EnumOptions{"Directional", "Point", "Spot"},
+            field("type", "Type", &components::Light::type) | attr::EnumOptions{"Directional", "Point", "Spot", "Area"},
             field("color", "Color", &components::Light::color) | attr::Color{},
             field("intensity", "Intensity", &components::Light::intensity) | attr::Speed{0.01f} |
                 attr::Range{0.f, 100.f},
@@ -42,6 +46,9 @@ namespace star {
                 attr::Range{0.f, 89.f},
             field("outer_angle_deg", "Outer angle", &components::Light::outer_cone_angle_deg) | attr::Speed{0.25f} |
                 attr::Range{0.1f, 89.9f},
+            field("width", "Width", &components::Light::width) | attr::Speed{0.01f} | attr::Range{0.01f, 100.f} |
+                attr::Tooltip{"Meters of an area light, such as a window or a tube"},
+            field("height", "Height", &components::Light::height) | attr::Speed{0.01f} | attr::Range{0.01f, 100.f},
             field("shadows", "Casts shadows", &components::Light::cast_shadows));
     };
 } // namespace star

@@ -116,6 +116,7 @@ namespace star::publish {
                 if (const auto shader = node.find("shader"); shader != node.end() && shader->is_object())
                     add_shader(shader->get<resources::AssetId>(), node.value("inputs", nlohmann::json::object()));
                 add_texture(node.value("environment", resources::AssetId{}), resources::TextureUse::Environment);
+                add_texture(node.value("color_table", resources::AssetId{}), resources::TextureUse::Table);
             }
             for (const auto& child : node)
                 add_references(child);

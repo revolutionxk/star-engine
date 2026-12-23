@@ -2,7 +2,7 @@
 #define STAR_OBJECTS_SH
 
 #define TABLE_BITS 10
-#define OBJECT_TEXELS 7
+#define OBJECT_TEXELS 9
 
 SAMPLER2D(s_objects, 12);
 

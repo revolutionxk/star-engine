@@ -5,9 +5,18 @@ $input v_texcoord0
 SAMPLER2D(s_hdr, 0);
 SAMPLER2D(s_bloom, 1);
 SAMPLER2D(s_exposure, 2);
+SAMPLER2D(s_table, 3);
+SAMPLER2D(s_zoneTable, 4);
 
 uniform vec4 u_postParams;
 uniform vec4 u_tonemapParams;
+uniform vec4 u_colorParams[2];
+uniform vec4 u_tableParams;
+
+#define MIDDLE_GRAY 0.18
+#define TABLE(_sampler, _color, _steps) mix(texture2DLod(_sampler, tablePlace(_color, floor(_color.b * (_steps - 1.0)), _steps), 0.0).rgb, \
+    texture2DLod(_sampler, tablePlace(_color, min(floor(_color.b * (_steps - 1.0)) + 1.0, _steps - 1.0), _steps), 0.0).rgb, \
+    fract(_color.b * (_steps - 1.0)))
 
 float sanitizeScalar(float x, float maxValue)
 {
@@ -160,6 +169,23 @@ vec3 sharpened(vec2 uv)
     return c / max(1.0 - max(c.r, max(c.g, c.b)), 1e-3);
 }
 
+vec2 tablePlace(vec3 color, float slice, float steps)
+{
+    vec2 inside = (color.rg * (steps - 1.0) + 0.5) / steps;
+    return vec2((inside.x + slice) / steps, inside.y);
+}
+
+vec3 graded(vec3 color, vec2 place)
+{
+    color *= u_colorParams[0].rgb;
+    if (u_colorParams[1].x != 1.0)
+        color = MIDDLE_GRAY * pow(max(color / MIDDLE_GRAY, vec3_splat(1e-5)), vec3_splat(u_colorParams[1].x));
+    vec2 out_ = (place - 0.5) * vec2(u_colorParams[1].z, 1.0);
+    float corner = dot(out_, out_) / (0.25 + 0.25 * u_colorParams[1].z * u_colorParams[1].z);
+    color *= mix(1.0, saturate(1.0 - corner * 0.95), u_colorParams[0].w);
+    return max(mix(vec3_splat(luminance(color)), color, u_colorParams[1].y), vec3_splat(0.0));
+}
+
 void main()
 {
     vec3 hdr = sharpened(v_texcoord0);
@@ -173,8 +199,12 @@ void main()
 
     hdr = sanitizeColor(hdr * exposure, 4096.0);
 
-    vec3 color = applyTonemap(hdr, int(u_tonemapParams.x));
-    color = toDisplay(color);
+    vec3 color = applyTonemap(graded(hdr, v_texcoord0), int(u_tonemapParams.x));
+    color = saturate(toDisplay(color));
+    if (u_tableParams.x > 0.0)
+        color = mix(color, TABLE(s_table, color, u_tableParams.y), u_tableParams.x);
+    if (u_tableParams.z > 0.0)
+        color = mix(color, TABLE(s_zoneTable, color, u_tableParams.w), u_tableParams.z);
     color += (interleavedNoise(gl_FragCoord.xy) - 0.5) / 255.0;
     gl_FragColor = vec4(color, 1.0);
 }

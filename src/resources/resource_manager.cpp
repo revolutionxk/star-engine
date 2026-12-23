@@ -26,6 +26,8 @@ namespace star::resources {
                 return "normal";
             case TextureUse::Environment:
                 return "environment";
+            case TextureUse::Table:
+                return "table";
             case TextureUse::Color:
                 break;
         }
@@ -33,7 +35,7 @@ namespace star::resources {
     }
 
     static bool can_shrink(const Texture& texture) {
-        return texture.use != TextureUse::Environment && texture.mip_levels > 1;
+        return texture.use != TextureUse::Environment && texture.use != TextureUse::Table && texture.mip_levels > 1;
     }
 
     static UUID uuid_for(const std::string& name, const UUID& uuid) {

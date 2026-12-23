@@ -1,0 +1,29 @@
+<div class="veil">
+	<div class="notice">
+		<h1>@Title</h1>
+		@if (Text.Length > 0)
+		{
+			<p>@Text</p>
+		}
+		<div class="answers">
+			<button class="first" @ref="_first" @onclick="() => OnAnswer.InvokeAsync(true)">@First</button>
+			<button @onclick="() => OnAnswer.InvokeAsync(false)">@Second</button>
+		</div>
+	</div>
+</div>
+
+@code {
+	private ElementReference _first;
+
+	[Parameter] public string Title { get; set; } = "";
+	[Parameter] public string Text { get; set; } = "";
+	[Parameter] public string First { get; set; } = "";
+	[Parameter] public string Second { get; set; } = "";
+	[Parameter] public EventCallback<bool> OnAnswer { get; set; }
+
+	protected override async Task OnAfterRenderAsync(bool isFirst)
+	{
+		if (isFirst)
+			await _first.FocusAsync();
+	}
+}

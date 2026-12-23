@@ -1,0 +1,40 @@
+{
+  "prefab": {
+    "name": "Bullet Hole",
+    "children": [],
+    "components": {
+      "Transform": {
+        "position": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "w": 1.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "Decal": {
+        "material": {
+          "name": "Assets/Materials/Bullet Hole.starmat",
+          "uuid": "b967aacf95ff4c1897c2d02a3aa8e6b7"
+        },
+        "size": {
+          "x": 0.2,
+          "y": 0.2,
+          "z": 0.3
+        },
+        "lasts": 40.0,
+        "fades": 4.0
+      }
+    }
+  },
+  "version": 1
+}

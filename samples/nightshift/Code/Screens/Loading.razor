@@ -1,0 +1,13 @@
+@inherits LoadingScreen
+
+<div class="@($"dark {(IsLeaving ? "leaving" : "")}")">
+	<div class="lamp"></div>
+	<p>@Subtitle</p>
+	<div class="line"><div class="done" style="@($"width: {_shown * 100:0}%")"></div></div>
+</div>
+
+@code {
+	private float _shown;
+
+	protected override void OnUpdate() => _shown += (Progress - _shown) * MathF.Min(Time.Delta * 10, 1);
+}

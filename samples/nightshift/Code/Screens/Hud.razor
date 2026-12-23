@@ -1,0 +1,76 @@
+@inherits Screen
+
+@if (_hero != null && Shift.Now is { } shift)
+{
+	<div class="pain" style="@($"opacity: {Percent(Math.Max(_hero.Hurting, _hero.Health < 35 ? 0.35f : 0))}%")"></div>
+	@if (!shift.IsStopped)
+	{
+		<div class="@($"aim {(_glove?.InReach != null ? "near" : "")} {(_glove?.IsHolding == true ? "holds" : "")}")"></div>
+	}
+	<div class="life">
+		<div class="line"><div class="left" style="@($"width: {_hero.Health:0}%")"></div></div>
+	</div>
+	<div class="fuses">
+		@for (var i = 0; i < shift.FusesNeeded; ++i)
+		{
+			<div class="@($"fuse {(i < shift.Fuses ? "in" : "")}")"></div>
+		}
+	</div>
+	@if (_hands is { IsArmed: true } hands)
+	{
+		<div class="rounds"><span class="loaded">@hands.Gun.Loaded</span><span>@(hands.Gun.IsReloading ? "..." : hands.Gun.Carried)</span></div>
+	}
+	@if (shift.NoteLeft > 0 && !shift.IsStopped)
+	{
+		<p class="note" @key="shift.Note">@shift.Note</p>
+	}
+	@if (Scene.All<Watchman>().Any(man => man.IsChasing) && !shift.IsStopped)
+	{
+		<p class="seen">They see you</p>
+	}
+	@if (shift.IsPaused)
+	{
+		<Notice Title="Paused" First="Go on" Second="Leave" OnAnswer="Paused" />
+	}
+	@if (shift.HasLost)
+	{
+		<Notice Title="They got you" Text="@($"{shift.Fuses} of {shift.FusesNeeded} fuses in {Clock(shift.Seconds)}")" First="Try again" Second="Leave" OnAnswer="Ended" />
+	}
+	@if (shift.HasWon)
+	{
+		<Notice Title="You are out" Text="@($"It took you {Clock(shift.Seconds)}")" First="Again" Second="Leave" OnAnswer="Ended" />
+	}
+}
+
+@code {
+	private Hero? _hero;
+	private Hands? _hands;
+	private Glove? _glove;
+
+	protected override void OnStart()
+	{
+		_hero = Scene.All<Hero>().FirstOrDefault();
+		_hands = Scene.All<Hands>().FirstOrDefault();
+		_glove = Scene.All<Glove>().FirstOrDefault();
+	}
+
+	private static int Percent(float share) => (int)(share * 100);
+
+	private static string Clock(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+
+	private void Paused(bool isFirst)
+	{
+		if (isFirst)
+			Shift.Now!.Pause(false);
+		else
+			Scene.Load("Title");
+	}
+
+	private void Ended(bool isFirst)
+	{
+		if (isFirst)
+			Shift.Again();
+		else
+			Scene.Load("Title");
+	}
+}

@@ -1,0 +1,21 @@
+{
+  "clips": [
+    {
+      "name": "Assets/Sounds/Wood1.wav"
+    },
+    {
+      "name": "Assets/Sounds/Wood2.wav"
+    },
+    {
+      "name": "Assets/Sounds/Wood3.wav"
+    }
+  ],
+  "distance": 28.0,
+  "is_3d": true,
+  "mixer": "Effects",
+  "pitch": 1.0,
+  "pitch_change": 0.2,
+  "radius": 1.5,
+  "volume": 0.7,
+  "volume_change": 0.2
+}

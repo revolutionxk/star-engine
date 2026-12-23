@@ -1,0 +1,10 @@
+.veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #05080cc0; animation: 0.25s cubic-out 1 dim; }
+.notice { position: absolute; left: 12%; top: 34%; }
+.notice h1 { display: block; font-size: 52dp; color: #f0ece2; }
+.notice p { display: block; margin-top: 8dp; font-size: 18dp; color: #f0ece2a0; }
+.answers { margin-top: 30dp; }
+.answers button { display: block; min-width: 180dp; margin-bottom: 9dp; padding: 11dp 18dp; text-align: left; font-size: 18dp; border-radius: 5dp; color: #f0ece2; background-color: #ffffff14; transition: background-color 0.14s cubic-out; }
+.answers button:hover, .answers button:focus { background-color: #ffffff34; }
+.answers .first { color: #161208; background-color: #ffcf70; }
+.answers .first:hover, .answers .first:focus { background-color: #ffe0a0; }
+@keyframes dim { from { opacity: 0; } to { opacity: 1; } }

@@ -1,0 +1,98 @@
+{
+  "star_project": {
+    "default_scene": "Assets/Scenes/Title.starscene",
+    "engine_version": "0.1.0",
+    "input_actions": [
+      {
+        "bindings": [
+          "Key.W",
+          "Key.Up",
+          "Pad.LeftStickUp"
+        ],
+        "name": "Forward"
+      },
+      {
+        "bindings": [
+          "Key.S",
+          "Key.Down",
+          "Pad.LeftStickDown"
+        ],
+        "name": "Back"
+      },
+      {
+        "bindings": [
+          "Key.A",
+          "Key.Left",
+          "Pad.LeftStickLeft"
+        ],
+        "name": "Left"
+      },
+      {
+        "bindings": [
+          "Key.D",
+          "Key.Right",
+          "Pad.LeftStickRight"
+        ],
+        "name": "Right"
+      },
+      {
+        "bindings": [
+          "Key.Space",
+          "Pad.South"
+        ],
+        "name": "Jump"
+      },
+      {
+        "bindings": [
+          "Key.Left Shift",
+          "Pad.LeftStick"
+        ],
+        "name": "Run"
+      },
+      {
+        "bindings": [
+          "Mouse.Left",
+          "Pad.RightTrigger"
+        ],
+        "name": "Attack"
+      },
+      {
+        "bindings": [
+          "Mouse.Right",
+          "Pad.LeftTrigger"
+        ],
+        "name": "Aim"
+      },
+      {
+        "bindings": [
+          "Key.R",
+          "Pad.West"
+        ],
+        "name": "Reload"
+      },
+      {
+        "bindings": [
+          "Key.Esc",
+          "Pad.Start"
+        ],
+        "name": "Pause"
+      },
+      {
+        "name": "Torch",
+        "bindings": [
+          "Key.F",
+          "Pad.Up"
+        ]
+      },
+      {
+        "name": "Swap",
+        "bindings": [
+          "Key.Q",
+          "Pad.North"
+        ]
+      }
+    ],
+    "name": "Night Shift",
+    "physics_rate": 60
+  }
+}

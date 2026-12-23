@@ -1,0 +1,21 @@
+.pain { position: absolute; left: 0; top: 0; right: 0; bottom: 0; decorator: radial-gradient(#7a000000 35%, #8c0a00d0); }
+
+.aim { position: absolute; left: 50%; top: 50%; width: 6dp; height: 6dp; margin: -3dp 0 0 -3dp; border-radius: 3dp; background-color: #ffffffa0; transition: transform 0.16s cubic-out, background-color 0.16s cubic-out; }
+.aim.near { transform: scale(2); background-color: #7fd8ffd0; }
+.aim.holds { transform: scale(0.6); background-color: #7fd8ff; }
+
+.life { position: absolute; left: 40dp; bottom: 36dp; width: 220dp; }
+.line { height: 5dp; border-radius: 3dp; background-color: #ffffff28; overflow: hidden; }
+.left { height: 5dp; border-radius: 3dp; background-color: #f0ece2; transition: width 0.25s cubic-out; }
+
+.fuses { position: absolute; left: 40dp; bottom: 54dp; display: flex; }
+.fuse { width: 10dp; height: 20dp; margin-right: 7dp; border-radius: 3dp; border: 1dp #ffffff70; }
+.fuse.in { background-color: #5cf08a; border-color: #5cf08a; }
+
+.rounds { position: absolute; right: 40dp; bottom: 30dp; color: #ffffff90; font-size: 20dp; }
+.rounds .loaded { margin-right: 10dp; font-size: 40dp; color: #ffffff; }
+
+.note { position: absolute; left: 0; right: 0; bottom: 17%; text-align: center; font-size: 19dp; color: #ffffffe0; animation: 0.35s cubic-out 1 come; }
+.seen { position: absolute; left: 0; right: 0; top: 34dp; text-align: center; font-size: 17dp; color: #ff9d86; }
+
+@keyframes come { from { opacity: 0; transform: translateY(8dp); } to { opacity: 1; transform: translateY(0); } }

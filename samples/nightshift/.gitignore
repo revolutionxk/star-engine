@@ -1,0 +1,6 @@
+/Builds/
+/Cache/
+/Config/
+/Directory.Build.props
+/Assets/Models/**
+!/Assets/Models/**/*.meta

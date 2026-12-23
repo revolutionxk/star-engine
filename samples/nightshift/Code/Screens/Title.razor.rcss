@@ -1,0 +1,9 @@
+.title { position: absolute; left: 9%; top: 32%; }
+.title h1 { display: block; font-size: 84dp; color: #f0ece2; }
+.title p { display: block; margin-top: 4dp; font-size: 20dp; color: #f0ece2a0; }
+.ways { margin-top: 44dp; }
+.ways button { display: block; width: 210dp; margin-bottom: 10dp; padding: 13dp 20dp; text-align: left; font-size: 20dp; border-radius: 5dp; color: #f0ece2; background-color: #ffffff14; transition: background-color 0.14s cubic-out; }
+.ways button:hover { background-color: #ffffff30; }
+.ways .first { color: #161208; background-color: #ffcf70; }
+.ways .first:hover { background-color: #ffe0a0; }
+.keys { position: absolute; left: 9%; bottom: 40dp; font-size: 15dp; color: #f0ece270; }

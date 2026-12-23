@@ -1,0 +1,17 @@
+@inherits Screen
+
+<div class="title">
+	<h1>Night Shift</h1>
+	<p>The power is out. You are not alone.</p>
+	<div class="ways">
+		<button class="first" @ref="_first" @onclick='() => Scene.Load("Warehouse")'>Start</button>
+		<button @onclick="App.Quit">Quit</button>
+	</div>
+</div>
+<p class="keys">WASD walks, Shift runs, F is the torch. Right mouse grabs, left mouse blasts. R reloads.</p>
+
+@code {
+	private ElementReference _first;
+
+	protected override void OnStart() => Input.MouseIsLocked = false;
+}

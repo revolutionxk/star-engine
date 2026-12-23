@@ -1,0 +1,22 @@
+{
+  "star_material": {
+    "albedo_color": {
+      "x": 1,
+      "y": 1,
+      "z": 1,
+      "w": 1.0
+    },
+    "emissive_color": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 0.0
+    },
+    "emissive_strength": 1.0,
+    "metallic": 0.0,
+    "roughness": 0.95,
+    "shader": "__simple_shader",
+    "albedo_texture": "Assets/Textures/Decals/Bullet Hole.png",
+    "normal_texture": "Assets/Textures/Decals/Bullet Hole Normal.png"
+  }
+}

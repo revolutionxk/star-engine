@@ -1,0 +1,7 @@
+.dark { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #05070a; transition: opacity 0.4s cubic-in-out; }
+.dark.leaving { opacity: 0; }
+.lamp { position: absolute; left: 50%; top: 46%; width: 260dp; height: 260dp; margin: -130dp 0 0 -130dp; decorator: radial-gradient(#ffcf7060, #ffcf7000 60%); animation: 1.7s sine-in-out infinite alternate swing; }
+.dark p { position: absolute; left: 9%; bottom: 62dp; font-size: 16dp; color: #f0ece2a0; }
+.line { position: absolute; left: 9%; right: 9%; bottom: 46dp; height: 2dp; background-color: #ffffff20; }
+.done { height: 2dp; background-color: #ffcf70; }
+@keyframes swing { from { opacity: 0.35; } to { opacity: 1; } }

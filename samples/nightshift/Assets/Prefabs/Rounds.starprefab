@@ -1,0 +1,90 @@
+{
+  "prefab": {
+    "name": "Rounds",
+    "children": [
+      {
+        "components": {
+          "Transform": {
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rotation": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "w": 1.0
+            },
+            "scale": {
+              "x": 7.0,
+              "y": 9.0,
+              "z": 9.0
+            }
+          },
+          "Collider": {
+            "shape": "Box",
+            "half_extents": {
+              "x": 1.0,
+              "y": 1.0,
+              "z": 1.0
+            },
+            "trigger": true
+          },
+          "Pickup": {
+            "Rounds": 6
+          }
+        },
+        "name": "Reach"
+      }
+    ],
+    "components": {
+      "Transform": {
+        "position": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "w": 1.0
+        },
+        "scale": {
+          "x": 0.11,
+          "y": 0.07,
+          "z": 0.08
+        }
+      },
+      "MeshRenderer": {
+        "cast_shadow": true,
+        "layer": 0,
+        "material": {
+          "name": "Assets/Materials/Rounds.starmat",
+          "uuid": "a85340e919d64fbe87bf51fe207a9348"
+        },
+        "mesh": {
+          "name": "__default_cube"
+        },
+        "receive_shadow": true,
+        "visible": true
+      },
+      "Collider": {
+        "shape": "Box",
+        "half_extents": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "RigidBody": {
+        "motion": "Dynamic",
+        "mass": 1.0,
+        "friction": 0.6,
+        "restitution": 0.05
+      }
+    }
+  },
+  "version": 1
+}

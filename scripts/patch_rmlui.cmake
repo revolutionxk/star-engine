@@ -1,7 +1,7 @@
 include("${CMAKE_CURRENT_LIST_DIR}/patch_file.cmake")
 
 find_package(Git REQUIRED QUIET)
-execute_process(COMMAND "${GIT_EXECUTABLE}" checkout --quiet -- Source COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND "${GIT_EXECUTABLE}" checkout --quiet -- Source Include COMMAND_ERROR_IS_FATAL ANY)
 
 patch("Source/Core/DataViewDefault.cpp"
         "DataViewFor::DataViewFor(Element* element) : DataView(element, 0) {}"
@@ -174,3 +174,35 @@ patch("Source/Core/ElementAnimation.cpp"
         "		float f0 = element.ResolveLength(v0);
 		float f1 = element.ResolveLength(v1);
 ")
+patch("Include/RmlUi/Core/SystemInterface.h"
+        "	/// Deactivate keyboard (for touchscreen devices).
+	virtual void DeactivateKeyboard();
+"
+        "	/// Deactivate keyboard (for touchscreen devices).
+	virtual void DeactivateKeyboard();
+
+	virtual void TranslateStyleSheet(String& source, const String& path);
+")
+patch("Source/Core/SystemInterface.cpp"
+        "void SystemInterface::DeactivateKeyboard() {}
+"
+        "void SystemInterface::DeactivateKeyboard() {}
+
+void SystemInterface::TranslateStyleSheet(String& /*source*/, const String& /*path*/) {}
+")
+patch("Source/Core/StyleSheetContainer.cpp"
+        "	StyleSheetParser parser;
+	bool result = parser.Parse(media_blocks, stream, begin_line_number);
+"
+        "	String source;
+	stream->Read(source, stream->Length());
+	GetSystemInterface()->TranslateStyleSheet(source, stream->GetSourceURL().GetPathedFileName());
+	StreamMemory translated(reinterpret_cast<const byte*>(source.data()), source.size());
+	translated.SetSourceURL(stream->GetSourceURL());
+
+	StyleSheetParser parser;
+	bool result = parser.Parse(media_blocks, &translated, begin_line_number);
+")
+patch("Source/Core/StyleSheetContainer.cpp"
+        "#include \"../../Include/RmlUi/Core/Profiling.h\"\n#include \"../../Include/RmlUi/Core/PropertyDictionary.h\"\n"
+        "#include \"../../Include/RmlUi/Core/Core.h\"\n#include \"../../Include/RmlUi/Core/Profiling.h\"\n#include \"../../Include/RmlUi/Core/PropertyDictionary.h\"\n#include \"../../Include/RmlUi/Core/StreamMemory.h\"\n#include \"../../Include/RmlUi/Core/SystemInterface.h\"\n")

@@ -26,6 +26,7 @@ namespace star::ui {
         void GetClipboardText(Rml::String& text) override;
         void ActivateKeyboard(Rml::Vector2f caret_position, float line_height) override;
         void DeactivateKeyboard() override;
+        void TranslateStyleSheet(Rml::String& source, const Rml::String& path) override;
 
       private:
         Screen m_screen;

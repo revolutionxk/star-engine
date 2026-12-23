@@ -273,7 +273,7 @@
     {
       "name": "Screen",
       "components": {
-        "Game.Screens.Mixer": {
+        "Game.Screens.ShapeMixer": {
           "Model": "Model"
         }
       }

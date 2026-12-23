@@ -1,0 +1,15 @@
+{
+    "clips": [
+        {
+            "name": "Assets/Sounds/Land.ogg"
+        }
+    ],
+    "distance": 25.0,
+    "is_3d": true,
+    "mixer": "Effects",
+    "pitch": 1.3,
+    "pitch_change": 0.2,
+    "radius": 2.0,
+    "volume": 0.6,
+    "volume_change": 0.3
+}

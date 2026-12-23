@@ -19,7 +19,10 @@ public sealed class Player : Script
         var wanted = new Vector3(Input.Movement.X, 0, -Input.Movement.Y) * Speed;
         var moved = Vector3.Lerp(velocity.WithY(0), wanted, Grip * Time.Delta);
         if (_wantsToJump && IsOnGround())
+        {
             velocity.Y = MathF.Sqrt(2 * 9.81f * JumpHeight);
+            Entity.PlaySound("Jump");
+        }
         _wantsToJump = false;
         _body.Velocity = moved.WithY(velocity.Y);
     }

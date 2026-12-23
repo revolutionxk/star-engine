@@ -1,0 +1,21 @@
+{
+    "clips": [
+        {
+            "name": "Assets/Sounds/JumpA.ogg"
+        },
+        {
+            "name": "Assets/Sounds/JumpB.ogg"
+        },
+        {
+            "name": "Assets/Sounds/JumpC.ogg"
+        }
+    ],
+    "distance": 40.0,
+    "is_3d": true,
+    "mixer": "Effects",
+    "pitch": 1.0,
+    "pitch_change": 0.05,
+    "radius": 2.0,
+    "volume": 0.8,
+    "volume_change": 0.0
+}

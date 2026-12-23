@@ -1,0 +1,30 @@
+@inherits Screen
+
+<div class="panel">
+	<h2>Volume</h2>
+	@foreach (var (name, mixer) in Mixers)
+	{
+		<div class="row" @key="name">
+			<p>@name</p>
+			<input type="range" min="0" max="1" step="0.01" @bind:get="mixer.Volume" @bind:set="volume => mixer.Volume = volume" @bind:event="oninput"/>
+		</div>
+	}
+	<div class="foot">
+		<p>@(Radio?.Get<SoundSource>()?.Handle.Time.ToString("0.0")) s</p>
+		<button @onclick="Switch">@(IsOn ? "Turn the radio off" : "Turn the radio on")</button>
+	</div>
+</div>
+
+@code {
+	[Property, Tip("The entity whose sound the button turns off")] public Entity? Radio;
+
+	private static readonly (string Name, Mixer Mixer)[] Mixers = [("Everything", Mixer.Master), ("Music", Mixer.Music), ("Effects", Mixer.Effects)];
+
+	private bool IsOn => Radio?.Get<SoundSource>()?.Playing ?? false;
+
+	private void Switch()
+	{
+		if (Radio?.Get<SoundSource>() is { } source)
+			source.Playing = !source.Playing;
+	}
+}

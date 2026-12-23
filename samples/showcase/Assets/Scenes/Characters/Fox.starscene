@@ -140,6 +140,26 @@
         "Runner": {
           "Model": "./Model",
           "Toy": "../Ball"
+        },
+        "Footfalls": {
+          "Step": {
+            "sound": {
+              "name": "Assets/Sounds/Step.starsound"
+            }
+          },
+          "Jump": {
+            "sound": {
+              "name": "Assets/Sounds/Jump.starsound"
+            }
+          },
+          "Land": {
+            "sound": {
+              "name": "Assets/Sounds/Land.ogg"
+            }
+          }
+        },
+        "SoundListener": {
+          "turns_with_camera": true
         }
       },
       "children": [

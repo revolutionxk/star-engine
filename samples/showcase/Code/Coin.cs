@@ -18,6 +18,7 @@ public sealed class Coin : Script
         if (other.Get<Player>() is not { } player)
             return;
         ++player.Coins;
+        Sound.Play("Coin", Transform.WorldPosition);
         Entity.Destroy();
     }
 }

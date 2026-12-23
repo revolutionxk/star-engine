@@ -1,0 +1,15 @@
+{
+    "clips": [
+        {
+            "name": "Assets/Sounds/Break.ogg"
+        }
+    ],
+    "distance": 60.0,
+    "is_3d": true,
+    "mixer": "Effects",
+    "pitch": 0.8,
+    "pitch_change": 0.15,
+    "radius": 2.0,
+    "volume": 1.0,
+    "volume_change": 0.1
+}

@@ -19,6 +19,7 @@
 #include "star/rendering/passes/fog_pass.hpp"
 #include "star/rendering/passes/ibl_pass.hpp"
 #include "star/rendering/passes/indirect_light_pass.hpp"
+#include "star/rendering/passes/lens_pass.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
 #include "star/rendering/passes/preview_pass.hpp"
 #include "star/rendering/passes/reflection_probe_pass.hpp"
@@ -66,6 +67,8 @@ namespace star::rendering {
         add_pass(std::make_unique<EdgesPass>(*m_render_system));
         add_pass(std::make_unique<DebugRenderPass>(*m_debug_renderer, *m_overlays, m_post_settings));
         add_pass(std::make_unique<TaaPass>(device, resources, m_post_settings, *m_render_system));
+        add_pass(std::make_unique<FocusPass>(device, resources, m_post_settings, *m_render_system));
+        add_pass(std::make_unique<MotionBlurPass>(device, resources, m_post_settings, *m_render_system));
         for (const auto kind : {resources::ShaderKind::Effect, resources::ShaderKind::Grade})
             add_pass(std::make_unique<EffectPass>(device, resources, m_post_settings, *m_render_system, kind));
         add_pass(std::make_unique<AutoExposurePass>(device, resources, m_post_settings));

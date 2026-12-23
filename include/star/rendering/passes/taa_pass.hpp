@@ -15,7 +15,7 @@ namespace star::rendering {
         }
 
         [[nodiscard]] u8 priority() const override {
-            return 211;
+            return 208;
         }
 
         void render(const RenderContext& ctx) override;

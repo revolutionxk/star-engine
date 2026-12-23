@@ -124,6 +124,10 @@ namespace star::scene {
             snap.near_plane = cam.near_plane;
             snap.far_plane = cam.far_plane;
             snap.aspect_ratio = cam.aspect_ratio;
+            snap.has_depth_of_field = cam.has_depth_of_field;
+            snap.focus_distance = cam.focus_distance;
+            snap.aperture = cam.aperture;
+            snap.motion_blur = cam.motion_blur;
             const WorldPose pose = QueryCache::world_pose(e, poses);
             snap.position = pose.position();
             snap.rotation = pose.rotation;

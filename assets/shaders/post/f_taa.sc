@@ -1,7 +1,7 @@
 $input v_texcoord0
 
 #include <bgfx_shader.sh>
-#include <star/view.sh>
+#include <star/motion.sh>
 
 SAMPLER2D(s_current, 0);
 SAMPLER2D(s_history, 1);
@@ -68,9 +68,7 @@ vec2 movedSince(vec2 uv, float depth, ivec2 texel)
 {
     if (depth < 1.0)
         return texelFetch(s_velocity, texel, 0).xy;
-    vec3 way = mul(vec4(viewPlace(uv, 1.0), 0.0), u_worldToView).xyz;
-    vec4 before = mul(u_viewProjBefore, vec4(way, 0.0));
-    return (ndcOf(uv) - before.xy / before.w) * 0.5;
+    return skyMoved(uv);
 }
 
 void main()

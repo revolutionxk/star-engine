@@ -33,6 +33,8 @@ namespace star::rendering {
         Detail fog = Detail::High;
         Detail particles = Detail::High;
         Detail decals = Detail::High;
+        Detail depth_of_field = Detail::High;
+        Detail motion_blur = Detail::High;
         QualityLevel textures = QualityLevel::High;
         QualityLevel shaders = QualityLevel::High;
 
@@ -65,6 +67,10 @@ namespace star {
                 attr::Tooltip{"How many there are, and whether light reaches them"},
             field("decals", "Decals", &rendering::RenderQuality::decals) | rendering::DETAILS |
                 attr::Tooltip{"Marks on surfaces. Low leaves out their relief and the small ones"},
+            field("depth_of_field", "Depth of field", &rendering::RenderQuality::depth_of_field) | rendering::DETAILS |
+                attr::Tooltip{"How clean the blur is, in cameras that have it"},
+            field("motion_blur", "Motion blur", &rendering::RenderQuality::motion_blur) | rendering::DETAILS |
+                attr::Tooltip{"How clean the blur is, in cameras that have it"},
             field("textures", "Textures", &rendering::RenderQuality::textures) | rendering::QUALITY_LEVELS |
                 attr::Tooltip{"The largest size of a texture: 1024, 2048, 4096 or no limit"},
             field("shaders", "Project shaders", &rendering::RenderQuality::shaders) | rendering::QUALITY_LEVELS |

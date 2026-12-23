@@ -31,6 +31,10 @@ namespace star::rendering {
         Vector3 position{};
         Quaternion rotation{0.f, 0.f, 0.f, 1.f};
         Vector3 scale{1.f, 1.f, 1.f};
+        bool has_depth_of_field{false};
+        f32 focus_distance{4.0f};
+        f32 aperture{1.4f};
+        f32 motion_blur{0.0f};
     };
 
     struct LightSnapshot {

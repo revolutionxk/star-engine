@@ -27,6 +27,11 @@ float interleavedNoise(vec2 pixel)
     return fract(52.9829189 * fract(dot(pixel + 5.588238 * u_eye.w, vec2(0.06711056, 0.00583715))));
 }
 
+float steadyNoise(vec2 pixel)
+{
+    return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+}
+
 vec2 encodeNormal(vec3 n)
 {
     n /= abs(n.x) + abs(n.y) + abs(n.z);

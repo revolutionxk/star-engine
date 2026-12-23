@@ -112,6 +112,8 @@ namespace star::resources {
 
         [[nodiscard]] Handle<graphics::Shader> program(BuiltinShader shader);
 
+        [[nodiscard]] Handle<graphics::Buffer> edges_of(Handle<Mesh> handle);
+
         [[nodiscard]] Handle<Mesh> cube_mesh() const noexcept {
             return m_cube_mesh;
         }

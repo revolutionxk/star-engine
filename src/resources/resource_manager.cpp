@@ -375,6 +375,20 @@ namespace star::resources {
         return program;
     }
 
+    Handle<graphics::Buffer> ResourceManager::edges_of(const Handle<Mesh> handle) {
+        auto* mesh = get(handle);
+        if (!mesh || mesh->edge_buffer.is_valid())
+            return mesh ? mesh->edge_buffer : Handle<graphics::Buffer>{};
+        const auto ends = mesh->edges();
+        if (!ends.empty())
+            mesh->edge_buffer = m_device.create_buffer({
+                .size_in_bytes = ends.size() * sizeof(u32),
+                .type = graphics::BufferDescriptor::Type::Index32,
+                .initial_data = ends.data(),
+            });
+        return mesh->edge_buffer;
+    }
+
     bool ResourceManager::upload(Mesh& mesh) const {
         using graphics::BufferDescriptor;
 
@@ -432,8 +446,9 @@ namespace star::resources {
     void ResourceManager::release(const Mesh& mesh) const {
         m_device.destroy_buffer(mesh.vertex_buffer);
         m_device.destroy_buffer(mesh.index_buffer);
-        if (mesh.skin_buffer.is_valid())
-            m_device.destroy_buffer(mesh.skin_buffer);
+        for (const auto optional : {mesh.skin_buffer, mesh.edge_buffer})
+            if (optional.is_valid())
+                m_device.destroy_buffer(optional);
     }
 
     void ResourceManager::release(const Texture& texture) const {

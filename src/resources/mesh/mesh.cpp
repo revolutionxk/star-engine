@@ -1,6 +1,28 @@
 #include "star/resources/mesh/mesh.hpp"
 
+#include <algorithm>
+#include <utility>
+
 namespace star::resources {
+    std::vector<u32> Mesh::edges() const {
+        std::vector<std::pair<u32, u32>> pairs;
+        pairs.reserve(indices.size());
+        for (std::size_t i = 0; i + 2 < indices.size(); i += 3)
+            for (const auto& [from, to] : {std::pair{indices[i], indices[i + 1]},
+                                           {indices[i + 1], indices[i + 2]},
+                                           {indices[i + 2], indices[i]}})
+                pairs.push_back(std::minmax(from, to));
+        std::ranges::sort(pairs);
+        const auto repeated = std::ranges::unique(pairs);
+        pairs.erase(repeated.begin(), repeated.end());
+
+        std::vector<u32> ends;
+        ends.reserve(pairs.size() * 2);
+        for (const auto& [from, to] : pairs)
+            ends.insert(ends.end(), {from, to});
+        return ends;
+    }
+
     AABB Mesh::bounding_box() const {
         if (vertices.empty())
             return {};

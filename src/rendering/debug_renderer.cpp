@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 #include "star/core/common.hpp"
 #include "star/graphics/device_context.hpp"
@@ -12,9 +13,11 @@
 
 namespace star::rendering {
 
+    constexpr f32 SEEN_THROUGH = 0.16f;
+
     DebugRenderer::DebugRenderer(resources::ResourceManager& resources)
-        : m_shader(resources.program(resources::BuiltinShader::Debug)) {
-        m_verts.reserve(4096);
+        : m_resources(resources), m_shader(resources.program(resources::BuiltinShader::Debug)) {
+        m_in_scene.reserve(4096);
     }
 
     u32 DebugRenderer::pack_rgba(const Color4 c) noexcept {
@@ -27,8 +30,16 @@ namespace star::rendering {
     }
 
     void DebugRenderer::push_line(const Vector3 a, const Vector3 b, const u32 color) {
-        m_verts.push_back({a.x, a.y, a.z, color});
-        m_verts.push_back({b.x, b.y, b.z, color});
+        const auto add = [&](std::vector<DebugVertex>& lines, const u32 tint) {
+            lines.push_back({a.x, a.y, a.z, tint});
+            lines.push_back({b.x, b.y, b.z, tint});
+        };
+        if (m_layer != DebugLayer::OnTop)
+            add(m_in_scene, color);
+        if (m_layer == DebugLayer::OnTop)
+            add(m_on_top, color);
+        else if (m_layer == DebugLayer::SeenThrough)
+            add(m_on_top, (color & 0x00ffffffu) | static_cast<u32>(SEEN_THROUGH * 255.0f) << 24);
     }
 
     void DebugRenderer::draw_line(const Vector3 from, const Vector3 to, const Color4 color) {
@@ -107,6 +118,29 @@ namespace star::rendering {
         }
     }
 
+    void DebugRenderer::draw_capsule(const Vector3 center, const f32 radius, const f32 half_height,
+                                     const Quaternion rotation, const Color4 color, const u32 segments) {
+        const u32 c = pack_rgba(color);
+        const f32 step = 2.0f * std::numbers::pi_v<f32> / static_cast<f32>(segments);
+        const auto at = [&](const f32 x, const f32 y, const f32 z) { return center + rotation * Vector3{x, y, z}; };
+        for (u32 i = 0; i < segments; ++i) {
+            const f32 from = static_cast<f32>(i) * step;
+            const f32 c0 = std::cos(from) * radius, s0 = std::sin(from) * radius;
+            const f32 c1 = std::cos(from + step) * radius, s1 = std::sin(from + step) * radius;
+            const f32 cap = i < segments / 2 ? half_height : -half_height;
+            for (const f32 end : {half_height, -half_height})
+                push_line(at(c0, end, s0), at(c1, end, s1), c);
+            push_line(at(c0, s0 + cap, 0.0f), at(c1, s1 + cap, 0.0f), c);
+            push_line(at(0.0f, s0 + cap, c0), at(0.0f, s1 + cap, c1), c);
+        }
+        for (const auto& [x, z] : {std::pair{radius, 0.0f}, {-radius, 0.0f}, {0.0f, radius}, {0.0f, -radius}})
+            push_line(at(x, half_height, z), at(x, -half_height, z), c);
+    }
+
+    void DebugRenderer::draw_edges(const Handle<resources::Mesh> mesh, const Matrix4& place, const Color4 color) {
+        m_edges.push_back({mesh, place, color, m_layer});
+    }
+
     void DebugRenderer::draw_frustum(const Matrix4& view_proj, const Color4 color) {
         const u32 c = pack_rgba(color);
         const Matrix4 inv = view_proj.inversed();
@@ -138,27 +172,63 @@ namespace star::rendering {
         push_line(pos, pos + rotation * Vector3{0, 0, size}, pack_rgba({0, 0, 1, 1})); // Z — blue
     }
 
-    void DebugRenderer::draw(graphics::DeviceContext& ctx, const u32 view_id) const {
-        if (m_verts.empty() || !m_enabled || !m_shader.is_valid())
+    static graphics::PipelineState line_state(const bool is_on_top) {
+        return {.blend_mode = is_on_top ? graphics::BlendMode::AlphaBlend : graphics::BlendMode::Opaque,
+                .cull = graphics::CullMode::None,
+                .depth_test = is_on_top ? graphics::DepthTest::Always : graphics::DepthTest::LessEqual,
+                .primitive = graphics::PrimitiveType::Lines,
+                .depth_write = false};
+    }
+
+    void DebugRenderer::draw_lines(const Target& target, const std::vector<DebugVertex>& lines,
+                                   const bool is_on_top) const {
+        if (lines.empty())
             return;
+        target.before_each();
+        target.gpu.set_pipeline_state(line_state(is_on_top));
+        target.gpu.set_transform(Matrix4::identity());
+        target.gpu.set_transient_vertex_buffer(0, lines.data(), static_cast<u32>(lines.size()),
+                                               graphics::VertexLayoutType::Debug);
+        target.gpu.submit(target.view_id, m_shader);
+    }
 
-        graphics::PipelineState ps;
-        ps.blend_mode = graphics::BlendMode::Opaque;
-        ps.cull = graphics::CullMode::None;
-        ps.depth_test = graphics::DepthTest::LessEqual;
-        ps.depth_write = false;
-        ps.primitive = graphics::PrimitiveType::Lines;
-        ctx.set_pipeline_state(ps);
+    void DebugRenderer::draw_mesh_edges(const Target& target, const Edges& edges, const bool is_on_top) {
+        const auto* mesh = m_resources.get(edges.mesh);
+        const auto buffer = m_resources.edges_of(edges.mesh);
+        if (!mesh || !buffer.is_valid())
+            return;
+        auto color = edges.color;
+        if (is_on_top && edges.layer == DebugLayer::SeenThrough)
+            color.a = SEEN_THROUGH;
+        target.before_each();
+        target.gpu.set_pipeline_state(line_state(is_on_top));
+        target.gpu.set_transform(edges.place);
+        target.gpu.set_uniform(m_edge_color, &color);
+        target.gpu.set_vertex_buffer(0, mesh->vertex_buffer);
+        target.gpu.set_index_buffer(buffer);
+        target.gpu.submit(target.view_id, m_resources.program(resources::BuiltinShader::DebugEdges));
+    }
 
-        ctx.set_transform(Matrix4::identity());
-        ctx.set_transient_vertex_buffer(0, m_verts.data(), static_cast<u32>(m_verts.size()),
-                                        graphics::VertexLayoutType::Debug);
-        ctx.submit(view_id, m_shader);
+    void DebugRenderer::draw(const Target& target) {
+        if (!m_shader.is_valid())
+            return;
+        if (!m_edge_color.is_valid())
+            m_edge_color = target.gpu.uniform("u_edgeColor", graphics::UniformType::Vec4);
+        target.gpu.keep_draw_order(target.view_id, true);
+        for (const bool is_on_top : {false, true}) {
+            draw_lines(target, is_on_top ? m_on_top : m_in_scene, is_on_top);
+            for (const auto& edges : m_edges)
+                if (edges.layer != (is_on_top ? DebugLayer::InScene : DebugLayer::OnTop))
+                    draw_mesh_edges(target, edges, is_on_top);
+        }
     }
 
     void DebugRenderer::clear() {
-        m_verts.clear();
+        m_in_scene.clear();
+        m_on_top.clear();
+        m_edges.clear();
         m_grid.reset();
+        m_layer = DebugLayer::InScene;
     }
 
 } // namespace star::rendering

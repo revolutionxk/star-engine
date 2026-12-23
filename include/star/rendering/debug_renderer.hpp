@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -13,6 +14,7 @@ namespace star::graphics {
 } // namespace star::graphics
 
 namespace star::resources {
+    struct Mesh;
     class ResourceManager;
 } // namespace star::resources
 
@@ -31,6 +33,12 @@ namespace star::rendering {
         Color4 color{0.62f, 0.63f, 0.66f, 0.55f};
     };
 
+    enum class DebugLayer : u8 {
+        InScene,
+        SeenThrough,
+        OnTop
+    };
+
     class DebugRenderer {
       public:
         explicit DebugRenderer(resources::ResourceManager& resources);
@@ -38,6 +46,10 @@ namespace star::rendering {
 
         DebugRenderer(const DebugRenderer&) = delete;
         DebugRenderer& operator=(const DebugRenderer&) = delete;
+
+        void use_layer(const DebugLayer layer) noexcept {
+            m_layer = layer;
+        }
 
         void draw_line(Vector3 from, Vector3 to, Color4 color = {1, 1, 1, 1});
 
@@ -49,6 +61,11 @@ namespace star::rendering {
                       Color4 color = {1, 1, 1, 1});
 
         void draw_sphere(Vector3 center, f32 radius, Color4 color = {1, 1, 1, 1}, u32 segments = 16);
+
+        void draw_capsule(Vector3 center, f32 radius, f32 half_height, Quaternion rotation = Quaternion::identity(),
+                          Color4 color = {1, 1, 1, 1}, u32 segments = 24);
+
+        void draw_edges(Handle<resources::Mesh> mesh, const Matrix4& place, Color4 color = {1, 1, 1, 1});
 
         void draw_frustum(const Matrix4& view_proj, Color4 color = {1, 1, 1, 1});
 
@@ -62,26 +79,38 @@ namespace star::rendering {
             return m_grid;
         }
 
-        void draw(graphics::DeviceContext& ctx, u32 view_id) const;
+        struct Target {
+            graphics::DeviceContext& gpu;
+            u32 view_id{0};
+            std::function<void()> before_each;
+        };
+
+        void draw(const Target& target);
         void clear();
-
-        [[nodiscard]] bool is_enabled() const noexcept {
-            return m_enabled;
-        }
-
-        void set_enabled(const bool v) noexcept {
-            m_enabled = v;
-        }
 
       private:
         static u32 pack_rgba(Color4 c) noexcept;
         void push_line(Vector3 a, Vector3 b, u32 color);
 
-        Handle<graphics::Shader> m_shader;
+        struct Edges {
+            Handle<resources::Mesh> mesh;
+            Matrix4 place;
+            Color4 color;
+            DebugLayer layer;
+        };
 
-        std::vector<DebugVertex> m_verts;
+        void draw_lines(const Target& target, const std::vector<DebugVertex>& lines, bool is_on_top) const;
+        void draw_mesh_edges(const Target& target, const Edges& edges, bool is_on_top);
+
+        resources::ResourceManager& m_resources;
+        Handle<graphics::Shader> m_shader;
+        graphics::UniformId m_edge_color;
+
+        std::vector<DebugVertex> m_in_scene;
+        std::vector<DebugVertex> m_on_top;
+        std::vector<Edges> m_edges;
         std::optional<DebugGrid> m_grid;
-        bool m_enabled{true};
+        DebugLayer m_layer{DebugLayer::InScene};
     };
 
 } // namespace star::rendering

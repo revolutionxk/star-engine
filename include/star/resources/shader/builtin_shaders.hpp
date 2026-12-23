@@ -15,6 +15,7 @@ namespace star::resources {
         SkyView,
         SkyCapture,
         Debug,
+        DebugEdges,
         Grid,
         Picking,
         Shadow,

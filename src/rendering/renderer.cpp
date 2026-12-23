@@ -38,7 +38,8 @@ namespace star::rendering {
         : m_device(device), m_resources(resources),
           m_view_allocator(std::make_unique<ViewAllocator>(*device.context())),
           m_render_system(std::make_unique<RenderSystem>(device, resources, &jobs)),
-          m_debug_renderer(std::make_unique<DebugRenderer>(resources)) {
+          m_debug_renderer(std::make_unique<DebugRenderer>(resources)),
+          m_overlays(std::make_unique<DebugRenderer>(resources)) {
         add_pass(std::make_unique<AtmospherePass>(device, resources, *m_render_system));
         auto ibl = std::make_unique<IblPass>(device, resources, *m_render_system);
         auto& atlas = ibl->atlas();
@@ -55,7 +56,7 @@ namespace star::rendering {
         add_pass(std::make_unique<OpaquePass>(*m_render_system));
         add_pass(std::make_unique<SkyRenderPass>(*m_render_system, resources));
         add_pass(std::make_unique<TransparentPass>(*m_render_system));
-        add_pass(std::make_unique<DebugRenderPass>(*m_debug_renderer, m_post_settings));
+        add_pass(std::make_unique<DebugRenderPass>(*m_debug_renderer, *m_overlays, m_post_settings));
         add_pass(std::make_unique<TaaPass>(device, resources, m_post_settings, *m_render_system));
         for (const auto kind : {resources::ShaderKind::Effect, resources::ShaderKind::Grade})
             add_pass(std::make_unique<EffectPass>(device, resources, m_post_settings, *m_render_system, kind));

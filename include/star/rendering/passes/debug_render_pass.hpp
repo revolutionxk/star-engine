@@ -10,7 +10,7 @@ namespace star::rendering {
 
     class DebugRenderPass final : public IRenderPass {
       public:
-        DebugRenderPass(DebugRenderer& debug_renderer, const PostProcessSettings& settings);
+        DebugRenderPass(DebugRenderer& debug_renderer, DebugRenderer& overlays, const PostProcessSettings& settings);
 
         std::string_view name() const override {
             return "Debug";
@@ -33,6 +33,7 @@ namespace star::rendering {
         void draw_grid(const RenderContext& ctx, Viewport& viewport, const DebugGrid& grid) const;
 
         DebugRenderer& m_debug_renderer;
+        DebugRenderer& m_overlays;
         const PostProcessSettings& m_settings;
         graphics::UniformId m_params;
         graphics::UniformId m_exposure;

@@ -63,6 +63,10 @@ namespace star::rendering {
             return *m_debug_renderer;
         }
 
+        [[nodiscard]] DebugRenderer& overlays() const noexcept {
+            return *m_overlays;
+        }
+
       private:
         struct ViewEntry {
             ViewId id;
@@ -83,6 +87,7 @@ namespace star::rendering {
         std::unique_ptr<ViewAllocator> m_view_allocator;
         std::unique_ptr<RenderSystem> m_render_system;
         std::unique_ptr<DebugRenderer> m_debug_renderer;
+        std::unique_ptr<DebugRenderer> m_overlays;
         RenderGraph m_graph;
 
         std::vector<ViewEntry> m_views;

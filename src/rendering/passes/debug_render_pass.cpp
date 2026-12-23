@@ -12,8 +12,9 @@
 #include "star/resources/resource_manager.hpp"
 
 namespace star::rendering {
-    DebugRenderPass::DebugRenderPass(DebugRenderer& debug_renderer, const PostProcessSettings& settings)
-        : m_debug_renderer(debug_renderer), m_settings(settings) {}
+    DebugRenderPass::DebugRenderPass(DebugRenderer& debug_renderer, DebugRenderer& overlays,
+                                     const PostProcessSettings& settings)
+        : m_debug_renderer(debug_renderer), m_overlays(overlays), m_settings(settings) {}
 
     void DebugRenderPass::resolve_uniforms(graphics::DeviceContext& gpu) {
         using graphics::UniformType;
@@ -65,19 +66,24 @@ namespace star::rendering {
 
     void DebugRenderPass::render(const RenderContext& ctx) {
         Viewport* viewport = ctx.frame.viewport;
-        if (!ctx.frame.view || !ctx.frame.view->draw_debug || !viewport || !viewport->has_camera())
+        const auto* seen = ctx.frame.view;
+        if (!seen || seen->is_capture || !viewport || !viewport->has_camera())
             return;
         if (!m_params.is_valid())
             resolve_uniforms(ctx.gpu);
 
         viewport->bind_overlay(ctx.gpu, ctx.view_id);
-        set_exposure(ctx, *viewport);
-        m_debug_renderer.draw(ctx.gpu, ctx.view_id);
-        if (const auto& grid = m_debug_renderer.grid(); grid && m_debug_renderer.is_enabled())
+        const DebugRenderer::Target target{ctx.gpu, ctx.view_id, [&] { set_exposure(ctx, *viewport); }};
+        m_overlays.draw(target);
+        if (!seen->draw_debug)
+            return;
+        m_debug_renderer.draw(target);
+        if (const auto& grid = m_debug_renderer.grid())
             draw_grid(ctx, *viewport, *grid);
     }
 
     void DebugRenderPass::post_render(const FrameContext& /*frame*/) {
         m_debug_renderer.clear();
+        m_overlays.clear();
     }
 } // namespace star::rendering

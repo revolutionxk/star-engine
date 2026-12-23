@@ -23,9 +23,11 @@ namespace star::resources {
         Handle<graphics::Buffer> vertex_buffer;
         Handle<graphics::Buffer> index_buffer;
         Handle<graphics::Buffer> skin_buffer;
+        Handle<graphics::Buffer> edge_buffer;
         AABB bounds{};
 
         [[nodiscard]] AABB bounding_box() const;
+        [[nodiscard]] std::vector<u32> edges() const;
 
         [[nodiscard]] static Mesh cube(f32 half_size);
         [[nodiscard]] static Mesh sphere(f32 radius, u32 segments, u32 rings);

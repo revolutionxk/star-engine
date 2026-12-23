@@ -63,6 +63,9 @@ svg
 .tool.on { background-color: var(--accent); }
 .tool.on svg { image-color: var(--accent-text); }
 .tool.stop:hover svg { image-color: var(--class-m); }
+.tool.waiting { background-color: var(--accent-soft); animation: 0.7s sine-in-out infinite alternate working; }
+.tool.waiting svg { image-color: var(--accent); }
+@keyframes working { from { opacity: 1; } to { opacity: 0.45; } }
 
 #trailing { justify-content: flex-end; padding-right: 8dp; color: var(--text-soft); }
 #trailing .figure { width: 62dp; margin: 0 14dp 0 6dp; text-align: right; color: var(--text); }
@@ -175,4 +178,4 @@ svg
 	pointer-events: auto;
 }
 #status-path { flex: 1; white-space: nowrap; overflow: hidden; }
-#status-task { flex: 0 0 auto; color: var(--accent); }
+#status-task { flex: 0 0 auto; color: var(--accent); animation: 0.9s sine-in-out infinite alternate working; }

@@ -26,8 +26,7 @@ namespace star::rendering {
     constexpr f32 INNER_LINES = 0.35f;
     constexpr f32 DARKEST_FACE = 0.45f;
 
-    DebugRenderer::DebugRenderer(resources::ResourceManager& resources)
-        : m_resources(resources), m_shader(resources.program(resources::BuiltinShader::Debug)) {
+    DebugRenderer::DebugRenderer(resources::ResourceManager& resources) : m_resources(resources) {
         m_in_scene.lines.reserve(4096);
     }
 
@@ -318,7 +317,7 @@ namespace star::rendering {
         target.gpu.set_transform(Matrix4::identity());
         target.gpu.set_transient_vertex_buffer(0, vertices.data(), static_cast<u32>(vertices.size()),
                                                graphics::VertexLayoutType::Debug);
-        target.gpu.submit(target.view_id, m_shader);
+        target.gpu.submit(target.view_id, m_resources.program(resources::BuiltinShader::Debug));
     }
 
     void DebugRenderer::draw_solid(const Target& target, const Solid& solid, const Color4& color,
@@ -336,8 +335,6 @@ namespace star::rendering {
     }
 
     void DebugRenderer::draw(const Target& target) {
-        if (!m_shader.is_valid())
-            return;
         if (!m_solid_color.is_valid())
             m_solid_color = target.gpu.uniform("u_solidColor", graphics::UniformType::Vec4);
         target.gpu.keep_draw_order(target.view_id, true);

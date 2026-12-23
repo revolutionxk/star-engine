@@ -244,14 +244,9 @@ namespace star::editor {
         };
     }
 
-    void GameCode::finish() {
-        if (!m_project)
-            return;
+    bool GameCode::is_current() {
         look();
-        while (m_build.valid() && m_building != m_loaded) {
-            m_build.wait();
-            collect();
-        }
+        return !is_compiling();
     }
 
     void GameCode::collect() {

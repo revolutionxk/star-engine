@@ -24,6 +24,7 @@ namespace star {
         JobSystem& operator=(const JobSystem&) = delete;
 
         void dispatch(Job job);
+        void dispatch_aside(Job job);
 
         void parallel_for(u32 count, u32 grain, const IndexedJob& body);
 
@@ -46,6 +47,8 @@ namespace star {
         bool try_steal(u32 thief, Job& out);
         bool try_get_any(u32 preferred, Job& out);
         void run(Job& job);
+        void run_aside(std::unique_lock<std::mutex> lock);
+        [[nodiscard]] bool can_run_aside() const noexcept;
 
         std::vector<std::unique_ptr<Worker>> m_workers;
         std::vector<std::thread> m_threads;
@@ -58,6 +61,9 @@ namespace star {
         std::atomic<u32> m_queued{0};
         std::atomic<u32> m_round_robin{0};
         std::atomic<bool> m_running{true};
+
+        std::deque<Job> m_aside;
+        u32 m_running_aside{0};
 
         std::thread::id m_owner_thread;
     };

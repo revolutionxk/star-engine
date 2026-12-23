@@ -18,8 +18,9 @@ namespace star::resources {
     }
 
     template<typename T>
-    static Result<T, AssetError> part_of(const Result<RawModel, AssetError>& model, std::vector<T> RawModel::* parts,
-                                         const std::string& name) {
+    static Result<T, AssetError> part_of(const std::shared_ptr<const Result<RawModel, AssetError>>& raw,
+                                         std::vector<T> RawModel::* parts, const std::string& name) {
+        const auto& model = *raw;
         if (!model)
             return std::unexpected(model.error());
         const auto it = std::ranges::find((*model).*parts, name, &T::name);
@@ -55,6 +56,7 @@ namespace star::resources {
     }
 
     std::optional<AssetId> ProjectAssetSource::resolve(const AssetId& id) {
+        const std::lock_guard lock{m_names_mutex};
         if (const auto it = m_names.find(id.uuid); it != m_names.end())
             return AssetId{id.uuid, it->second};
         if (id.name.empty())
@@ -110,9 +112,9 @@ namespace star::resources {
     Result<nlohmann::json, AssetError> ProjectAssetSource::load_document(const AssetKind kind,
                                                                          const std::string& name) {
         if (kind == AssetKind::Material && is_part(name)) {
-            const auto& raw = model(file_of(name));
+            const auto raw = model(file_of(name));
             return part_of(raw, &RawModel::materials, name).transform([&raw](const RawMaterial& material) {
-                return material_to_json(material, *raw);
+                return material_to_json(material, **raw);
             });
         }
 
@@ -130,16 +132,29 @@ namespace star::resources {
     }
 
     void ProjectAssetSource::release_cache() {
+        const std::lock_guard lock{m_models_mutex};
         m_models.clear();
     }
 
-    const Result<RawModel, AssetError>& ProjectAssetSource::model(const std::string& file) {
-        if (const auto it = m_models.find(file); it != m_models.end())
-            return it->second;
+    ProjectAssetSource::Model ProjectAssetSource::model(const std::string& file) {
+        std::promise<Model> parsed;
+        {
+            std::unique_lock lock{m_models_mutex};
+            if (const auto it = m_models.find(file); it != m_models.end()) {
+                const auto known = it->second;
+                lock.unlock();
+                return known.get();
+            }
+            m_models.emplace(file, parsed.get_future().share());
+        }
 
-        const auto& raw = m_models.emplace(file, parse_gltf(m_root / file, file, &m_textures)).first->second;
-        if (raw)
-            (void)ensure_asset_uuid(m_root / file, part_names(*raw));
+        const auto raw =
+            std::make_shared<const Result<RawModel, AssetError>>(parse_gltf(m_root / file, file, &m_textures));
+        if (*raw) {
+            const std::lock_guard lock{m_names_mutex};
+            (void)ensure_asset_uuid(m_root / file, part_names(**raw));
+        }
+        parsed.set_value(raw);
         return raw;
     }
 } // namespace star::resources

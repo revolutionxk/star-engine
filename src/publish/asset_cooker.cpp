@@ -3,12 +3,11 @@
 #include <expected>
 #include <set>
 
-#include "star/resources/animation/animation_graph.hpp"
 #include "star/resources/asset_meta.hpp"
-#include "star/resources/material_asset.hpp"
 #include "star/resources/pack/asset_codec.hpp"
 #include "star/resources/pack/asset_pack_writer.hpp"
 #include "star/resources/sound/sound_asset.hpp"
+#include "star/resources/source/asset_references.hpp"
 #include "star/resources/source/project_asset_source.hpp"
 #include "star/runtime/game_manifest.hpp"
 #include "star/scene/scene_serializer.hpp"
@@ -18,7 +17,11 @@ namespace star::publish {
       public:
         Cooker(const project::Project& project, const std::filesystem::path& pack_file,
                const scripting::CompiledCode& code, const CookProgress& progress)
-            : m_project(project), m_source(project.root()), m_writer(pack_file), m_code(code), m_progress(progress) {}
+            : m_project(project), m_source(project.root()),
+              m_references(
+                  m_source, [this](const auto& reference) { add(reference); },
+                  [this](const std::string& name) { m_missing.insert(name); }),
+              m_writer(pack_file), m_code(code), m_progress(progress) {}
 
         Result<CookReport, CookError> cook() {
             const auto& first_scene = m_project.default_scene();
@@ -57,7 +60,7 @@ namespace star::publish {
 
         void add_scene(const std::string& name, const nlohmann::json& scene) {
             write(resources::AssetKind::Scene, {.name = name}, resources::encode_document(scene));
-            add_references(scene);
+            m_references.follow(scene);
         }
 
         template<typename Predicate>
@@ -78,7 +81,7 @@ namespace star::publish {
 
         void add_what_scripts_open() {
             for (const auto& name : files_of_kind(m_project.assets_dir(), project::layout::PREFAB_EXTENSION))
-                add_prefab({.name = name});
+                m_references.follow_prefab({.name = name});
             add_sounds();
             for (const auto& name : files_of_kind(m_project.assets_dir(), project::layout::SCENE_EXTENSION)) {
                 if (name == m_project.default_scene())
@@ -93,33 +96,7 @@ namespace star::publish {
         void add_sounds() {
             const auto is_sound = [](const auto& file) { return resources::is_sound(file.filename().string()); };
             for (const auto& name : files_where(m_project.resolve(project::layout::SOUNDS), is_sound))
-                add_sound({.name = name});
-        }
-
-        void add_references(const nlohmann::json& node) {
-            if (!node.is_structured())
-                return;
-
-            if (node.is_object()) {
-                add_prefab(node.value("prefab", resources::AssetId{}));
-                add_mesh(node.value("mesh", resources::AssetId{}));
-                add_rig(node.value("rig", resources::AssetId{}));
-                add_animation_graph(node.value("animation_graph", resources::AssetId{}));
-                add_material(node.value("material", resources::AssetId{}));
-                if (const auto terrain = node.find("terrain"); terrain != node.end() && terrain->is_object())
-                    add(resources::AssetKind::File, terrain->get<resources::AssetId>(),
-                        [this](const std::string& name) { return m_source.read_file(name); });
-                if (const auto sound = node.find("sound"); sound != node.end() && sound->is_object())
-                    add_sound(sound->get<resources::AssetId>());
-                if (const auto texture = node.find("texture"); texture != node.end() && texture->is_object())
-                    add_texture(texture->get<resources::AssetId>(), resources::TextureUse::Color);
-                if (const auto shader = node.find("shader"); shader != node.end() && shader->is_object())
-                    add_shader(shader->get<resources::AssetId>(), node.value("inputs", nlohmann::json::object()));
-                add_texture(node.value("environment", resources::AssetId{}), resources::TextureUse::Environment);
-                add_texture(node.value("color_table", resources::AssetId{}), resources::TextureUse::Table);
-            }
-            for (const auto& child : node)
-                add_references(child);
+                m_references.follow_sound({.name = name});
         }
 
         void add_ui_files() {
@@ -139,107 +116,35 @@ namespace star::publish {
                 m_missing.insert(name);
         }
 
-        void add_prefab(const resources::AssetId& reference) {
-            if (const auto asset = m_source.resolve(reference); asset && !m_prefabs.insert(asset->name).second)
-                return;
-            add(resources::AssetKind::Prefab, reference, [this](const std::string& name) {
-                const auto document = m_source.load_document(resources::AssetKind::Prefab, name);
-                if (document)
-                    add_references(document->value("prefab", nlohmann::json::object()));
-                return document.transform(resources::encode_document);
-            });
-        }
-
-        void add_mesh(const resources::AssetId& reference) {
-            add(resources::AssetKind::Mesh, reference,
-                [this](const std::string& name) { return m_source.load_mesh(name).transform(resources::encode_mesh); });
-        }
-
-        void add_rig(const resources::AssetId& reference) {
-            add(resources::AssetKind::Rig, reference,
-                [this](const std::string& name) { return m_source.load_rig(name).transform(resources::encode_rig); });
-        }
-
-        void add_animation_graph(const resources::AssetId& reference) {
-            add(resources::AssetKind::AnimationGraph, reference, [this](const std::string& name) {
-                const auto document = m_source.load_document(resources::AssetKind::AnimationGraph, name);
-                if (document) {
-                    std::vector<std::string> problems;
-                    const auto graph = resources::graph_from_json(*document, problems);
-                    add_rig(graph.model);
-                    for (const auto& more : graph.more_clips)
-                        add_rig(more);
-                }
-                return document.transform(resources::encode_document);
-            });
-        }
-
-        void add_sound(const resources::AssetId& reference) {
-            const auto asset = m_source.resolve(reference);
-            if (asset && resources::is_sound_file(asset->name)) {
-                add(resources::AssetKind::File, *asset,
-                    [this](const std::string& name) { return m_source.read_file(name); });
-                return;
+        [[nodiscard]] Result<std::vector<u8>, resources::AssetError>
+        encoded(const resources::AssetReference& reference) {
+            using resources::AssetKind;
+            const auto& name = reference.asset.name;
+            switch (reference.kind) {
+                case AssetKind::Mesh:
+                    return m_source.load_mesh(name).transform(resources::encode_mesh);
+                case AssetKind::Rig:
+                    return m_source.load_rig(name).transform(resources::encode_rig);
+                case AssetKind::File:
+                    return m_source.read_file(name);
+                case AssetKind::Shader:
+                    return m_source.load_shader(name, resources::ShaderCompiler::languages_of_this_system())
+                        .transform(resources::encode_shader);
+                case AssetKind::Prefab:
+                case AssetKind::Material:
+                case AssetKind::AnimationGraph:
+                case AssetKind::Sound:
+                    return m_source.load_document(reference.kind, name).transform(resources::encode_document);
+                default:
+                    return m_source.load_texture(name, reference.use).transform(resources::encode_texture);
             }
-            add(resources::AssetKind::Sound, reference, [this](const std::string& name) {
-                const auto document = m_source.load_document(resources::AssetKind::Sound, name);
-                if (document)
-                    for (const auto& clip : resources::sound_clips(*document))
-                        add_sound(clip);
-                return document.transform(resources::encode_document);
-            });
         }
 
-        void add_material(const resources::AssetId& reference) {
-            add(resources::AssetKind::Material, reference, [this](const std::string& name) {
-                const auto document = m_source.load_document(resources::AssetKind::Material, name);
-                if (document) {
-                    for (const auto& [texture, use] : resources::material_textures(*document))
-                        add_texture({.name = texture}, use);
-                    const auto& body = resources::material_body(*document);
-                    add_shader({.name = body.value("shader", std::string{})},
-                               body.value("inputs", nlohmann::json::object()));
-                }
-                return document.transform(resources::encode_document);
-            });
-        }
-
-        void add_shader(const resources::AssetId& reference, const nlohmann::json& inputs) {
-            using Kind = resources::ShaderParameter::Kind;
-            const auto asset = m_source.resolve(reference);
-            const auto source = asset ? m_source.read_file(asset->name) : fail(resources::AssetError::NotFound);
-            if (source)
-                for (const auto& parameter :
-                     resources::ShaderCompiler::parameters_of(std::string{source->begin(), source->end()}))
-                    if (parameter.is_texture())
-                        add_texture({.name = inputs.value(parameter.name, std::string{})},
-                                    parameter.kind == Kind::ColorTexture ? resources::TextureUse::Color
-                                                                         : resources::TextureUse::Data);
-            add(resources::AssetKind::Shader, reference, [this](const std::string& name) {
-                return m_source.load_shader(name, resources::ShaderCompiler::languages_of_this_system())
-                    .transform(resources::encode_shader);
-            });
-        }
-
-        void add_texture(const resources::AssetId& reference, const resources::TextureUse use) {
-            add(resources::kind_of(use), reference, [this, use](const std::string& name) {
-                return m_source.load_texture(name, use).transform(resources::encode_texture);
-            });
-        }
-
-        template<typename Encode>
-        void add(const resources::AssetKind kind, const resources::AssetId& reference, const Encode& encode) {
-            if (reference.is_empty() || resources::is_builtin(reference.name))
-                return;
-
-            const auto asset = m_source.resolve(reference);
-            if (asset && m_writer.contains(kind, asset->name))
-                return;
-
-            if (const auto bytes = asset ? encode(asset->name) : fail(resources::AssetError::NotFound); bytes)
-                write(kind, *asset, *bytes);
+        void add(const resources::AssetReference& reference) {
+            if (const auto bytes = encoded(reference))
+                write(reference.kind, reference.asset, *bytes);
             else
-                m_missing.insert(reference.name.empty() ? reference.uuid.to_string() : reference.name);
+                m_missing.insert(reference.asset.name);
         }
 
         void write(const resources::AssetKind kind, const resources::AssetId& asset, const std::vector<u8>& bytes) {
@@ -251,11 +156,11 @@ namespace star::publish {
 
         const project::Project& m_project;
         resources::ProjectAssetSource m_source;
+        resources::AssetReferences m_references;
         resources::AssetPackWriter m_writer;
         const scripting::CompiledCode& m_code;
         const CookProgress& m_progress;
         std::set<std::string> m_missing;
-        std::set<std::string> m_prefabs;
         std::size_t m_asset_count{0};
     };
 

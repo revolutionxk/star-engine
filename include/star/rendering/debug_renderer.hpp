@@ -131,7 +131,6 @@ namespace star::rendering {
                         const graphics::PipelineState& state) const;
 
         resources::ResourceManager& m_resources;
-        Handle<graphics::Shader> m_shader;
         graphics::UniformId m_solid_color;
 
         Shapes m_in_scene;

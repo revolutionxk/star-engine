@@ -1,6 +1,7 @@
 #include "builtin_shader_registry.hpp"
 
 #include <algorithm>
+#include <ranges>
 #include <vector>
 
 #include <embedded_shaders.hpp>
@@ -95,13 +96,28 @@ namespace star::resources {
         return {&program->vertex, &program->fragment};
     }
 
-    static std::vector<u8> bytecode_for(const bgfx::EmbeddedShader& shader, const bgfx::RendererType::Enum renderer) {
+    static std::span<const u8> code_for(const bgfx::EmbeddedShader& shader, const bgfx::RendererType::Enum renderer) {
         const auto match = std::ranges::find_if(shader.data, [renderer](const bgfx::EmbeddedShader::Data& data) {
             return data.type == renderer && data.size > 1;
         });
         if (match == std::end(shader.data))
             return {};
-        return {match->data, match->data + match->size};
+        return {match->data, match->size};
+    }
+
+    static std::vector<u8> bytecode_for(const bgfx::EmbeddedShader& shader, const bgfx::RendererType::Enum renderer) {
+        return code_for(shader, renderer) | std::ranges::to<std::vector>();
+    }
+
+    std::vector<std::span<const u8>> embedded_code(const BuiltinShader id) {
+        const auto renderer = bgfx::getCaps()->rendererType;
+        if (const auto compute = std::ranges::find(COMPUTE_PROGRAMS, id, &EmbeddedCompute::id);
+            compute != std::end(COMPUTE_PROGRAMS))
+            return {code_for(compute->shader, renderer)};
+        const auto pair = embedded_pair_for(id);
+        if (!pair.vertex || !pair.fragment)
+            return {};
+        return {code_for(*pair.vertex, renderer), code_for(*pair.fragment, renderer)};
     }
 
     static Handle<graphics::Shader> create_compute_program(graphics::Device& device,

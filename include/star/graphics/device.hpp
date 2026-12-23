@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <span>
 #include <string>
 
 #include "star/core/handle.hpp"
@@ -70,6 +71,9 @@ namespace star::graphics {
         virtual Handle<Texture> create_readback_texture(u16 width, u16 height,
                                                         TextureFormat format = TextureFormat::RGBA8) = 0;
         virtual Handle<Shader> create_shader(const ShaderDescriptor& descriptor) = 0;
+
+        virtual void compile_ahead(std::span<const u8> /*bytecode*/) const {}
+
         virtual Handle<Framebuffer> create_framebuffer(const FramebufferDescriptor& descriptor) = 0;
 
         virtual void destroy_buffer(Handle<Buffer> handle) = 0;

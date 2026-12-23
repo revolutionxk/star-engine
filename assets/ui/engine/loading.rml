@@ -1,0 +1,23 @@
+<rml>
+<head>
+	<title>Loading</title>
+	<link type="text/rcss" href="/engine/themes.rcss"/>
+	<style>
+		body { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1000; background-color: #000000; font-family: var(--font); font-size: 20dp; color: #ffffff; }
+		.view { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #000000; transition: opacity 0.5s cubic-in-out; }
+		.view.leaving { opacity: 0; }
+		.about { position: absolute; left: 48dp; right: 48dp; bottom: 44dp; animation: 0.5s 0.3s cubic-out 1 appear; }
+		.bar { position: relative; display: block; height: 2dp; margin-top: 16dp; overflow: hidden; background-color: #ffffff28; }
+		progress { display: block; width: 100%; height: 2dp; margin: 0; background-color: transparent; }
+		progress fill { background-color: #ffffff; }
+		.glow { position: absolute; left: 0; top: 0; width: 24%; height: 2dp; decorator: horizontal-gradient(#ffffff00 #ffffff90); animation: 1.6s cubic-in-out infinite glow; }
+		@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+		@keyframes glow { from { transform: translateX(-100%); } to { transform: translateX(420%); } }
+	</style>
+</head>
+<body>
+	<div class="view" data-model="loading" data-class-leaving="is_leaving">
+		<div class="about"><div>{{title}}</div><div class="bar"><progress data-attr-value="fraction"/><div class="glow"/></div></div>
+	</div>
+</body>
+</rml>

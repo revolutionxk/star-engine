@@ -10,6 +10,8 @@
 #include "star/rendering/renderer.hpp"
 
 namespace star::rendering {
+    constexpr f32 QUICK_FRAME = 0.03f;
+
     RenderGraph::RenderGraph() = default;
     RenderGraph::~RenderGraph() = default;
 
@@ -124,8 +126,24 @@ namespace star::rendering {
         m_dirty = false;
     }
 
+    void RenderGraph::start_gradually() {
+        compile();
+        m_starts = 0;
+        m_waiting.clear();
+        for (const auto* pass : m_ordered)
+            if (pass->scope() == PassScope::PerView)
+                m_waiting.insert(pass);
+    }
+
+    bool RenderGraph::is_starting() const {
+        return std::ranges::any_of(m_waiting, &IRenderPass::is_enabled);
+    }
+
     void RenderGraph::pre_render(const FrameContext& frame) {
         compile();
+        const bool can_hurry = m_starts_left == 0 && frame.delta_time < QUICK_FRAME;
+        m_starts = can_hurry ? m_starts + 1 : 1;
+        m_starts_left = m_starts;
         for (auto* pass : m_ordered) {
             if (pass->is_enabled()) {
                 pass->pre_render(frame);
@@ -139,6 +157,12 @@ namespace star::rendering {
         for (auto* pass : m_ordered) {
             if (!pass->is_enabled() || pass->scope() != scope || pass->priority() > last_priority)
                 continue;
+            if (m_waiting.contains(pass)) {
+                if (m_starts_left == 0)
+                    return;
+                --m_starts_left;
+                m_waiting.erase(pass);
+            }
             const RenderContext ctx{frame, context, frame.views.acquire(pass->name())};
             pass->render(ctx);
         }

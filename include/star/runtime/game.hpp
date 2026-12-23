@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -11,7 +12,7 @@
 #include "star/resources/source/asset_source.hpp"
 #include "star/runtime/game_manifest.hpp"
 #include "star/runtime/simulation.hpp"
-#include "star/scene/scene_serializer.hpp"
+#include "star/scene/scene_loading.hpp"
 #include "star/scripting/script_host.hpp"
 
 namespace star::runtime {
@@ -34,8 +35,11 @@ namespace star::runtime {
             return m_manifest.settings;
         }
 
-        [[nodiscard]] Result<scene::SceneReport, GameError>
-        start(scene::Scene& scene, resources::ResourceManager& resources, const scripting::ScriptFolders& folders);
+        [[nodiscard]] Result<void, GameError> load(scene::Scene& scene, resources::ResourceManager& resources,
+                                                   const scripting::ScriptFolders& folders);
+        [[nodiscard]] Result<bool, GameError> continue_loading(std::chrono::microseconds budget);
+        [[nodiscard]] f32 loading_progress() const;
+        void start();
         void stop();
 
         [[nodiscard]] Simulation& simulation() const noexcept {
@@ -53,5 +57,8 @@ namespace star::runtime {
         std::unique_ptr<resources::AssetSource> m_source;
         std::unique_ptr<scripting::ScriptHost> m_scripts;
         std::unique_ptr<Simulation> m_simulation;
+        std::unique_ptr<scene::SceneLoading> m_loading;
+        scene::Scene* m_scene{nullptr};
+        resources::ResourceManager* m_resources{nullptr};
     };
 } // namespace star::runtime

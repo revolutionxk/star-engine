@@ -1,7 +1,9 @@
 #include "star/resources/resource_manager.hpp"
 
 #include <algorithm>
+#include <array>
 #include <ranges>
+#include <span>
 #include <utility>
 
 #include "shader/builtin_shader_registry.hpp"
@@ -20,6 +22,10 @@
 #include "star/resources/texture/texture_store.hpp"
 
 namespace star::resources {
+    constexpr std::array INTERFACE_SHADERS{BuiltinShader::Ui,      BuiltinShader::UiGradient, BuiltinShader::UiPicture,
+                                           BuiltinShader::UiBlend, BuiltinShader::UiBlur,     BuiltinShader::UiShadow,
+                                           BuiltinShader::ImGui};
+
     static std::string_view variant_of(const TextureUse use) {
         switch (use) {
             case TextureUse::Data:
@@ -65,6 +71,32 @@ namespace star::resources {
         for (const auto program : m_programs)
             if (program.is_valid())
                 m_device.destroy_shader(program);
+    }
+
+    void ResourceManager::work_with(JobSystem& jobs) {
+        m_jobs = &jobs;
+        std::set<const u8*> seen;
+        std::vector<std::span<const u8>> code;
+        const auto add = [&](const BuiltinShader shader) {
+            for (const auto stage : embedded_code(shader))
+                if (!stage.empty() && seen.insert(stage.data()).second)
+                    code.push_back(stage);
+        };
+        std::ranges::for_each(INTERFACE_SHADERS, add);
+        const auto first = static_cast<u32>(code.size());
+        jobs.parallel_for(first, 1, [&](const u32 begin, const u32 end) {
+            for (const auto stage : std::span{code}.subspan(begin, end - begin))
+                m_device.compile_ahead(stage);
+        });
+
+        for (std::size_t shader = 0; shader < m_programs.size(); ++shader)
+            add(static_cast<BuiltinShader>(shader));
+        *m_programs_on_the_way = static_cast<u32>(code.size()) - first;
+        for (const auto stage : code | std::views::drop(first))
+            jobs.dispatch_aside([stage, &device = m_device, left = m_programs_on_the_way] {
+                device.compile_ahead(stage);
+                --*left;
+            });
     }
 
     void ResourceManager::set_asset_root(std::filesystem::path root) {
@@ -151,19 +183,81 @@ namespace star::resources {
         return read_and_add(*asset);
     }
 
+    Result<Handle<Mesh>, AssetError> ResourceManager::made(const AssetId& asset, RawMesh raw) {
+        return added(add(asset.name, to_mesh(std::move(raw)), asset.uuid), asset.name);
+    }
+
+    Result<Handle<Rig>, AssetError> ResourceManager::made(const AssetId& asset, Rig rig) {
+        return add(asset.name, std::move(rig), asset.uuid);
+    }
+
+    Result<Handle<Texture>, AssetError> ResourceManager::made(const AssetId& asset, RawTexture raw) {
+        return added(add(asset.name, to_texture(std::move(raw)), asset.uuid), asset.name);
+    }
+
+    Result<Handle<Shader>, AssetError> ResourceManager::made(const AssetId& asset, const RawShader& raw) {
+        return program_shader(asset.name, raw).transform([&](Shader shader) {
+            return m_shaders.add(asset, std::move(shader));
+        });
+    }
+
+    Result<Handle<SoundClip>, AssetError> ResourceManager::made_clip(const AssetId& asset, std::vector<u8> bytes) {
+        return m_sound_clips.add(asset, {std::make_shared<const std::vector<u8>>(std::move(bytes))});
+    }
+
+    Result<Handle<Terrain>, AssetError> ResourceManager::made_terrain(const AssetId& asset,
+                                                                      const std::vector<u8>& bytes) {
+        auto terrain = decode_terrain(bytes);
+        if (!terrain)
+            return fail(AssetError::Malformed, asset.name);
+        return m_terrains.add(asset, std::move(*terrain));
+    }
+
+    std::set<std::pair<AssetKind, std::string>> ResourceManager::loaded_raw() const {
+        std::set<std::pair<AssetKind, std::string>> loaded;
+        const auto note = [&]<Asset T>(const AssetKind kind) {
+            for (const auto handle : all<T>())
+                loaded.emplace(kind, id_of(handle).name);
+        };
+        note.template operator()<Mesh>(AssetKind::Mesh);
+        note.template operator()<Rig>(AssetKind::Rig);
+        note.template operator()<SoundClip>(AssetKind::File);
+        note.template operator()<Terrain>(AssetKind::File);
+        note.template operator()<Shader>(AssetKind::Shader);
+        for (const auto handle : m_textures.all())
+            loaded.emplace(kind_of(m_textures.get(handle)->use), id_of(handle).name);
+        return loaded;
+    }
+
+    void ResourceManager::take_in(const AssetReference& reference, RawAsset asset) {
+        const auto& id = reference.asset;
+        if (auto* mesh = std::get_if<RawMesh>(&asset)) {
+            (void)load<Mesh>(id, {}, [&](const AssetId& found) { return made(found, std::move(*mesh)); });
+        } else if (auto* rig = std::get_if<Rig>(&asset)) {
+            (void)load<Rig>(id, {}, [&](const AssetId& found) { return made(found, std::move(*rig)); });
+        } else if (auto* texture = std::get_if<RawTexture>(&asset)) {
+            (void)load<Texture>(id, variant_of(reference.use),
+                                [&](const AssetId& found) { return made(found, std::move(*texture)); });
+        } else if (const auto* shader = std::get_if<RawShader>(&asset)) {
+            (void)load<Shader>(id, {}, [&](const AssetId& found) { return made(found, *shader); });
+        } else if (auto& bytes = std::get<std::vector<u8>>(asset); is_sound_file(id.name)) {
+            (void)load<SoundClip>(id, {}, [&](const AssetId& found) { return made_clip(found, std::move(bytes)); });
+        } else {
+            (void)load<Terrain>(id, {}, [&](const AssetId& found) { return made_terrain(found, bytes); });
+        }
+    }
+
     Result<Handle<Mesh>, AssetError> ResourceManager::load_mesh(const AssetId& id) {
         return load<Mesh>(id, {}, [this](const AssetId& asset) {
             return m_asset_source->load_mesh(asset.name).and_then([&](RawMesh raw) {
-                return added(add(asset.name, to_mesh(std::move(raw)), asset.uuid), asset.name);
+                return made(asset, std::move(raw));
             });
         });
     }
 
     Result<Handle<Rig>, AssetError> ResourceManager::load_rig(const AssetId& id) {
         return load<Rig>(id, {}, [this](const AssetId& asset) {
-            return m_asset_source->load_rig(asset.name).transform([&](Rig rig) {
-                return add(asset.name, std::move(rig), asset.uuid);
-            });
+            return m_asset_source->load_rig(asset.name).and_then([&](Rig rig) { return made(asset, std::move(rig)); });
         });
     }
 
@@ -196,8 +290,8 @@ namespace star::resources {
 
     Result<Handle<SoundClip>, AssetError> ResourceManager::load_sound_clip(const AssetId& id) {
         return load<SoundClip>(id, {}, [this](const AssetId& asset) {
-            return m_asset_source->read_file(asset.name).transform([&](std::vector<u8> bytes) {
-                return m_sound_clips.add(asset, {std::make_shared<const std::vector<u8>>(std::move(bytes))});
+            return m_asset_source->read_file(asset.name).and_then([&](std::vector<u8> bytes) {
+                return made_clip(asset, std::move(bytes));
             });
         });
     }
@@ -235,13 +329,9 @@ namespace star::resources {
 
     Result<Handle<Terrain>, AssetError> ResourceManager::load_terrain(const AssetId& id) {
         return load<Terrain>(id, {}, [this](const AssetId& asset) {
-            return m_asset_source->read_file(asset.name)
-                .and_then([&](const std::vector<u8>& bytes) -> Result<Handle<Terrain>, AssetError> {
-                    auto terrain = decode_terrain(bytes);
-                    if (!terrain)
-                        return fail(AssetError::Malformed, asset.name);
-                    return m_terrains.add(asset, std::move(*terrain));
-                });
+            return m_asset_source->read_file(asset.name).and_then([&](const std::vector<u8>& bytes) {
+                return made_terrain(asset, bytes);
+            });
         });
     }
 
@@ -260,7 +350,7 @@ namespace star::resources {
     Result<Handle<Texture>, AssetError> ResourceManager::load_texture(const AssetId& id, const TextureUse use) {
         return load<Texture>(id, variant_of(use), [this, use](const AssetId& asset) {
             return m_asset_source->load_texture(asset.name, use).and_then([&](RawTexture raw) {
-                return added(add(asset.name, to_texture(std::move(raw)), asset.uuid), asset.name);
+                return made(asset, std::move(raw));
             });
         });
     }
@@ -318,14 +408,18 @@ namespace star::resources {
 
     Result<Handle<Shader>, AssetError> ResourceManager::load_shader(const AssetId& id) {
         return load<Shader>(id, {}, [this](const AssetId& asset) -> Result<Handle<Shader>, AssetError> {
-            if (m_jobs && !m_asset_source->has_shader_ready(asset.name, {m_device.caps().shader_language})) {
+            if (m_compiles_aside && !m_asset_source->has_shader_ready(asset.name, {m_device.caps().shader_language})) {
                 const auto handle = m_shaders.add(asset, shader_on_the_way(asset.name));
                 compile_aside(handle, asset.name, true);
                 return handle;
             }
-            return read_shader(asset.name)
-                .or_else([&](const Error<AssetError>& error) { return without_programs(asset.name, error); })
-                .transform([&](Shader shader) { return m_shaders.add(asset, std::move(shader)); });
+            return m_asset_source->load_shader(asset.name, {m_device.caps().shader_language})
+                .and_then([&](const RawShader& raw) { return made(asset, raw); })
+                .or_else([&](const Error<AssetError>& error) {
+                    return without_programs(asset.name, error).transform([&](Shader shader) {
+                        return m_shaders.add(asset, std::move(shader));
+                    });
+                });
         });
     }
 
@@ -352,7 +446,7 @@ namespace star::resources {
 
     void ResourceManager::reload_shader_aside(const Handle<Shader> handle) {
         const auto name = m_shaders.id_of(handle).name;
-        if (m_shaders.get(handle) && m_jobs && !is_builtin(name))
+        if (m_shaders.get(handle) && m_compiles_aside && !is_builtin(name))
             compile_aside(handle, name, false);
     }
 
@@ -372,8 +466,10 @@ namespace star::resources {
         for (const auto& work : m_shader_work | std::views::take(at_once)) {
             if (std::exchange(work->is_started, true))
                 continue;
-            m_jobs->dispatch([work, source = m_asset_source, language = m_device.caps().shader_language] {
-                work->raw = source->load_shader(work->name, {language});
+            m_jobs->dispatch_aside([work, source = m_asset_source, &device = m_device] {
+                work->raw = source->load_shader(work->name, {device.caps().shader_language});
+                if (work->raw)
+                    compile_ahead(device, *work->raw);
                 work->is_done.store(true, std::memory_order_release);
             });
         }

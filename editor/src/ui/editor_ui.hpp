@@ -10,6 +10,7 @@
 #include "build_sheet.hpp"
 #include "color_picker.hpp"
 #include "dock.hpp"
+#include "opening_sheet.hpp"
 #include "palette.hpp"
 #include "popups.hpp"
 #include "project_sheet.hpp"
@@ -98,6 +99,7 @@ namespace star::editor {
         std::unique_ptr<SceneDrag> m_scene_drag;
         std::unique_ptr<ProjectSheet> m_projects;
         std::unique_ptr<BuildSheet> m_build;
+        std::unique_ptr<OpeningSheet> m_opening;
         std::unique_ptr<ScriptSheet> m_scripts;
         std::unique_ptr<Palette> m_palette;
         std::unique_ptr<application::GraphicsMenu> m_graphics;

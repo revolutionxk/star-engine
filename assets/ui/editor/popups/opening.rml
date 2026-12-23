@@ -1,0 +1,3 @@
+<h2>{{title}}</h2>
+<div class="bar"><progress data-attr-value="fraction"/><div class="glow"/></div>
+<div class="about"><span class="name">{{detail}}</span><span>{{count}}</span></div>

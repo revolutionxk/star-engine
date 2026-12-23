@@ -94,6 +94,7 @@ namespace star::editor {
         m_toasts = std::make_unique<Toasts>(model("toasts"), m_editor.notifications());
         m_projects = std::make_unique<ProjectSheet>(model("projects"), m_editor, *m_popups);
         m_build = std::make_unique<BuildSheet>(model("build"), m_editor, *m_popups);
+        m_opening = std::make_unique<OpeningSheet>(model("opening"), m_editor, *m_popups);
         m_palette = std::make_unique<Palette>(model("palette"), m_editor, *m_popups, menus());
         m_scripts = std::make_unique<ScriptSheet>(model("script"), m_editor, *m_popups);
         m_top_bar->on_find([this] { m_palette->open(); });
@@ -245,6 +246,7 @@ namespace star::editor {
         m_tooltips->update(delta_time);
         m_projects->update();
         m_build->update();
+        m_opening->update(delta_time);
         m_palette->update();
         if (const auto folder = m_editor.take_project_folder())
             m_projects->set_folder(*folder);

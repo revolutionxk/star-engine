@@ -5,6 +5,7 @@
 #include "bgfx_device_context.hpp"
 #include "bgfx_formats.hpp"
 #include "bgfx_vertex_layout.hpp"
+#include "metal_shaders.hpp"
 #include "star/core/common.hpp"
 #include "star/graphics/buffer.hpp"
 #include "star/graphics/framebuffer.hpp"
@@ -305,6 +306,12 @@ namespace star::graphics {
         }
         return Handle<Texture>{handle.idx, 0};
     }
+
+#ifdef STAR_PLATFORM_MACOS
+    void BGFXDevice::compile_ahead(const std::span<const u8> bytecode) const {
+        compile_metal_ahead(bytecode);
+    }
+#endif
 
     Handle<Shader> BGFXDevice::create_shader(const ShaderDescriptor& descriptor) {
         if (descriptor.stages.empty()) {

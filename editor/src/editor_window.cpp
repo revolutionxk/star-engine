@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 
 #include "core/asset_importer.hpp"
 #include "core/carried.hpp"
@@ -38,6 +39,7 @@
 
 namespace star::editor {
     constexpr std::array<std::string_view, 5> TEXTURE_EXTENSIONS{".png", ".jpg", ".jpeg", ".tga", ".cube"};
+    constexpr std::chrono::milliseconds TIME_TO_UPLOAD{6};
 
     const char* name_of(const PlayState state) {
         switch (state) {
@@ -64,7 +66,8 @@ namespace star::editor {
     }
 
     bool EditorWindow::on_initialize() {
-        resources().compile_shaders_aside(application::Application::instance().jobs());
+        resources().compile_shaders_aside();
+        renderer().start_gradually();
         auto& scene = scenes().create_scene("MainScene");
         scene.world().enable_explorer();
         build_empty_scene(scene);
@@ -94,6 +97,7 @@ namespace star::editor {
     }
 
     void EditorWindow::on_shutdown() {
+        m_opening.reset();
         m_simulation.stop();
         m_commands.clear();
         m_scene_snapshot.reset();
@@ -112,6 +116,9 @@ namespace star::editor {
         if (project)
             m_shader_watcher->update(project->root(), delta_time);
         m_code->update(delta_time);
+        continue_opening();
+        if (m_is_about_to_play && !m_opening && !m_code->is_compiling())
+            start_playing();
         add_new_script();
         if (project && m_play_state == PlayState::Editing)
             m_prefab_watcher.update(project->root(), scene(), resources(), delta_time);
@@ -626,19 +633,28 @@ namespace star::editor {
     }
 
     void EditorWindow::play() {
-        if (m_play_state == PlayState::Editing) {
-            m_code->finish();
-            m_scene_snapshot.emplace(scene());
-            m_simulation.audio().stop_preview();
-            m_simulation.show_screens_on(ui().game());
-            m_simulation.use(m_projects.active()->settings());
-            m_simulation.keep_files_in(m_projects.active()->cache_dir());
-            m_simulation.start(scene(), resources(), m_code->scripts());
-            renderer().particles().restart();
-            m_events.publish(PlayStarted{});
+        if (m_play_state != PlayState::Editing) {
+            m_simulation.set_paused(false);
+            m_play_state = PlayState::Playing;
+            return;
         }
+        m_is_about_to_play = !m_is_about_to_play;
+        if (m_is_about_to_play && !m_opening && m_code->is_current())
+            start_playing();
+    }
+
+    void EditorWindow::start_playing() {
+        m_is_about_to_play = false;
+        m_scene_snapshot.emplace(scene());
+        m_simulation.audio().stop_preview();
+        m_simulation.show_screens_on(ui().game());
+        m_simulation.use(m_projects.active()->settings());
+        m_simulation.keep_files_in(m_projects.active()->cache_dir());
+        m_simulation.start(scene(), resources(), m_code->scripts());
         m_simulation.set_paused(false);
         m_play_state = PlayState::Playing;
+        renderer().particles().restart();
+        m_events.publish(PlayStarted{});
     }
 
     void EditorWindow::pause() {
@@ -660,6 +676,7 @@ namespace star::editor {
     }
 
     void EditorWindow::stop() {
+        m_is_about_to_play = false;
         if (m_play_state == PlayState::Editing)
             return;
 
@@ -684,7 +701,6 @@ namespace star::editor {
 
         const auto& project = *m_projects.active();
         enter_project(project);
-        reset_scene();
         build_sample_scene(scene(), resources());
         enter_scene(project.resolve(project.default_scene()));
         return save_scene();
@@ -701,16 +717,61 @@ namespace star::editor {
         const auto& project = *m_projects.active();
         enter_project(project);
         platform::remember_recent_file(project.manifest_path());
-        if (project.default_scene().empty() || !load_scene(project.resolve(project.default_scene())))
+        if (project.default_scene().empty())
             start_empty_scene();
+        else
+            start_opening(project.resolve(project.default_scene()), false);
         return true;
     }
 
     void EditorWindow::enter_project(const project::Project& project) {
-        stop();
+        m_opening.reset();
+        reset_scene();
+        enter_scene({});
         resources().set_asset_root(project.root());
         m_code->open(project, scene());
-        m_code->finish();
+    }
+
+    void EditorWindow::start_opening(std::filesystem::path path, const bool is_remembered) {
+        stop();
+        const bool is_prefab = path.extension() == project::layout::PREFAB_EXTENSION;
+        auto loading = std::make_unique<scene::SceneLoading>(
+            resources(), [path, is_prefab] { return is_prefab ? scene::read_prefab(path) : scene::read_scene(path); });
+        m_opening.emplace(std::move(path), std::move(loading), is_remembered && !is_prefab);
+    }
+
+    void EditorWindow::continue_opening() {
+        if (!m_opening)
+            return;
+        if (m_opening->is_shown) {
+            if (!renderer().is_starting())
+                m_opening.reset();
+            return;
+        }
+        m_opening->loading->update(TIME_TO_UPLOAD);
+        if (!m_opening->loading->is_ready() || m_code->is_compiling())
+            return;
+        const auto path = m_opening->path;
+        m_opening->is_shown = show_scene(path, m_opening->loading->take_document());
+        if (m_opening->is_shown) {
+            renderer().start_gradually();
+            if (m_opening->is_remembered)
+                remember_scene(path);
+        } else if (scene().root().children().empty()) {
+            start_empty_scene();
+        } else {
+            m_opening.reset();
+        }
+    }
+
+    std::optional<EditorWindow::OpeningState> EditorWindow::opening() const {
+        if (!m_opening)
+            return std::nullopt;
+        auto progress = m_opening->loading->progress();
+        auto detail = m_opening->is_shown              ? "Preparing the image"
+                      : m_opening->loading->is_ready() ? "Compiling the scripts"
+                                                       : std::filesystem::path{progress.name}.filename().string();
+        return OpeningState{"Opening " + m_opening->path.stem().string(), std::move(detail), std::move(progress)};
     }
 
     void EditorWindow::leave_scene() {
@@ -739,6 +800,7 @@ namespace star::editor {
     }
 
     void EditorWindow::start_empty_scene() {
+        m_opening.reset();
         reset_scene();
         build_empty_scene(scene());
         enter_scene({});
@@ -748,7 +810,7 @@ namespace star::editor {
         return m_scene_path.extension() == project::layout::PREFAB_EXTENSION;
     }
 
-    bool EditorWindow::load_prefab(const std::filesystem::path& path) {
+    bool EditorWindow::show_prefab(const std::filesystem::path& path) {
         reset_scene();
         scene().prefabs().use(resources());
         build_empty_scene(scene());
@@ -789,11 +851,14 @@ namespace star::editor {
         return true;
     }
 
-    bool EditorWindow::load_scene(const std::filesystem::path& path) {
-        if (path.extension() == project::layout::PREFAB_EXTENSION)
-            return load_prefab(path);
-        leave_scene();
-        const auto report = scene::load_scene(scene(), path, resources());
+    bool EditorWindow::show_scene(const std::filesystem::path& path, scene::SceneLoading::Document document) {
+        if (document && path.extension() == project::layout::PREFAB_EXTENSION)
+            return show_prefab(path);
+        if (document)
+            leave_scene();
+        const auto report = std::move(document).and_then([this](nlohmann::json scene) {
+            return scene::deserialize_scene(this->scene(), std::move(scene), resources());
+        });
         if (!report) {
             m_notifications.error("The scene was not opened", describe(report.error()));
             return false;
@@ -806,10 +871,9 @@ namespace star::editor {
     }
 
     bool EditorWindow::open_scene(const std::filesystem::path& path) {
-        if (!can_leave_scene() || !load_scene(path))
+        if (!can_leave_scene())
             return false;
-        if (!is_editing_prefab())
-            remember_scene(path);
+        start_opening(path, true);
         return true;
     }
 
@@ -819,7 +883,7 @@ namespace star::editor {
             return false;
         }
         const auto* project = m_projects.active();
-        if (!project)
+        if (!project || m_opening)
             return false;
 
         if (is_editing_prefab())

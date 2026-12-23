@@ -160,10 +160,15 @@ namespace star::rendering {
         }
     }
 
+    bool Renderer::is_starting() const {
+        const auto is_shown = [](const ViewEntry& entry) { return entry.view.enabled && entry.view.viewport; };
+        return std::ranges::any_of(m_views, is_shown) && (!m_resources.are_programs_ready() || m_graph.is_starting());
+    }
+
     void Renderer::render_views(const FrameContext& frame, graphics::DeviceContext& context) {
         FrameContext global_frame = frame;
         for (const auto& [id, view] : m_views) {
-            if (!view.enabled || !view.viewport)
+            if (!view.enabled || !view.viewport || !m_resources.are_programs_ready())
                 continue;
 
             const auto settings = m_post_settings;
@@ -175,7 +180,8 @@ namespace star::rendering {
             if (frame.scene && frame.scene->active) {
                 if (!global_frame.viewport) {
                     m_render_system->begin_frame(*frame.scene, view.viewport->camera_position(), frame.delta_time);
-                    draw_reflections(frame, context);
+                    if (!m_graph.is_starting())
+                        draw_reflections(frame, context);
                 }
                 m_render_system->begin_view(*view.viewport);
             }

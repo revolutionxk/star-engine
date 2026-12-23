@@ -18,9 +18,25 @@ public static unsafe partial class Scene
     /// <summary>Runs the work now, or when the current Each ends.</summary>
     public static void Later(Action work) => Structure.Later(work);
 
-    /// <summary>Opens another scene when this frame ends, such as "Assets/Scenes/Level 2.starscene".</summary>
+    /// <summary>Reads another scene in the background, such as "Assets/Scenes/Level 2.starscene", and opens it when it is
+    /// ready. The scene that is open keeps running until then.</summary>
     public static void Load(string name) =>
         Native.WithText(name, (text, size) => Native.Functions.SceneLoad((byte*)text, size));
+
+    /// <summary>Reads what a scene uses in the background and tells if it is all there. Ask again until it is, and then
+    /// Add and Load don't stop the game.</summary>
+    public static bool Prepare(string name)
+    {
+        var text = Encoding.UTF8.GetBytes(name);
+        fixed (byte* start = text)
+            return Native.Functions.ScenePrepare(start, text.Length) != 0;
+    }
+
+    /// <summary>True while the scene asked for with Load is being read.</summary>
+    public static bool IsLoading => LoadingProgress < 1;
+
+    /// <summary>How much of the scene asked for with Load was read, from 0 to 1.</summary>
+    public static float LoadingProgress => Native.Functions.SceneProgress();
 
     /// <summary>Puts another scene inside this one and returns the entity that holds it. Destroy it to take the scene out.
     /// The camera, the sky and the sun of the scene that is open are kept.</summary>

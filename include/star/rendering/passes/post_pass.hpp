@@ -60,6 +60,7 @@ namespace star::rendering {
         resources::ResourceManager& m_resources;
         const PostProcessSettings& m_settings;
 
+        resources::BuiltinShader m_program;
         Handle<graphics::Shader> m_shader;
 
         graphics::UniformId m_post_params;

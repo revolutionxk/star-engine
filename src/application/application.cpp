@@ -52,7 +52,7 @@ namespace star::application {
                                  [this](const f32 delta_time) { update_frame(delta_time); },
                                  [this](const f32 alpha) { render_frame(alpha); },
                                  [this] { return m_running && m_window_manager->has_open_windows(); });
-                code = EXIT_SUCCESS;
+                code = m_exit_code;
             } else {
                 STAR_LOG_ERROR(LogCategory::Application, "The application could not start");
             }

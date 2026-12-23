@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdlib>
+
 #include "app_window.hpp"
 #include "application_config.hpp"
 #include "game_loop.hpp"
@@ -17,7 +19,8 @@ namespace star::application {
 
         i32 run();
 
-        void quit() noexcept {
+        void quit(const i32 exit_code = EXIT_SUCCESS) noexcept {
+            m_exit_code = exit_code;
             m_running = false;
         }
 
@@ -92,6 +95,7 @@ namespace star::application {
         std::unique_ptr<JobSystem> m_jobs;
 
         bool m_running{true};
+        i32 m_exit_code{EXIT_SUCCESS};
         bool m_is_polling{false};
         bool m_is_drawing_blocked{false};
         static Application* s_instance;

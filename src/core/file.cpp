@@ -1,6 +1,8 @@
 #include "star/core/file.hpp"
 
+#include <atomic>
 #include <fstream>
+#include <string>
 
 namespace star {
     std::optional<std::vector<u8>> read_file(const std::filesystem::path& path) {
@@ -26,8 +28,9 @@ namespace star {
         if (ec)
             return ec;
 
+        static std::atomic<u32> s_written{0};
         auto partial = target;
-        partial += ".partial";
+        partial += "." + std::to_string(s_written++) + ".partial";
         std::ofstream file{partial, std::ios::binary | std::ios::trunc};
         file.write(contents.data(), static_cast<std::streamsize>(contents.size()));
         file.close();

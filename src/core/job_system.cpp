@@ -73,6 +73,29 @@ namespace star {
         m_wake.notify_one();
     }
 
+    void JobSystem::dispatch_aside(Job job) {
+        m_pending.fetch_add(1, std::memory_order_acq_rel);
+        {
+            const std::lock_guard lock(m_wake_mutex);
+            m_aside.push_back(std::move(job));
+        }
+        m_wake.notify_one();
+    }
+
+    bool JobSystem::can_run_aside() const noexcept {
+        return !m_aside.empty() && m_running_aside < std::max(1u, worker_count() / 2);
+    }
+
+    void JobSystem::run_aside(std::unique_lock<std::mutex> lock) {
+        Job job = std::move(m_aside.front());
+        m_aside.pop_front();
+        ++m_running_aside;
+        lock.unlock();
+        run(job);
+        lock.lock();
+        --m_running_aside;
+    }
+
     bool JobSystem::try_pop_local(const u32 index, Job& out) {
         Worker& worker = *m_workers[index];
         std::lock_guard lock(worker.mutex);
@@ -128,8 +151,11 @@ namespace star {
 
             std::unique_lock lock(m_wake_mutex);
             m_wake.wait(lock, [this] {
-                return !m_running.load(std::memory_order_acquire) || m_queued.load(std::memory_order_acquire) > 0;
+                return !m_running.load(std::memory_order_acquire) || m_queued.load(std::memory_order_acquire) > 0 ||
+                       can_run_aside();
             });
+            if (m_queued.load(std::memory_order_acquire) == 0 && can_run_aside())
+                run_aside(std::move(lock));
         }
 
         t_current_system = nullptr;

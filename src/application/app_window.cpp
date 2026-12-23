@@ -42,6 +42,7 @@ namespace star::application {
     void AppWindow::shutdown() {
         if (!m_initialized)
             return;
+        m_window->hide();
         on_shutdown();
         destroy_subsystems();
         m_initialized = false;
@@ -68,6 +69,7 @@ namespace star::application {
         }
 
         m_resources = std::make_unique<resources::ResourceManager>(*m_device);
+        m_resources->work_with(app.jobs());
         m_scene_extractor.set_resource_manager(m_resources.get());
         m_renderer = std::make_unique<rendering::Renderer>(*m_device, *m_resources, app.jobs());
         m_scenes = std::make_unique<scene::SceneManager>();
@@ -82,6 +84,7 @@ namespace star::application {
     }
 
     void AppWindow::destroy_subsystems() {
+        Application::instance().jobs().wait_idle();
         m_layers.clear();
         m_scene_extractor.reset();
         m_scenes.reset();

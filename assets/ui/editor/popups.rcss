@@ -158,6 +158,13 @@
 #build { width: 520dp; padding: 24dp 26dp; }
 #build progress { width: 100%; margin-top: 14dp; }
 .systems { display: flex; margin: 14dp 0; }
+#opening { width: 420dp; padding: 22dp 24dp; }
+#opening .bar { position: relative; height: 4dp; margin: 16dp 0 11dp 0; border-radius: 2dp; overflow: hidden; }
+#opening progress { display: block; width: 100%; height: 4dp; margin: 0; }
+#opening .glow { position: absolute; top: 0; left: 0; width: 34%; height: 4dp; decorator: horizontal-gradient(#ffffff00 #ffffff50); animation: 1.3s cubic-in-out infinite glow; }
+@keyframes glow { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+#opening .about { display: flex; font-size: 12dp; color: var(--text-soft); }
+#opening .name { flex: 1 1 0; white-space: nowrap; overflow: hidden; }
 .system { flex: 1 1 0; padding: 12dp; margin-right: 8dp; text-align: center; border-radius: var(--radius); background-color: var(--section); cursor: pointer; transition: background-color var(--quick) cubic-out; }
 .system:hover { background-color: var(--raised); }
 .system.on { background-color: var(--accent); color: var(--accent-text); }

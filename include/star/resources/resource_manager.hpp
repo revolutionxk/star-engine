@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <limits>
 #include <memory>
+#include <set>
 #include <string>
 #include <type_traits>
 
@@ -20,6 +21,7 @@
 #include "star/resources/shader/builtin_shaders.hpp"
 #include "star/resources/shader/shader.hpp"
 #include "star/resources/sound/sound.hpp"
+#include "star/resources/source/asset_references.hpp"
 #include "star/resources/source/asset_source.hpp"
 #include "star/resources/terrain/terrain.hpp"
 #include "star/resources/texture/texture.hpp"
@@ -53,6 +55,28 @@ namespace star::resources {
         void set_asset_source(std::unique_ptr<AssetSource> source);
         void release_asset_cache() const;
         void set_largest_texture(u32 side);
+
+        void work_with(JobSystem& jobs);
+
+        [[nodiscard]] bool are_programs_ready() const noexcept {
+            return *m_programs_on_the_way == 0;
+        }
+
+        [[nodiscard]] const graphics::Device& device() const noexcept {
+            return m_device;
+        }
+
+        [[nodiscard]] JobSystem* jobs() const noexcept {
+            return m_jobs;
+        }
+
+        [[nodiscard]] std::shared_ptr<AssetSource> asset_source() const noexcept {
+            return m_asset_source;
+        }
+
+        [[nodiscard]] std::set<std::pair<AssetKind, std::string>> loaded_raw() const;
+        void take_in(const AssetReference& reference, RawAsset asset);
+
         [[nodiscard]] TextureStore texture_store() const;
 
         [[nodiscard]] Result<Handle<Mesh>, AssetError> load_mesh(const AssetId& id);
@@ -82,8 +106,8 @@ namespace star::resources {
             bool is_new{false};
         };
 
-        void compile_shaders_aside(JobSystem& jobs) noexcept {
-            m_jobs = &jobs;
+        void compile_shaders_aside() noexcept {
+            m_compiles_aside = true;
         }
 
         void reload_shader_aside(Handle<Shader> handle);
@@ -210,6 +234,14 @@ namespace star::resources {
             Result<RawShader, AssetError> raw{};
         };
 
+        [[nodiscard]] Result<Handle<Mesh>, AssetError> made(const AssetId& asset, RawMesh raw);
+        [[nodiscard]] Result<Handle<Rig>, AssetError> made(const AssetId& asset, Rig rig);
+        [[nodiscard]] Result<Handle<Texture>, AssetError> made(const AssetId& asset, RawTexture raw);
+        [[nodiscard]] Result<Handle<Shader>, AssetError> made(const AssetId& asset, const RawShader& raw);
+        [[nodiscard]] Result<Handle<SoundClip>, AssetError> made_clip(const AssetId& asset, std::vector<u8> bytes);
+        [[nodiscard]] Result<Handle<Terrain>, AssetError> made_terrain(const AssetId& asset,
+                                                                       const std::vector<u8>& bytes);
+
         [[nodiscard]] Result<Shader, AssetError> read_shader(const std::string& name);
         [[nodiscard]] Result<Shader, AssetError> program_shader(const std::string& name, const RawShader& raw) const;
         [[nodiscard]] Shader shader_on_the_way(const std::string& name) const;
@@ -271,6 +303,8 @@ namespace star::resources {
         std::filesystem::path m_asset_root;
         std::shared_ptr<AssetSource> m_asset_source;
         JobSystem* m_jobs{nullptr};
+        std::shared_ptr<std::atomic<u32>> m_programs_on_the_way{std::make_shared<std::atomic<u32>>(0)};
+        bool m_compiles_aside{false};
         std::vector<std::shared_ptr<ShaderWork>> m_shader_work;
     };
 } // namespace star::resources

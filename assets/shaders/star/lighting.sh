@@ -225,15 +225,17 @@ Light lightReaching(Surface s, vec4 clip, vec2 pixel, float receivesShadow)
             addLight(sum, s, sun, sunHighlight(s, sun), u_sunColor.rgb * lit);
     }
 
-    for (int i = 0; i < int(u_lightGrid.z); ++i)
-        addTableLight(sum, s, i * LIGHT_TEXELS, receivesShadow, 0.0);
-
     int cell = gridCell(clip.xy / clip.w, viewDepth);
     int span = int(gridTexel(cell));
     int first = GRID_CELLS + (span >> 8);
-    int count = span & 255;
-    for (int j = 0; j < count; ++j)
-        addTableLight(sum, s, int(gridTexel(first + j)) * LIGHT_TEXELS, receivesShadow, noise.y * 6.2831853);
+    int everywhere = int(u_lightGrid.z);
+    int count = everywhere + (span & 255);
+    for (int i = 0; i < count; ++i)
+    {
+        bool isNear = i >= everywhere;
+        int light = isNear ? int(gridTexel(first + i - everywhere)) : i;
+        addTableLight(sum, s, light * LIGHT_TEXELS, receivesShadow, isNear ? noise.y * 6.2831853 : 0.0);
+    }
     return sum;
 }
 

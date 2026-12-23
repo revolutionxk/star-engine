@@ -1,6 +1,9 @@
 #pragma once
 
 #include <filesystem>
+#include <future>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 
@@ -29,13 +32,17 @@ namespace star::resources {
         void release_cache() override;
 
       private:
+        using Model = std::shared_ptr<const Result<RawModel, AssetError>>;
+
         void index_metas();
-        [[nodiscard]] const Result<RawModel, AssetError>& model(const std::string& file);
+        [[nodiscard]] Model model(const std::string& file);
 
         std::filesystem::path m_root;
         TextureStore m_textures;
         ShaderStore m_shaders;
+        std::mutex m_names_mutex;
         std::unordered_map<UUID, std::string> m_names;
-        std::unordered_map<std::string, Result<RawModel, AssetError>> m_models;
+        std::mutex m_models_mutex;
+        std::unordered_map<std::string, std::shared_future<Model>> m_models;
     };
 } // namespace star::resources

@@ -76,13 +76,13 @@ file(GLOB_RECURSE STAR_GRAPHICS_SRC CONFIGURE_DEPENDS
         "${INCLUDE_DIR}/star/graphics/*.hpp" "${INCLUDE_DIR}/star/graphics/*.h"
 )
 if (APPLE)
-    set(STAR_METAL_CAPTURE "${SRC_DIR}/graphics/bgfx/metal_capture.mm")
-    set_source_files_properties("${STAR_METAL_CAPTURE}" PROPERTIES
+    set(STAR_METAL_SRC "${SRC_DIR}/graphics/bgfx/metal_capture.mm" "${SRC_DIR}/graphics/bgfx/metal_shaders.mm")
+    set_source_files_properties(${STAR_METAL_SRC} PROPERTIES
             COMPILE_OPTIONS "-fobjc-arc"
             SKIP_PRECOMPILE_HEADERS ON
     )
     list(REMOVE_ITEM STAR_GRAPHICS_SRC "${SRC_DIR}/graphics/bgfx/renderdoc_capture.cpp")
-    list(APPEND STAR_GRAPHICS_SRC "${STAR_METAL_CAPTURE}")
+    list(APPEND STAR_GRAPHICS_SRC ${STAR_METAL_SRC})
 endif ()
 file(GLOB_RECURSE STAR_RESOURCES_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/resources/*.cpp" "${SRC_DIR}/resources/*.hpp" "${SRC_DIR}/resources/*.h"

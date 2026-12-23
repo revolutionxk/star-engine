@@ -1,9 +1,18 @@
 #include "star/resources/raw_assets.hpp"
 
+#include "star/graphics/device.hpp"
 #include "star/resources/mesh/mesh.hpp"
 #include "star/resources/texture/mipmaps.hpp"
 
 namespace star::resources {
+    void compile_ahead(const graphics::Device& device, const RawShader& shader) {
+        for (const auto& variant : shader.variants)
+            for (const auto& [vertex, fragment] : variant.programs) {
+                device.compile_ahead(vertex);
+                device.compile_ahead(fragment);
+            }
+    }
+
     Mesh to_mesh(RawMesh raw) {
         return {.vertices = std::move(raw.vertices),
                 .indices = std::move(raw.indices),

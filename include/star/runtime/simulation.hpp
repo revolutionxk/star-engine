@@ -1,6 +1,9 @@
 #pragma once
 
 #include <filesystem>
+#include <map>
+#include <memory>
+#include <optional>
 #include <string>
 
 #include "star/animation/animation_system.hpp"
@@ -12,6 +15,7 @@
 #include "star/platform/input/input_map.hpp"
 #include "star/project/game_settings.hpp"
 #include "star/rendering/debug_overlay.hpp"
+#include "star/scene/scene_loading.hpp"
 #include "star/scripting/script_host.hpp"
 
 namespace star::resources {
@@ -74,7 +78,10 @@ namespace star::runtime {
         void begin();
         [[nodiscard]] scripting::ScriptServices services(scene::Scene& scene, resources::ResourceManager& resources,
                                                          rendering::DebugOverlay& overlay);
-        void open_scene(const scripting::SceneRequest& request);
+        void ask_for(const scripting::SceneRequest& request);
+        void continue_loading();
+        void enter(const std::string& file, scene::SceneLoading::Document document);
+        [[nodiscard]] bool prepare_scene(const std::string& name);
         void play_screen_sounds();
         [[nodiscard]] bool is_sound_blocked(const Vector3& from, const Vector3& to, const ecs::Entity& ear,
                                             u64 emitter) const;
@@ -95,5 +102,15 @@ namespace star::runtime {
         scripting::GameInput m_input;
         ui::Canvas* m_screens{nullptr};
         std::filesystem::path m_saves;
+
+        struct NextScene {
+            scripting::SceneRequest request;
+            std::string file;
+            std::unique_ptr<scene::SceneLoading> loading;
+            f32 progress{0.0f};
+        };
+
+        std::optional<NextScene> m_next;
+        std::map<std::string, std::unique_ptr<scene::SceneLoading>> m_ahead;
     };
 } // namespace star::runtime

@@ -841,6 +841,14 @@ namespace star::scripting {
         s_requests->scene = {.name = text_of(name, size)};
     }
 
+    static u8 scene_prepare(const char* name, const i32 size) {
+        return !s_services.prepare_scene || s_services.prepare_scene(text_of(name, size));
+    }
+
+    static f32 scene_progress() {
+        return s_services.loading_progress ? s_services.loading_progress() : 1.0f;
+    }
+
     static u64 scene_add(const char* name, const i32 size, const Vector3* position, const Quaternion* rotation) {
         const auto file = project::scene_file(text_of(name, size));
         auto document = s_services.resources->load_document(resources::AssetKind::Scene, file);

@@ -66,6 +66,8 @@ namespace star::scripting {
     struct SceneRequest {
         std::string name;
         bool is_save{false};
+
+        [[nodiscard]] bool operator==(const SceneRequest&) const = default;
     };
 
     struct ScriptServices {
@@ -81,6 +83,8 @@ namespace star::scripting {
         const project::GameSettings* settings{nullptr};
         platform::InputMap* controls{nullptr};
         std::string saves;
+        std::function<bool(const std::string& scene)> prepare_scene;
+        std::function<f32()> loading_progress;
     };
 
     struct ScriptFolders {

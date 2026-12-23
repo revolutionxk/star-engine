@@ -1,6 +1,7 @@
 #include "star/runtime/game.hpp"
 
 #include "star/core/common.hpp"
+#include "star/core/logger.hpp"
 #include "star/resources/pack/asset_codec.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/source/pack_asset_source.hpp"
@@ -57,24 +58,44 @@ namespace star::runtime {
         return {};
     }
 
-    Result<scene::SceneReport, GameError> Game::start(scene::Scene& scene, resources::ResourceManager& resources,
-                                                      const scripting::ScriptFolders& folders) {
+    Result<void, GameError> Game::load(scene::Scene& scene, resources::ResourceManager& resources,
+                                       const scripting::ScriptFolders& folders) {
+        m_scene = &scene;
+        m_resources = &resources;
         resources.set_asset_source(std::move(m_source));
         if (const auto loaded = load_scripts(scene, resources, folders); !loaded)
             return fail(GameError::ScriptsFailed, {}, describe(loaded.error()));
+        m_loading =
+            std::make_unique<scene::SceneLoading>(resources, scene::asset_reader(resources, m_manifest.default_scene));
+        return {};
+    }
 
-        auto document = resources.load_document(resources::AssetKind::Scene, m_manifest.default_scene);
-        if (!document)
-            return fail(GameError::SceneFailed, m_manifest.default_scene, std::string{describe(document.error().code)});
-        auto report = scene::deserialize_scene(scene, std::move(*document), resources);
+    Result<bool, GameError> Game::continue_loading(const std::chrono::microseconds budget) {
+        m_loading->update(budget);
+        if (!m_loading->is_ready())
+            return false;
+        const auto report = m_loading->take_document().and_then([this](nlohmann::json document) {
+            return scene::deserialize_scene(*m_scene, std::move(document), *m_resources);
+        });
         if (!report)
             return fail(GameError::SceneFailed, m_manifest.default_scene, describe(report.error()));
+        for (const auto& problem : report->problems)
+            STAR_LOG_WARN(LogCategory::Game, "{}", problem);
+        return true;
+    }
+
+    f32 Game::loading_progress() const {
+        return m_loading ? m_loading->progress().fraction() : 0.0f;
+    }
+
+    void Game::start() {
+        m_loading.reset();
         m_simulation->use(m_manifest.settings);
-        m_simulation->start(scene, resources, m_scripts.get());
-        return std::move(*report);
+        m_simulation->start(*m_scene, *m_resources, m_scripts.get());
     }
 
     void Game::stop() {
+        m_loading.reset();
         m_simulation->stop();
         m_scripts.reset();
     }

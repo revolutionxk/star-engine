@@ -25,6 +25,7 @@
 #include "star/resources/import/async_model_loader.hpp"
 #include "star/resources/source/asset_id.hpp"
 #include "star/runtime/simulation.hpp"
+#include "star/scene/scene_loading.hpp"
 #include "star/scene/scene_serializer.hpp"
 
 namespace star::editor {
@@ -146,6 +147,18 @@ namespace star::editor {
             m_creation_point = point;
         }
 
+        struct OpeningState {
+            std::string title;
+            std::string detail;
+            scene::SceneLoading::Progress progress;
+        };
+
+        [[nodiscard]] std::optional<OpeningState> opening() const;
+
+        [[nodiscard]] bool is_about_to_play() const noexcept {
+            return m_is_about_to_play;
+        }
+
         [[nodiscard]] std::string scene_title() const;
         [[nodiscard]] bool can_leave_scene();
 
@@ -178,8 +191,11 @@ namespace star::editor {
         void enter_scene(std::filesystem::path path);
         void reset_scene();
         void start_empty_scene();
-        bool load_scene(const std::filesystem::path& path);
-        bool load_prefab(const std::filesystem::path& path);
+        void start_opening(std::filesystem::path path, bool is_remembered);
+        void continue_opening();
+        bool show_scene(const std::filesystem::path& path, scene::SceneLoading::Document document);
+        bool show_prefab(const std::filesystem::path& path);
+        void start_playing();
         bool save_prefab();
         [[nodiscard]] bool is_editing_prefab() const;
         void remember_scene(const std::filesystem::path& path);
@@ -209,6 +225,16 @@ namespace star::editor {
         runtime::Simulation m_simulation;
         PlayState m_play_state{PlayState::Editing};
         std::optional<SceneSnapshot> m_scene_snapshot;
+        bool m_is_about_to_play{false};
+
+        struct Opening {
+            std::filesystem::path path;
+            std::unique_ptr<scene::SceneLoading> loading;
+            bool is_remembered{false};
+            bool is_shown{false};
+        };
+
+        std::optional<Opening> m_opening;
 
         ProjectManager m_projects;
         std::filesystem::path m_scene_path;

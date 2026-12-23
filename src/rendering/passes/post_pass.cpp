@@ -21,12 +21,12 @@ namespace star::rendering {
 
     PostPass::PostPass(graphics::Device& device, resources::ResourceManager& resources,
                        const PostProcessSettings& settings, const resources::BuiltinShader shader)
-        : m_device(device), m_resources(resources), m_settings(settings), m_shader(resources.program(shader)) {}
+        : m_device(device), m_resources(resources), m_settings(settings), m_program(shader) {}
 
     bool PostPass::ensure_ready(graphics::DeviceContext& gpu) {
-        if (!m_shader.is_valid()) {
+        m_shader = m_resources.program(m_program);
+        if (!m_shader.is_valid())
             return false;
-        }
 
         if (!m_uniforms_resolved) {
             m_post_params = gpu.uniform("u_postParams", graphics::UniformType::Vec4);

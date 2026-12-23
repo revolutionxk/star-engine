@@ -24,7 +24,7 @@ namespace star::editor {
 
         void open(const project::Project& project, scene::Scene& scene);
         void update(f32 delta_time);
-        void finish();
+        [[nodiscard]] bool is_current();
 
         using ReleaseBuild = std::function<std::expected<scripting::CompiledCode, std::string>()>;
         [[nodiscard]] ReleaseBuild release_build() const;

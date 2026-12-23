@@ -129,17 +129,30 @@ namespace star::scene {
         return {};
     }
 
+    static Result<nlohmann::json, SceneError> read_document(const std::filesystem::path& path) {
+        return read_json(path).transform_error([&path](const Error<JsonError>& error) {
+            const auto code = error == JsonError::Unreadable ? SceneError::NotFound : SceneError::Malformed;
+            return Error<SceneError>{code, path.string(), error.detail};
+        });
+    }
+
+    Result<nlohmann::json, SceneError> read_scene(const std::filesystem::path& path) {
+        return read_document(path).and_then(upgrade_scene).transform_error([&path](Error<SceneError> error) {
+            error.subject = path.string();
+            return error;
+        });
+    }
+
+    Result<nlohmann::json, SceneError> read_prefab(const std::filesystem::path& path) {
+        return read_document(path).transform([](nlohmann::json document) {
+            upgrade_prefab(document);
+            return document;
+        });
+    }
+
     Result<SceneReport, SceneError> load_scene(Scene& scene, const std::filesystem::path& path,
                                                resources::ResourceManager& resources) {
-        auto document = read_json(path);
-        if (!document) {
-            const auto code = document.error() == JsonError::Unreadable ? SceneError::NotFound : SceneError::Malformed;
-            return fail(code, path.string(), document.error().detail);
-        }
-
-        auto report = deserialize_scene(scene, std::move(*document), resources);
-        if (!report)
-            report.error().subject = path.string();
-        return report;
+        return read_scene(path).and_then(
+            [&](nlohmann::json document) { return deserialize_scene(scene, std::move(document), resources); });
     }
 } // namespace star::scene

@@ -1,12 +1,13 @@
 #include "star/runtime/simulation.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
-#include "star/core/json_file.hpp"
 #include "star/core/logger.hpp"
 #include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/ragdoll.hpp"
@@ -22,6 +23,8 @@
 
 namespace star::runtime {
     constexpr f32 NEXT_TO_A_WALL = 0.3f;
+    constexpr f32 ALMOST_ALL = 0.99f;
+    constexpr std::chrono::milliseconds TIME_TO_UPLOAD{2};
 
     void Simulation::use(const project::GameSettings& settings) {
         m_settings = settings;
@@ -70,7 +73,9 @@ namespace star::runtime {
                 .screens = m_screens,
                 .settings = &m_settings,
                 .controls = &m_controls,
-                .saves = m_saves.string()};
+                .saves = m_saves.string(),
+                .prepare_scene = [this](const std::string& name) { return prepare_scene(name); },
+                .loading_progress = [this] { return m_next ? m_next->progress : 1.0f; }};
     }
 
     rendering::DebugOverlay Simulation::gizmos_of(const std::span<const ecs::Entity> entities, scene::Scene& scene,
@@ -90,6 +95,8 @@ namespace star::runtime {
         m_physics.reset();
         m_audio.end();
         m_overlay.clear();
+        m_next.reset();
+        m_ahead.clear();
         m_scene = nullptr;
     }
 
@@ -121,8 +128,9 @@ namespace star::runtime {
         if (m_scripts) {
             m_times.measure(Stage::Scripts, [&] { m_scripts->update(delta_time); });
             if (const auto next = m_scripts->take_requested_scene(); !next.name.empty())
-                open_scene(next);
+                ask_for(next);
         }
+        continue_loading();
         m_times.measure(Stage::Physics, [&] {
             m_navigation.follow_changes(m_scene->world(), m_physics.bodies(), delta_time);
             m_navigation.move_agents(m_scene->world(), delta_time);
@@ -205,24 +213,49 @@ namespace star::runtime {
         }
     }
 
-    static std::optional<nlohmann::json> read_scene(const scripting::SceneRequest& request, const std::string& file,
-                                                    const resources::ResourceManager& resources) {
-        const auto read = [](auto document) -> std::optional<nlohmann::json> {
-            if (document)
-                return std::move(*document);
-            STAR_LOG_ERROR(LogCategory::Game, "The scene was not opened. {}", describe(document.error()));
-            return std::nullopt;
-        };
-        return request.is_save ? read(read_json(file))
-                               : read(resources.load_document(resources::AssetKind::Scene, file));
+    void Simulation::ask_for(const scripting::SceneRequest& request) {
+        if (m_next && m_next->request == request)
+            return;
+        auto file = request.is_save ? request.name : project::scene_file(request.name);
+        scene::SceneLoading::Read read = scene::asset_reader(*m_resources, file);
+        if (request.is_save)
+            read = [file] { return scene::read_scene(file); };
+        auto loading = std::make_unique<scene::SceneLoading>(*m_resources, std::move(read));
+        m_next.emplace(request, std::move(file), std::move(loading));
     }
 
-    void Simulation::open_scene(const scripting::SceneRequest& request) {
-        const auto file = request.is_save ? request.name : project::scene_file(request.name);
-        auto document = read_scene(request, file, *m_resources);
-        if (!document)
-            return;
+    bool Simulation::prepare_scene(const std::string& name) {
+        const auto file = project::scene_file(name);
+        const auto [asked, is_new] = m_ahead.try_emplace(file);
+        if (is_new)
+            asked->second =
+                std::make_unique<scene::SceneLoading>(*m_resources, scene::asset_reader(*m_resources, file));
+        return !asked->second;
+    }
 
+    void Simulation::continue_loading() {
+        for (auto& loading : m_ahead | std::views::values) {
+            if (!loading)
+                continue;
+            loading->update(TIME_TO_UPLOAD);
+            if (loading->is_ready())
+                loading.reset();
+        }
+        if (!m_next)
+            return;
+        m_next->loading->update(TIME_TO_UPLOAD);
+        m_next->progress = std::max(m_next->progress, m_next->loading->progress().fraction() * ALMOST_ALL);
+        if (!m_next->loading->is_ready())
+            return;
+        const auto next = std::move(*std::exchange(m_next, std::nullopt));
+        enter(next.file, next.loading->take_document());
+    }
+
+    void Simulation::enter(const std::string& file, scene::SceneLoading::Document document) {
+        if (!document) {
+            STAR_LOG_ERROR(LogCategory::Game, "The scene was not opened. {}: {}", file, describe(document.error()));
+            return;
+        }
         if (m_scripts)
             m_scripts->end();
         m_navigation.reset();

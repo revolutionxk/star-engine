@@ -3,6 +3,7 @@
 #include <memory>
 #include <string_view>
 #include <typeinfo>
+#include <unordered_set>
 #include <vector>
 
 #include "star/core/types.hpp"
@@ -40,11 +41,17 @@ namespace star::rendering {
 
         void resize(u32 width, u32 height);
 
+        void start_gradually();
+        [[nodiscard]] bool is_starting() const;
+
       private:
         void compile();
 
         std::vector<std::unique_ptr<IRenderPass>> m_passes;
         std::vector<IRenderPass*> m_ordered;
+        std::unordered_set<const IRenderPass*> m_waiting;
+        u32 m_starts{0};
+        u32 m_starts_left{0};
         bool m_dirty{true};
     };
 } // namespace star::rendering

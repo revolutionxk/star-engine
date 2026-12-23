@@ -17,6 +17,10 @@
 #include "star/resources/shader/shader.hpp"
 #include "star/resources/texture/texture.hpp"
 
+namespace star::graphics {
+    class Device;
+} // namespace star::graphics
+
 namespace star::resources {
     struct Mesh;
 
@@ -109,6 +113,8 @@ namespace star::resources {
         std::vector<ModelNode> nodes;
         std::vector<u32> roots;
     };
+
+    void compile_ahead(const graphics::Device& device, const RawShader& shader);
 
     [[nodiscard]] Mesh to_mesh(RawMesh raw);
     [[nodiscard]] Texture to_texture(RawTexture raw);

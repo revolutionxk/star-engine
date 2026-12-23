@@ -126,9 +126,9 @@ namespace star::editor {
         const auto& window = m_editor.window();
         const auto* project = m_editor.projects().active();
         m_project = project ? project->name() : "Star Engine";
-        m_scene = m_editor.scene_title();
+        m_scene = m_editor.opening() ? std::string{} : m_editor.scene_title();
         m_is_edited = m_editor.has_unsaved_changes();
-        m_state = name_of(m_editor.play_state());
+        m_state = m_editor.is_about_to_play() ? "starting" : name_of(m_editor.play_state());
         m_buttons_width = window.system_buttons_width();
         m_is_maximized = window.is_maximized();
 

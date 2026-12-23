@@ -45,6 +45,8 @@ namespace star::scene {
 
     [[nodiscard]] Result<void, SceneError> save_scene(const Scene& scene, const std::filesystem::path& path,
                                                       const resources::ResourceManager& resources);
+    [[nodiscard]] Result<nlohmann::json, SceneError> read_scene(const std::filesystem::path& path);
+    [[nodiscard]] Result<nlohmann::json, SceneError> read_prefab(const std::filesystem::path& path);
     [[nodiscard]] Result<SceneReport, SceneError> load_scene(Scene& scene, const std::filesystem::path& path,
                                                              resources::ResourceManager& resources);
 } // namespace star::scene

@@ -1,5 +1,8 @@
 #pragma once
 
+#include <span>
+#include <vector>
+
 #include <bgfx/embedded_shader.h>
 
 #include "star/core/handle.hpp"
@@ -18,5 +21,6 @@ namespace star::resources {
 
     [[nodiscard]] EmbeddedShaderPair embedded_pair_for(BuiltinShader id) noexcept;
 
+    [[nodiscard]] std::vector<std::span<const u8>> embedded_code(BuiltinShader id);
     [[nodiscard]] Handle<graphics::Shader> create_embedded_program(graphics::Device& device, BuiltinShader id);
 } // namespace star::resources

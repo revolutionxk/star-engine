@@ -42,6 +42,12 @@ namespace star::rendering {
         void render(const RenderScene* scene, f32 delta_time);
         void resize(u32 width, u32 height);
 
+        void start_gradually() {
+            m_graph.start_gradually();
+        }
+
+        [[nodiscard]] bool is_starting() const;
+
         void set_quality(const RenderQuality& quality);
 
         [[nodiscard]] const RenderQuality& quality() const noexcept {

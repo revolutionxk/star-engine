@@ -19,8 +19,8 @@
 			<div id="title"><span class="project">{{project}}</span><span class="scene">{{scene}}</span><div class="edited" data-class-shown="is_edited" tip="There are changes to save"/></div>
 		</div>
 		<div id="transport">
-			<div class="tool" tip="Play the scene" data-class-on="state == 'playing'" data-event-click="play()"><svg src="/icons/play.svg"/></div>
-			<div class="tool" tip="Pause" data-class-on="state == 'paused'" data-class-off="state == 'editing'" data-event-click="pause()"><svg src="/icons/pause.svg"/></div>
+			<div class="tool" tip="Play the scene" data-class-on="state == 'playing'" data-class-waiting="state == 'starting'" data-event-click="play()"><svg src="/icons/play.svg"/></div>
+			<div class="tool" tip="Pause" data-class-on="state == 'paused'" data-class-off="state == 'editing' || state == 'starting'" data-event-click="pause()"><svg src="/icons/pause.svg"/></div>
 			<div class="tool" tip="Move one frame ahead while paused" data-class-off="state != 'paused'" data-event-click="step()"><svg src="/icons/skip-forward.svg"/></div>
 			<div class="tool stop" tip="Stop and go back to editing" data-class-off="state == 'editing'" data-event-click="stop()"><svg src="/icons/square.svg"/></div>
 		</div>

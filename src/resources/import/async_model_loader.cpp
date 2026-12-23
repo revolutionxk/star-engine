@@ -27,7 +27,7 @@ namespace star::resources {
 
         STAR_LOG_INFO(LogCategory::Resources, "Queued model import: {}", request->display_name);
 
-        m_jobs.dispatch([request, textures = m_resources.texture_store()] {
+        m_jobs.dispatch_aside([request, textures = m_resources.texture_store()] {
             request->raw = parse_gltf(request->path, request->asset_name, &textures);
             request->parsed.store(true, std::memory_order_release);
         });

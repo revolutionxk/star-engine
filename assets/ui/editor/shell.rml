@@ -27,9 +27,9 @@
 			<div id="finder" tip="Find actions, entities and files" data-event-click="find()"><svg src="/icons/search.svg"/><span>Find</span><span class="keys">{{find_keys}}</span></div>
 			<div>{{rate}}</div>
 			<div class="figure" data-class-slow="pace == 'slow'" data-class-late="pace == 'late'">{{frame}}</div>
-			<div class="window-button" data-if="has_own_buttons" data-event-click="minimize()"><svg src="/icons/minus.svg"/></div>
-			<div class="window-button" data-if="has_own_buttons" data-event-click="toggle_maximized()"><svg data-attr-src="is_maximized ? '/icons/copy.svg' : '/icons/square.svg'"/></div>
-			<div class="window-button close" data-if="has_own_buttons" data-event-click="close()"><svg src="/icons/x.svg"/></div>
+			<div class="window-button" data-if="has_own_buttons" data-event-click="minimize()"><div class="face"><svg src="/icons/minus.svg"/></div></div>
+			<div class="window-button" data-if="has_own_buttons" data-event-click="toggle_maximized()"><div class="face"><svg data-attr-src="is_maximized ? '/icons/copy.svg' : '/icons/square.svg'"/></div></div>
+			<div class="window-button close" data-if="has_own_buttons" data-event-click="close()"><div class="face"><svg src="/icons/x.svg"/></div></div>
 		</div>
 	</div>
 	<div id="workspace"><div id="no-panels">Every panel is closed. The View menu opens them again.</div></div>

@@ -18,7 +18,7 @@
 		<div class="grab rest"/>
 	</div>
 	<div id="settings">
-		<div class="grab heading"><h2 class="grab">{{title}}</h2><div class="window-button close" data-if="has_own_buttons" data-event-click="close()"><svg src="/icons/x.svg"/></div></div>
+		<div class="grab heading"><h2 class="grab">{{title}}</h2><div class="window-button close" data-if="has_own_buttons" data-event-click="close()"><div class="face"><svg src="/icons/x.svg"/></div></div></div>
 		<div class="scroll">
 			<div class="themes" data-if="page == 'appearance' && query == ''">
 				<div class="theme" data-for="theme : themes" data-class-on="theme.id == preferences.theme" data-event-click="preferences.theme = theme.id">

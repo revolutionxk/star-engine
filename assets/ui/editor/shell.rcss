@@ -85,11 +85,13 @@ svg
 #finder:hover { color: var(--text); background-color: var(--raised); }
 #finder svg { width: 13dp; height: 13dp; margin-right: 7dp; }
 #finder .keys { margin-left: 18dp; font-size: 12dp; }
-.window-button { display: flex; align-items: center; justify-content: center; width: 44dp; height: 42dp; transition: background-color var(--quick) cubic-out; }
-.window-button svg { width: 13dp; height: 13dp; }
-.window-button:hover { background-color: var(--raised); }
-.window-button.close { margin-right: -8dp; }
-.window-button.close:hover { background-color: #d8402f; }
+.window-button { display: flex; align-items: center; justify-content: center; width: 38dp; height: 42dp; cursor: pointer; }
+.window-button .face { display: flex; align-items: center; justify-content: center; width: 32dp; height: 26dp; border-radius: 7dp; transition: background-color var(--quick) cubic-out; }
+.window-button svg { width: 12dp; height: 12dp; }
+.window-button:hover .face { background-color: var(--raised); }
+.window-button:hover svg { image-color: var(--text); }
+.window-button.close { width: 46dp; margin-right: -8dp; padding-right: 8dp; box-sizing: border-box; }
+.window-button.close:hover .face { background-color: #d8402f; }
 .window-button.close:hover svg { image-color: #ffffff; }
 
 #workspace { position: relative; flex: 1 1 0; margin: 0 7dp; color: var(--void); }

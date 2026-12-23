@@ -1,6 +1,7 @@
 #include "popups.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <ranges>
 
 #include <RmlUi/Core/Context.h>
@@ -13,10 +14,11 @@
 
 namespace star::editor {
     static std::string pixels(const f32 value) {
-        return std::to_string(static_cast<int>(value)) + "px";
+        return std::to_string(static_cast<int>(std::ceil(value))) + "px";
     }
 
     static void widen_to_entries(Rml::Element& menu) {
+        menu.SetClass("measured", true);
         menu.GetContext()->Update();
         f32 widest = 0.0f;
         for (int i = 0; i < menu.GetNumChildren(); ++i)
@@ -136,6 +138,7 @@ namespace star::editor {
         const auto last = screen.origin + screen.size - size - Vector2{margin, margin};
         popup.SetProperty("left", pixels(std::max(std::min(at.x, last.x), screen.origin.x + margin)));
         popup.SetProperty("top", pixels(std::max(std::min(at.y, last.y), screen.origin.y + margin)));
+        popup.SetClass("measured", false);
     }
 
     void Popups::close_above(const std::size_t depth) {

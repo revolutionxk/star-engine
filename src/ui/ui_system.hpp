@@ -30,9 +30,6 @@ namespace star::ui {
         void ActivateKeyboard(Rml::Vector2f caret_position, float line_height) override;
         void DeactivateKeyboard() override;
         void PlaySound(Rml::Element* element, const Rml::String& sound) override;
-        void TranslateStyleSheet(Rml::String& source, const Rml::String& path) override;
-        void TranslateDeclaration(const Rml::String& name, const Rml::String& value,
-                                  Rml::Vector<Rml::Pair<Rml::String, Rml::String>>& declarations) override;
 
         void on_sound(std::function<void(const Rml::Context*, const std::string&)> play) {
             m_play = std::move(play);

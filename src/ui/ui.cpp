@@ -3,8 +3,6 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Core.h>
 
-#include "css/effects.hpp"
-#include "css/presence.hpp"
 #include "elements/elements.hpp"
 #include "input_router.hpp"
 #include "painting/frame_painter.hpp"
@@ -27,17 +25,15 @@ namespace star::ui {
     Ui::Ui(graphics::Device& device, resources::ResourceManager& resources, rendering::Renderer& renderer,
            platform::Input& input, platform::Window& window)
         : m_window(window), m_input(input), m_target_renderer(renderer), m_system(std::make_unique<UiSystem>(window)),
-          m_presence(std::make_unique<Presence>()), m_files(std::make_unique<UiFiles>(resources)),
+          m_files(std::make_unique<UiFiles>(resources)),
           m_renderer(std::make_unique<UiRenderer>(device)),
           m_painter(std::make_unique<FramePainter>(device, resources)) {
         STAR_ASSERT(!Rml::GetSystemInterface(), "There can be only one Ui");
         Rml::SetSystemInterface(m_system.get());
         Rml::SetFileInterface(m_files.get());
         Rml::SetRenderInterface(m_renderer.get());
-        Rml::RegisterPlugin(m_presence.get());
         Rml::Initialise();
         register_elements();
-        m_effects = std::make_unique<Effects>();
         Rml::LoadFontFace("engine/fonts/B612-Regular.ttf", true);
         Rml::LoadFontFace("engine/fonts/B612-Bold.ttf");
 
@@ -110,7 +106,6 @@ namespace star::ui {
         fit_to_targets();
         for (const auto& canvas : m_canvases)
             canvas->context().Update();
-        m_presence->update();
         record();
     }
 

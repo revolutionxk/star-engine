@@ -30,10 +30,8 @@ namespace star::resources {
 } // namespace star::resources
 
 namespace star::ui {
-    class Effects;
     class FramePainter;
     class InputRouter;
-    class Presence;
     class SceneScreens;
     class UiFiles;
     class UiRenderer;
@@ -76,8 +74,6 @@ namespace star::ui {
         rendering::Renderer& m_target_renderer;
 
         std::unique_ptr<UiSystem> m_system;
-        std::unique_ptr<Presence> m_presence;
-        std::unique_ptr<Effects> m_effects;
         std::unique_ptr<UiFiles> m_files;
         std::unique_ptr<UiRenderer> m_renderer;
         std::unique_ptr<FramePainter> m_painter;

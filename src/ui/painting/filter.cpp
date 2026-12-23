@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <string_view>
 
 #include <RmlUi/Core/Dictionary.h>
 
@@ -49,57 +51,101 @@ namespace star::ui {
         return both;
     }
 
-    std::optional<Filter> make_filter(const Rml::String& name, const Rml::Dictionary& parameters) {
-        const f32 value = Rml::Get(parameters, "value", 1.0f);
-        const auto color = [](const ColorMatrix& matrix) {
-            return Filter{.kind = Filter::Kind::Color, .color = matrix};
-        };
+    static f32 amount_of(const Rml::Dictionary& parameters) {
+        return std::clamp(Rml::Get(parameters, "value", 1.0f), 0.0f, 1.0f);
+    }
 
-        if (name == "blur")
-            return Filter{.kind = Filter::Kind::Blur, .sigma = Rml::Get(parameters, "sigma", 1.0f)};
-        if (name == "drop-shadow") {
-            const auto offset = Rml::Get(parameters, "offset", Rml::Vector2f{});
-            return Filter{.kind = Filter::Kind::DropShadow,
-                          .color = painted(Rml::Get(parameters, "color", Rml::Colourb{}).ToPremultiplied()),
-                          .sigma = Rml::Get(parameters, "sigma", 0.0f),
-                          .offset = {offset.x, offset.y}};
-        }
-        if (name == "opacity") {
-            ColorMatrix faded;
-            for (auto& row : faded.rows)
-                row = row * value;
-            return color(faded);
-        }
-        if (name == "brightness")
-            return color(scaled(value, 0.0f));
-        if (name == "contrast")
-            return color(scaled(value, 0.5f - 0.5f * value));
-        if (name == "invert") {
-            const f32 amount = std::clamp(value, 0.0f, 1.0f);
-            return color(scaled(1.0f - 2.0f * amount, amount));
-        }
-        if (name == "grayscale") {
-            constexpr Vector3 light{0.2126f, 0.7152f, 0.0722f};
-            return color(toward(std::clamp(value, 0.0f, 1.0f), {light, light, light}));
-        }
-        if (name == "sepia")
-            return color(
-                toward(std::clamp(value, 0.0f, 1.0f), {Vector3{0.393f, 0.769f, 0.189f}, Vector3{0.349f, 0.686f, 0.168f},
-                                                       Vector3{0.272f, 0.534f, 0.131f}}));
-        if (name == "saturate") {
-            constexpr Vector3 light{0.213f, 0.715f, 0.072f};
-            return color(toward(1.0f - value, {light, light, light}));
-        }
-        if (name == "tint") {
-            const auto tint = Rml::Get(parameters, "color", Rml::Colourb{});
-            const auto part = [](const u8 channel) { return static_cast<f32>(channel) / 255.0f; };
-            return color({{mixed(part(tint.red), 0.0f, 0.0f), mixed(0.0f, part(tint.green), 0.0f),
-                           mixed(0.0f, 0.0f, part(tint.blue)), Vector4{0.0f, 0.0f, 0.0f, part(tint.alpha)}}});
-        }
-        if (name == "mix-blend")
-            return Filter{.kind = Filter::Kind::Blend, .blend_mode = Rml::Get(parameters, "mode", 0)};
-        if (name == "hue-rotate")
-            return color(hue_rotated(value));
-        return std::nullopt;
+    static f32 value_of(const Rml::Dictionary& parameters) {
+        return Rml::Get(parameters, "value", 1.0f);
+    }
+
+    static ColorMatrix faded(const Rml::Dictionary& parameters) {
+        ColorMatrix matrix;
+        for (auto& row : matrix.rows)
+            row = row * value_of(parameters);
+        return matrix;
+    }
+
+    static ColorMatrix brightened(const Rml::Dictionary& parameters) {
+        return scaled(value_of(parameters), 0.0f);
+    }
+
+    static ColorMatrix contrasted(const Rml::Dictionary& parameters) {
+        return scaled(value_of(parameters), 0.5f - 0.5f * value_of(parameters));
+    }
+
+    static ColorMatrix inverted(const Rml::Dictionary& parameters) {
+        return scaled(1.0f - 2.0f * amount_of(parameters), amount_of(parameters));
+    }
+
+    static ColorMatrix grayed(const Rml::Dictionary& parameters) {
+        constexpr Vector3 light{0.2126f, 0.7152f, 0.0722f};
+        return toward(amount_of(parameters), {light, light, light});
+    }
+
+    static ColorMatrix aged(const Rml::Dictionary& parameters) {
+        return toward(amount_of(parameters), {Vector3{0.393f, 0.769f, 0.189f}, Vector3{0.349f, 0.686f, 0.168f},
+                                              Vector3{0.272f, 0.534f, 0.131f}});
+    }
+
+    static ColorMatrix saturated(const Rml::Dictionary& parameters) {
+        constexpr Vector3 light{0.213f, 0.715f, 0.072f};
+        return toward(1.0f - value_of(parameters), {light, light, light});
+    }
+
+    static ColorMatrix turned(const Rml::Dictionary& parameters) {
+        return hue_rotated(value_of(parameters));
+    }
+
+    static ColorMatrix tinted(const Rml::Dictionary& parameters) {
+        const auto tint = Rml::Get(parameters, "color", Rml::Colourb{});
+        const auto part = [](const u8 channel) { return static_cast<f32>(channel) / 255.0f; };
+        return {{mixed(part(tint.red), 0.0f, 0.0f), mixed(0.0f, part(tint.green), 0.0f),
+                 mixed(0.0f, 0.0f, part(tint.blue)), Vector4{0.0f, 0.0f, 0.0f, part(tint.alpha)}}};
+    }
+
+    static ColorMatrix light_as_alpha(const Rml::Dictionary&) {
+        return {{Vector4{0.0f}, Vector4{0.0f}, Vector4{0.0f}, mixed(0.2126f, 0.7152f, 0.0722f)}};
+    }
+
+    static Filter blurred(const Rml::Dictionary& parameters) {
+        return {.kind = Filter::Kind::Blur, .sigma = Rml::Get(parameters, "sigma", 1.0f)};
+    }
+
+    static Filter shadowed(const Rml::Dictionary& parameters) {
+        const auto offset = Rml::Get(parameters, "offset", Rml::Vector2f{});
+        return {.kind = Filter::Kind::DropShadow,
+                .color = painted(Rml::Get(parameters, "color", Rml::Colourb{}).ToPremultiplied()),
+                .sigma = Rml::Get(parameters, "sigma", 0.0f),
+                .offset = {offset.x, offset.y}};
+    }
+
+    static Filter blended(const Rml::Dictionary& parameters) {
+        return {.kind = Filter::Kind::Blend, .blend_mode = Rml::Get(parameters, "mode", 0)};
+    }
+
+    template <ColorMatrix (*Matrix)(const Rml::Dictionary&)>
+    static Filter colored(const Rml::Dictionary& parameters) {
+        return {.kind = Filter::Kind::Color, .color = Matrix(parameters)};
+    }
+
+    std::optional<Filter> make_filter(const Rml::String& name, const Rml::Dictionary& parameters) {
+        static const std::map<std::string_view, Filter (*)(const Rml::Dictionary&)> FILTERS{
+            {"blur", blurred},
+            {"drop-shadow", shadowed},
+            {"mix-blend", blended},
+            {"opacity", colored<faded>},
+            {"brightness", colored<brightened>},
+            {"contrast", colored<contrasted>},
+            {"invert", colored<inverted>},
+            {"grayscale", colored<grayed>},
+            {"sepia", colored<aged>},
+            {"saturate", colored<saturated>},
+            {"hue-rotate", colored<turned>},
+            {"tint", colored<tinted>},
+            {"luminance-to-alpha", colored<light_as_alpha>},
+        };
+        const auto it = FILTERS.find(name);
+        return it != FILTERS.end() ? std::optional{it->second(parameters)} : std::nullopt;
     }
 } // namespace star::ui

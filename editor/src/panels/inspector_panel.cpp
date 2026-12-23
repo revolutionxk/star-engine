@@ -13,6 +13,8 @@
 #include "../ui/shader_fields.hpp"
 #include "star/animation/components/animator.hpp"
 #include "star/animation/components/attachment.hpp"
+#include "star/animation/components/morphs.hpp"
+#include "star/animation/pose.hpp"
 #include "star/ecs/entity_path.hpp"
 #include "star/ecs/unknown_components.hpp"
 #include "star/rendering/components/material_instance.hpp"
@@ -20,6 +22,7 @@
 #include "star/rendering/material_property.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/components/prefab_instance.hpp"
+#include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
 #include "star/scene/prefab_library.hpp"
 #include "star/scene/scene.hpp"
@@ -272,6 +275,8 @@ namespace star::editor {
             for (auto& property : section.properties.all() | std::views::drop(own))
                 if (property.label != "Speed" && property.label != "Playing")
                     property.is_enabled = [entity] { return !entity.get<components::Animator>()->graph.is_valid(); };
+        if (type.id == reflection::id_of<components::Morphs>())
+            add_morphs(section.properties, entity, edit);
         if (type.id == reflection::id_of<components::MaterialInstance>())
             add_overrides(section.properties, entity, edit);
     }
@@ -309,6 +314,36 @@ namespace star::editor {
                 edit.commit();
             });
         model.tip = "Drop a model with a skeleton here";
+    }
+
+    void InspectorPanel::add_morphs(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+        const auto& resources = m_editor.resources();
+        const auto names = scene::morph_names(entity, resources);
+        for (const auto& name : names) {
+            const auto weights = [entity]() -> auto& { return entity.get_mut<components::Morphs>()->weights; };
+            const auto animated = [&resources, entity, name] {
+                const auto* pose = animation::pose_above(entity).pose;
+                const auto* rig = pose ? resources.get(pose->rig) : nullptr;
+                const auto morph = rig ? rig->morph(name) : std::nullopt;
+                return morph && *morph < pose->morphs.size() ? pose->morphs[*morph] : 0.0f;
+            };
+            auto& row = list.add_number(name,
+                                        {.get =
+                                             [weights, animated, name] {
+                                                 const auto it = weights().find(name);
+                                                 return it != weights().end() ? it->second : animated();
+                                             },
+                                         .set = [weights, name](const f32& weight) { weights()[name] = weight; }},
+                                        UNIT_STYLE, edit);
+            row.is_changed = [weights, name] { return weights().contains(name); };
+            row.reset = [weights, name, edit] {
+                edit.begin();
+                weights().erase(name);
+                edit.commit();
+            };
+        }
+        if (names.empty())
+            list.add_note("The model has no shapes to change.");
     }
 
     void InspectorPanel::add_graph_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {

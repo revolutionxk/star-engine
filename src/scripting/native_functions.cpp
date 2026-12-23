@@ -10,6 +10,7 @@
 
 #include "star/animation/animation_system.hpp"
 #include "star/animation/components/animator.hpp"
+#include "star/animation/components/morphs.hpp"
 #include "star/animation/graph_player.hpp"
 #include "star/core/logger.hpp"
 #include "star/ecs/clone.hpp"
@@ -20,6 +21,7 @@
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
 #include "star/scene/scene.hpp"
 #include "ui_functions.hpp"
@@ -345,6 +347,36 @@ namespace star::scripting {
         *position = place.position;
         *rotation = place.rotation;
         return 1;
+    }
+
+    static const char* morph_name(const u64 id, const i32 index) {
+        static std::string s_name;
+        const auto names = scene::morph_names(find_entity(id), *s_services.resources);
+        if (index < 0 || static_cast<std::size_t>(index) >= names.size())
+            return nullptr;
+        s_name = names[static_cast<std::size_t>(index)];
+        return s_name.c_str();
+    }
+
+    static components::Morphs* morphs_of(const u64 id) {
+        const auto entity = find_entity(id);
+        return entity.is_valid() ? entity.get_mut<components::Morphs>() : nullptr;
+    }
+
+    static u8 morph_weight(const u64 id, const char* name, f32* weight) {
+        const auto* morphs = morphs_of(id);
+        if (!morphs || !morphs->weights.contains(name))
+            return 0;
+        *weight = morphs->weights.find(name)->second;
+        return 1;
+    }
+
+    static void set_morph_weight(const u64 id, const char* name, const f32* weight) {
+        auto* morphs = morphs_of(id);
+        if (morphs && weight)
+            morphs->weights[name] = *weight;
+        else if (morphs)
+            morphs->weights.erase(name);
     }
 
     using ParameterKind = resources::GraphParameter::Kind;

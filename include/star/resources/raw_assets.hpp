@@ -10,6 +10,7 @@
 #include "star/graphics/vertex.hpp"
 #include "star/math/math.hpp"
 #include "star/resources/material/material.hpp"
+#include "star/resources/mesh/morph.hpp"
 #include "star/resources/mesh/skin.hpp"
 #include "star/resources/rig/rig.hpp"
 #include "star/resources/shader/shader.hpp"
@@ -54,6 +55,7 @@ namespace star::resources {
         std::vector<graphics::Vertex> vertices;
         std::vector<u32> indices;
         Skin skin;
+        std::vector<Morph> morphs;
     };
 
     struct RawShader {

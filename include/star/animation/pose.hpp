@@ -37,6 +37,7 @@ namespace star::animation {
         FadingClip current;
         std::vector<FadingClip> fading;
         std::vector<Matrix4> joints;
+        std::vector<f32> morphs;
         std::shared_ptr<GraphPlayer> player;
         GraphSource source;
     };

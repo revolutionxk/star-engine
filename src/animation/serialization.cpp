@@ -1,4 +1,5 @@
 #include "star/animation/components/animator.hpp"
+#include "star/animation/components/morphs.hpp"
 #include "star/resources/resource_manager.hpp"
 
 namespace star::components {
@@ -18,6 +19,19 @@ namespace star::components {
             handle = context.resources.missing<T>(id);
             context.report("'" + std::string{key} + "' is missing, " + describe(asset.error()));
         }
+    }
+
+    nlohmann::json to_json(const Morphs& value, const ecs::WriteContext&) {
+        return value.weights.empty() ? nlohmann::json::object() : nlohmann::json(value.weights);
+    }
+
+    void from_json(const nlohmann::json& j, Morphs& value, ecs::ReadContext& context) {
+        value.weights.clear();
+        for (const auto& [name, weight] : j.items())
+            if (weight.is_number())
+                value.weights[name] = weight.get<f32>();
+            else
+                context.report("'" + name + "' is not a number");
     }
 
     nlohmann::json to_json(const Animator& value, const ecs::WriteContext& context) {

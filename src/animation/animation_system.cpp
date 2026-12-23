@@ -56,19 +56,25 @@ namespace star::animation {
             pose.fading.clear();
     }
 
-    static std::vector<Matrix4> joints_of(const resources::Rig& rig, const Pose& pose) {
+    static void place_joints(const resources::Rig& rig, Pose& pose) {
         auto result = rig.rest_pose();
+        pose.morphs = rig.rest_morphs();
         const auto add = [&](const FadingClip& clip, const f32 weight) {
             auto layer = rig.rest_pose();
-            if (const auto* found = rig.clip(clip.name))
+            auto morphs = rig.rest_morphs();
+            if (const auto* found = rig.clip(clip.name)) {
                 found->sample(clip.time, layer);
+                found->sample_morphs(clip.time, morphs);
+            }
+            for (std::size_t i = 0; i < morphs.size(); ++i)
+                pose.morphs[i] += (morphs[i] - pose.morphs[i]) * weight;
             for (std::size_t i = 0; i < result.size(); ++i)
                 result[i] = resources::blend(result[i], layer[i], weight);
         };
         for (std::size_t i = 0; i < pose.fading.size(); ++i)
             add(pose.fading[i], i == 0 ? 1.0f : pose.fading[i].weight);
         add(pose.current, pose.fading.empty() ? 1.0f : pose.current.weight);
-        return rig.place(result);
+        pose.joints = rig.place(result);
     }
 
     static void give_poses(ecs::World& world) {
@@ -154,16 +160,18 @@ namespace star::animation {
         const auto* rig = resources.get(animator.rig);
         if (!rig) {
             pose.joints.clear();
+            pose.morphs.clear();
             return;
         }
         if (!player) {
             change_clip(animator, pose, delta_time);
             advance(*rig, animator, pose, delta_time);
-            pose.joints = joints_of(*rig, pose);
+            place_joints(*rig, pose);
             return;
         }
         player->update(*rig, ecs::world_matrix(entity), animator.is_playing ? delta_time * animator.speed : 0.0f);
         pose.joints = rig->place(player->sample().joints);
+        pose.morphs = player->sample().morphs;
         for (auto& name : player->take_events())
             m_events.push_back({entity, std::move(name)});
     }

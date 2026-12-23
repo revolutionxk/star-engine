@@ -133,6 +133,13 @@ namespace star::editor {
             Vector2 view;
         };
 
+        struct SidePress {
+            int button{0};
+            Vector2 pressed;
+            Vector2 view;
+            bool has_moved{false};
+        };
+
         void press_board(Rml::Event& event);
         void drag_board(const Vector2& mouse);
         void release_board();
@@ -140,8 +147,8 @@ namespace star::editor {
         void scroll(Rml::Event& event);
         void move_items(const Vector2& way);
         void finish_wire();
-        void press_right(const Vector2& mouse);
-        void release_right(const Vector2& mouse);
+        void pan_with(SidePress& press, const Vector2& mouse);
+        void release_side(const Vector2& mouse);
 
         void enter(u32 item);
         void leave_to(std::size_t depth);
@@ -185,7 +192,7 @@ namespace star::editor {
         std::map<GraphPath, View> m_views;
         View m_view;
         std::optional<Gesture> m_gesture;
-        std::optional<Gesture> m_right;
+        std::optional<SidePress> m_side_press;
         f32 m_scrolled{0.0f};
         int m_frames_to_settle{0};
         f32 m_board_width{0.0f};

@@ -4,6 +4,10 @@
 #include <cmath>
 
 namespace star::resources {
+    static f32 mix(const f32 a, const f32 b, const f32 amount) {
+        return a + (b - a) * amount;
+    }
+
     static Vector3 mix(const Vector3& a, const Vector3& b, const f32 amount) {
         return a + (b - a) * amount;
     }
@@ -26,11 +30,25 @@ namespace star::resources {
                 mix(a.scale, b.scale, amount)};
     }
 
+    struct FramePlace {
+        u32 frame{0};
+        f32 amount{0.0f};
+    };
+
+    static FramePlace place_in(const Clip& clip, const f32 time) {
+        const f32 last = static_cast<f32>(clip.frame_count - 1);
+        const f32 place = clip.seconds > 0.0f ? std::clamp(time / clip.seconds, 0.0f, 1.0f) * last : 0.0f;
+        return {static_cast<u32>(place), place - std::floor(place)};
+    }
+
+    void Clip::sample_morphs(const f32 time, std::vector<f32>& weights) const {
+        const auto [frame, amount] = place_in(*this, time);
+        for (const auto& track : morph_tracks)
+            read(track.weights, frame, amount, weights[track.morph]);
+    }
+
     void Clip::sample(const f32 time, std::vector<JointPose>& pose) const {
-        const f32 last = static_cast<f32>(frame_count - 1);
-        const f32 place = seconds > 0.0f ? std::clamp(time / seconds, 0.0f, 1.0f) * last : 0.0f;
-        const auto frame = static_cast<u32>(place);
-        const f32 amount = place - std::floor(place);
+        const auto [frame, amount] = place_in(*this, time);
         for (const auto& track : tracks) {
             auto& joint = pose[track.joint];
             read(track.positions, frame, amount, joint.position);
@@ -47,6 +65,18 @@ namespace star::resources {
     std::optional<u32> Rig::joint(const std::string_view wanted) const {
         const auto it = std::ranges::find(joints, wanted, &Joint::name);
         return it != joints.end() ? std::optional{static_cast<u32>(it - joints.begin())} : std::nullopt;
+    }
+
+    std::optional<u32> Rig::morph(const std::string_view wanted) const {
+        const auto it = std::ranges::find(morphs, wanted, &RigMorph::name);
+        return it != morphs.end() ? std::optional{static_cast<u32>(it - morphs.begin())} : std::nullopt;
+    }
+
+    std::vector<f32> Rig::rest_morphs() const {
+        std::vector<f32> weights;
+        for (const auto& morph : morphs)
+            weights.push_back(morph.rest);
+        return weights;
     }
 
     std::vector<JointPose> Rig::rest_pose() const {

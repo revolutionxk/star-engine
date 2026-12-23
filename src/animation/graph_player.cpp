@@ -20,6 +20,11 @@ namespace star::animation {
                 track.joint = joint.value_or(0);
                 return !joint;
             });
+            std::erase_if(fitted->morph_tracks, [&](resources::MorphTrack& track) {
+                const auto morph = rig.morph(from.morphs[track.morph].name);
+                track.morph = morph.value_or(0);
+                return !morph;
+            });
             clips.push_back(fitted.get());
             borrowed.push_back(std::move(fitted));
         }
@@ -185,6 +190,7 @@ namespace star::animation {
         out.joints.resize(rig.joints.size());
         for (std::size_t i = 0; i < rig.joints.size(); ++i)
             out.joints[i] = rig.joints[i].rest;
+        out.morphs = rig.rest_morphs();
         out.travel = {};
         out.presence = 1.0f;
     }
@@ -192,6 +198,8 @@ namespace star::animation {
     void blend_into(PoseSample& out, const PoseSample& other, const f32 amount) {
         for (std::size_t i = 0; i < out.joints.size(); ++i)
             out.joints[i] = resources::blend(out.joints[i], other.joints[i], amount);
+        for (std::size_t i = 0; i < out.morphs.size(); ++i)
+            out.morphs[i] += (other.morphs[i] - out.morphs[i]) * amount;
         out.travel += (other.travel - out.travel) * amount;
         out.presence += (other.presence - out.presence) * amount;
     }

@@ -29,6 +29,7 @@ namespace star::animation {
 
     struct PoseSample {
         std::vector<resources::JointPose> joints;
+        std::vector<f32> morphs;
         Vector3 travel;
         f32 presence{1.0f};
     };

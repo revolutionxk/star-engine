@@ -97,9 +97,12 @@ namespace star::rendering {
         AABB bounds{};
         u32 first_joint{0};
         u32 joint_count{0};
+        u32 first_offset{0};
+        u32 offset_count{0};
+        bool can_deform{false};
 
-        [[nodiscard]] bool is_skinned() const noexcept {
-            return joint_count > 0;
+        [[nodiscard]] bool is_deformed() const noexcept {
+            return joint_count > 0 || offset_count > 0;
         }
     };
 
@@ -112,6 +115,7 @@ namespace star::rendering {
         std::vector<ReflectionProbeSnapshot> reflection_probes;
         std::vector<RenderableSnapshot> renderables;
         std::vector<Matrix4> joints;
+        std::vector<Vector4> offsets;
         RenderSettings settings;
         std::string name;
         bool active{false};
@@ -125,6 +129,7 @@ namespace star::rendering {
             reflection_probes.clear();
             renderables.clear();
             joints.clear();
+            offsets.clear();
             settings = {};
             active = false;
             name.clear();

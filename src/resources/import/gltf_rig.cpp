@@ -25,6 +25,10 @@ namespace star::resources {
         return name;
     }
 
+    static bool is_same(const f32 a, const f32 b) {
+        return std::abs(a - b) < SAME;
+    }
+
     static bool is_same(const Vector3& a, const Vector3& b) {
         return (a - b).length_squared() < SAME * SAME;
     }
@@ -41,8 +45,10 @@ namespace star::resources {
 
     class Curve {
       public:
-        explicit Curve(const cgltf_animation_sampler& sampler)
-            : m_values(*sampler.output), m_interpolation(sampler.interpolation), m_times(sampler.input->count) {
+        explicit Curve(const cgltf_animation_sampler& sampler, const std::size_t offset = 0,
+                       const std::size_t stride = 1)
+            : m_values(*sampler.output), m_interpolation(sampler.interpolation), m_offset(offset), m_stride(stride),
+              m_times(sampler.input->count) {
             for (cgltf_size i = 0; i < m_times.size(); ++i)
                 cgltf_accessor_read_float(sampler.input, i, &m_times[i], 1);
         }
@@ -85,7 +91,7 @@ namespace star::resources {
       private:
         [[nodiscard]] Vector4 value(const std::size_t index) const {
             f32 v[4]{};
-            cgltf_accessor_read_float(&m_values, index, v, m_values.type == cgltf_type_vec4 ? 4 : 3);
+            cgltf_accessor_read_float(&m_values, index * m_stride + m_offset, v, cgltf_num_components(m_values.type));
             return {v[0], v[1], v[2], v[3]};
         }
 
@@ -99,6 +105,8 @@ namespace star::resources {
 
         const cgltf_accessor& m_values;
         cgltf_interpolation_type m_interpolation;
+        std::size_t m_offset;
+        std::size_t m_stride;
         std::vector<f32> m_times;
     };
 
@@ -142,11 +150,62 @@ namespace star::resources {
                 include(joint);
         for (const auto& animation : std::span{data.animations, data.animations_count})
             for (const auto& channel : std::span{animation.channels, animation.channels_count})
-                if (channel.target_path != cgltf_animation_path_type_weights)
-                    include(channel.target_node);
+                include(channel.target_node);
         for (const auto& node : std::span{data.nodes, data.nodes_count})
             if (!node.parent && has(node))
                 add_joint(node, -1);
+        for (const auto& mesh : std::span{data.meshes, data.meshes_count})
+            add_morphs(mesh);
+    }
+
+    static std::size_t morph_count(const cgltf_mesh& mesh) {
+        return mesh.primitives_count > 0 ? mesh.primitives[0].targets_count : 0;
+    }
+
+    static std::string morph_name(const cgltf_mesh& mesh, const std::size_t index) {
+        if (index < mesh.target_names_count && mesh.target_names[index] && *mesh.target_names[index])
+            return mesh.target_names[index];
+        return std::string{mesh.name && *mesh.name ? mesh.name : "Morph"} + " " + std::to_string(index + 1);
+    }
+
+    static f32 rest_weight(const cgltf_mesh& mesh, const std::size_t index) {
+        return index < mesh.weights_count ? mesh.weights[index] : 0.0f;
+    }
+
+    void RigReader::add_morphs(const cgltf_mesh& mesh) {
+        for (std::size_t i = 0; i < morph_count(mesh); ++i)
+            if (auto name = morph_name(mesh, i); !std::ranges::contains(m_morphs, name, &RigMorph::name))
+                m_morphs.push_back({std::move(name), rest_weight(mesh, i)});
+    }
+
+    std::vector<Morph> read_morphs(const cgltf_mesh& mesh, const cgltf_primitive& primitive) {
+        constexpr f32 SMALLEST_MOVE = 1e-6f;
+        std::vector<Morph> morphs;
+        for (std::size_t i = 0; i < primitive.targets_count; ++i) {
+            const cgltf_accessor* positions = nullptr;
+            const cgltf_accessor* normals = nullptr;
+            const auto& target = primitive.targets[i];
+            for (const auto& attribute : std::span{target.attributes, target.attributes_count}) {
+                if (attribute.type == cgltf_attribute_type_position)
+                    positions = attribute.data;
+                else if (attribute.type == cgltf_attribute_type_normal)
+                    normals = attribute.data;
+            }
+            auto& morph = morphs.emplace_back(Morph{.name = morph_name(mesh, i), .weight = rest_weight(mesh, i)});
+            for (cgltf_size vertex = 0; positions && vertex < positions->count; ++vertex) {
+                f32 position[3]{};
+                f32 normal[3]{};
+                cgltf_accessor_read_float(positions, vertex, position, 3);
+                if (normals)
+                    cgltf_accessor_read_float(normals, vertex, normal, 3);
+                const MovedVertex moved{static_cast<u32>(vertex),
+                                        {position[0], position[1], position[2]},
+                                        {normal[0], normal[1], normal[2]}};
+                if (moved.position.length_squared() + moved.normal.length_squared() > SMALLEST_MOVE * SMALLEST_MOVE)
+                    morph.moved.push_back(moved);
+            }
+        }
+        return morphs;
     }
 
     std::size_t RigReader::index_of(const cgltf_node& node) const {
@@ -178,7 +237,7 @@ namespace star::resources {
     std::optional<Rig> RigReader::read() const {
         if (m_joints.empty())
             return std::nullopt;
-        Rig rig{.joints = m_joints};
+        Rig rig{.joints = m_joints, .morphs = m_morphs};
         std::unordered_set<std::string> used;
         for (cgltf_size i = 0; i < m_data.animations_count; ++i) {
             const auto& animation = m_data.animations[i];
@@ -190,32 +249,57 @@ namespace star::resources {
     }
 
     Clip RigReader::read_clip(const cgltf_animation& animation, const std::string& name) const {
+        struct Channel {
+            const cgltf_animation_channel* source{nullptr};
+            std::size_t morph{0};
+        };
+
         std::vector<Curve> curves;
-        std::vector<const cgltf_animation_channel*> channels;
+        std::vector<Channel> channels;
         Clip clip{.name = name};
         for (const auto& channel : std::span{animation.channels, animation.channels_count}) {
             if (!channel.target_node || !channel.sampler->input || !channel.sampler->output ||
-                channel.sampler->input->count == 0 || channel.target_path == cgltf_animation_path_type_weights)
+                channel.sampler->input->count == 0)
                 continue;
-            channels.push_back(&channel);
-            curves.emplace_back(*channel.sampler);
-            clip.seconds = std::max(clip.seconds, curves.back().times().back());
+            if (channel.target_path != cgltf_animation_path_type_weights) {
+                channels.push_back({&channel});
+                curves.emplace_back(*channel.sampler);
+            } else if (const auto* mesh = channel.target_node->mesh) {
+                for (std::size_t morph = 0; morph < morph_count(*mesh); ++morph) {
+                    channels.push_back({&channel, morph});
+                    curves.emplace_back(*channel.sampler, morph, morph_count(*mesh));
+                }
+            }
+            if (!curves.empty())
+                clip.seconds = std::max(clip.seconds, curves.back().times().back());
         }
 
         const f32 rate = frame_rate_of(curves);
         clip.frame_count = std::max(static_cast<u32>(std::lround(clip.seconds * rate)), 1u) + 1;
         std::vector<i32> track_of(m_joints.size(), -1);
+        const auto time_of = [&clip](const u32 frame) {
+            return clip.seconds * static_cast<f32>(frame) / static_cast<f32>(clip.frame_count - 1);
+        };
         for (std::size_t i = 0; i < channels.size(); ++i) {
-            const auto joint = static_cast<u32>(m_joint_of_node[index_of(*channels[i]->target_node)]);
+            const auto& [channel, morph] = channels[i];
+            if (channel->target_path == cgltf_animation_path_type_weights) {
+                const auto wanted = morph_name(*channel->target_node->mesh, morph);
+                const auto place = std::ranges::find(m_morphs, wanted, &RigMorph::name) - m_morphs.begin();
+                auto& track = clip.morph_tracks.emplace_back(MorphTrack{.morph = static_cast<u32>(place)});
+                for (u32 frame = 0; frame < clip.frame_count; ++frame)
+                    track.weights.push_back(curves[i].at(time_of(frame)).x);
+                drop_repeated(track.weights);
+                continue;
+            }
+            const auto joint = static_cast<u32>(m_joint_of_node[index_of(*channel->target_node)]);
             if (track_of[joint] < 0) {
                 track_of[joint] = static_cast<i32>(clip.tracks.size());
                 clip.tracks.push_back({.joint = joint});
             }
             auto& track = clip.tracks[static_cast<std::size_t>(track_of[joint])];
             for (u32 frame = 0; frame < clip.frame_count; ++frame) {
-                const f32 time = clip.seconds * static_cast<f32>(frame) / static_cast<f32>(clip.frame_count - 1);
-                const Vector4 value = curves[i].at(time);
-                switch (channels[i]->target_path) {
+                const Vector4 value = curves[i].at(time_of(frame));
+                switch (channel->target_path) {
                     case cgltf_animation_path_type_translation:
                         track.positions.emplace_back(value.x, value.y, value.z);
                         break;

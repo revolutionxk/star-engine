@@ -214,6 +214,10 @@ namespace star::animation {
                 return;
             PoseSample layer;
             m_layer->write(frame, layer);
+            const auto rest_morphs = frame.rig.rest_morphs();
+            for (std::size_t i = 0; i < out.morphs.size(); ++i)
+                out.morphs[i] +=
+                    (layer.morphs[i] - (m_adds ? rest_morphs[i] : out.morphs[i])) * m_strength * layer.presence;
             for (std::size_t i = 0; i < out.joints.size(); ++i) {
                 const f32 amount = m_strength * layer.presence * m_mask[i];
                 if (amount <= 0.0f)

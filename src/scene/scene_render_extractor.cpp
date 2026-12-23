@@ -16,6 +16,7 @@
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/sky/sun.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/morphing.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/skinning.hpp"
 
@@ -193,44 +194,52 @@ namespace star::scene {
         });
 
         out.renderables.reserve(64);
-        m_cache->renderables.each(
-            [&](const flecs::entity e, const components::MeshRenderer& mr, const components::Transform&) {
-                if (!mr.visible || !mr.mesh.is_valid()) {
-                    return;
-                }
-                const WorldPose pose = QueryCache::world_pose(e, poses);
+        m_cache->renderables.each([&](const flecs::entity e, const components::MeshRenderer& mr,
+                                      const components::Transform&) {
+            if (!mr.visible || !mr.mesh.is_valid()) {
+                return;
+            }
+            const WorldPose pose = QueryCache::world_pose(e, poses);
 
-                rendering::RenderableSnapshot snap;
-                snap.model_matrix = pose.matrix;
-                snap.world_position = pose.position();
-                snap.entity_id = e.id();
-                snap.mesh = mr.mesh;
-                snap.material = mr.material;
-                snap.layer = mr.layer;
-                snap.cast_shadow = mr.cast_shadow;
-                snap.receive_shadow = mr.receive_shadow;
-                if (m_resources) {
-                    if (const auto* mesh = m_resources->get(mr.mesh)) {
-                        snap.bounds = mesh->bounds;
-                        snap.has_bounds = true;
-                        if (const auto skinned = m_cache->skinning.skin(ecs::Entity{e}, mr.mesh, *m_resources)) {
-                            const auto body = QueryCache::world_pose(skinned->body.native(), poses);
-                            snap.model_matrix = body.matrix;
-                            snap.world_position = body.position();
-                            snap.bounds = skinned->bounds;
-                            snap.first_joint = static_cast<u32>(out.joints.size());
-                            snap.joint_count = static_cast<u32>(skinned->joints.size());
-                            out.joints.insert(out.joints.end(), skinned->joints.begin(), skinned->joints.end());
-                        }
+            rendering::RenderableSnapshot snap;
+            snap.model_matrix = pose.matrix;
+            snap.world_position = pose.position();
+            snap.entity_id = e.id();
+            snap.mesh = mr.mesh;
+            snap.material = mr.material;
+            snap.layer = mr.layer;
+            snap.cast_shadow = mr.cast_shadow;
+            snap.receive_shadow = mr.receive_shadow;
+            if (m_resources) {
+                if (const auto* mesh = m_resources->get(mr.mesh)) {
+                    snap.bounds = mesh->bounds;
+                    snap.has_bounds = true;
+                    snap.can_deform = !mesh->morphs.empty();
+                    if (const auto skinned = m_cache->skinning.skin(ecs::Entity{e}, mr.mesh, *m_resources)) {
+                        const auto body = QueryCache::world_pose(skinned->body.native(), poses);
+                        snap.model_matrix = body.matrix;
+                        snap.world_position = body.position();
+                        snap.bounds = skinned->bounds;
+                        snap.can_deform = true;
+                        snap.first_joint = static_cast<u32>(out.joints.size());
+                        snap.joint_count = static_cast<u32>(skinned->joints.size());
+                        out.joints.insert(out.joints.end(), skinned->joints.begin(), skinned->joints.end());
+                    }
+                    if (!mesh->morphs.empty()) {
+                        const auto offsets = morph_offsets(*mesh, morph_weights(ecs::Entity{e}, *mesh, *m_resources));
+                        snap.first_offset = static_cast<u32>(out.offsets.size());
+                        snap.offset_count = static_cast<u32>(offsets.size());
+                        out.offsets.insert(out.offsets.end(), offsets.begin(), offsets.end());
                     }
                 }
-                if (const auto* mi = e.try_get<components::MaterialInstance>()) {
-                    snap.parameters = mi->parameters;
-                    if (mi->material.is_valid()) {
-                        snap.material = mi->material;
-                    }
+            }
+            if (const auto* mi = e.try_get<components::MaterialInstance>()) {
+                snap.parameters = mi->parameters;
+                if (mi->material.is_valid()) {
+                    snap.material = mi->material;
                 }
-                out.renderables.push_back(std::move(snap));
-            });
+            }
+            out.renderables.push_back(std::move(snap));
+        });
     }
 } // namespace star::scene

@@ -40,6 +40,36 @@ vec3 turned(Skin skin, vec3 direction)
     return vec3(dot(skin.rowX.xyz, direction), dot(skin.rowY.xyz, direction), dot(skin.rowZ.xyz, direction));
 }
 
+struct Shape
+{
+    vec3 position;
+    vec3 normal;
+    vec3 tangent;
+};
+
+Shape deformed(float deformation, int vertexIndex, vec4 joints, vec4 weights, vec3 position, vec3 normal, vec3 tangent)
+{
+    Shape shape;
+    shape.position = position;
+    shape.normal = normal;
+    shape.tangent = tangent;
+    vec4 parts = tableTexel(int(deformation));
+    if (parts.y > 0.0)
+    {
+        int texel = int(parts.y) + vertexIndex * 2;
+        shape.position += tableTexel(texel).xyz;
+        shape.normal = normalize(shape.normal + tableTexel(texel + 1).xyz);
+    }
+    if (parts.x > 0.0)
+    {
+        Skin skin = skinAt(parts.x, joints, weights);
+        shape.position = placed(skin.rowX, skin.rowY, skin.rowZ, shape.position);
+        shape.normal = normalize(turned(skin, shape.normal));
+        shape.tangent = turned(skin, tangent);
+    }
+    return shape;
+}
+
 Vertex vertexAt(vec3 position, vec3 normal, vec2 uv, float time)
 {
     Vertex result;

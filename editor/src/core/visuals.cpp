@@ -92,6 +92,8 @@ namespace star::editor {
             return {"person-standing", "k"};
         if (name == "Attachment")
             return {"bone", "k"};
+        if (name == "Morphs")
+            return {"sliders-horizontal", "k"};
         if (name == "RigidBody")
             return {"weight", "m"};
         if (name == "Collider")
@@ -106,7 +108,7 @@ namespace star::editor {
             return "Physics";
         if (name == "UiScreen")
             return "Interface";
-        if (name == "Animator" || name == "Attachment")
+        if (name == "Animator" || name == "Attachment" || name == "Morphs")
             return "Animation";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||

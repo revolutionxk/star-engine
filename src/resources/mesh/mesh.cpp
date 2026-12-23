@@ -7,6 +7,9 @@ namespace star::resources {
         auto box = AABB::from_point(vertices.front().position);
         for (const auto& vertex : vertices)
             box.expand(vertex.position);
+        for (const auto& morph : morphs)
+            for (const auto& moved : morph.moved)
+                box.expand(vertices[moved.vertex].position + moved.position);
         return box;
     }
 

@@ -24,6 +24,7 @@ namespace star::resources {
         std::vector<Handle<Material>> materials;
         Handle<Rig> rig;
         std::vector<std::string> clips;
+        bool has_morphs{false};
     };
 
     [[nodiscard]] std::vector<std::string> part_names(const RawModel& model);

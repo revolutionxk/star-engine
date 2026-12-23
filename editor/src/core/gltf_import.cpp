@@ -6,6 +6,7 @@
 
 #include "star/animation/components/animator.hpp"
 #include "star/animation/components/attachment.hpp"
+#include "star/animation/components/morphs.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/import/gltf_importer.hpp"
@@ -86,6 +87,8 @@ namespace star::editor {
         if (model.rig.is_valid())
             container.set<components::Animator>(
                 {.rig = model.rig, .clip = model.clips.empty() ? std::string{} : model.clips.front()});
+        if (model.has_morphs)
+            container.set<components::Morphs>({});
         ModelSpawner spawner{scene, model, container};
         for (const u32 root : model.roots)
             spawner.spawn(root, container);

@@ -5,7 +5,7 @@ set(STUDIO_HASH 469abc5e6035b6c450bae8adbb448f8d1fa7c51d9e384e501516c28352c91b58
 
 set(ASSETS "${CMAKE_CURRENT_LIST_DIR}/Assets")
 set(DOWNLOADS "${CMAKE_CURRENT_LIST_DIR}/Cache/glTF-Sample-Assets")
-set(SINGLE_FILES AlphaBlendModeTest BoomBox CesiumMan Fox Lantern NormalTangentMirrorTest WaterBottle)
+set(SINGLE_FILES AlphaBlendModeTest BoomBox CesiumMan Fox Lantern MorphStressTest NormalTangentMirrorTest WaterBottle)
 
 function(git)
     execute_process(COMMAND git ${ARGN} WORKING_DIRECTORY "${DOWNLOADS}" COMMAND_ERROR_IS_FATAL ANY)

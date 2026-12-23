@@ -35,7 +35,7 @@ namespace star::rendering {
     u64 ReflectionProbePass::look_of(const RenderScene& scene) const {
         Hasher look;
         for (const auto& object : scene.renderables) {
-            if (object.is_skinned())
+            if (object.can_deform)
                 continue;
             look.add(object.mesh);
             look.add(object.model_matrix);

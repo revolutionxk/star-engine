@@ -6,6 +6,7 @@
 #include "star/core/types.hpp"
 #include "star/graphics/vertex.hpp"
 #include "star/math/math.hpp"
+#include "star/resources/mesh/morph.hpp"
 #include "star/resources/mesh/skin.hpp"
 
 namespace star::graphics {
@@ -17,6 +18,7 @@ namespace star::resources {
         std::vector<graphics::Vertex> vertices;
         std::vector<u32> indices;
         Skin skin;
+        std::vector<Morph> morphs;
 
         Handle<graphics::Buffer> vertex_buffer;
         Handle<graphics::Buffer> index_buffer;

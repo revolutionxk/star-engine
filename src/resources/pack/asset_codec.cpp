@@ -34,6 +34,13 @@ namespace star::resources {
         out.write_array(mesh.skin.inverse_binds);
         out.write_array(mesh.skin.bounds);
         out.write_array(mesh.skin.vertices);
+        out.write(static_cast<u32>(mesh.morphs.size()));
+        for (const auto& morph : mesh.morphs) {
+            out.write_string(morph.name);
+            out.write(morph.weight);
+            out.write(static_cast<u32>(morph.moved.size()));
+            out.write_array(morph.moved);
+        }
         return out.take();
     }
 
@@ -54,6 +61,22 @@ namespace star::resources {
                 }));
     }
 
+    static bool read_morphs(ByteReader& in, const u32 vertex_count, std::vector<Morph>& morphs) {
+        u32 morph_count = 0;
+        if (!in.read(morph_count))
+            return false;
+        for (u32 i = 0; i < morph_count; ++i) {
+            auto& morph = morphs.emplace_back();
+            u32 moved_count = 0;
+            if (!in.read_string(morph.name) || !in.read(morph.weight) || !in.read(moved_count) ||
+                !in.read_array(morph.moved, moved_count) ||
+                std::ranges::any_of(morph.moved,
+                                    [vertex_count](const MovedVertex& moved) { return moved.vertex >= vertex_count; }))
+                return false;
+        }
+        return true;
+    }
+
     std::optional<RawMesh> decode_mesh(const std::span<const u8> bytes) {
         ByteReader in{bytes};
         u32 stride = 0;
@@ -64,7 +87,7 @@ namespace star::resources {
 
         RawMesh mesh;
         if (!in.read_array(mesh.vertices, vertex_count) || !in.read_array(mesh.indices, index_count) ||
-            !read_skin(in, vertex_count, mesh.skin) || !in.at_end())
+            !read_skin(in, vertex_count, mesh.skin) || !read_morphs(in, vertex_count, mesh.morphs) || !in.at_end())
             return std::nullopt;
         if (std::ranges::any_of(mesh.indices, [vertex_count](const u32 index) { return index >= vertex_count; }))
             return std::nullopt;
@@ -91,6 +114,11 @@ namespace star::resources {
             out.write(joint.parent);
             out.write(joint.rest);
         }
+        out.write(static_cast<u32>(rig.morphs.size()));
+        for (const auto& morph : rig.morphs) {
+            out.write_string(morph.name);
+            out.write(morph.rest);
+        }
         out.write(static_cast<u32>(rig.clips.size()));
         for (const auto& clip : rig.clips) {
             out.write_string(clip.name);
@@ -102,6 +130,11 @@ namespace star::resources {
                 write_frames(out, track.positions);
                 write_frames(out, track.rotations);
                 write_frames(out, track.scales);
+            }
+            out.write(static_cast<u32>(clip.morph_tracks.size()));
+            for (const auto& track : clip.morph_tracks) {
+                out.write(track.morph);
+                write_frames(out, track.weights);
             }
         }
         return out.take();
@@ -120,6 +153,14 @@ namespace star::resources {
                 joint.parent >= static_cast<i32>(i))
                 return std::nullopt;
         }
+        u32 morph_count = 0;
+        if (!in.read(morph_count))
+            return std::nullopt;
+        for (u32 i = 0; i < morph_count; ++i) {
+            auto& morph = rig.morphs.emplace_back();
+            if (!in.read_string(morph.name) || !in.read(morph.rest))
+                return std::nullopt;
+        }
         if (!in.read(clip_count))
             return std::nullopt;
         for (u32 i = 0; i < clip_count; ++i) {
@@ -134,6 +175,14 @@ namespace star::resources {
                     !read_frames(in, clip.frame_count, track.positions) ||
                     !read_frames(in, clip.frame_count, track.rotations) ||
                     !read_frames(in, clip.frame_count, track.scales))
+                    return std::nullopt;
+            }
+            if (!in.read(track_count))
+                return std::nullopt;
+            for (u32 k = 0; k < track_count; ++k) {
+                auto& track = clip.morph_tracks.emplace_back();
+                if (!in.read(track.morph) || track.morph >= morph_count ||
+                    !read_frames(in, clip.frame_count, track.weights))
                     return std::nullopt;
             }
         }

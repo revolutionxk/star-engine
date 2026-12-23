@@ -80,37 +80,46 @@ namespace star::rendering {
                                    renderable.receive_shadow ? 1.0f : 0.0f, material.double_sided ? 1.0f : 0.0f);
     }
 
-    f32 DrawList::write_skin(const std::vector<Vector4>& rows) {
+    f32 DrawList::write_rows(const std::vector<Vector4>& rows) {
+        if (rows.empty())
+            return 0.0f;
         const auto first = static_cast<f32>(m_object_data.size());
         m_object_data.insert(m_object_data.end(), rows.begin(), rows.end());
         return first;
     }
 
-    void DrawList::write_skins(const RenderScene& scene) {
+    void DrawList::write_deformations(const RenderScene& scene) {
         for (auto& item : m_items) {
-            const auto* renderable = m_skinned[item.object];
+            const auto* renderable = m_deformed[item.object];
             if (!renderable)
                 continue;
-            auto& rows = m_skins[renderable->entity_id];
+            auto& now = m_deformations[renderable->entity_id];
             for (u32 i = 0; i < renderable->joint_count; ++i)
                 for (const auto& row : rows_of(scene.joints[renderable->first_joint + i]))
-                    rows.push_back(row);
-            const auto before = m_skins_before.find(renderable->entity_id);
-            item.skin = write_skin(rows);
-            item.skin_before = before != m_skins_before.end() && before->second.size() == rows.size()
-                                   ? write_skin(before->second)
-                                   : item.skin;
+                    now.joints.push_back(row);
+            const auto first = scene.offsets.begin() + renderable->first_offset;
+            now.offsets.assign(first, first + renderable->offset_count);
+
+            const auto known = m_deformations_before.find(renderable->entity_id);
+            const auto* before = known != m_deformations_before.end() ? &known->second : &now;
+            const f32 joints = write_rows(now.joints);
+            const f32 offsets = write_rows(now.offsets);
+            const f32 joints_before =
+                before != &now && before->joints.size() == now.joints.size() ? write_rows(before->joints) : joints;
+            const f32 offsets_before = before != &now ? write_rows(before->offsets) : offsets;
+            item.deformation = write_rows({{joints, offsets, 0.0f, 0.0f}});
+            item.deformation_before = write_rows({{joints_before, offsets_before, 0.0f, 0.0f}});
         }
     }
 
     void DrawList::build(const RenderScene& scene, const resources::ResourceManager& resources) {
         m_places_before.swap(m_places);
         m_places.clear();
-        m_skins_before.swap(m_skins);
-        m_skins.clear();
+        m_deformations_before.swap(m_deformations);
+        m_deformations.clear();
         m_items.clear();
         m_entities.clear();
-        m_skinned.clear();
+        m_deformed.clear();
         m_object_data.clear();
 
         const auto* plain = resources.get(resources.default_material());
@@ -139,10 +148,10 @@ namespace star::rendering {
                 item.parameters = &renderable.parameters;
             write_object(renderable, item);
             m_entities.push_back(renderable.entity_id);
-            m_skinned.push_back(renderable.is_skinned() ? &renderable : nullptr);
+            m_deformed.push_back(renderable.is_deformed() ? &renderable : nullptr);
             m_items.push_back(item);
         }
-        write_skins(scene);
+        write_deformations(scene);
 
         std::ranges::sort(m_items, {}, [](const DrawItem& item) {
             return std::tuple{item.layer, item.mesh, item.material, item.is_mirrored, item.object};

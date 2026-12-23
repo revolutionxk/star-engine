@@ -101,12 +101,12 @@ namespace star::editor {
         ui::on(*m_board, "dblclick", [this](Rml::Event& event) { double_click(ui::mouse_of(event)); });
         ui::on(*m_board, "mousescroll", [this](Rml::Event& event) { scroll(event); });
         ui::on(*m_board, "mousemove", [this](Rml::Event& event) {
-            if (m_right)
-                press_right(ui::mouse_of(event));
+            if (m_side_press)
+                pan_with(*m_side_press, ui::mouse_of(event));
         });
         ui::on(*m_board, "mouseup", [this](Rml::Event& event) {
             if (event.GetParameter("button", 0) != 0)
-                release_right(ui::mouse_of(event));
+                release_side(ui::mouse_of(event));
             else if (m_gesture && !m_gesture->has_moved)
                 release_board();
         });
@@ -170,9 +170,8 @@ namespace star::editor {
         const auto mouse = ui::mouse_of(event);
         if (!m_document.graph())
             return;
-        if (event.GetParameter("button", 0) != 0) {
-            m_right = Gesture{.pressed = mouse, .mouse = mouse, .view = m_view.origin};
-            m_right->item = static_cast<u32>(event.GetParameter("button", 0));
+        if (const int button = event.GetParameter("button", 0); button != 0) {
+            m_side_press = SidePress{.button = button, .pressed = mouse, .view = m_view.origin};
             return;
         }
         const bool adds = event.GetParameter("shift_key", 0) != 0;
@@ -235,7 +234,8 @@ namespace star::editor {
                     const auto* item = m_layout.find(gesture.item);
                     const u32 source = item ? item->pins[gesture.pin].from : 0;
                     if (source != 0) {
-                        m_document.change([&](AnimationGraph&) { disconnect(*poses(), source); });
+                        m_document.begin();
+                        disconnect(*poses(), source);
                         gesture.item = source;
                         gesture.starts_at_input = false;
                     }
@@ -276,6 +276,7 @@ namespace star::editor {
             m_document.commit_move();
         } else if (gesture.kind == Gesture::Kind::Wire) {
             finish_wire();
+            m_document.change([](AnimationGraph&) {});
         } else if (gesture.kind == Gesture::Kind::Frame) {
             const Vector2 a = place_at(gesture.pressed), b = place_at(gesture.mouse);
             const Vector2 low{std::min(a.x, b.x), std::min(a.y, b.y)};
@@ -311,17 +312,16 @@ namespace star::editor {
         }
     }
 
-    void GraphPanel::press_right(const Vector2& mouse) {
-        m_right->mouse = mouse;
-        const Vector2 way = mouse - m_right->pressed;
-        m_right->has_moved |= way.length() > START_OF_DRAG * ui::scale_of(*m_board);
-        if (m_right->has_moved)
-            m_view.origin = m_right->view - way / units();
+    void GraphPanel::pan_with(SidePress& press, const Vector2& mouse) {
+        const Vector2 way = mouse - press.pressed;
+        press.has_moved |= way.length() > START_OF_DRAG * ui::scale_of(*m_board);
+        if (press.has_moved)
+            m_view.origin = press.view - way / units();
     }
 
-    void GraphPanel::release_right(const Vector2& mouse) {
-        const auto right = std::exchange(m_right, std::nullopt);
-        if (right && !right->has_moved && right->item == ui::RIGHT_BUTTON)
+    void GraphPanel::release_side(const Vector2& mouse) {
+        const auto press = std::exchange(m_side_press, std::nullopt);
+        if (press && !press->has_moved && press->button == ui::RIGHT_BUTTON)
             open_menu(mouse);
     }
 
@@ -580,7 +580,10 @@ namespace star::editor {
         if (!target.is_valid() && uses(m_target, graph))
             target = m_target;
         if (!target.is_valid())
-            target = user_below(m_editor.scene().root(), graph);
+            m_editor.scene().world().each<const components::Animator>([&](const ecs::Entity& entity, const auto&) {
+                if (!target.is_valid() && uses(entity, graph))
+                    target = entity;
+            });
         if (target != m_target)
             rewind_target();
         m_target = target;
@@ -791,8 +794,8 @@ namespace star::editor {
             frame({});
         }
         keep_selection_in_sight();
-        if (m_right && !m_board->IsPseudoClassSet("hover"))
-            m_right.reset();
+        if (m_side_press && !m_board->IsPseudoClassSet("hover"))
+            m_side_press.reset();
         show_parameters();
         show_trail();
         show_board();

@@ -42,6 +42,7 @@ namespace star::animation {
             if (!m_clip)
                 return;
             m_clip->sample(m_time, out.joints);
+            m_clip->sample_morphs(m_time, out.morphs);
             out.travel = m_travel;
             if (m_root) {
                 auto& position = out.joints[m_root->joint].position;

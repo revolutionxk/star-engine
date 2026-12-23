@@ -6,6 +6,7 @@
 
 #include <cgltf.h>
 
+#include "star/resources/mesh/morph.hpp"
 #include "star/resources/mesh/skin.hpp"
 #include "star/resources/rig/rig.hpp"
 
@@ -22,6 +23,7 @@ namespace star::resources {
       private:
         void include(const cgltf_node* node);
         void add_joint(const cgltf_node& node, i32 parent);
+        void add_morphs(const cgltf_mesh& mesh);
         [[nodiscard]] Clip read_clip(const cgltf_animation& animation, const std::string& name) const;
         [[nodiscard]] std::size_t index_of(const cgltf_node& node) const;
 
@@ -30,7 +32,9 @@ namespace star::resources {
         std::vector<bool> m_is_included;
         std::vector<i32> m_joint_of_node;
         std::vector<Joint> m_joints;
+        std::vector<RigMorph> m_morphs;
     };
 
     [[nodiscard]] JointPose pose_of(const cgltf_node& node);
+    [[nodiscard]] std::vector<Morph> read_morphs(const cgltf_mesh& mesh, const cgltf_primitive& primitive);
 } // namespace star::resources

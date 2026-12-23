@@ -398,8 +398,8 @@ namespace star::rendering {
                 if (end > begin && !same_batch(first, item, look))
                     break;
                 m_instances.insert(m_instances.end(), item.rows.begin(), item.rows.end());
-                m_instances.emplace_back(static_cast<f32>(item.object), look.flattens_near ? 1.0f : 0.0f, item.skin,
-                                         item.skin_before);
+                m_instances.emplace_back(static_cast<f32>(item.object), look.flattens_near ? 1.0f : 0.0f,
+                                         item.deformation, item.deformation_before);
             }
 
             const auto program = look.program.is_valid() ? look.program : program_for(first, look);

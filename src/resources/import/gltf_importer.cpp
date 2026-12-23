@@ -236,6 +236,19 @@ namespace star::resources {
         std::vector<Request> m_requests;
     };
 
+    static void make_room_for_morphs(RawMesh& mesh) {
+        if (mesh.skin.is_empty())
+            return;
+        for (const auto& morph : mesh.morphs)
+            for (const auto& moved : morph.moved) {
+                const auto& [joints, weights] = mesh.skin.vertices[moved.vertex];
+                const Vector3 place = mesh.vertices[moved.vertex].position + moved.position;
+                for (std::size_t i = 0; i < joints.size(); ++i)
+                    if (const auto joint = static_cast<std::size_t>(joints[i]); weights[i] > 0)
+                        mesh.skin.bounds[joint].expand(mesh.skin.inverse_binds[joint].transform_point(place));
+            }
+    }
+
     static AlphaMode alpha_mode_of(const cgltf_alpha_mode mode) {
         switch (mode) {
             case cgltf_alpha_mode_mask:
@@ -413,6 +426,8 @@ namespace star::resources {
 
                 if (mesh_skins[mi])
                     mesh.skin = rig_reader.read_skin(prim, *mesh_skins[mi]);
+                mesh.morphs = read_morphs(gmesh, prim);
+                make_room_for_morphs(mesh);
 
                 const auto mesh_index = static_cast<u32>(model.meshes.size());
                 model.meshes.push_back(std::move(mesh));
@@ -480,6 +495,7 @@ namespace star::resources {
                                     asset_part_uuid(model_uuid, material.name)));
         }
         for (const RawMesh& mesh : raw.meshes) {
+            model.has_morphs |= !mesh.morphs.empty();
             const auto existing = resources.find<Mesh>(mesh.name);
             model.meshes.push_back(
                 existing.is_valid() ? existing

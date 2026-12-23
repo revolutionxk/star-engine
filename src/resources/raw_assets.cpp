@@ -5,7 +5,10 @@
 
 namespace star::resources {
     Mesh to_mesh(RawMesh raw) {
-        return {.vertices = std::move(raw.vertices), .indices = std::move(raw.indices), .skin = std::move(raw.skin)};
+        return {.vertices = std::move(raw.vertices),
+                .indices = std::move(raw.indices),
+                .skin = std::move(raw.skin),
+                .morphs = std::move(raw.morphs)};
     }
 
     Texture to_texture(RawTexture raw) {

@@ -31,6 +31,7 @@
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/resources/sound/sound.hpp"
+#include "star/scene/components/terrain.hpp"
 #include "star/ui/components/ui_screen.hpp"
 #include "star/ui/dom.hpp"
 
@@ -61,6 +62,8 @@ namespace star::editor {
             return {"cloud", "b"};
         if (entity.has<components::Particles>())
             return {"sparkles", "o"};
+        if (entity.has<components::Terrain>())
+            return {"mountain", "o"};
         if (entity.has<components::Decal>())
             return {"stamp", "o"};
         if (entity.has<components::NavigationArea>())
@@ -107,6 +110,8 @@ namespace star::editor {
             return {"cloud", "b"};
         if (name == "Particles")
             return {"sparkles", "o"};
+        if (name == "Terrain")
+            return {"mountain", "o"};
         if (name == "Decal")
             return {"stamp", "o"};
         if (name == "NavigationArea" || name == "NavigationAgent")
@@ -158,7 +163,7 @@ namespace star::editor {
             return "Sound";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||
-            name == "PrimaryCamera" || name == "Particles" || name == "Decal" || name == "Clouds")
+            name == "PrimaryCamera" || name == "Particles" || name == "Decal" || name == "Clouds" || name == "Terrain")
             return "Rendering";
         if (name == "NavigationArea" || name == "NavigationAgent")
             return "Navigation";
@@ -199,6 +204,8 @@ namespace star::editor {
             return {"sparkles", "m"};
         if (is_any({project::layout::GRAPH_EXTENSION}))
             return {"workflow", "o"};
+        if (is_any({project::layout::TERRAIN_EXTENSION}))
+            return {"mountain", "o"};
         if (is_any({project::layout::SOUND_EXTENSION}))
             return {"audio-waveform", "b"};
         if (resources::is_sound_file(name))

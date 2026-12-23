@@ -20,6 +20,7 @@
 #include "core/scene_snapshot.hpp"
 #include "core/selection.hpp"
 #include "core/shader_watcher.hpp"
+#include "core/terrain_brush.hpp"
 #include "star/application/app_window.hpp"
 #include "star/resources/import/async_model_loader.hpp"
 #include "star/resources/source/asset_id.hpp"
@@ -120,6 +121,12 @@ namespace star::editor {
         void give_graph(const ecs::Entity& animated, const std::string& asset);
 
         [[nodiscard]] std::string create_sound(const std::string& clip);
+        [[nodiscard]] std::string create_terrain(const resources::Terrain& terrain);
+
+        [[nodiscard]] TerrainBrush& terrain_brush() noexcept {
+            return m_terrain_brush;
+        }
+
         [[nodiscard]] ecs::Entity spawn_sound(const std::string& asset, const ecs::Entity& parent);
         void give_sound(const ecs::Entity& entity, const std::string& asset);
         void hear(const std::string& asset);
@@ -210,6 +217,7 @@ namespace star::editor {
         Vector3 m_creation_point{};
         Selection m_selection;
         CommandStack m_commands;
+        TerrainBrush m_terrain_brush;
         Notifications m_notifications;
         EditorEvents m_events;
     };

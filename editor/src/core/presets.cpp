@@ -20,6 +20,7 @@
 #include "star/rendering/components/particles.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/components/terrain.hpp"
 #include "star/ui/components/ui_screen.hpp"
 
 namespace star::editor {
@@ -241,6 +242,9 @@ namespace star::editor {
               {"Fog", "cloud-fog", [](const PresetSource&) { return saved(components::Fog{}); }, false},
               {"Clouds", "cloud", [](const PresetSource&) { return saved(components::Clouds{}); }, false}}},
             {"Effects", "sparkles", effects()},
+            {"Ground",
+             "mountain",
+             {{"Terrain", "mountain", [](const PresetSource&) { return saved(components::Terrain{}); }, false}}},
             {"Decals",
              "stamp",
              {decal("Decal on the ground", Vector3::down(), {1.0f, 1.0f, 0.5f}),

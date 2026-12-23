@@ -376,6 +376,7 @@ namespace star::editor {
                                                            *scripts);
             m_gizmos.draw(debug);
         }
+        m_editor.terrain_brush().draw(selection.entity(), m_editor.resources(), debug);
         draw_selected_bounds(selection, m_editor.resources(), debug);
         draw_navigation(delta_time);
     }

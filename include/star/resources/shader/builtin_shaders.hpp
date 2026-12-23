@@ -7,6 +7,8 @@ namespace star::resources {
         Color,
         Geometry,
         GeometryMasked,
+        TerrainColor,
+        TerrainGeometry,
         ImGui,
         Sky,
         Skybox,

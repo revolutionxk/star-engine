@@ -76,6 +76,7 @@ namespace star::resources {
         remove_if<AnimationGraph>(from_project);
         remove_if<Sound>(from_project);
         remove_if<SoundClip>(from_project);
+        remove_if<Terrain>(from_project);
         remove_if<Texture>(from_project);
         remove_if<Shader>(from_project);
         m_asset_source = std::move(source);
@@ -223,6 +224,30 @@ namespace star::resources {
         if (!sound || sound->is_plain_file)
             return fail(AssetError::NotFound, id.name);
         if (const auto error = write_file(m_asset_root / id.name, sound_to_json(*sound, *this).dump(4)))
+            return fail(AssetError::WriteFailed, id.name, error.message());
+        return {};
+    }
+
+    Result<Handle<Terrain>, AssetError> ResourceManager::load_terrain(const AssetId& id) {
+        return load<Terrain>(id, {}, [this](const AssetId& asset) {
+            return m_asset_source->read_file(asset.name)
+                .and_then([&](const std::vector<u8>& bytes) -> Result<Handle<Terrain>, AssetError> {
+                    auto terrain = decode_terrain(bytes);
+                    if (!terrain)
+                        return fail(AssetError::Malformed, asset.name);
+                    return m_terrains.add(asset, std::move(*terrain));
+                });
+        });
+    }
+
+    Result<void, AssetError> ResourceManager::save_terrain(const Handle<Terrain> handle) const {
+        const auto* terrain = get(handle);
+        const auto id = id_of(handle);
+        if (!terrain)
+            return fail(AssetError::NotFound, id.name);
+        const auto bytes = encode_terrain(*terrain);
+        if (const auto error =
+                write_file(m_asset_root / id.name, {reinterpret_cast<const char*>(bytes.data()), bytes.size()}))
             return fail(AssetError::WriteFailed, id.name, error.message());
         return {};
     }
@@ -522,6 +547,20 @@ namespace star::resources {
                                                     create_embedded_program(m_device, BuiltinShader::Shadow),
                                                     create_embedded_program(m_device, BuiltinShader::ShadowMasked),
                                                 }});
+        const auto parameter = [](const char* name) { return ShaderParameter{.name = name}; };
+        m_terrain_shader =
+            m_shaders.add({.name = "__terrain_shader"},
+                          Shader{.programs =
+                                     {
+                                         create_embedded_program(m_device, BuiltinShader::TerrainColor),
+                                         create_embedded_program(m_device, BuiltinShader::TerrainGeometry),
+                                         create_embedded_program(m_device, BuiltinShader::TerrainGeometry),
+                                         create_embedded_program(m_device, BuiltinShader::Shadow),
+                                         create_embedded_program(m_device, BuiltinShader::ShadowMasked),
+                                     },
+                                 .parameters = {parameter("u_groundLook0"), parameter("u_groundLook1"),
+                                                parameter("u_groundLook2"), parameter("u_groundLook3"),
+                                                parameter("u_groundRepeats"), parameter("u_groundStyle")}});
         m_default_material = add("__default_material", Material{.shader = m_default_shader});
     }
 } // namespace star::resources

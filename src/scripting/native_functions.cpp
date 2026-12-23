@@ -33,6 +33,7 @@
 #include "star/rendering/debug_overlay.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound_asset.hpp"
+#include "star/scene/components/terrain.hpp"
 #include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
 #include "star/scene/scene.hpp"
@@ -679,6 +680,21 @@ namespace star::scripting {
     static const project::GameSettings& settings() {
         static const project::GameSettings DEFAULTS;
         return s_services.settings ? *s_services.settings : DEFAULTS;
+    }
+
+    static u8 terrain_surface(const u64 id, const Vector3* place, Vector3* surface, Vector3* normal) {
+        const auto entity = find_entity(id);
+        const auto* terrain = entity.is_valid() ? entity.get<components::Terrain>() : nullptr;
+        const auto* shape = terrain ? s_services.resources->get(terrain->terrain) : nullptr;
+        if (!shape)
+            return 0;
+        const resources::TerrainPlace ground{*shape, ecs::world_position(entity), terrain->size, terrain->height};
+        const auto found = ground.surface_under(*place);
+        if (!found)
+            return 0;
+        *surface = *found;
+        *normal = ground.normal_under(*place);
+        return 1;
     }
 
     static i32 layer_index(const char* name) {

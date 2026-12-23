@@ -10,6 +10,7 @@
 // clang-format off
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
+#include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/ScaledShape.h>
@@ -91,10 +92,29 @@ namespace star::physics {
                 const auto scaled = shape->ScaleShape(scale);
                 return scaled.IsValid() ? RefConst<Shape>{scaled.Get()} : shape;
             }
+            case ColliderShape::Ground:
+                return ground(collider);
             case ColliderShape::Box:
                 break;
         }
         return box(collider.half_extents);
+    }
+
+    RefConst<Shape> CollisionShapes::ground(const ColliderDesc& collider) const {
+        const auto* terrain = m_resources ? m_resources->get(collider.terrain) : nullptr;
+        if (!terrain || terrain->side == 0)
+            return {};
+        const u32 side = terrain->side + 1;
+        Array<float> heights(static_cast<std::size_t>(side) * side, HeightFieldShapeConstants::cNoCollisionValue);
+        for (u32 z = 0; z < terrain->side; ++z)
+            for (u32 x = 0; x < terrain->side; ++x)
+                heights[static_cast<std::size_t>(z) * side + x] = terrain->height(x, z);
+        const auto& size = collider.half_extents;
+        const f32 step = 2.0f * usable(size.x) / static_cast<f32>(terrain->side - 1);
+        HeightFieldShapeSettings settings{heights.data(), Vec3(-size.x, 0.0f, -size.z),
+                                          Vec3(step, 2.0f * usable(size.y), step), side};
+        const auto shape = settings.Create();
+        return shape.IsValid() ? RefConst<Shape>{shape.Get()} : RefConst<Shape>{};
     }
 
     RefConst<Shape> CollisionShapes::whole(const std::vector<ColliderDesc>& colliders, const bool can_be_hollow) {

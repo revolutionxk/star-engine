@@ -296,6 +296,22 @@ namespace star::editor {
         return project.to_relative(file).generic_string();
     }
 
+    std::string EditorWindow::create_terrain(const resources::Terrain& terrain) {
+        const auto& project = *m_projects.active();
+        const auto file = project::free_path(project.root() / project::layout::TERRAINS, scene_title(),
+                                             project::layout::TERRAIN_EXTENSION);
+        const auto bytes = encode_terrain(terrain);
+        std::error_code failure;
+        std::filesystem::create_directories(file.parent_path(), failure);
+        if (!failure)
+            failure = write_file(file, {reinterpret_cast<const char*>(bytes.data()), bytes.size()});
+        if (failure) {
+            m_notifications.error("The terrain was not created", failure.message());
+            return {};
+        }
+        return project.to_relative(file).generic_string();
+    }
+
     std::string EditorWindow::create_sound(const std::string& clip) {
         const auto& project = *m_projects.active();
         const auto file =

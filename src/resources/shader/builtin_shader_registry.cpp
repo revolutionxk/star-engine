@@ -18,6 +18,8 @@ namespace star::resources {
         {BuiltinShader::Color, BGFX_EMBEDDED_SHADER(v_surface), BGFX_EMBEDDED_SHADER(f_color)},
         {BuiltinShader::Geometry, BGFX_EMBEDDED_SHADER(v_surface), BGFX_EMBEDDED_SHADER(f_geometry)},
         {BuiltinShader::GeometryMasked, BGFX_EMBEDDED_SHADER(v_surface), BGFX_EMBEDDED_SHADER(f_geometry_masked)},
+        {BuiltinShader::TerrainColor, BGFX_EMBEDDED_SHADER(v_surface), BGFX_EMBEDDED_SHADER(f_terrain_color)},
+        {BuiltinShader::TerrainGeometry, BGFX_EMBEDDED_SHADER(v_surface), BGFX_EMBEDDED_SHADER(f_terrain_geometry)},
         {BuiltinShader::ImGui, BGFX_EMBEDDED_SHADER(v_imgui), BGFX_EMBEDDED_SHADER(f_imgui)},
         {BuiltinShader::Sky, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_sky)},
         {BuiltinShader::Skybox, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_skybox)},

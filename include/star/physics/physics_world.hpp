@@ -13,6 +13,7 @@
 
 namespace star::resources {
     struct Mesh;
+    struct Terrain;
     class ResourceManager;
 } // namespace star::resources
 
@@ -29,6 +30,7 @@ namespace star::physics {
         Capsule,
         Hull,
         Mesh,
+        Ground,
     };
 
     using BodyHandle = u32;
@@ -41,6 +43,8 @@ namespace star::physics {
         f32 half_height = 0.5f;
         Handle<resources::Mesh> mesh{};
         Vector3 mesh_scale{1.0f, 1.0f, 1.0f};
+        Handle<resources::Terrain> terrain{};
+        u32 terrain_revision{0};
 
         Vector3 position{};
         Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};

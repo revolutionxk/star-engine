@@ -5,6 +5,7 @@
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/mesh/mesh.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/components/terrain.hpp"
 #include "star/scene/skinning.hpp"
 
 namespace star::scene {
@@ -48,6 +49,17 @@ namespace star::scene {
                                           .point = ray.at(reach),
                                           .normal = normal.dot(ray.direction) > 0.0f ? -normal : normal,
                                           .distance = reach};
+            }
+        });
+        world.each<const components::Terrain>([&](const ecs::Entity& entity, const components::Terrain& terrain) {
+            const auto* shape = resources.get(terrain.terrain);
+            if (!shape || belongs_to(entity, options.ignored))
+                return;
+            const resources::TerrainPlace ground{*shape, ecs::world_position(entity), terrain.size, terrain.height};
+            if (const auto point = ground.hit_by(ray, reach)) {
+                reach = point->distance_to(ray.origin);
+                nearest = ecs::RaycastHit{
+                    .entity = entity, .point = *point, .normal = ground.normal_under(*point), .distance = reach};
             }
         });
         return nearest;

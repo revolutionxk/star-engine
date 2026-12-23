@@ -44,6 +44,7 @@ namespace star::physics {
         };
 
         [[nodiscard]] JPH::RefConst<JPH::Shape> single(const ColliderDesc& collider, bool can_be_hollow);
+        [[nodiscard]] JPH::RefConst<JPH::Shape> ground(const ColliderDesc& collider) const;
         [[nodiscard]] JPH::RefConst<JPH::Shape> cooked(Handle<resources::Mesh> handle, bool is_hollow);
 
         const resources::ResourceManager* m_resources{nullptr};

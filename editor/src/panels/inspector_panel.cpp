@@ -1,7 +1,9 @@
 #include "inspector_panel.hpp"
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
+#include <random>
 #include <ranges>
 #include <utility>
 
@@ -29,6 +31,7 @@
 #include "star/resources/sound/sound.hpp"
 #include "star/runtime/collision_meshes.hpp"
 #include "star/scene/components/prefab_instance.hpp"
+#include "star/scene/components/terrain.hpp"
 #include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
 #include "star/scene/prefab_library.hpp"
@@ -36,6 +39,7 @@
 
 namespace star::editor {
     constexpr f32 SECONDS_BETWEEN_COMPARISONS = 0.25f;
+    constexpr u32 NEW_TERRAIN_PATCHES = 8;
     static const NumberStyle UNIT_STYLE{.step = 0.005f, .min = 0.0f, .max = 1.0f, .decimals = 2};
 
     static std::vector<const reflection::RuntimeTypeInfo*> component_types() {
@@ -350,6 +354,9 @@ namespace star::editor {
         const bool is_source = type.id == reflection::id_of<components::SoundSource>();
         if (is_source)
             add_sound_slot(section.properties, edit);
+        const bool is_terrain = type.id == reflection::id_of<components::Terrain>();
+        if (is_terrain)
+            add_ground(section.properties, edit);
         const auto own = section.properties.all().size();
         std::vector<PropertyData::One> data;
         for (const auto& each : m_entities)
@@ -367,7 +374,8 @@ namespace star::editor {
             for (auto& property : section.properties.all() | std::views::drop(own))
                 if (property.label == "Mixer" || property.label == "Is 3D")
                     property.is_enabled = decides;
-                else if (property.label == "Radius" || property.label == "Distance")
+                else if (property.label == "Radius" || property.label == "Distance" || property.label == "Doppler" ||
+                         property.label == "Muffled by walls" || property.label == "Reverb")
                     property.is_enabled = [decides, entity] {
                         return decides() && entity.get<components::SoundSource>()->is_3d;
                     };
@@ -421,6 +429,105 @@ namespace star::editor {
             any([](const ecs::Entity& entity) { return entity.get<components::Decal>()->material.is_valid(); });
         slot.reset =
             edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Decal>()->material = {}; });
+    }
+
+    void InspectorPanel::add_ground(PropertyList& list, const Edit& edit) const {
+        auto& resources = m_editor.resources();
+        const auto use = [this, &resources, edit](const std::string& asset) {
+            const auto terrain = resources.load_terrain({.name = asset});
+            if (!terrain) {
+                m_editor.notifications().error("The terrain was not used", describe(terrain.error()));
+                return;
+            }
+            edited(edit,
+                   [&](const ecs::Entity& entity) { entity.get_mut<components::Terrain>()->terrain = *terrain; })();
+        };
+        auto& file =
+            list.add_asset("File", "mountain", name_of([&resources](const ecs::Entity& entity) {
+                               return resources.id_of(entity.get<components::Terrain>()->terrain).name;
+                           }),
+                           [this, &resources, use](const std::string& asset) {
+                               if (asset.ends_with(project::layout::TERRAIN_EXTENSION)) {
+                                   use(asset);
+                                   return;
+                               }
+                               const auto image = resources.read_file(asset);
+                               const auto terrain = image ? resources::terrain_from_image(*image)
+                                                          : Result<resources::Terrain, resources::AssetError>{
+                                                                std::unexpected(image.error())};
+                               if (!terrain)
+                                   m_editor.notifications().error("No heights in this file", describe(terrain.error()));
+                               else if (const auto made = m_editor.create_terrain(*terrain); !made.empty())
+                                   use(made);
+                           });
+        file.tip = "Drop a terrain here, or an image where white is high";
+
+        if (!m_entities.front().get<components::Terrain>()->terrain.is_valid()) {
+            list.add_note("There is no ground yet. Start from one of these, and shape it with the brush.");
+            const auto start = [this, use](const bool has_hills) {
+                auto terrain = resources::Terrain::flat(NEW_TERRAIN_PATCHES, 0.25f);
+                if (has_hills)
+                    raise_hills(terrain, {.seed = std::random_device{}() % 10000});
+                if (const auto made = m_editor.create_terrain(terrain); !made.empty())
+                    use(made);
+            };
+            list.add_button("Hills", [start] { start(true); });
+            list.add_button("Flat ground", [start] { start(false); });
+        }
+
+        add_ground_tools(list);
+        list.add_group("Materials");
+        static constexpr std::array NAMES{"Ground", "Cliffs", "Third", "Fourth"};
+        for (std::size_t i = 0; i < NAMES.size(); ++i) {
+            const auto of = [i](const ecs::Entity& entity) -> auto& {
+                return entity.get_mut<components::Terrain>()->layers[i];
+            };
+            auto& slot = list.add_asset(
+                NAMES[i], "palette",
+                name_of([&resources, of](const ecs::Entity& entity) { return resources.id_of(of(entity)).name; }),
+                [this, &resources, edit, of](const std::string& asset) {
+                    const auto material = resources.load_material({.name = asset});
+                    if (!material) {
+                        m_editor.notifications().error("The material was not used", describe(material.error()));
+                        return;
+                    }
+                    edited(edit, [&](const ecs::Entity& entity) { of(entity) = *material; })();
+                });
+            slot.tip = i == 1 ? "Drop a material here. It covers what is steep by itself" : "Drop a material here";
+            slot.is_changed = any([of](const ecs::Entity& entity) { return of(entity).is_valid(); });
+            slot.reset = edited(edit, [of](const ecs::Entity& entity) { of(entity) = {}; });
+        }
+        list.add_group("Shape");
+    }
+
+    void InspectorPanel::add_ground_tools(PropertyList& list) const {
+        const auto entity = m_entities.front();
+        if (!entity.get<components::Terrain>()->terrain.is_valid())
+            return;
+        auto& style = m_editor.terrain_brush().style();
+        const auto is_painting = [&style] { return style.tool == TerrainBrush::Tool::Paint; };
+        const auto is_on = [&style] { return style.tool != TerrainBrush::Tool::None; };
+        list.add_group("Brush");
+        list.add_choice("Tool", {"None", "Raise", "Lower", "Smooth", "Flatten", "Paint"},
+                        {.get = [&style] { return static_cast<int>(style.tool); },
+                         .set = [&style](const int tool) { style.tool = static_cast<TerrainBrush::Tool>(tool); }},
+                        Edit::untracked())
+            .tip = "Drag over the ground in the scene. Shift does the opposite";
+        list.add_choice(
+                "Material", {"Ground", "Cliffs", "Third", "Fourth"},
+                {.get = [&style] { return style.layer; }, .set = [&style](const int layer) { style.layer = layer; }},
+                Edit::untracked())
+            .is_enabled = is_painting;
+        list.add_number(
+                "Radius",
+                {.get = [&style] { return style.radius; }, .set = [&style](const f32 to) { style.radius = to; }},
+                {.step = 0.1f, .min = 0.5f, .max = 500.0f}, Edit::untracked())
+            .is_enabled = is_on;
+        list.add_number(
+                "Strength",
+                {.get = [&style] { return style.strength; }, .set = [&style](const f32 to) { style.strength = to; }},
+                {.step = 0.01f, .min = 0.01f, .max = 1.0f}, Edit::untracked())
+            .is_enabled = is_on;
     }
 
     void InspectorPanel::add_model_slot(PropertyList& list, const Edit& edit) const {

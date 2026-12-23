@@ -73,6 +73,8 @@ namespace star::editor {
         void show_joint_kind(PropertyList& list, std::size_t own) const;
         void add_collider_shape(PropertyList& list, std::size_t own, const Edit& edit) const;
         void add_sound_slot(PropertyList& list, const Edit& edit) const;
+        void add_ground(PropertyList& list, const Edit& edit) const;
+        void add_ground_tools(PropertyList& list) const;
         void add_particle_texture(PropertyList& list, const Edit& edit) const;
         void add_overrides(PropertyList& list, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;

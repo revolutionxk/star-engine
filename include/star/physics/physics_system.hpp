@@ -29,6 +29,7 @@ namespace star::physics {
         }
 
         void take_meshes_from(const resources::ResourceManager& resources, MeshFinder find_meshes);
+        void take_grounds_from(GroundFinder find_grounds);
 
         void update(ecs::World& world, f32 fixed_dt);
         void settle(ecs::World& world);
@@ -117,6 +118,7 @@ namespace star::physics {
         JointKeeper m_joints{m_world};
         Ragdolls m_ragdolls{m_world};
         MeshFinder m_find_meshes;
+        GroundFinder m_find_grounds;
         std::unordered_map<BodyKey, BodyState, BodyKeyHash> m_bodies;
         std::vector<Part> m_parts;
         BodyDesc m_wanted;

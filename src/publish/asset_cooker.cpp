@@ -106,6 +106,9 @@ namespace star::publish {
                 add_rig(node.value("rig", resources::AssetId{}));
                 add_animation_graph(node.value("animation_graph", resources::AssetId{}));
                 add_material(node.value("material", resources::AssetId{}));
+                if (const auto terrain = node.find("terrain"); terrain != node.end() && terrain->is_object())
+                    add(resources::AssetKind::File, terrain->get<resources::AssetId>(),
+                        [this](const std::string& name) { return m_source.read_file(name); });
                 if (const auto sound = node.find("sound"); sound != node.end() && sound->is_object())
                     add_sound(sound->get<resources::AssetId>());
                 if (const auto texture = node.find("texture"); texture != node.end() && texture->is_object())

@@ -175,7 +175,22 @@ namespace star::editor {
         const ImVec2 size = ImGui::GetItemRectSize();
         m_sun.update(m_editor.scene().world(), viewport(), position, size,
                      can_interact && !GizmoSystem::is_over() && !GizmoSystem::is_using(), m_editor.commands());
-        ImGui::BeginDisabled((!can_interact && !GizmoSystem::is_using()) || m_sun.is_dragging());
+        auto& brush = m_editor.terrain_brush();
+        const auto shaped = m_editor.selection().entity();
+        const bool shapes_ground = m_editor.play_state() == PlayState::Editing && brush.is_ready_for(shaped);
+        if (shapes_ground) {
+            const auto& io = ImGui::GetIO();
+            const f32 density = m_editor.window().pixel_density();
+            const bool can_shape = can_interact && !io.KeyAlt && !m_sun.is_over();
+            brush.update(shaped,
+                         {.ray = ray_through(Vector2{io.MousePos.x, io.MousePos.y} * density),
+                          .is_over = can_shape,
+                          .is_pressed = (can_shape || brush.is_painting()) && ImGui::IsMouseDown(ImGuiMouseButton_Left),
+                          .is_reversed = io.KeyShift},
+                         io.DeltaTime, m_editor.resources(), m_editor.commands());
+        }
+        m_is_shaping = brush.is_painting();
+        ImGui::BeginDisabled((!can_interact && !GizmoSystem::is_using()) || m_sun.is_dragging() || shapes_ground);
         m_gizmo.set_step(is_snapping() ? step_setting() : 0.0f);
         const auto& selection = m_editor.selection();
         m_gizmo.manipulate(selection.entity(), selection.topmost(), position, size, viewport(), m_editor.commands());
@@ -184,8 +199,8 @@ namespace star::editor {
         draw_labels(gizmos);
 
         const auto markers = m_preferences.show_icons ? draw_markers(position, size) : std::vector<Marker>{};
-        const bool can_select =
-            can_interact && !GizmoSystem::is_over() && !GizmoSystem::is_using() && !ImGui::GetIO().KeyAlt;
+        const bool can_select = can_interact && !shapes_ground && !GizmoSystem::is_over() && !GizmoSystem::is_using() &&
+                                !ImGui::GetIO().KeyAlt;
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
             if (m_sun.is_over())
                 m_editor.selection().select(m_sun.sun());

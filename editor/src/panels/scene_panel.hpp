@@ -38,7 +38,7 @@ namespace star::editor {
         }
 
         [[nodiscard]] bool is_editing_with_mouse() const noexcept {
-            return m_sun.is_dragging() || GizmoSystem::is_using();
+            return m_sun.is_dragging() || GizmoSystem::is_using() || m_is_shaping;
         }
 
         [[nodiscard]] GizmoSystem& gizmo() noexcept {
@@ -80,6 +80,7 @@ namespace star::editor {
         SunHandle m_sun;
         std::optional<ImVec2> m_pressed_at;
         Pick m_pick;
+        bool m_is_shaping{false};
         ui::Value<std::string> m_state;
         ui::Value<int> m_tool{0};
         ui::Value<bool> m_uses_world{true};

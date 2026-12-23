@@ -18,6 +18,10 @@ namespace star::runtime {
     void NavigationView::follow(ecs::World& world, const resources::ResourceManager& resources, const f32 delta_time) {
         if (!std::exchange(m_is_following, true)) {
             m_physics.take_meshes_from(resources, &meshes_shown_by);
+            m_physics.take_grounds_from(
+                [&resources](const ecs::World& world, std::vector<physics::PlacedGround>& found) {
+                    grounds_in(world, resources, found);
+                });
             m_physics.track(world);
             m_navigation.build(world, m_physics.bodies());
             return;

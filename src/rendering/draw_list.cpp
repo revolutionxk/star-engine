@@ -153,7 +153,8 @@ namespace star::rendering {
             item.scale = largest_scale(renderable.model_matrix);
             item.can_hide_others = item.has_bounds && !renderable.is_deformed() &&
                                    item.material->alpha_mode == resources::AlphaMode::Opaque &&
-                                   item.material->shader == resources.default_shader();
+                                   (item.material->shader == resources.default_shader() ||
+                                    item.material->shader == resources.terrain_shader());
             if (item.has_bounds) {
                 item.bounds = placed(renderable.bounds, renderable.model_matrix);
                 item.radius = item.bounds.half_extents().length();

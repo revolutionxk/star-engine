@@ -40,6 +40,9 @@ namespace star::runtime {
         m_resources = &resources;
         m_scripts = scripts;
         m_physics.take_meshes_from(resources, &meshes_shown_by);
+        m_physics.take_grounds_from([&resources](const ecs::World& world, std::vector<physics::PlacedGround>& found) {
+            grounds_in(world, resources, found);
+        });
         begin();
     }
 

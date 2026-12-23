@@ -31,6 +31,10 @@ namespace star::physics {
         m_find_meshes = std::move(find_meshes);
     }
 
+    void PhysicsSystem::take_grounds_from(GroundFinder find_grounds) {
+        m_find_grounds = std::move(find_grounds);
+    }
+
     void PhysicsSystem::update(ecs::World& world, const f32 fixed_dt) {
         sync_bodies(world);
         sync_joints(world);
@@ -167,6 +171,26 @@ namespace star::physics {
                     keep_body({all[i].collider.id(), true}, all[i].collider, all.subspan(i, 1));
             begin += all.size();
         }
+        std::vector<PlacedGround> grounds;
+        if (m_find_grounds)
+            m_find_grounds(world, grounds);
+        for (const auto& [entity, shape, layer] : grounds) {
+            const auto [entry, is_new] = m_bodies.try_emplace(BodyKey{entity.id(), true});
+            auto& state = entry->second;
+            state.is_present = state.follows_entity = true;
+            const BodyDesc wanted{.colliders = {shape},
+                                  .motion = MotionType::Static,
+                                  .layer = layer,
+                                  .owner = entity.id(),
+                                  .group = entity.id()};
+            if (!is_new && wanted == state.made_from)
+                continue;
+            m_world.remove_body(state.body);
+            const Pose pose{ecs::world_position(entity)};
+            state.made_from = wanted;
+            state.previous = state.current = state.shown = pose;
+            make_body(state, entity, pose);
+        }
         std::erase_if(m_bodies, [this](const auto& entry) {
             if (!entry.second.is_present)
                 m_world.remove_body(entry.second.body);
@@ -234,7 +258,9 @@ namespace star::physics {
         for (auto& [key, state] : m_bodies) {
             if (!state.follows_entity)
                 continue;
-            const auto pose = Pose::of(world.entity(key.entity));
+            auto pose = Pose::of(world.entity(key.entity));
+            if (state.made_from.colliders.front().shape == ColliderShape::Ground)
+                pose.rotation = Quaternion::identity();
             if (pose.is_exactly(state.current))
                 continue;
             state.previous = state.current;

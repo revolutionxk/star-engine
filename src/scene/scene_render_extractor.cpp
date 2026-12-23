@@ -19,9 +19,11 @@
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/sky/sun.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/components/terrain.hpp"
 #include "star/scene/morphing.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/skinning.hpp"
+#include "star/scene/terrain_meshes.hpp"
 
 namespace star::scene {
     static rendering::LightSnapshot::Type to_snapshot(const components::Light::Type t) noexcept {
@@ -59,6 +61,8 @@ namespace star::scene {
         flecs::query<const components::Particles> particles;
         flecs::query<const components::Decal> decals;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
+        flecs::query<const components::Terrain> terrains;
+        TerrainMeshes terrain_meshes;
         Skinning skinning;
 
         void rebuild_for(flecs::world& w) {
@@ -73,6 +77,7 @@ namespace star::scene {
             particles = w.query<const components::Particles>();
             decals = w.query<const components::Decal>();
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
+            terrains = w.query<const components::Terrain>();
         }
 
         static WorldPose world_pose(const flecs::entity e, PoseCache& cache) {
@@ -227,7 +232,15 @@ namespace star::scene {
                 {.position = position, .rotation = rotation, .material = decal.material, .look = decal});
         });
 
-        out.renderables.reserve(64);
+        if (m_resources) {
+            m_cache->terrain_meshes.begin();
+            m_cache->terrains.each([&](const flecs::entity e, const components::Terrain& terrain) {
+                m_cache->terrain_meshes.add(ecs::Entity{e}, terrain, QueryCache::world_pose(e, poses).position(),
+                                            *m_resources, out.renderables);
+            });
+            m_cache->terrain_meshes.end(*m_resources);
+        }
+
         m_cache->renderables.each([&](const flecs::entity e, const components::MeshRenderer& mr,
                                       const components::Transform&) {
             if (!mr.visible || !mr.mesh.is_valid()) {

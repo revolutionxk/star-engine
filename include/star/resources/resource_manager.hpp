@@ -20,6 +20,7 @@
 #include "star/resources/shader/shader.hpp"
 #include "star/resources/sound/sound.hpp"
 #include "star/resources/source/asset_source.hpp"
+#include "star/resources/terrain/terrain.hpp"
 #include "star/resources/texture/texture.hpp"
 
 namespace star::graphics {
@@ -31,7 +32,7 @@ namespace star::resources {
     template<typename T>
     concept Asset = std::is_same_v<T, Mesh> || std::is_same_v<T, Texture> || std::is_same_v<T, Material> ||
                     std::is_same_v<T, Shader> || std::is_same_v<T, Rig> || std::is_same_v<T, AnimationGraph> ||
-                    std::is_same_v<T, SoundClip> || std::is_same_v<T, Sound>;
+                    std::is_same_v<T, SoundClip> || std::is_same_v<T, Sound> || std::is_same_v<T, Terrain>;
 
     class TextureStore;
 
@@ -54,6 +55,7 @@ namespace star::resources {
         [[nodiscard]] Result<Handle<AnimationGraph>, AssetError> load_animation_graph(const AssetId& id);
         [[nodiscard]] Result<Handle<SoundClip>, AssetError> load_sound_clip(const AssetId& id);
         [[nodiscard]] Result<Handle<Sound>, AssetError> load_sound(const AssetId& id);
+        [[nodiscard]] Result<Handle<Terrain>, AssetError> load_terrain(const AssetId& id);
         [[nodiscard]] Result<Handle<Texture>, AssetError> load_texture(const AssetId& id, TextureUse use);
         [[nodiscard]] Result<Handle<Material>, AssetError> load_material(const AssetId& id);
         [[nodiscard]] Result<Handle<Shader>, AssetError> load_shader(const AssetId& id);
@@ -65,6 +67,7 @@ namespace star::resources {
         [[nodiscard]] Result<void, AssetError> save_material(Handle<Material> handle, const std::string& name) const;
         [[nodiscard]] Result<void, AssetError> save_animation_graph(Handle<AnimationGraph> handle) const;
         [[nodiscard]] Result<void, AssetError> save_sound(Handle<Sound> handle) const;
+        [[nodiscard]] Result<void, AssetError> save_terrain(Handle<Terrain> handle) const;
         [[nodiscard]] Result<void, AssetError> reload_shader(Handle<Shader> handle);
 
         Handle<Mesh> add(const std::string& name, Mesh mesh, const UUID& uuid = {});
@@ -147,6 +150,10 @@ namespace star::resources {
             return m_default_shader;
         }
 
+        [[nodiscard]] Handle<Shader> terrain_shader() const noexcept {
+            return m_terrain_shader;
+        }
+
       private:
         template<Asset T, typename Self>
         [[nodiscard]] auto& assets(this Self& self) noexcept {
@@ -164,6 +171,8 @@ namespace star::resources {
                 return self.m_sound_clips;
             else if constexpr (std::is_same_v<T, Sound>)
                 return self.m_sounds;
+            else if constexpr (std::is_same_v<T, Terrain>)
+                return self.m_terrains;
             else
                 return self.m_shaders;
         }
@@ -195,6 +204,8 @@ namespace star::resources {
 
         void release(const Sound&) const noexcept {}
 
+        void release(const Terrain&) const noexcept {}
+
         template<Asset T, typename Predicate>
         void remove_if(const Predicate& predicate);
 
@@ -210,6 +221,7 @@ namespace star::resources {
         Assets<AnimationGraph> m_animation_graphs;
         Assets<SoundClip> m_sound_clips;
         Assets<Sound> m_sounds;
+        Assets<Terrain> m_terrains;
         std::array<Handle<graphics::Shader>, static_cast<std::size_t>(BuiltinShader::Count)> m_programs{};
 
         Handle<Mesh> m_cube_mesh;
@@ -220,6 +232,7 @@ namespace star::resources {
         Handle<Texture> m_black_texture;
         Handle<Material> m_default_material;
         Handle<Shader> m_default_shader;
+        Handle<Shader> m_terrain_shader;
 
         u32 m_largest_texture{std::numeric_limits<u32>::max()};
         std::filesystem::path m_asset_root;

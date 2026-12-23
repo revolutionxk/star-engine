@@ -18,6 +18,7 @@ namespace star::project {
         inline constexpr std::string_view PREFAB_EXTENSION = ".starprefab";
         inline constexpr std::string_view GRAPH_EXTENSION = ".staranim";
         inline constexpr std::string_view SOUND_EXTENSION = ".starsound";
+        inline constexpr std::string_view TERRAIN_EXTENSION = ".starterrain";
         inline constexpr std::string_view CODE_EXTENSION = ".cs";
         inline constexpr std::string_view SCREEN_EXTENSION = ".razor";
         inline constexpr std::array<std::string_view, 3> STYLE_EXTENSIONS{".rcss", ".scss", ".css"};
@@ -29,6 +30,7 @@ namespace star::project {
         inline constexpr std::string_view MODELS = "Assets/Models";
         inline constexpr std::string_view ANIMATIONS = "Assets/Animations";
         inline constexpr std::string_view SOUNDS = "Assets/Sounds";
+        inline constexpr std::string_view TERRAINS = "Assets/Terrains";
         inline constexpr std::string_view TEXTURES = "Assets/Textures";
         inline constexpr std::string_view ENVIRONMENTS = "Assets/Environments";
         inline constexpr std::string_view UI = "Assets/UI";

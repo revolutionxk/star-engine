@@ -289,6 +289,10 @@ namespace star::physics {
             m_characters.insert(body);
         }
 
+        [[nodiscard]] bool is_character(const BodyID& body) const {
+            return m_characters.contains(body);
+        }
+
         void forget_character(const BodyID& body) {
             m_characters.erase(body);
         }

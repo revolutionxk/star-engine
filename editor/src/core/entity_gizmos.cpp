@@ -10,6 +10,7 @@
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/math/math.hpp"
+#include "star/navigation/components/navigation_area.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -24,6 +25,7 @@ namespace star::editor {
     constexpr Color4 PROBE_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
     constexpr Color4 SOUND_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
     constexpr Color4 SELECTED_COLOR{1.0f, 0.7f, 0.25f, 1.0f};
+    constexpr Color4 AREA_COLOR{0.3f, 0.85f, 1.0f, 1.0f};
     constexpr f32 EYE_RADIUS = 0.15f;
 
     static void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
@@ -150,6 +152,8 @@ namespace star::editor {
         for (const auto& entity : selection.entities()) {
             if (const auto* source = entity.get<components::SoundSource>())
                 draw_sound(entity, *source, resources, debug);
+            if (const auto* area = entity.get<components::NavigationArea>())
+                debug.draw_box(ecs::world_position(entity), area->size * 0.5f, Quaternion::identity(), AREA_COLOR);
             if (const auto* volume = entity.get<components::IndirectLightVolume>())
                 draw_volume(entity, volume->size, VOLUME_COLOR, debug);
             if (const auto* probe = entity.get<components::ReflectionProbe>()) {

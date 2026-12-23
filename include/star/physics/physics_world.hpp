@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include "star/core/handle.hpp"
@@ -81,6 +82,13 @@ namespace star::physics {
         f32 distance{0.0f};
     };
 
+    struct SolidBody {
+        BodyHandle body{INVALID_BODY};
+        AABB bounds;
+        Vector3 position;
+        Quaternion rotation;
+    };
+
     struct QueryFilter {
         LayerMask layers{ALL_LAYERS};
         u64 ignored_group{0};
@@ -156,6 +164,8 @@ namespace star::physics {
                                                      const QueryFilter& filter = {}) const;
         [[nodiscard]] std::optional<BodyHit> sweep(const ColliderDesc& volume, const Vector3& way,
                                                    const QueryFilter& filter = {}) const;
+        [[nodiscard]] std::vector<SolidBody> solid_bodies() const;
+        [[nodiscard]] std::vector<Vector3> triangles_in(const AABB& box, std::span<const BodyHandle> bodies) const;
         [[nodiscard]] std::vector<u64> overlap(const ColliderDesc& volume, const QueryFilter& filter = {}) const;
 
       private:

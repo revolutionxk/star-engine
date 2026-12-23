@@ -23,6 +23,10 @@ namespace star::audio {
     class AudioSystem;
 } // namespace star::audio
 
+namespace star::navigation {
+    class NavigationSystem;
+} // namespace star::navigation
+
 namespace star::physics {
     class PhysicsSystem;
 } // namespace star::physics
@@ -61,6 +65,7 @@ namespace star::scripting {
     struct ScriptServices {
         scene::Scene* scene{nullptr};
         physics::PhysicsSystem* physics{nullptr};
+        const navigation::NavigationSystem* navigation{nullptr};
         animation::AnimationSystem* animation{nullptr};
         audio::AudioSystem* audio{nullptr};
         rendering::DebugOverlay* overlay{nullptr};

@@ -5,6 +5,8 @@
 #include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
+#include "star/navigation/components/navigation_agent.hpp"
+#include "star/navigation/components/navigation_area.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/rendering/components/atmosphere.hpp"
@@ -236,6 +238,12 @@ namespace star::editor {
                       {0.5f, 0.5f, 0.5f}),
               solid("Solid ground", CUBE, {.half_extents = WHOLE, .friction = 0.8f}, {10.0f, 0.25f, 10.0f}),
               solid("Solid wall", CUBE, {.half_extents = WHOLE}, {2.0f, 1.5f, 0.1f})}},
+            {"Navigation",
+             "route",
+             {{"Navigation area", "route",
+               [](const PresetSource&) { return saved(Transform{}, components::NavigationArea{}); }},
+              {"Agent", "person-standing",
+               [](const PresetSource&) { return saved(Transform{}, components::NavigationAgent{}); }}}},
             {"Sound",
              "volume-2",
              {{"Sound source", "volume-2",

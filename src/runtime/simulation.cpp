@@ -46,6 +46,7 @@ namespace star::runtime {
 
     void Simulation::begin() {
         m_physics.settle(m_scene->world());
+        m_navigation.build(m_scene->world(), m_physics.bodies());
         m_animation.rewind(m_scene->world());
         m_audio.begin();
         if (m_screens)
@@ -53,6 +54,7 @@ namespace star::runtime {
         if (m_scripts)
             m_scripts->begin({.scene = m_scene,
                               .physics = &m_physics,
+                              .navigation = &m_navigation,
                               .animation = &m_animation,
                               .audio = &m_audio,
                               .overlay = &m_overlay,
@@ -68,6 +70,7 @@ namespace star::runtime {
             return;
         if (m_scripts)
             m_scripts->end();
+        m_navigation.reset();
         m_physics.reset();
         m_audio.end();
         m_overlay.clear();
@@ -101,6 +104,10 @@ namespace star::runtime {
             if (const auto next = m_scripts->take_requested_scene(); !next.empty())
                 open_scene(next);
         }
+        m_times.measure(Stage::Physics, [&] {
+            m_navigation.follow_changes(m_scene->world(), m_physics.bodies(), delta_time);
+            m_navigation.move_agents(m_scene->world(), delta_time);
+        });
         age_particles(delta_time);
         m_times.measure(Stage::Animation, [&] { m_animation.update(m_scene->world(), *m_resources, delta_time); });
         if (m_scripts)
@@ -153,6 +160,7 @@ namespace star::runtime {
 
         if (m_scripts)
             m_scripts->end();
+        m_navigation.reset();
         m_physics.reset();
         m_audio.leave_scene();
         m_overlay.clear();

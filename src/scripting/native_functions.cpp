@@ -24,6 +24,7 @@
 #include "star/ecs/entity_path.hpp"
 #include "star/ecs/type_query.hpp"
 #include "star/ecs/world_transform.hpp"
+#include "star/navigation/navigation_system.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input_map.hpp"
 #include "star/project/game_settings.hpp"
@@ -627,6 +628,26 @@ namespace star::scripting {
         const auto count = std::min(found.size(), static_cast<std::size_t>(capacity));
         std::ranges::transform(found | std::views::take(count), entities, &ecs::Entity::id);
         return static_cast<i32>(found.size());
+    }
+
+    static i32 navigation_path(const Vector3* from, const Vector3* to, Vector3* corners, const i32 capacity) {
+        const auto path = s_services.navigation ? s_services.navigation->find_path(*from, *to) : std::vector<Vector3>{};
+        std::ranges::copy(path | std::views::take(capacity), corners);
+        return static_cast<i32>(path.size());
+    }
+
+    static u8 write_place(const std::optional<Vector3>& place, Vector3* found) {
+        if (place)
+            *found = *place;
+        return place.has_value();
+    }
+
+    static u8 navigation_closest(const Vector3* place, const f32 reach, Vector3* found) {
+        return s_services.navigation && write_place(s_services.navigation->closest(*place, reach), found);
+    }
+
+    static u8 navigation_random(const Vector3* center, const f32 radius, Vector3* found) {
+        return s_services.navigation && write_place(s_services.navigation->random_around(*center, radius), found);
     }
 
     static const project::GameSettings& settings() {

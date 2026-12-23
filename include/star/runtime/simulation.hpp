@@ -7,6 +7,7 @@
 #include "star/audio/audio_system.hpp"
 #include "star/core/stage_times.hpp"
 #include "star/core/types.hpp"
+#include "star/navigation/navigation_system.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input_map.hpp"
 #include "star/project/game_settings.hpp"
@@ -50,6 +51,10 @@ namespace star::runtime {
             return m_overlay;
         }
 
+        [[nodiscard]] const navigation::NavigationSystem& navigation() const noexcept {
+            return m_navigation;
+        }
+
         [[nodiscard]] audio::AudioSystem& audio() noexcept {
             return m_audio;
         }
@@ -70,6 +75,7 @@ namespace star::runtime {
         project::GameSettings m_settings;
         platform::InputMap m_controls;
         physics::PhysicsSystem m_physics;
+        navigation::NavigationSystem m_navigation;
         animation::AnimationSystem m_animation;
         audio::AudioSystem m_audio;
         rendering::DebugOverlay m_overlay;

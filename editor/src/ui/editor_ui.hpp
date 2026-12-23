@@ -21,6 +21,7 @@
 #include "star/application/layer.hpp"
 #include "star/rendering/render_view.hpp"
 #include "star/runtime/collider_view.hpp"
+#include "star/runtime/navigation_view.hpp"
 #include "toasts.hpp"
 #include "tooltips.hpp"
 #include "top_bar.hpp"
@@ -66,6 +67,7 @@ namespace star::editor {
         void unfocus_game();
         void share_input();
         void apply_preferences();
+        void draw_navigation(f32 delta_time);
         void open_settings(const std::string& page = {});
 
         [[nodiscard]] std::vector<platform::Menu> menus();
@@ -117,5 +119,6 @@ namespace star::editor {
         std::filesystem::file_time_type m_screens_changed{};
         f32 m_since_screens_checked{0.0f};
         runtime::ColliderView m_collider_view;
+        runtime::NavigationView m_navigation_view;
     };
 } // namespace star::editor

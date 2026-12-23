@@ -22,6 +22,7 @@
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
+#include "star/navigation/components/navigation_area.hpp"
 #include "star/rendering/components/particles.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/material_asset.hpp"
@@ -54,6 +55,8 @@ namespace star::editor {
             return {"cloud-fog", "a"};
         if (entity.has<components::Particles>())
             return {"sparkles", "o"};
+        if (entity.has<components::NavigationArea>())
+            return {"route", "b"};
         if (entity.has<components::IndirectLightVolume>())
             return {"grid-3x3", "g"};
         if (entity.has<components::ReflectionProbe>())
@@ -90,6 +93,8 @@ namespace star::editor {
             return {"cloud-fog", "a"};
         if (name == "Particles")
             return {"sparkles", "o"};
+        if (name == "NavigationArea" || name == "NavigationAgent")
+            return {"route", "b"};
         if (name == "IndirectLightVolume")
             return {"grid-3x3", "g"};
         if (name == "ReflectionProbe")
@@ -132,6 +137,8 @@ namespace star::editor {
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||
             name == "PrimaryCamera" || name == "Particles")
             return "Rendering";
+        if (name == "NavigationArea" || name == "NavigationAgent")
+            return "Navigation";
         return "Scripts";
     }
 

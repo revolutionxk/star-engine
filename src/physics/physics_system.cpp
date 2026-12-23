@@ -57,6 +57,12 @@ namespace star::physics {
         blend(world, 1.0f);
     }
 
+    void PhysicsSystem::track(const ecs::World& world) {
+        sync_bodies(world);
+        accept_moves(world, false);
+        follow_entities(world, 0.0f);
+    }
+
     void PhysicsSystem::blend(ecs::World& world, const f32 alpha) {
         accept_moves(world, false);
         show(world, alpha);

@@ -30,6 +30,7 @@ namespace star::physics {
 
         void update(ecs::World& world, f32 fixed_dt);
         void settle(ecs::World& world);
+        void track(const ecs::World& world);
         void blend(ecs::World& world, f32 alpha);
         void reset();
 

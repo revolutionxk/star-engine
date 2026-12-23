@@ -29,6 +29,7 @@
 #include "layouts.hpp"
 #include "star/application/application.hpp"
 #include "star/imgui/imgui_render_pass.hpp"
+#include "star/navigation/components/navigation_area.hpp"
 #include "star/platform/system.hpp"
 #include "star/rendering/debug_renderer.hpp"
 #include "star/rendering/passes/picking_pass.hpp"
@@ -313,7 +314,26 @@ namespace star::editor {
         game.reload();
     }
 
-    void EditorUi::pre_render(const f32) {
+    void EditorUi::draw_navigation(const f32 delta_time) {
+        const auto selected = m_editor.selection().entities();
+        const bool is_shown =
+            m_preferences.show_navigation || std::ranges::any_of(selected, [](const ecs::Entity& entity) {
+                return entity.has<components::NavigationArea>();
+            });
+        const bool is_editing = m_editor.play_state() == PlayState::Editing;
+        if (!is_shown || !is_editing)
+            m_navigation_view.forget();
+        if (!is_shown)
+            return;
+        auto& debug = m_editor.renderer().overlays();
+        if (is_editing) {
+            m_navigation_view.follow(m_editor.scene().world(), m_editor.resources(), delta_time);
+            m_navigation_view.draw(debug);
+        } else
+            m_navigation_view.draw(m_editor.simulation().navigation(), debug);
+    }
+
+    void EditorUi::pre_render(const f32 delta_time) {
         std::vector<platform::ImGuiScreen> sides;
         for (const auto* side : m_canvas->sides()) {
             const auto screen = side->screen();
@@ -344,6 +364,7 @@ namespace star::editor {
         if (m_preferences.show_outlines)
             draw_entity_gizmos(m_editor.scene(), m_editor.resources(), debug, selection);
         draw_selected_bounds(selection, m_editor.resources(), debug);
+        draw_navigation(delta_time);
     }
 
     void EditorUi::on_imgui_init() {

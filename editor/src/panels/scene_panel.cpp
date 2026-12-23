@@ -134,7 +134,8 @@ namespace star::editor {
         m_popups.open_menu(at, {toggle("Grid", &Preferences::show_grid),
                                 toggle("Icons of lights and cameras", &Preferences::show_icons),
                                 toggle("Outlines of lights and cameras", &Preferences::show_outlines),
-                                toggle("Colliders", &Preferences::show_colliders)});
+                                toggle("Colliders", &Preferences::show_colliders),
+                                toggle("Navigation", &Preferences::show_navigation)});
     }
 
     void ScenePanel::open_modes(const Vector2& at) {

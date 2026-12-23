@@ -1,3 +1,5 @@
+#include <array>
+
 #include "jolt_world.hpp"
 
 namespace star::physics {
@@ -225,5 +227,46 @@ namespace star::physics {
         std::ranges::sort(owners);
         owners.erase(std::ranges::unique(owners).begin(), owners.end());
         return owners;
+    }
+
+    std::vector<SolidBody> PhysicsWorld::solid_bodies() const {
+        BodyIDVector all;
+        m_impl->physics_system.GetBodies(all);
+        std::vector<SolidBody> solid;
+        for (const auto& id : all) {
+            const BodyLockRead lock{m_impl->physics_system.GetBodyLockInterface(), id};
+            if (!lock.Succeeded())
+                continue;
+            const auto& body = lock.GetBody();
+            if (body.IsDynamic() || body.IsSensor() || m_impl->contacts.is_character(id))
+                continue;
+            const auto& bounds = body.GetWorldSpaceBounds();
+            const auto rotation = body.GetRotation();
+            solid.push_back({.body = id.GetIndexAndSequenceNumber(),
+                             .bounds = {from_jolt(bounds.mMin), from_jolt(bounds.mMax)},
+                             .position = from_jolt(Vec3(body.GetPosition())),
+                             .rotation = {rotation.GetX(), rotation.GetY(), rotation.GetZ(), rotation.GetW()}});
+        }
+        return solid;
+    }
+
+    std::vector<Vector3> PhysicsWorld::triangles_in(const AABB& box, const std::span<const BodyHandle> bodies) const {
+        constexpr int MOST_AT_ONCE = 64;
+        const AABox wanted{to_jolt(box.min), to_jolt(box.max)};
+        std::vector<Vector3> corners;
+        for (const auto handle : bodies) {
+            const auto shape = m_impl->physics_system.GetBodyInterface().GetTransformedShape(BodyID(handle));
+            if (!shape.mShape || !shape.GetWorldSpaceBounds().Overlaps(wanted))
+                continue;
+            Shape::GetTrianglesContext context;
+            shape.GetTrianglesStart(context, wanted, RVec3::sZero());
+            std::array<Float3, MOST_AT_ONCE * 3> found;
+            while (const int count = shape.GetTrianglesNext(context, MOST_AT_ONCE, found.data()))
+                for (int i = 0; i < count * 3; ++i) {
+                    const auto& corner = found[static_cast<std::size_t>(i)];
+                    corners.emplace_back(corner.x, corner.y, corner.z);
+                }
+        }
+        return corners;
     }
 } // namespace star::physics

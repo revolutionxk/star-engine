@@ -39,6 +39,7 @@ include(scripts/imgui.cmake)
 include(scripts/imguizmo.cmake)
 include(scripts/nlohmann.cmake)
 include(scripts/jolt.cmake)
+include(scripts/recast.cmake)
 include(scripts/stb.cmake)
 include(scripts/bc7enc.cmake)
 include(scripts/zstd.cmake)
@@ -128,6 +129,11 @@ endif ()
 file(GLOB_RECURSE STAR_PHYSICS_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/physics/*.cpp" "${SRC_DIR}/physics/*.hpp" "${SRC_DIR}/physics/*.h"
         "${INCLUDE_DIR}/star/physics/*.hpp" "${INCLUDE_DIR}/star/physics/*.h"
+)
+
+file(GLOB_RECURSE STAR_NAVIGATION_SRC CONFIGURE_DEPENDS
+        "${SRC_DIR}/navigation/*.cpp" "${SRC_DIR}/navigation/*.hpp"
+        "${INCLUDE_DIR}/star/navigation/*.hpp"
 )
 
 file(GLOB_RECURSE STAR_SCRIPTING_SRC CONFIGURE_DEPENDS
@@ -283,9 +289,15 @@ star_add_module(star_physics
         DEPS star_core star_ecs star_math star_resources Jolt
 )
 
+star_add_module(star_navigation
+        SOURCES ${STAR_NAVIGATION_SRC}
+        DEPS star_core star_ecs star_math star_physics
+                RecastNavigation::Recast RecastNavigation::Detour RecastNavigation::DetourCrowd
+)
+
 star_add_module(star_scripting
         SOURCES ${STAR_SCRIPTING_SRC}
-        DEPS star_core star_platform star_ecs star_scene star_physics star_audio star_ui
+        DEPS star_core star_platform star_ecs star_scene star_physics star_navigation star_audio star_ui
 )
 
 star_add_module(star_project
@@ -295,7 +307,8 @@ star_add_module(star_project
 
 star_add_module(star_runtime
         SOURCES ${STAR_RUNTIME_SRC}
-        DEPS star_core star_project star_resources star_scene star_animation star_audio star_physics star_scripting
+        DEPS star_core star_project star_resources star_scene star_animation star_audio star_physics star_navigation
+                star_scripting
 )
 
 star_add_module(star_publish
@@ -317,6 +330,7 @@ add_library(${PROJECT_NAME} STATIC
         $<TARGET_OBJECTS:star_animation>
         $<TARGET_OBJECTS:star_audio>
         $<TARGET_OBJECTS:star_physics>
+        $<TARGET_OBJECTS:star_navigation>
         $<TARGET_OBJECTS:star_scripting>
         $<TARGET_OBJECTS:star_project>
         $<TARGET_OBJECTS:star_runtime>
@@ -343,6 +357,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
         star_animation
         star_audio
         star_physics
+        star_navigation
         star_scripting
         star_project
         star_runtime
@@ -368,7 +383,7 @@ set(_STAR_ALL_MODULE_FILES
         ${STAR_CORE_SRC} ${STAR_PLATFORM_SRC} ${STAR_GRAPHICS_SRC}
         ${STAR_RESOURCES_SRC} ${STAR_ECS_SRC} ${STAR_RENDERING_SRC}
         ${STAR_IMGUI_SRC} ${STAR_UI_SRC}
-        ${STAR_SCENE_SRC} ${STAR_APPLICATION_SRC} ${STAR_ANIMATION_SRC} ${STAR_AUDIO_SRC} ${STAR_PHYSICS_SRC}
+        ${STAR_SCENE_SRC} ${STAR_APPLICATION_SRC} ${STAR_ANIMATION_SRC} ${STAR_AUDIO_SRC} ${STAR_PHYSICS_SRC} ${STAR_NAVIGATION_SRC}
         ${STAR_SCRIPTING_SRC} ${STAR_PROJECT_SRC} ${STAR_RUNTIME_SRC} ${STAR_PUBLISH_SRC}
         ${STAR_MATH_HEADERS}
 )

@@ -7,6 +7,8 @@
 #include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
+#include "star/navigation/components/navigation_agent.hpp"
+#include "star/navigation/components/navigation_area.hpp"
 #include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"

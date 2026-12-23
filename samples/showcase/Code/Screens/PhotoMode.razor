@@ -1,0 +1,102 @@
+@inherits Screen
+@using System.Globalization
+
+<div class="lens" style="backdrop-filter: @Lens"></div>
+@if (_wash != "normal")
+{
+	<div class="wash" style="mix-blend-mode: @_wash"></div>
+}
+<div class="edge" style="opacity: @Number(_look.Edge)"></div>
+
+<div class="panel">
+	<h1>Photo mode</h1>
+	<div class="presets">
+		@foreach (var (name, look) in Presets)
+		{
+			<button class="@(look == _look ? "chosen" : "")" @key="name" @onclick="() => Choose(name, look)">@name</button>
+		}
+	</div>
+	@foreach (var knob in Knobs)
+	{
+		<div class="knob" @key="knob.Name">
+			<p>@knob.Name</p>
+			<input type="range" min="@knob.Min" max="@knob.Max" step="@knob.Step"
+			       @bind:get="knob.Get(_look)" @bind:set="value => _look = knob.Set(_look, value)" @bind:event="oninput"/>
+			<p class="value">@knob.Text(knob.Get(_look))</p>
+		</div>
+	}
+	<div class="knob">
+		<p>Sunset wash</p>
+		<select @bind="_wash">
+			@foreach (var mode in Washes)
+			{
+				<option value="@mode">@mode</option>
+			}
+		</select>
+	</div>
+</div>
+
+<div class="notes">
+	@foreach (var note in _notes)
+	{
+		<div class="note" @key="note">@note.Text</div>
+	}
+</div>
+
+@code {
+	private record Look(float Blur = 0, float Light = 1, float Contrast = 1, float Color = 1, float Hue = 0, float Age = 0, float Edge = 0.4f);
+
+	private record Knob(string Name, float Min, float Max, float Step, Func<Look, float> Get, Func<Look, float, Look> Set, Func<float, string> Text);
+
+	private sealed class Note(string text)
+	{
+		public string Text { get; } = text;
+	}
+
+	private static readonly (string Name, Look Look)[] Presets =
+	[
+		("Clear", new Look()),
+		("Noon", new Look(Light: 1.15f, Contrast: 1.1f, Color: 1.35f, Edge: 0.1f)),
+		("Noir", new Look(Contrast: 1.35f, Color: 0, Edge: 1)),
+		("Album", new Look(Light: 1.05f, Contrast: 0.9f, Age: 0.75f, Edge: 0.7f)),
+		("Dream", new Look(Blur: 5, Light: 1.2f, Color: 1.2f, Hue: -12)),
+	];
+
+	private static readonly Knob[] Knobs =
+	[
+		new("Focus", 0, 30, 0.1f, look => look.Blur, (look, value) => look with { Blur = value }, value => value < 0.1f ? "sharp" : $"{value:0.0}"),
+		new("Light", 0.3f, 1.8f, 0.01f, look => look.Light, (look, value) => look with { Light = value }, Percent),
+		new("Contrast", 0.3f, 1.8f, 0.01f, look => look.Contrast, (look, value) => look with { Contrast = value }, Percent),
+		new("Color", 0, 2, 0.01f, look => look.Color, (look, value) => look with { Color = value }, Percent),
+		new("Hue", -180, 180, 1, look => look.Hue, (look, value) => look with { Hue = value }, value => $"{value:0}°"),
+		new("Age", 0, 1, 0.01f, look => look.Age, (look, value) => look with { Age = value }, Percent),
+		new("Dark edges", 0, 1, 0.01f, look => look.Edge, (look, value) => look with { Edge = value }, Percent),
+	];
+
+	private static readonly string[] Washes =
+	[
+		"normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light",
+		"soft-light", "difference", "exclusion", "plus-lighter", "hue", "saturation", "color", "luminosity",
+	];
+
+	private readonly List<Note> _notes = [];
+	private Look _look = Presets[0].Look;
+	private string _wash = "normal";
+
+	private string Lens =>
+		$"blur({Number(_look.Blur)}dp) brightness({Number(_look.Light)}) contrast({Number(_look.Contrast)}) " +
+		$"saturate({Number(_look.Color)}) hue-rotate({Number(_look.Hue)}deg) sepia({Number(_look.Age)})";
+
+	private static string Number(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+	private static string Percent(float value) => $"{value * 100:0}%";
+
+	private async Task Choose(string name, Look look)
+	{
+		_look = look;
+		var note = new Note($"Looking through {name}");
+		_notes.Add(note);
+		await Time.Wait(2);
+		_notes.Remove(note);
+	}
+}

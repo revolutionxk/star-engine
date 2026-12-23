@@ -26,6 +26,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Rendering/Decals | Marks projected on what is there: paint over stairs, a puddle that reflects, a burn, a rune that glows. Press play to shoot at the wall |
 | Rendering/Clouds | A sky of volumetric clouds that move with the wind, darken the ground and show in the mirror. Drag the coverage and the sun |
 | Rendering/Lens | Depth of field and motion blur, seen in the Game panel. Press play: a script pulls the focus from one ball to the next |
+| Rendering/Terrain | A valley of 400 m with a lake: four materials painted on it, cliffs that turn to rock by themselves. Pick Valley, choose a brush and drag over the ground. Press play and walk with WASD |
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |
 | Physics/Playground | Press play: a wall, bounciness, friction, and dominoes that end in a bomb |
 | Physics/Joints | Press play: a door on hinges, a ball on a rope, a spring, a chain, a bridge of planks, a windmill and a lift with motors, and a shelf that breaks |
@@ -58,4 +59,4 @@ The screens in Razor are in `Code/Screens`, each with its style beside it, such 
 
 ## Credits
 
-The models come from [glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets), each under its own licence. Sponza belongs to Crytek and is not redistributed here. The studio environment is from [Poly Haven](https://polyhaven.com), CC0. The sounds are CC0 too: the effects by [Kenney](https://kenney.nl), and the guitar by [florianreichelt](https://freesound.org/people/florianreichelt/sounds/412429/).
+The models come from [glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets), each under its own licence. Sponza belongs to Crytek and is not redistributed here. The studio environment and the textures of the terrain are from [Poly Haven](https://polyhaven.com), CC0. The sounds are CC0 too: the effects by [Kenney](https://kenney.nl), and the guitar by [florianreichelt](https://freesound.org/people/florianreichelt/sounds/412429/).

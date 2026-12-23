@@ -1,0 +1,23 @@
+{
+    "star_material": {
+        "albedo_color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+        },
+        "albedo_texture": "Assets/Textures/Ground/Snow.jpg",
+        "emissive_color": {
+            "w": 0.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "emissive_texture": "",
+        "metallic": 0.0,
+        "metallic_roughness_texture": "",
+        "normal_texture": "",
+        "roughness": 0.65,
+        "shader": "__simple_shader"
+    }
+}

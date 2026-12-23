@@ -1,0 +1,515 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 3.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": -0.1748556124156989,
+            "y": 0.7121552207625228,
+            "z": 0.19082141628892588,
+            "w": 0.6525700295239598
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "Terrain": {
+          "terrain": {
+            "name": "Assets/Terrains/Valley.starterrain",
+            "uuid": "18655ac2a4ff263cd3ace93b290fbf68"
+          },
+          "layers": [
+            {
+              "material": {
+                "name": "Assets/Materials/Meadow.starmat",
+                "uuid": "ea5b0f600c9e97f85291e1a347f0891c"
+              }
+            },
+            {
+              "material": {
+                "name": "Assets/Materials/Cliff.starmat",
+                "uuid": "6d78f1e73d71f0731e446745788b8d4d"
+              }
+            },
+            {
+              "material": {
+                "name": "Assets/Materials/Shore.starmat",
+                "uuid": "dc60b558ed06cf41c7aa401c30d8756f"
+              }
+            },
+            {
+              "material": {
+                "name": "Assets/Materials/Snow.starmat",
+                "uuid": "debf3ab594475e70a2c64782169db379"
+              }
+            }
+          ],
+          "size": 400.0,
+          "height": 110.0,
+          "ground_size": 3.0,
+          "cliffs_size": 8.0,
+          "third_size": 3.5,
+          "fourth_size": 5.0,
+          "cliffs_from": 36.0,
+          "relief": 0.6
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Valley"
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "cast_shadow": false,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Water.starmat",
+            "uuid": "47eb170be93b45f56fb69c1599264b09"
+          },
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "Transform": {
+          "position": {
+            "x": 20.0,
+            "y": 6.0,
+            "z": 60.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 180.0,
+            "y": 0.02,
+            "z": 160.0
+          }
+        }
+      },
+      "name": "Lake"
+    },
+    {
+      "components": {
+        "Fog": {
+          "density": 0.0025,
+          "thinning": 0.02,
+          "distance": 700.0
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 4.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Haze"
+    },
+    {
+      "components": {
+        "CharacterController": {
+          "height": 1.8,
+          "radius": 0.35,
+          "acceleration": 40.0
+        },
+        "FirstPerson": {
+          "Eyes": "./Main Camera",
+          "Speed": 9.0
+        },
+        "GravityGun": {},
+        "Transform": {
+          "position": {
+            "x": 96.0,
+            "y": 14.0,
+            "z": 78.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Player",
+      "children": [
+        {
+          "components": {
+            "Camera": {
+              "aspect_ratio": 1.7777777910232544,
+              "far_plane": 900.0,
+              "fov_y": 65.0,
+              "near_plane": 0.10000000149011612
+            },
+            "PrimaryCamera": {},
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 1.65,
+                "z": 0.0
+              },
+              "rotation": {
+                "x": -0.008146922732414909,
+                "y": 0.3583543039918824,
+                "z": 0.003127310633186542,
+                "w": 0.9335448786152111
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Main Camera"
+        }
+      ]
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Sphere",
+          "radius": 1.0,
+          "friction": 0.6
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Stone.starmat",
+            "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+          },
+          "mesh": {
+            "name": "__default_sphere"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "RigidBody": {
+          "motion": "Dynamic",
+          "mass": 60.0
+        },
+        "Transform": {
+          "position": {
+            "x": 84.0,
+            "y": 16.0,
+            "z": 58.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.6,
+            "y": 0.6,
+            "z": 0.6
+          }
+        }
+      },
+      "name": "Boulder 1"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Sphere",
+          "radius": 1.0,
+          "friction": 0.6
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Stone.starmat",
+            "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+          },
+          "mesh": {
+            "name": "__default_sphere"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "RigidBody": {
+          "motion": "Dynamic",
+          "mass": 60.0
+        },
+        "Transform": {
+          "position": {
+            "x": 86.2,
+            "y": 17.0,
+            "z": 57.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.6,
+            "y": 0.6,
+            "z": 0.6
+          }
+        }
+      },
+      "name": "Boulder 2"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Sphere",
+          "radius": 1.0,
+          "friction": 0.6
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Stone.starmat",
+            "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+          },
+          "mesh": {
+            "name": "__default_sphere"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "RigidBody": {
+          "motion": "Dynamic",
+          "mass": 60.0
+        },
+        "Transform": {
+          "position": {
+            "x": 88.4,
+            "y": 18.0,
+            "z": 56.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.6,
+            "y": 0.6,
+            "z": 0.6
+          }
+        }
+      },
+      "name": "Boulder 3"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Sphere",
+          "radius": 1.0,
+          "friction": 0.6
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Stone.starmat",
+            "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+          },
+          "mesh": {
+            "name": "__default_sphere"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "RigidBody": {
+          "motion": "Dynamic",
+          "mass": 60.0
+        },
+        "Transform": {
+          "position": {
+            "x": 90.6,
+            "y": 19.0,
+            "z": 55.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.6,
+            "y": 0.6,
+            "z": 0.6
+          }
+        }
+      },
+      "name": "Boulder 4"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Sphere",
+          "radius": 1.0,
+          "friction": 0.6
+        },
+        "MeshRenderer": {
+          "cast_shadow": true,
+          "layer": 0,
+          "material": {
+            "name": "Assets/Materials/Stone.starmat",
+            "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+          },
+          "mesh": {
+            "name": "__default_sphere"
+          },
+          "receive_shadow": true,
+          "visible": true
+        },
+        "RigidBody": {
+          "motion": "Dynamic",
+          "mass": 60.0
+        },
+        "Transform": {
+          "position": {
+            "x": 92.8,
+            "y": 20.0,
+            "z": 54.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.6,
+            "y": 0.6,
+            "z": 0.6
+          }
+        }
+      },
+      "name": "Boulder 5"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Hud",
+  "version": 4
+}

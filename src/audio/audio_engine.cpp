@@ -206,7 +206,8 @@ namespace star::audio {
             group_config.pInitialAttachment = i > 0 ? &group(Mixer::Master) : nullptr;
             ma_sound_group_init_ex(&engine, &group_config, &groups[i]);
         }
-        reverb.open(engine, &group(Mixer::Master));
+        if (!reverb.open(engine, &group(Mixer::Master)))
+            STAR_LOG_WARN(LogCategory::Audio, "The reverb could not start, so rooms have no echo");
         if (const auto* device = ma_engine_get_device(&engine); device && device->pContext->backend == ma_backend_null)
             STAR_LOG_WARN(LogCategory::Audio, "This machine has no sound device, so nothing is heard");
         else if (device)

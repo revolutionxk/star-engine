@@ -38,6 +38,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Characters/Shapes | A mesh with eight shapes. The animation moves them, and so do the sliders of a Razor screen |
 | Sound/Yard | Press play and walk: a radio, a beacon that moves and crates that thud as hard as they fall, each heard from where it is. The sliders are the volumes of an options menu |
 | Gameplay/Level | A small game in C#: walk with WASD, jump with space, open the door, take the coins, dodge the turret. Coins, crates and bullets are prefabs |
+| Gameplay/Chase | Guards that walk their rounds and run after you around walls and through a door that opens. Pick Navigation to see where they can go |
 | Gameplay/Storm | Dodge the crates, their shadows show where they land. The whole match is one `async` method |
 
 The code is in `Code`, and `Showcase.sln` opens it in your IDE. Change one while the game runs, and it goes on with the new code.

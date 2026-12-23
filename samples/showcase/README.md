@@ -31,6 +31,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Interface/Radio | A talk over the radio: the keyboard, the focus, and a field that waits for its turn |
 | Characters/Fox | Press play and walk with WASD, run with shift. An animation graph blends the clips by speed, the head follows the ball, and a crate sits on a joint of its back |
 | Characters/Course | The fox on stairs, slopes of 20, 35 and 50 degrees, platforms that move and a low passage. Space jumps |
+| Characters/Shapes | A mesh with eight shapes. The animation moves them, and so do the sliders of a Razor screen |
 | Gameplay/Level | A small game in C#: walk with WASD, jump with space, open the door, take the coins, dodge the turret. Coins, crates and bullets are prefabs |
 | Gameplay/Storm | Dodge the crates, their shadows show where they land. The whole match is one `async` method |
 

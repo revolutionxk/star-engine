@@ -1,0 +1,14 @@
+{
+    "parts": [
+        "#m0_p0",
+        "#m0_p1",
+        "#mat0_Base",
+        "#mat1_TestMaterial",
+        "#img1_albedo",
+        "#img0_occlusion",
+        "#img2_albedo",
+        "#rig"
+    ],
+    "uuid": "bd3fc6f4fd57a586a30d6c42d519e138",
+    "version": 1
+}

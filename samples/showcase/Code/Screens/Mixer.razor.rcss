@@ -1,0 +1,7 @@
+.panel { position: absolute; right: 70dp; top: 120dp; width: 460dp; padding: 26dp 28dp; box-sizing: border-box; border-radius: 10dp; font-size: 18dp; color: #f3f1ea; background-color: #12181fe8; pointer-events: auto; animation: 0.4s quartic-out 1 rise; }
+.panel h2 { margin-bottom: 18dp; font-size: 32dp; }
+.row { display: flex; align-items: center; justify-content: space-between; min-height: 48dp; }
+.row p { color: #ffffffb0; }
+.row input:disabled, .row select:disabled { opacity: 0.4; }
+.foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16dp; padding-top: 18dp; border-top: 1dp #ffffff1c; }
+.foot p { color: #ffffff80; }

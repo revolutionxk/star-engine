@@ -63,8 +63,9 @@ namespace star::rendering {
         return {
             .albedo = {reflected(base.x, paint.x), reflected(base.y, paint.y), reflected(base.z, paint.z)},
             .emissive = Vector3{glow.x * light.x, glow.y * light.y, glow.z * light.z} * material->emissive_strength,
-            .is_solid = material->alpha_mode == resources::AlphaMode::Opaque ||
-                        (material->alpha_mode == resources::AlphaMode::Mask && base.w * paint.w > 0.5f),
+            .is_solid = !renderable.is_skinned() &&
+                        (material->alpha_mode == resources::AlphaMode::Opaque ||
+                         (material->alpha_mode == resources::AlphaMode::Mask && base.w * paint.w > 0.5f)),
             .is_two_sided = material->double_sided,
         };
     }
@@ -177,6 +178,8 @@ namespace star::rendering {
         bool is_ready = true;
         std::size_t copied = 0;
         for (const auto& renderable : scene.renderables) {
+            if (renderable.is_skinned())
+                continue;
             auto& slot = m_meshes[renderable.mesh];
             if (!slot) {
                 if (copied > MOST_INDICES_COPIED)

@@ -18,6 +18,7 @@ namespace star::resources {
         [[nodiscard]] virtual std::optional<AssetId> resolve(const AssetId& id) = 0;
 
         [[nodiscard]] virtual Result<RawMesh, AssetError> load_mesh(const std::string& name) = 0;
+        [[nodiscard]] virtual Result<Rig, AssetError> load_rig(const std::string& name) = 0;
         [[nodiscard]] virtual Result<RawTexture, AssetError> load_texture(const std::string& name, TextureUse use) = 0;
         [[nodiscard]] virtual Result<RawShader, AssetError>
         load_shader(const std::string& name, const std::vector<graphics::ShaderLanguage>& languages) = 0;

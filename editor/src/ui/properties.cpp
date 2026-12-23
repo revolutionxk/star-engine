@@ -91,6 +91,11 @@ namespace star::editor {
                     }};
     }
 
+    static Binding<int> as_choice_of(const std::vector<std::string>& names, const Binding<std::string>& text) {
+        return {.get = [names, text] { return static_cast<int>(std::ranges::find(names, text.get()) - names.begin()); },
+                .set = [names, text](const int& value) { text.set(names[static_cast<std::size_t>(value)]); }};
+    }
+
     static Binding<Vector4> as_opaque(const Binding<Vector3>& rgb) {
         return {.get =
                     [rgb] {
@@ -195,7 +200,7 @@ namespace star::editor {
         return add(std::move(label), make<SwitchField>(std::move(binding), Edit::untracked()));
     }
 
-    Property& PropertyList::add_choice(std::string label, std::vector<std::string_view> options, Binding<int> binding,
+    Property& PropertyList::add_choice(std::string label, std::vector<std::string> options, Binding<int> binding,
                                        Edit edit) {
         return add(std::move(label),
                    make<ChoiceField>(std::ref(m_popups), std::move(options), std::move(binding), std::move(edit)));
@@ -235,7 +240,9 @@ namespace star::editor {
 
         MakeField maker;
         if (!field.enum_labels.empty())
-            maker = make<ChoiceField>(std::ref(m_popups), field.enum_labels, as_choice(field, data), edit);
+            maker = make<ChoiceField>(std::ref(m_popups),
+                                      std::vector<std::string>{field.enum_labels.begin(), field.enum_labels.end()},
+                                      as_choice(field, data), edit);
         else if (kind == typeid(f32))
             maker = make<NumberField>(as_number<f32>(field, data), style_of(field, 0.1f), edit);
         else if (kind == typeid(f64))
@@ -280,9 +287,14 @@ namespace star::editor {
                     key.set({resolve({.name = asset}).uuid});
                     edit.commit();
                 });
-        } else if (kind == typeid(std::string))
-            maker = make<TextField>(as_is<std::string>(field, data), edit);
-        else if (kind == typeid(Vector3) && field.has_attr<attr::Color>())
+        } else if (kind == typeid(std::string)) {
+            const auto text = as_is<std::string>(field, data);
+            if (const auto names = owner.names_for ? owner.names_for(field.key) : std::vector<std::string>{};
+                !names.empty())
+                maker = make<ChoiceField>(std::ref(m_popups), names, as_choice_of(names, text), edit);
+            else
+                maker = make<TextField>(text, edit);
+        } else if (kind == typeid(Vector3) && field.has_attr<attr::Color>())
             maker = make<ColorField>(std::ref(m_colors), as_opaque(as_is<Vector3>(field, data)), false, edit);
         else if (kind == typeid(Vector4) && field.has_attr<attr::Color>())
             maker = make<ColorField>(std::ref(m_colors), as_is<Vector4>(field, data), true, edit);

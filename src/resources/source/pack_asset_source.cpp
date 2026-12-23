@@ -26,6 +26,15 @@ namespace star::resources {
         });
     }
 
+    Result<Rig, AssetError> PackAssetSource::load_rig(const std::string& name) {
+        auto rig = read(AssetKind::Rig, name).and_then([&name](const std::vector<u8>& bytes) {
+            return decoded(decode_rig(bytes), name);
+        });
+        if (rig)
+            rig->name = name;
+        return rig;
+    }
+
     Result<RawTexture, AssetError> PackAssetSource::load_texture(const std::string& name, const TextureUse use) {
         auto texture = read(kind_of(use), name).and_then([&name](const std::vector<u8>& bytes) {
             return decoded(decode_texture(bytes), name);

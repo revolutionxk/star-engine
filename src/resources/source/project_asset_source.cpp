@@ -74,6 +74,10 @@ namespace star::resources {
         return part_of(model(file_of(name)), &RawModel::meshes, name);
     }
 
+    Result<Rig, AssetError> ProjectAssetSource::load_rig(const std::string& name) {
+        return part_of(model(file_of(name)), &RawModel::rigs, name);
+    }
+
     Result<RawTexture, AssetError> ProjectAssetSource::load_texture(const std::string& name, const TextureUse use) {
         if (is_part(name))
             return part_of(model(file_of(name)), &RawModel::textures, name);

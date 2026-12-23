@@ -63,7 +63,7 @@ namespace star::rendering {
         add_pass(std::make_unique<BloomPass>(device, resources, m_post_settings));
         add_pass(std::make_unique<TonemapPass>(device, resources, m_post_settings));
         add_pass(std::make_unique<FxaaPass>(device, resources, m_post_settings));
-        add_pass(std::make_unique<PickingPass>(device, resources));
+        add_pass(std::make_unique<PickingPass>(device, *m_render_system));
     }
 
     Renderer::~Renderer() = default;

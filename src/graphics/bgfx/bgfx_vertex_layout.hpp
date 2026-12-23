@@ -17,6 +17,15 @@ namespace star::graphics {
         return layout;
     }
 
+    inline bgfx::VertexLayout create_skin_vertex_layout() {
+        bgfx::VertexLayout layout;
+        layout.begin()
+            .add(bgfx::Attrib::Indices, 4, bgfx::AttribType::Int16, true)
+            .add(bgfx::Attrib::Weight, 4, bgfx::AttribType::Uint8, true)
+            .end();
+        return layout;
+    }
+
     inline bgfx::VertexLayout create_debug_vertex_layout() {
         bgfx::VertexLayout layout;
         layout.begin()
@@ -58,4 +67,5 @@ namespace star::graphics {
 
     static_assert(sizeof(Vertex) == sizeof(Vector3) * 2 + sizeof(Vector2) + sizeof(Vector4),
                   "Vertex struct size doesn't match layout");
+    static_assert(sizeof(SkinVertex) == 12, "SkinVertex struct size doesn't match layout");
 } // namespace star::graphics

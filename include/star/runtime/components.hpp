@@ -1,5 +1,7 @@
 #pragma once
 
+#include "star/animation/components/animator.hpp"
+#include "star/animation/components/attachment.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/physics/components/collider.hpp"

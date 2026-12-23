@@ -80,10 +80,37 @@ namespace star::rendering {
                                    renderable.receive_shadow ? 1.0f : 0.0f, material.double_sided ? 1.0f : 0.0f);
     }
 
+    f32 DrawList::write_skin(const std::vector<Vector4>& rows) {
+        const auto first = static_cast<f32>(m_object_data.size());
+        m_object_data.insert(m_object_data.end(), rows.begin(), rows.end());
+        return first;
+    }
+
+    void DrawList::write_skins(const RenderScene& scene) {
+        for (auto& item : m_items) {
+            const auto* renderable = m_skinned[item.object];
+            if (!renderable)
+                continue;
+            auto& rows = m_skins[renderable->entity_id];
+            for (u32 i = 0; i < renderable->joint_count; ++i)
+                for (const auto& row : rows_of(scene.joints[renderable->first_joint + i]))
+                    rows.push_back(row);
+            const auto before = m_skins_before.find(renderable->entity_id);
+            item.skin = write_skin(rows);
+            item.skin_before = before != m_skins_before.end() && before->second.size() == rows.size()
+                                   ? write_skin(before->second)
+                                   : item.skin;
+        }
+    }
+
     void DrawList::build(const RenderScene& scene, const resources::ResourceManager& resources) {
         m_places_before.swap(m_places);
         m_places.clear();
+        m_skins_before.swap(m_skins);
+        m_skins.clear();
         m_items.clear();
+        m_entities.clear();
+        m_skinned.clear();
         m_object_data.clear();
 
         const auto* plain = resources.get(resources.default_material());
@@ -111,8 +138,11 @@ namespace star::rendering {
             if (std::ranges::any_of(renderable.parameters, is_custom))
                 item.parameters = &renderable.parameters;
             write_object(renderable, item);
+            m_entities.push_back(renderable.entity_id);
+            m_skinned.push_back(renderable.is_skinned() ? &renderable : nullptr);
             m_items.push_back(item);
         }
+        write_skins(scene);
 
         std::ranges::sort(m_items, {}, [](const DrawItem& item) {
             return std::tuple{item.layer, item.mesh, item.material, item.is_mirrored, item.object};

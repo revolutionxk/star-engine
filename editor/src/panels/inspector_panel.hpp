@@ -59,6 +59,8 @@ namespace star::editor {
         void add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type);
         void add_missing(const ecs::Entity& entity, const std::string& name);
         void add_mesh_slots(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
+        void add_model_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
+        [[nodiscard]] std::vector<std::string> names_for(const ecs::Entity& entity, reflection::TypeId type) const;
         void add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;
         void save_material() const;

@@ -38,6 +38,7 @@ namespace star::editor {
         std::function<const void*()> defaults;
         std::function<std::string(u64 entity)> path_to;
         std::function<resources::AssetId(const resources::AssetId& id)> resolve;
+        std::function<std::vector<std::string>(std::string_view field)> names_for;
     };
 
     class PropertyList {
@@ -58,7 +59,7 @@ namespace star::editor {
         Property& add_asset(std::string label, std::string icon, std::function<std::string()> name,
                             AssetField::Accept accept);
         Property& add_switch(std::string label, Binding<bool> binding);
-        Property& add_choice(std::string label, std::vector<std::string_view> options, Binding<int> binding, Edit edit);
+        Property& add_choice(std::string label, std::vector<std::string> options, Binding<int> binding, Edit edit);
         void add_note(const std::string& text);
         void add_button(std::string label, std::function<void()> action);
 

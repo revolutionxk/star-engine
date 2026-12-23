@@ -59,6 +59,11 @@ namespace star::rendering {
         void draw_transparent(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_casters(graphics::DeviceContext& gpu, u32 view_id, const Matrix4& view_proj, bool from_the_sun,
                           f32 smallest_radius = 0.0f);
+        void draw_ids(graphics::DeviceContext& gpu, u32 view_id, const Matrix4& view_proj);
+
+        [[nodiscard]] const std::vector<u64>& entities() const noexcept {
+            return m_draws.entities();
+        }
 
         struct CascadeState {
             Matrix4 view_proj{Matrix4::identity()};
@@ -191,6 +196,7 @@ namespace star::rendering {
             resources::ShaderPass masked_pass;
             bool is_shadow{false};
             bool flattens_near{false};
+            Handle<graphics::Shader> program{};
         };
 
         void resolve_samplers(graphics::DeviceContext& gpu);

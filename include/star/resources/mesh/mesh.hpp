@@ -6,6 +6,7 @@
 #include "star/core/types.hpp"
 #include "star/graphics/vertex.hpp"
 #include "star/math/math.hpp"
+#include "star/resources/mesh/skin.hpp"
 
 namespace star::graphics {
     struct Buffer;
@@ -15,9 +16,11 @@ namespace star::resources {
     struct Mesh {
         std::vector<graphics::Vertex> vertices;
         std::vector<u32> indices;
+        Skin skin;
 
         Handle<graphics::Buffer> vertex_buffer;
         Handle<graphics::Buffer> index_buffer;
+        Handle<graphics::Buffer> skin_buffer;
         AABB bounds{};
 
         [[nodiscard]] AABB bounding_box() const;

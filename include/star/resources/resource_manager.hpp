@@ -14,6 +14,7 @@
 #include "star/resources/assets.hpp"
 #include "star/resources/material/material.hpp"
 #include "star/resources/mesh/mesh.hpp"
+#include "star/resources/rig/rig.hpp"
 #include "star/resources/shader/builtin_shaders.hpp"
 #include "star/resources/shader/shader.hpp"
 #include "star/resources/source/asset_source.hpp"
@@ -27,7 +28,7 @@ namespace star::graphics {
 namespace star::resources {
     template<typename T>
     concept Asset = std::is_same_v<T, Mesh> || std::is_same_v<T, Texture> || std::is_same_v<T, Material> ||
-                    std::is_same_v<T, Shader>;
+                    std::is_same_v<T, Shader> || std::is_same_v<T, Rig>;
 
     class TextureStore;
 
@@ -46,6 +47,7 @@ namespace star::resources {
         [[nodiscard]] TextureStore texture_store() const;
 
         [[nodiscard]] Result<Handle<Mesh>, AssetError> load_mesh(const AssetId& id);
+        [[nodiscard]] Result<Handle<Rig>, AssetError> load_rig(const AssetId& id);
         [[nodiscard]] Result<Handle<Texture>, AssetError> load_texture(const AssetId& id, TextureUse use);
         [[nodiscard]] Result<Handle<Material>, AssetError> load_material(const AssetId& id);
         [[nodiscard]] Result<Handle<Shader>, AssetError> load_shader(const AssetId& id);
@@ -60,6 +62,7 @@ namespace star::resources {
         Handle<Mesh> add(const std::string& name, Mesh mesh, const UUID& uuid = {});
         Handle<Texture> add(const std::string& name, Texture texture, const UUID& uuid = {});
         Handle<Material> add(const std::string& name, Material material, const UUID& uuid = {});
+        Handle<Rig> add(const std::string& name, Rig rig, const UUID& uuid = {});
 
         template<Asset T>
         [[nodiscard]] T* get(const Handle<T> handle) noexcept {
@@ -142,6 +145,8 @@ namespace star::resources {
                 return self.m_textures;
             else if constexpr (std::is_same_v<T, Material>)
                 return self.m_materials;
+            else if constexpr (std::is_same_v<T, Rig>)
+                return self.m_rigs;
             else
                 return self.m_shaders;
         }
@@ -163,6 +168,8 @@ namespace star::resources {
 
         void release(const Material&) const noexcept {}
 
+        void release(const Rig&) const noexcept {}
+
         template<Asset T, typename Predicate>
         void remove_if(const Predicate& predicate);
 
@@ -174,6 +181,7 @@ namespace star::resources {
         Assets<Texture> m_textures;
         Assets<Material> m_materials;
         Assets<Shader> m_shaders;
+        Assets<Rig> m_rigs;
         std::array<Handle<graphics::Shader>, static_cast<std::size_t>(BuiltinShader::Count)> m_programs{};
 
         Handle<Mesh> m_cube_mesh;

@@ -6,7 +6,7 @@
 
 namespace star::resources {
     constexpr std::array<char, 8> PACK_MAGIC{'S', 'T', 'A', 'R', 'P', 'A', 'K', '\0'};
-    constexpr u32 PACK_VERSION = 2;
+    constexpr u32 PACK_VERSION = 3;
 
     struct PackHeader {
         std::array<char, 8> magic{PACK_MAGIC};

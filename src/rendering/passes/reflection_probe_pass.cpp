@@ -35,6 +35,8 @@ namespace star::rendering {
     u64 ReflectionProbePass::look_of(const RenderScene& scene) const {
         Hasher look;
         for (const auto& object : scene.renderables) {
+            if (object.is_skinned())
+                continue;
             look.add(object.mesh);
             look.add(object.model_matrix);
             const auto* material = m_resources.get(object.material);

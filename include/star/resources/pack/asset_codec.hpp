@@ -12,6 +12,9 @@ namespace star::resources {
     [[nodiscard]] std::vector<u8> encode_mesh(const RawMesh& mesh);
     [[nodiscard]] std::optional<RawMesh> decode_mesh(std::span<const u8> bytes);
 
+    [[nodiscard]] std::vector<u8> encode_rig(const Rig& rig);
+    [[nodiscard]] std::optional<Rig> decode_rig(std::span<const u8> bytes);
+
     [[nodiscard]] std::vector<u8> encode_texture(const RawTexture& texture);
     [[nodiscard]] std::optional<RawTexture> decode_texture(std::span<const u8> bytes);
 

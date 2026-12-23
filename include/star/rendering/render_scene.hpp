@@ -95,6 +95,12 @@ namespace star::rendering {
         bool receive_shadow{true};
         bool has_bounds{false};
         AABB bounds{};
+        u32 first_joint{0};
+        u32 joint_count{0};
+
+        [[nodiscard]] bool is_skinned() const noexcept {
+            return joint_count > 0;
+        }
     };
 
     struct RenderScene {
@@ -105,6 +111,7 @@ namespace star::rendering {
         std::vector<LightVolumeSnapshot> light_volumes;
         std::vector<ReflectionProbeSnapshot> reflection_probes;
         std::vector<RenderableSnapshot> renderables;
+        std::vector<Matrix4> joints;
         RenderSettings settings;
         std::string name;
         bool active{false};
@@ -117,6 +124,7 @@ namespace star::rendering {
             light_volumes.clear();
             reflection_probes.clear();
             renderables.clear();
+            joints.clear();
             settings = {};
             active = false;
             name.clear();

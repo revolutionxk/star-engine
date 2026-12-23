@@ -2,6 +2,7 @@
 
 #include <filesystem>
 
+#include "star/animation/animation.hpp"
 #include "star/core/logger.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/resource_manager.hpp"
@@ -60,11 +61,12 @@ namespace star::runtime {
         if (!m_scene)
             return;
         m_physics.blend(m_scene->world(), alpha);
-        if (!m_scripts)
-            return;
-        m_scripts->update(delta_time);
-        if (const auto next = m_scripts->take_requested_scene(); !next.empty())
-            open_scene(next);
+        if (m_scripts) {
+            m_scripts->update(delta_time);
+            if (const auto next = m_scripts->take_requested_scene(); !next.empty())
+                open_scene(next);
+        }
+        animation::update(m_scene->world(), *m_resources, delta_time);
     }
 
     void Simulation::open_scene(const std::string& name) {

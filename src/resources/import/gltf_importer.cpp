@@ -10,6 +10,7 @@
 
 #include <cgltf.h>
 
+#include "gltf_rig.hpp"
 #include "star/core/file.hpp"
 #include "star/core/logger.hpp"
 #include "star/core/parallel.hpp"
@@ -288,6 +289,7 @@ namespace star::resources {
         add(model.meshes);
         add(model.materials);
         add(model.textures);
+        add(model.rigs);
         return names;
     }
 
@@ -333,6 +335,16 @@ namespace star::resources {
         for (cgltf_size m = 0; m < data->materials_count; ++m)
             model.materials.push_back(parse_material(data, &data->materials[m], base, images));
         images.load_into(model, textures);
+
+        const RigReader rig_reader{*data};
+        if (auto rig = rig_reader.read()) {
+            rig->name = base + "#rig";
+            model.rigs.push_back(std::move(*rig));
+        }
+        std::vector<const cgltf_skin*> mesh_skins(data->meshes_count);
+        for (cgltf_size i = 0; i < data->nodes_count; ++i)
+            if (const auto& node = data->nodes[i]; node.mesh && node.skin)
+                mesh_skins[static_cast<cgltf_size>(node.mesh - data->meshes)] = node.skin;
 
         std::vector<std::vector<ModelPrimitive>> mesh_prims(data->meshes_count);
         for (cgltf_size mi = 0; mi < data->meshes_count; ++mi) {
@@ -399,6 +411,9 @@ namespace star::resources {
                 for (cgltf_size k = 0; k + 2 < mesh.indices.size(); k += 3)
                     std::swap(mesh.indices[k + 1], mesh.indices[k + 2]);
 
+                if (mesh_skins[mi])
+                    mesh.skin = rig_reader.read_skin(prim, *mesh_skins[mi]);
+
                 const auto mesh_index = static_cast<u32>(model.meshes.size());
                 model.meshes.push_back(std::move(mesh));
 
@@ -411,23 +426,13 @@ namespace star::resources {
         for (cgltf_size ni = 0; ni < data->nodes_count; ++ni) {
             const cgltf_node& gn = data->nodes[ni];
             ModelNode& node = model.nodes[ni];
-            node.name = gn.name ? gn.name : ("node_" + std::to_string(ni));
-
-            if (gn.has_matrix) {
-                Matrix4 matrix;
-                std::ranges::copy(gn.matrix, matrix.m);
-                const auto [position, rotation, scale] = matrix.decompose();
-                node.position = position;
-                node.rotation = rotation;
-                node.scale = scale;
-            } else {
-                if (gn.has_translation)
-                    node.position = {gn.translation[0], gn.translation[1], gn.translation[2]};
-                if (gn.has_rotation)
-                    node.rotation = {gn.rotation[0], gn.rotation[1], gn.rotation[2], gn.rotation[3]};
-                if (gn.has_scale)
-                    node.scale = {gn.scale[0], gn.scale[1], gn.scale[2]};
-            }
+            node.name = rig_reader.name_of(gn);
+            node.is_joint = rig_reader.has(gn);
+            node.has_skin = gn.mesh && gn.skin;
+            const auto [position, rotation, scale] = pose_of(gn);
+            node.position = position;
+            node.rotation = rotation;
+            node.scale = scale;
 
             if (gn.mesh) {
                 const auto midx = static_cast<cgltf_size>(gn.mesh - data->meshes);
@@ -449,8 +454,10 @@ namespace star::resources {
                     model.roots.push_back(static_cast<u32>(ni));
         }
 
-        STAR_LOG_INFO(LogCategory::Resources, "Parsed glTF '{}': {} nodes, {} meshes, {} materials, {} textures", base,
-                      model.nodes.size(), model.meshes.size(), model.materials.size(), model.textures.size());
+        STAR_LOG_INFO(LogCategory::Resources,
+                      "Parsed glTF '{}': {} nodes, {} meshes, {} materials, {} textures, {} animations", base,
+                      model.nodes.size(), model.meshes.size(), model.materials.size(), model.textures.size(),
+                      model.rigs.empty() ? 0 : model.rigs.front().clips.size());
 
         return model;
     }
@@ -477,6 +484,12 @@ namespace star::resources {
             model.meshes.push_back(
                 existing.is_valid() ? existing
                                     : resources.add(mesh.name, to_mesh(mesh), asset_part_uuid(model_uuid, mesh.name)));
+        }
+
+        for (const Rig& rig : raw.rigs) {
+            model.rig = resources.add(rig.name, rig, asset_part_uuid(model_uuid, rig.name));
+            for (const auto& clip : rig.clips)
+                model.clips.push_back(clip.name);
         }
 
         const auto default_material = static_cast<i32>(model.materials.size());

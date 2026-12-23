@@ -102,6 +102,10 @@ file(GLOB_RECURSE STAR_UI_SRC CONFIGURE_DEPENDS
         "${INCLUDE_DIR}/star/ui/*.hpp"
 )
 
+file(GLOB_RECURSE STAR_ANIMATION_SRC CONFIGURE_DEPENDS
+        "${SRC_DIR}/animation/*.cpp" "${SRC_DIR}/animation/*.hpp" "${SRC_DIR}/animation/*.h"
+        "${INCLUDE_DIR}/star/animation/*.hpp" "${INCLUDE_DIR}/star/animation/*.h"
+)
 file(GLOB_RECURSE STAR_PHYSICS_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/physics/*.cpp" "${SRC_DIR}/physics/*.hpp" "${SRC_DIR}/physics/*.h"
         "${INCLUDE_DIR}/star/physics/*.hpp" "${INCLUDE_DIR}/star/physics/*.h"
@@ -232,9 +236,14 @@ star_add_module(star_ui
         DEPS star_core star_platform star_graphics star_ecs star_resources star_rendering rmlui_core
 )
 
+star_add_module(star_animation
+        SOURCES ${STAR_ANIMATION_SRC}
+        DEPS star_core star_ecs star_resources
+)
+
 star_add_module(star_scene
         SOURCES ${STAR_SCENE_SRC}
-        DEPS star_core star_ecs star_rendering
+        DEPS star_core star_ecs star_rendering star_animation
 )
 
 star_add_module(star_application
@@ -259,7 +268,7 @@ star_add_module(star_project
 
 star_add_module(star_runtime
         SOURCES ${STAR_RUNTIME_SRC}
-        DEPS star_core star_project star_resources star_scene star_physics star_scripting
+        DEPS star_core star_project star_resources star_scene star_animation star_physics star_scripting
 )
 
 star_add_module(star_publish
@@ -278,6 +287,7 @@ add_library(${PROJECT_NAME} STATIC
         $<TARGET_OBJECTS:star_ui>
         $<TARGET_OBJECTS:star_scene>
         $<TARGET_OBJECTS:star_application>
+        $<TARGET_OBJECTS:star_animation>
         $<TARGET_OBJECTS:star_physics>
         $<TARGET_OBJECTS:star_scripting>
         $<TARGET_OBJECTS:star_project>
@@ -302,6 +312,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
         star_ui
         star_scene
         star_application
+        star_animation
         star_physics
         star_scripting
         star_project
@@ -328,7 +339,7 @@ set(_STAR_ALL_MODULE_FILES
         ${STAR_CORE_SRC} ${STAR_PLATFORM_SRC} ${STAR_GRAPHICS_SRC}
         ${STAR_RESOURCES_SRC} ${STAR_ECS_SRC} ${STAR_RENDERING_SRC}
         ${STAR_IMGUI_SRC} ${STAR_UI_SRC}
-        ${STAR_SCENE_SRC} ${STAR_APPLICATION_SRC} ${STAR_PHYSICS_SRC}
+        ${STAR_SCENE_SRC} ${STAR_APPLICATION_SRC} ${STAR_ANIMATION_SRC} ${STAR_PHYSICS_SRC}
         ${STAR_SCRIPTING_SRC} ${STAR_PROJECT_SRC} ${STAR_RUNTIME_SRC} ${STAR_PUBLISH_SRC}
         ${STAR_MATH_HEADERS}
 )

@@ -398,10 +398,11 @@ namespace star::rendering {
                 if (end > begin && !same_batch(first, item, look))
                     break;
                 m_instances.insert(m_instances.end(), item.rows.begin(), item.rows.end());
-                m_instances.emplace_back(static_cast<f32>(item.object), look.flattens_near ? 1.0f : 0.0f, 0.0f, 0.0f);
+                m_instances.emplace_back(static_cast<f32>(item.object), look.flattens_near ? 1.0f : 0.0f, item.skin,
+                                         item.skin_before);
             }
 
-            const auto program = program_for(first, look);
+            const auto program = look.program.is_valid() ? look.program : program_for(first, look);
             if (!program.is_valid() || !gpu.has_room_for(program) ||
                 !gpu.set_instances(m_instances, VECTORS_PER_INSTANCE))
                 continue;
@@ -411,6 +412,8 @@ namespace star::rendering {
                                                       : graphics::CullMode::Back;
             gpu.set_pipeline_state(state);
             gpu.set_vertex_buffer(0, first.mesh->vertex_buffer);
+            if (first.mesh->skin_buffer.is_valid())
+                gpu.set_vertex_buffer(1, first.mesh->skin_buffer);
             gpu.set_index_buffer(first.mesh->index_buffer);
             gpu.set_texture(m_samplers.objects, ObjectStage, m_draws.objects(), graphics::Sampling::Point);
             bind_material(gpu, first, look);
@@ -473,5 +476,16 @@ namespace star::rendering {
                 .is_shadow = true,
                 .flattens_near = from_the_sun},
                {.color_write = false}, nullptr);
+    }
+
+    void RenderSystem::draw_ids(graphics::DeviceContext& gpu, const u32 view_id, const Matrix4& view_proj) {
+        m_draws.cull(Frustum::extract(view_proj, m_device.caps().homogeneous_depth), m_jobs, m_casters);
+        gpu.set_view_transform(view_id, Matrix4::identity(), view_proj);
+        submit(gpu, view_id, m_casters,
+               {.pass = ShaderPass::Shadow,
+                .masked_pass = ShaderPass::Shadow,
+                .is_shadow = true,
+                .program = m_resources.program(resources::BuiltinShader::Picking)},
+               {}, nullptr);
     }
 } // namespace star::rendering

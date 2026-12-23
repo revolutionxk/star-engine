@@ -11,18 +11,15 @@
 
 namespace star::graphics {
     class Device;
-    struct Shader;
     struct Texture;
 } // namespace star::graphics
 
-namespace star::resources {
-    class ResourceManager;
-} // namespace star::resources
-
 namespace star::rendering {
+    class RenderSystem;
+
     class PickingPass final : public IRenderPass {
       public:
-        PickingPass(graphics::Device& device, resources::ResourceManager& resources);
+        PickingPass(graphics::Device& device, RenderSystem& render_system);
         ~PickingPass() override;
 
         [[nodiscard]] std::string_view name() const override {
@@ -47,11 +44,8 @@ namespace star::rendering {
         [[nodiscard]] std::optional<u64> poll();
 
       private:
-        static Vector4 encode_id(u32 id);
-
         graphics::Device& m_device;
-        resources::ResourceManager& m_resources;
-        graphics::UniformId m_pick_id_uniform;
+        RenderSystem& m_render_system;
         RenderTarget m_target;
         Handle<graphics::Texture> m_readback;
 

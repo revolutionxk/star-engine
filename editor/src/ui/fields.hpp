@@ -93,7 +93,7 @@ namespace star::editor {
 
     class ChoiceField final : public Field {
       public:
-        ChoiceField(Rml::Element& parent, Popups& popups, std::vector<std::string_view> options, Binding<int> binding,
+        ChoiceField(Rml::Element& parent, Popups& popups, std::vector<std::string> options, Binding<int> binding,
                     Edit edit);
 
         void refresh() override;
@@ -103,7 +103,7 @@ namespace star::editor {
 
         Binding<int> m_binding;
         Edit m_edit;
-        std::vector<std::string_view> m_options;
+        std::vector<std::string> m_options;
         Rml::Element& m_root;
         Rml::Element& m_label;
         std::optional<int> m_shown;

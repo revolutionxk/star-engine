@@ -101,7 +101,7 @@ namespace star::editor {
         m_shown = std::move(value);
     }
 
-    ChoiceField::ChoiceField(Rml::Element& parent, Popups& popups, std::vector<std::string_view> options,
+    ChoiceField::ChoiceField(Rml::Element& parent, Popups& popups, std::vector<std::string> options,
                              Binding<int> binding, Edit edit)
         : m_binding(std::move(binding)), m_edit(std::move(edit)), m_options(std::move(options)),
           m_root(ui::append(parent, "choice")), m_label(ui::append(m_root, "div")) {
@@ -113,7 +113,7 @@ namespace star::editor {
     void ChoiceField::open(Popups& popups) {
         std::vector<MenuItem> items;
         for (int i = 0; i < static_cast<int>(m_options.size()); ++i)
-            items.push_back({.label = std::string{m_options[static_cast<std::size_t>(i)]},
+            items.push_back({.label = m_options[static_cast<std::size_t>(i)],
                              .action =
                                  [this, i] {
                                      if (i == m_binding.get())
@@ -133,7 +133,7 @@ namespace star::editor {
             return;
         m_shown = value;
         const bool is_known = value >= 0 && value < static_cast<int>(m_options.size());
-        ui::set_text(m_label, is_known ? std::string{m_options[static_cast<std::size_t>(value)]} : "Unknown");
+        ui::set_text(m_label, is_known ? m_options[static_cast<std::size_t>(value)] : "Unknown");
     }
 
     ColorField::ColorField(Rml::Element& parent, ColorPicker& picker, Binding<Vector4> binding, const bool has_alpha,

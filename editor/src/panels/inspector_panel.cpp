@@ -11,6 +11,8 @@
 #include "../ui/popups.hpp"
 #include "../ui/script_sheet.hpp"
 #include "../ui/shader_fields.hpp"
+#include "star/animation/components/animator.hpp"
+#include "star/animation/components/attachment.hpp"
 #include "star/ecs/entity_path.hpp"
 #include "star/ecs/unknown_components.hpp"
 #include "star/rendering/components/material_instance.hpp"
@@ -114,7 +116,28 @@ namespace star::editor {
                 [this, entity](const u64 other) {
                     return ecs::path_between(entity, m_editor.scene().world().entity(other));
                 },
-            .resolve = [this](const resources::AssetId& id) { return m_editor.resources().resolve(id).value_or(id); }};
+            .resolve = [this](const resources::AssetId& id) { return m_editor.resources().resolve(id).value_or(id); },
+            .names_for = [this, entity, type](const std::string_view) { return names_for(entity, type); }};
+    }
+
+    std::vector<std::string> InspectorPanel::names_for(const ecs::Entity& entity, const reflection::TypeId type) const {
+        const bool wants_clips = type == reflection::id_of<components::Animator>();
+        if (!wants_clips && type != reflection::id_of<components::Attachment>())
+            return {};
+        auto body = entity;
+        while (body.is_valid() && !body.has<components::Animator>())
+            body = body.parent();
+        const auto* rig = body.is_valid() ? m_editor.resources().get(body.get<components::Animator>()->rig) : nullptr;
+        std::vector<std::string> names;
+        if (!rig)
+            return names;
+        if (wants_clips)
+            for (const auto& clip : rig->clips)
+                names.push_back(clip.name);
+        else
+            for (const auto& joint : rig->joints)
+                names.push_back(joint.name);
+        return names;
     }
 
     void InspectorPanel::update(const f32 delta_time) {
@@ -236,6 +259,8 @@ namespace star::editor {
         const auto edit = edit_of(entity, type.id);
         if (type.id == reflection::id_of<components::MeshRenderer>())
             add_mesh_slots(section.properties, entity, edit);
+        if (type.id == reflection::id_of<components::Animator>())
+            add_model_slot(section.properties, entity, edit);
         m_sheet.add_type(section, type, [info, entity] { return info->data(entity); }, edit, owner_of(entity, type.id));
         if (type.id == reflection::id_of<components::MaterialInstance>())
             add_overrides(section.properties, entity, edit);
@@ -252,6 +277,28 @@ namespace star::editor {
             [&resources, entity] { return resources.id_of(entity.get<components::MeshRenderer>()->material).name; },
             [this, entity](const std::string& asset) { m_editor.drop_on(entity, asset); });
         material.tip = "Drop a material from the content panel here";
+    }
+
+    void InspectorPanel::add_model_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+        auto& resources = m_editor.resources();
+        auto& model = list.add_asset(
+            "Model", "box",
+            [&resources, entity] {
+                const auto name = resources.id_of(entity.get<components::Animator>()->rig).name;
+                return name.substr(0, name.find('#'));
+            },
+            [&resources, entity, edit](const std::string& asset) {
+                const auto rig = resources.load_rig({.name = asset + "#rig"});
+                if (!rig)
+                    return;
+                edit.begin();
+                auto* animator = entity.get_mut<components::Animator>();
+                animator->rig = *rig;
+                const auto& clips = resources.get(*rig)->clips;
+                animator->clip = clips.empty() ? std::string{} : clips.front().name;
+                edit.commit();
+            });
+        model.tip = "Drop a model with a skeleton here";
     }
 
     void InspectorPanel::add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
@@ -316,7 +363,7 @@ namespace star::editor {
     void InspectorPanel::open_add_menu(const Vector2& at) const {
         const auto entity = m_editor.selection().entity();
         std::vector<MenuItem> items;
-        for (const char* category : {"Rendering", "Physics", "Interface", "Scripts"}) {
+        for (const char* category : {"Rendering", "Animation", "Physics", "Interface", "Scripts"}) {
             MenuItem group{.label = category};
             for (const auto* type : component_types()) {
                 const auto* info = component_info(type->id);

@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include "star/animation/components/animator.hpp"
+#include "star/animation/pose.hpp"
 #include "star/core/logger.hpp"
 #include "star/ecs/clone.hpp"
 #include "star/ecs/component_registry.hpp"
@@ -15,6 +17,7 @@
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input.hpp"
+#include "star/resources/resource_manager.hpp"
 #include "star/scene/prefab.hpp"
 #include "star/scene/scene.hpp"
 #include "ui_functions.hpp"
@@ -307,6 +310,37 @@ namespace star::scripting {
 
     static void body_force(const u64 id, const Vector3* force) {
         s_services.physics->bodies().apply_force(body_of(id), *force);
+    }
+
+    static const resources::Rig* rig_of(const ecs::Entity& entity) {
+        const auto* animator = entity.is_valid() ? entity.get<components::Animator>() : nullptr;
+        return animator ? s_services.resources->get(animator->rig) : nullptr;
+    }
+
+    static const char* clip_name(const u64 id, const i32 index) {
+        const auto* rig = rig_of(find_entity(id));
+        return rig && index >= 0 && static_cast<std::size_t>(index) < rig->clips.size()
+                   ? rig->clips[static_cast<std::size_t>(index)].name.c_str()
+                   : nullptr;
+    }
+
+    static f32 clip_length(const u64 id, const char* name) {
+        const auto* rig = rig_of(find_entity(id));
+        const auto* clip = rig ? rig->clip(name) : nullptr;
+        return clip ? clip->seconds : 0.0f;
+    }
+
+    static u8 joint_place(const u64 id, const char* name, Vector3* position, Quaternion* rotation) {
+        const auto entity = find_entity(id);
+        const auto* rig = rig_of(entity);
+        const auto joint = rig ? rig->joint(name) : std::nullopt;
+        const auto* pose = joint ? entity.get<animation::Pose>() : nullptr;
+        if (!pose || *joint >= pose->joints.size())
+            return 0;
+        const auto place = (ecs::world_matrix(entity) * pose->joints[*joint]).decompose();
+        *position = place.position;
+        *rotation = place.rotation;
+        return 1;
     }
 
     static u8 raycast(const Vector3* origin, const Vector3* direction, const f32 reach, const u64 ignored,

@@ -42,6 +42,8 @@ namespace star::rendering {
         std::array<Vector4, 3> rows{};
         u32 layer{0};
         u32 object{0};
+        f32 skin{0.0f};
+        f32 skin_before{0.0f};
     };
 
     class DrawList {
@@ -56,6 +58,10 @@ namespace star::rendering {
             return m_items[index];
         }
 
+        [[nodiscard]] const std::vector<u64>& entities() const noexcept {
+            return m_entities;
+        }
+
         [[nodiscard]] Handle<graphics::Texture> objects() const noexcept {
             return m_objects.handle();
         }
@@ -64,14 +70,20 @@ namespace star::rendering {
         static constexpr u32 PARALLEL_CULL_THRESHOLD = 256;
         static constexpr u32 CULL_GRAIN = 128;
 
+        void write_skins(const RenderScene& scene);
+        [[nodiscard]] f32 write_skin(const std::vector<Vector4>& rows);
         void write_object(const RenderableSnapshot& renderable, const DrawItem& item);
         [[nodiscard]] const Matrix4& remember(const RenderableSnapshot& renderable);
 
         std::vector<DrawItem> m_items;
+        std::vector<u64> m_entities;
+        std::vector<const RenderableSnapshot*> m_skinned;
         std::vector<Vector4> m_object_data;
         DataTexture m_objects;
         std::unordered_map<u64, Matrix4> m_places;
         std::unordered_map<u64, Matrix4> m_places_before;
+        std::unordered_map<u64, std::vector<Vector4>> m_skins;
+        std::unordered_map<u64, std::vector<Vector4>> m_skins_before;
         mutable std::vector<u8> m_seen;
     };
 } // namespace star::rendering

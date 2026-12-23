@@ -2,6 +2,7 @@
 
 #include <unordered_map>
 
+#include "star/animation/pose.hpp"
 #include "star/core/common.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -16,6 +17,7 @@
 #include "star/rendering/sky/sun.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/scene.hpp"
+#include "star/scene/skinning.hpp"
 
 namespace star::scene {
     static rendering::LightSnapshot::Type to_snapshot(const components::Light::Type t) noexcept {
@@ -50,6 +52,7 @@ namespace star::scene {
         flecs::query<const components::IndirectLightVolume> light_volumes;
         flecs::query<const components::ReflectionProbe> reflection_probes;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
+        Skinning skinning;
 
         void rebuild_for(flecs::world& w) {
             world = &w;
@@ -210,6 +213,15 @@ namespace star::scene {
                     if (const auto* mesh = m_resources->get(mr.mesh)) {
                         snap.bounds = mesh->bounds;
                         snap.has_bounds = true;
+                        if (const auto skinned = m_cache->skinning.skin(ecs::Entity{e}, mr.mesh, *m_resources)) {
+                            const auto body = QueryCache::world_pose(skinned->body.native(), poses);
+                            snap.model_matrix = body.matrix;
+                            snap.world_position = body.position();
+                            snap.bounds = skinned->bounds;
+                            snap.first_joint = static_cast<u32>(out.joints.size());
+                            snap.joint_count = static_cast<u32>(skinned->joints.size());
+                            out.joints.insert(out.joints.end(), skinned->joints.begin(), skinned->joints.end());
+                        }
                     }
                 }
                 if (const auto* mi = e.try_get<components::MaterialInstance>()) {

@@ -27,7 +27,8 @@ namespace star::resources {
         File,
         Shader,
         NormalTexture,
-        Prefab
+        Prefab,
+        Rig
     };
 
     [[nodiscard]] AssetKind kind_of(TextureUse use);

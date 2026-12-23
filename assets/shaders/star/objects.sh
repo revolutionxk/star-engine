@@ -11,9 +11,14 @@ ivec2 tableCell(int index)
     return ivec2(index & ((1 << TABLE_BITS) - 1), index >> TABLE_BITS);
 }
 
+vec4 tableTexel(int index)
+{
+    return texelFetch(s_objects, tableCell(index), 0);
+}
+
 vec4 objectTexel(float object, int part)
 {
-    return texelFetch(s_objects, tableCell(int(object) * OBJECT_TEXELS + part), 0);
+    return tableTexel(int(object) * OBJECT_TEXELS + part);
 }
 
 #endif

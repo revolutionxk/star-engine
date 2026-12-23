@@ -28,7 +28,30 @@ namespace star::resources {
         out.write(static_cast<u32>(mesh.indices.size()));
         out.write_array(mesh.vertices);
         out.write_array(mesh.indices);
+        out.write(static_cast<u32>(mesh.skin.joints.size()));
+        for (const auto& joint : mesh.skin.joints)
+            out.write_string(joint);
+        out.write_array(mesh.skin.inverse_binds);
+        out.write_array(mesh.skin.bounds);
+        out.write_array(mesh.skin.vertices);
         return out.take();
+    }
+
+    static bool read_skin(ByteReader& in, const u32 vertex_count, Skin& skin) {
+        u32 joint_count = 0;
+        if (!in.read(joint_count))
+            return false;
+        for (u32 i = 0; i < joint_count; ++i)
+            if (!in.read_string(skin.joints.emplace_back()))
+                return false;
+        return joint_count == 0 ||
+               (in.read_array(skin.inverse_binds, joint_count) && in.read_array(skin.bounds, joint_count) &&
+                in.read_array(skin.vertices, vertex_count) &&
+                std::ranges::all_of(skin.vertices, [joint_count](const graphics::SkinVertex& vertex) {
+                    return std::ranges::all_of(vertex.joints, [joint_count](const i16 joint) {
+                        return joint >= 0 && static_cast<u32>(joint) < joint_count;
+                    });
+                }));
     }
 
     std::optional<RawMesh> decode_mesh(const std::span<const u8> bytes) {
@@ -40,11 +63,81 @@ namespace star::resources {
             return std::nullopt;
 
         RawMesh mesh;
-        if (!in.read_array(mesh.vertices, vertex_count) || !in.read_array(mesh.indices, index_count) || !in.at_end())
+        if (!in.read_array(mesh.vertices, vertex_count) || !in.read_array(mesh.indices, index_count) ||
+            !read_skin(in, vertex_count, mesh.skin) || !in.at_end())
             return std::nullopt;
         if (std::ranges::any_of(mesh.indices, [vertex_count](const u32 index) { return index >= vertex_count; }))
             return std::nullopt;
         return mesh;
+    }
+
+    template<typename T>
+    static void write_frames(ByteWriter& out, const std::vector<T>& frames) {
+        out.write(static_cast<u32>(frames.size()));
+        out.write_array(frames);
+    }
+
+    template<typename T>
+    static bool read_frames(ByteReader& in, const u32 frame_count, std::vector<T>& frames) {
+        u32 count = 0;
+        return in.read(count) && (count <= 1 || count == frame_count) && in.read_array(frames, count);
+    }
+
+    std::vector<u8> encode_rig(const Rig& rig) {
+        ByteWriter out;
+        out.write(static_cast<u32>(rig.joints.size()));
+        for (const auto& joint : rig.joints) {
+            out.write_string(joint.name);
+            out.write(joint.parent);
+            out.write(joint.rest);
+        }
+        out.write(static_cast<u32>(rig.clips.size()));
+        for (const auto& clip : rig.clips) {
+            out.write_string(clip.name);
+            out.write(clip.seconds);
+            out.write(clip.frame_count);
+            out.write(static_cast<u32>(clip.tracks.size()));
+            for (const auto& track : clip.tracks) {
+                out.write(track.joint);
+                write_frames(out, track.positions);
+                write_frames(out, track.rotations);
+                write_frames(out, track.scales);
+            }
+        }
+        return out.take();
+    }
+
+    std::optional<Rig> decode_rig(const std::span<const u8> bytes) {
+        ByteReader in{bytes};
+        Rig rig;
+        u32 joint_count = 0;
+        u32 clip_count = 0;
+        if (!in.read(joint_count))
+            return std::nullopt;
+        for (u32 i = 0; i < joint_count; ++i) {
+            auto& joint = rig.joints.emplace_back();
+            if (!in.read_string(joint.name) || !in.read(joint.parent) || !in.read(joint.rest) ||
+                joint.parent >= static_cast<i32>(i))
+                return std::nullopt;
+        }
+        if (!in.read(clip_count))
+            return std::nullopt;
+        for (u32 i = 0; i < clip_count; ++i) {
+            auto& clip = rig.clips.emplace_back();
+            u32 track_count = 0;
+            if (!in.read_string(clip.name) || !in.read(clip.seconds) || !in.read(clip.frame_count) ||
+                clip.frame_count == 0 || !in.read(track_count))
+                return std::nullopt;
+            for (u32 k = 0; k < track_count; ++k) {
+                auto& track = clip.tracks.emplace_back();
+                if (!in.read(track.joint) || track.joint >= joint_count ||
+                    !read_frames(in, clip.frame_count, track.positions) ||
+                    !read_frames(in, clip.frame_count, track.rotations) ||
+                    !read_frames(in, clip.frame_count, track.scales))
+                    return std::nullopt;
+            }
+        }
+        return in.at_end() ? std::optional{std::move(rig)} : std::nullopt;
     }
 
     std::vector<u8> encode_texture(const RawTexture& texture) {

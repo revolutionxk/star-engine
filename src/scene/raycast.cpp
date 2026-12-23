@@ -5,6 +5,7 @@
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/mesh/mesh.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/skinning.hpp"
 
 namespace star::scene {
     static bool belongs_to(ecs::Entity entity, const ecs::Entity& tree) {
@@ -17,20 +18,26 @@ namespace star::scene {
                                            const Ray& ray, const ecs::RaycastOptions& options) {
         std::optional<ecs::RaycastHit> nearest;
         f32 reach = options.max_distance;
+        Skinning skinning;
         world.each<const components::MeshRenderer>([&](const ecs::Entity& entity, const auto& renderer) {
             const auto* mesh = resources.get(renderer.mesh);
             if (!renderer.visible || !mesh || belongs_to(entity, options.ignored))
                 return;
-            const auto matrix = ecs::world_matrix(entity);
-            const auto entry = ray.intersect(mesh->bounds.transformed(matrix));
+            const auto skinned = skinning.skin(entity, renderer.mesh, resources);
+            const auto matrix = ecs::world_matrix(skinned ? skinned->body : entity);
+            const auto entry = ray.intersect((skinned ? skinned->bounds : mesh->bounds).transformed(matrix));
             if (!entry || *entry > reach)
                 return;
 
+            const auto positions = skinned ? skinned->positions(*mesh) : std::vector<Vector3>{};
+            const auto position = [&](const u32 vertex) {
+                return skinned ? positions[vertex] : mesh->vertices[vertex].position;
+            };
             const auto local = ray.transformed(matrix.inversed());
             for (std::size_t i = 0; i + 2 < mesh->indices.size(); i += 3) {
-                const auto& a = mesh->vertices[mesh->indices[i]].position;
-                const auto& b = mesh->vertices[mesh->indices[i + 1]].position;
-                const auto& c = mesh->vertices[mesh->indices[i + 2]].position;
+                const auto a = position(mesh->indices[i]);
+                const auto b = position(mesh->indices[i + 1]);
+                const auto c = position(mesh->indices[i + 2]);
                 const auto distance = local.intersect(a, b, c);
                 if (!distance || *distance >= reach)
                     continue;

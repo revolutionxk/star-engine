@@ -14,6 +14,7 @@ namespace star::resources {
     class TextureStore;
     struct Mesh;
     struct Material;
+    struct Rig;
 
     struct ImportedModel {
         std::string name;
@@ -21,6 +22,8 @@ namespace star::resources {
         std::vector<u32> roots;
         std::vector<Handle<Mesh>> meshes;
         std::vector<Handle<Material>> materials;
+        Handle<Rig> rig;
+        std::vector<std::string> clips;
     };
 
     [[nodiscard]] std::vector<std::string> part_names(const RawModel& model);

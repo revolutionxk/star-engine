@@ -10,6 +10,8 @@
 #include "star/graphics/vertex.hpp"
 #include "star/math/math.hpp"
 #include "star/resources/material/material.hpp"
+#include "star/resources/mesh/skin.hpp"
+#include "star/resources/rig/rig.hpp"
 #include "star/resources/shader/shader.hpp"
 #include "star/resources/texture/texture.hpp"
 
@@ -51,6 +53,7 @@ namespace star::resources {
         std::string name;
         std::vector<graphics::Vertex> vertices;
         std::vector<u32> indices;
+        Skin skin;
     };
 
     struct RawShader {
@@ -82,6 +85,8 @@ namespace star::resources {
         Vector3 scale{1.0f, 1.0f, 1.0f};
         std::vector<ModelPrimitive> primitives;
         std::vector<u32> children;
+        bool is_joint{false};
+        bool has_skin{false};
     };
 
     struct RawModel {
@@ -90,6 +95,7 @@ namespace star::resources {
         std::vector<RawTexture> textures;
         std::vector<RawMaterial> materials;
         std::vector<RawMesh> meshes;
+        std::vector<Rig> rigs;
         std::vector<ModelNode> nodes;
         std::vector<u32> roots;
     };

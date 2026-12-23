@@ -71,6 +71,7 @@ namespace star::resources {
         const auto from_project = [](const AssetId& id) { return !is_builtin(id.name); };
         remove_if<Material>(from_project);
         remove_if<Mesh>(from_project);
+        remove_if<Rig>(from_project);
         remove_if<Texture>(from_project);
         remove_if<Shader>(from_project);
         m_asset_source = std::move(source);
@@ -144,6 +145,14 @@ namespace star::resources {
         return load<Mesh>(id, {}, [this](const AssetId& asset) {
             return m_asset_source->load_mesh(asset.name).and_then([&](RawMesh raw) {
                 return added(add(asset.name, to_mesh(std::move(raw)), asset.uuid), asset.name);
+            });
+        });
+    }
+
+    Result<Handle<Rig>, AssetError> ResourceManager::load_rig(const AssetId& id) {
+        return load<Rig>(id, {}, [this](const AssetId& asset) {
+            return m_asset_source->load_rig(asset.name).transform([&](Rig rig) {
+                return add(asset.name, std::move(rig), asset.uuid);
             });
         });
     }
@@ -279,6 +288,12 @@ namespace star::resources {
         return m_materials.add({uuid_for(name, uuid), name}, std::move(material));
     }
 
+    Handle<Rig> ResourceManager::add(const std::string& name, Rig rig, const UUID& uuid) {
+        if (const auto existing = m_rigs.find(name); existing.is_valid())
+            return existing;
+        return m_rigs.add({uuid_for(name, uuid), name}, std::move(rig));
+    }
+
     Handle<Texture> ResourceManager::find_texture(const std::string& name, const TextureUse use) const {
         return m_textures.find(name, is_builtin(name) ? std::string_view{} : variant_of(use));
     }
@@ -303,7 +318,14 @@ namespace star::resources {
             .type = BufferDescriptor::Type::Index32,
             .initial_data = mesh.indices.data(),
         });
-        if (mesh.vertex_buffer.is_valid() && mesh.index_buffer.is_valid())
+        if (!mesh.skin.is_empty())
+            mesh.skin_buffer = m_device.create_buffer({
+                .size_in_bytes = mesh.skin.vertices.size() * sizeof(graphics::SkinVertex),
+                .type = BufferDescriptor::Type::Skin,
+                .initial_data = mesh.skin.vertices.data(),
+            });
+        if (mesh.vertex_buffer.is_valid() && mesh.index_buffer.is_valid() &&
+            mesh.skin_buffer.is_valid() != mesh.skin.is_empty())
             return true;
         release(mesh);
         return false;
@@ -340,6 +362,8 @@ namespace star::resources {
     void ResourceManager::release(const Mesh& mesh) const {
         m_device.destroy_buffer(mesh.vertex_buffer);
         m_device.destroy_buffer(mesh.index_buffer);
+        if (mesh.skin_buffer.is_valid())
+            m_device.destroy_buffer(mesh.skin_buffer);
     }
 
     void ResourceManager::release(const Texture& texture) const {

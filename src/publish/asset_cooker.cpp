@@ -87,6 +87,7 @@ namespace star::publish {
             if (node.is_object()) {
                 add_prefab(node.value("prefab", resources::AssetId{}));
                 add_mesh(node.value("mesh", resources::AssetId{}));
+                add_rig(node.value("rig", resources::AssetId{}));
                 add_material(node.value("material", resources::AssetId{}));
                 if (const auto shader = node.find("shader"); shader != node.end() && shader->is_object())
                     add_shader(shader->get<resources::AssetId>(), node.value("inputs", nlohmann::json::object()));
@@ -127,6 +128,11 @@ namespace star::publish {
         void add_mesh(const resources::AssetId& reference) {
             add(resources::AssetKind::Mesh, reference,
                 [this](const std::string& name) { return m_source.load_mesh(name).transform(resources::encode_mesh); });
+        }
+
+        void add_rig(const resources::AssetId& reference) {
+            add(resources::AssetKind::Rig, reference,
+                [this](const std::string& name) { return m_source.load_rig(name).transform(resources::encode_rig); });
         }
 
         void add_material(const resources::AssetId& reference) {

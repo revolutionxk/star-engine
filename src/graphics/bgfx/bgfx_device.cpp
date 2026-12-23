@@ -152,12 +152,14 @@ namespace star::graphics {
         const auto is_dynamic = descriptor.usage != BufferDescriptor::Usage::Static;
 
         switch (descriptor.type) {
-            case BufferDescriptor::Type::Vertex: {
-                const auto layout = create_standard_vertex_layout();
+            case BufferDescriptor::Type::Vertex:
+            case BufferDescriptor::Type::Skin: {
+                const auto layout = descriptor.type == BufferDescriptor::Type::Skin ? create_skin_vertex_layout()
+                                                                                    : create_standard_vertex_layout();
 
                 bgfx::VertexBufferHandle bgfx_handle{};
                 if (is_dynamic) {
-                    const auto num_vertices = static_cast<u32>(descriptor.size_in_bytes / sizeof(Vertex));
+                    const auto num_vertices = static_cast<u32>(descriptor.size_in_bytes / layout.getStride());
                     auto dynamic_handle = bgfx::createDynamicVertexBuffer(num_vertices, layout);
 
                     if (mem) {

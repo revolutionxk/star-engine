@@ -32,13 +32,14 @@ namespace star::resources {
                                            "#define dFdx(_x) ((_x) * 0.0)\n#define dFdy(_x) ((_x) * 0.0)\n"
                                            "#define fwidth(_x) ((_x) * 0.0)\n";
     constexpr ShaderPart SURFACE_VERTEX{
-        "$input a_position, a_normal, a_tangent, a_texcoord0, i_data0, i_data1, i_data2, i_data3\n"
+        "$input a_position, a_normal, a_tangent, a_texcoord0, a_indices, a_weight, i_data0, i_data1, i_data2, i_data3\n"
         "$output v_position, v_normal, v_tangent, v_texcoord0, v_object, v_curClip, "
         "v_prevClip, v_color0\n",
         NO_DERIVATIVES, "surface_vertex.sh"};
-    constexpr ShaderPart SHADOW_VERTEX{"$input a_position, a_normal, a_texcoord0, i_data0, i_data1, i_data2, i_data3\n"
-                                       "$output v_texcoord0, v_object, v_color0\n",
-                                       NO_DERIVATIVES, "shadow_vertex.sh"};
+    constexpr ShaderPart SHADOW_VERTEX{
+        "$input a_position, a_normal, a_texcoord0, a_indices, a_weight, i_data0, i_data1, i_data2, i_data3\n"
+        "$output v_texcoord0, v_object, v_color0\n",
+        NO_DERIVATIVES, "shadow_vertex.sh"};
     constexpr const char* SURFACE_PIXEL =
         "$input v_position, v_normal, v_tangent, v_texcoord0, v_object, v_curClip, v_prevClip, v_color0\n";
     constexpr const char* SHADOW_PIXEL = "$input v_texcoord0, v_object, v_color0\n";

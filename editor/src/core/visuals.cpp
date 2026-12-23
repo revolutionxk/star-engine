@@ -6,6 +6,8 @@
 #include <initializer_list>
 #include <string>
 
+#include "star/animation/components/animator.hpp"
+#include "star/animation/components/attachment.hpp"
 #include "star/core/json_file.hpp"
 #include "star/core/text.hpp"
 #include "star/ecs/components/camera.hpp"
@@ -51,6 +53,10 @@ namespace star::editor {
             return {"aperture", "b"};
         if (entity.has<components::UiScreen>())
             return {"monitor", "b"};
+        if (entity.has<components::Animator>())
+            return {"person-standing", "k"};
+        if (entity.has<components::Attachment>())
+            return {"bone", "k"};
         if (entity.has<components::MeshRenderer>())
             return {"box", "k"};
         if (entity.has<components::RigidBody>())
@@ -79,6 +85,10 @@ namespace star::editor {
             return {"box", "k"};
         if (name == "MaterialInstance")
             return {"palette", "k"};
+        if (name == "Animator")
+            return {"person-standing", "k"};
+        if (name == "Attachment")
+            return {"bone", "k"};
         if (name == "RigidBody")
             return {"weight", "m"};
         if (name == "Collider")
@@ -91,6 +101,8 @@ namespace star::editor {
             return "Physics";
         if (name == "UiScreen")
             return "Interface";
+        if (name == "Animator" || name == "Attachment")
+            return "Animation";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||
             name == "PrimaryCamera")

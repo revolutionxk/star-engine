@@ -16,6 +16,7 @@ namespace star::resources {
         [[nodiscard]] std::optional<AssetId> resolve(const AssetId& id) override;
 
         [[nodiscard]] Result<RawMesh, AssetError> load_mesh(const std::string& name) override;
+        [[nodiscard]] Result<Rig, AssetError> load_rig(const std::string& name) override;
         [[nodiscard]] Result<RawTexture, AssetError> load_texture(const std::string& name, TextureUse use) override;
         [[nodiscard]] Result<RawShader, AssetError>
         load_shader(const std::string& name, const std::vector<graphics::ShaderLanguage>& languages) override;

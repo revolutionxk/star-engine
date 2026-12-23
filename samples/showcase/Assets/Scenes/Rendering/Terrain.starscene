@@ -56,6 +56,7 @@
     },
     {
       "components": {
+        "Grass": {},
         "Terrain": {
           "terrain": {
             "name": "Assets/Terrains/Valley.starterrain",
@@ -115,6 +116,54 @@
           }
         }
       },
+      "children": [
+        {
+          "components": {
+            "Scatter": {
+              "object": {
+                "prefab": {
+                  "name": "Assets/Prefabs/Rock.starprefab",
+                  "uuid": "2916239be25a40b787022ca411498701"
+                }
+              },
+              "amount": 12.0,
+              "spacing": 3.0,
+              "sizes": {
+                "x": 0.5,
+                "y": 1.8
+              },
+              "sinks": 0.25,
+              "follows_slope": 0.7,
+              "seed": 3
+            }
+          },
+          "name": "Rocks"
+        },
+        {
+          "components": {
+            "Scatter": {
+              "object": {
+                "prefab": {
+                  "name": "Assets/Prefabs/Rock.starprefab",
+                  "uuid": "2916239be25a40b787022ca411498701"
+                }
+              },
+              "grows_on": "Third material",
+              "amount": 60.0,
+              "spacing": 0.8,
+              "sizes": {
+                "x": 0.12,
+                "y": 0.45
+              },
+              "sinks": 0.1,
+              "follows_slope": 1.0,
+              "seed": 8,
+              "reach": 90.0
+            }
+          },
+          "name": "Stones"
+        }
+      ],
       "name": "Valley"
     },
     {

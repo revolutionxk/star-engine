@@ -1,0 +1,28 @@
+{
+  "prefab": {
+    "components": {
+      "Collider": {
+        "shape": "Hull",
+        "friction": 0.8
+      },
+      "MeshRenderer": {
+        "material": {
+          "name": "Assets/Materials/Cliff.starmat",
+          "uuid": "6d78f1e73d71f0731e446745788b8d4d"
+        },
+        "mesh": {
+          "name": "__default_sphere"
+        }
+      },
+      "Transform": {
+        "scale": {
+          "x": 1.2,
+          "y": 0.7,
+          "z": 0.95
+        }
+      }
+    },
+    "name": "Rock"
+  },
+  "version": 2
+}

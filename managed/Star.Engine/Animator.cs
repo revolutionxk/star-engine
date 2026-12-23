@@ -18,7 +18,7 @@ public sealed unsafe partial class Animator
     /// <summary>Seconds that an animation takes at normal speed, or 0 when the model does not have it.</summary>
     public float LengthOf(string clip)
     {
-        fixed (byte* name = Encoding.UTF8.GetBytes(clip + '\0'))
+        fixed (byte* name = NameOf(clip))
             return Native.Functions.ClipLength(Entity.Id, name);
     }
 
@@ -43,9 +43,73 @@ public sealed unsafe partial class Animator
     {
         Vector3 position;
         Quaternion rotation;
-        fixed (byte* name = Encoding.UTF8.GetBytes(joint + '\0'))
+        fixed (byte* name = NameOf(joint))
             return Native.Functions.JointPlace(Entity.Id, name, &position, &rotation) != 0 ? (position, rotation) : null;
     }
+
+    /// <summary>The state that the animation graph is in, such as "Ground" or "Ground/Turn".</summary>
+    public string State => Native.TextAt(Native.Functions.GraphState(Entity.Id));
+
+    /// <summary>How far the animation walked in the last frame, for clips with root motion.</summary>
+    public Vector3 Travel
+    {
+        get
+        {
+            Vector3 travel;
+            Native.Functions.GraphTravel(Entity.Id, &travel);
+            return travel;
+        }
+    }
+
+    /// <summary>Changes a number of the animation graph, such as how fast the character walks.</summary>
+    public void Set(string parameter, float value)
+    {
+        fixed (byte* name = NameOf(parameter))
+            Native.Functions.SetGraphNumber(Entity.Id, name, value);
+    }
+
+    /// <summary>Turns a switch of the animation graph on or off.</summary>
+    public void Set(string parameter, bool value)
+    {
+        fixed (byte* name = NameOf(parameter))
+            Native.Functions.SetGraphSwitch(Entity.Id, name, value ? (byte)1 : (byte)0);
+    }
+
+    /// <summary>Moves a point of the animation graph, such as what the character looks at.</summary>
+    public void Set(string parameter, Vector3 value)
+    {
+        fixed (byte* name = NameOf(parameter))
+            Native.Functions.SetGraphPoint(Entity.Id, name, &value);
+    }
+
+    /// <summary>Fires a trigger of the animation graph. It is over once a state answers it.</summary>
+    public void Trigger(string parameter)
+    {
+        fixed (byte* name = NameOf(parameter))
+            Native.Functions.FireGraphTrigger(Entity.Id, name);
+    }
+
+    public float GetNumber(string parameter)
+    {
+        fixed (byte* name = NameOf(parameter))
+            return Native.Functions.GraphNumber(Entity.Id, name);
+    }
+
+    public bool GetSwitch(string parameter)
+    {
+        fixed (byte* name = NameOf(parameter))
+            return Native.Functions.GraphSwitch(Entity.Id, name) != 0;
+    }
+
+    public Vector3 GetPoint(string parameter)
+    {
+        Vector3 point;
+        fixed (byte* name = NameOf(parameter))
+            Native.Functions.GraphPoint(Entity.Id, name, &point);
+        return point;
+    }
+
+    private static byte[] NameOf(string text) => Encoding.UTF8.GetBytes(text + '\0');
 
     private string? NameAt(int index)
     {

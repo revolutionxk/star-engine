@@ -33,6 +33,9 @@ public abstract class Script : Component
     protected internal virtual void OnTriggerEnter(Entity other) { }
 
     protected internal virtual void OnTriggerExit(Entity other) { }
+
+    /// <summary>Runs when the animation of this entity, or of one inside it, gets to an event such as a step.</summary>
+    protected internal virtual void OnAnimationEvent(string name) { }
 }
 
 /// <summary>What was touched, where, and which way the surface points.</summary>

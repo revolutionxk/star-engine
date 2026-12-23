@@ -3,6 +3,7 @@
 #include <expected>
 #include <set>
 
+#include "star/resources/animation/animation_graph.hpp"
 #include "star/resources/asset_meta.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/resources/pack/asset_codec.hpp"
@@ -88,6 +89,7 @@ namespace star::publish {
                 add_prefab(node.value("prefab", resources::AssetId{}));
                 add_mesh(node.value("mesh", resources::AssetId{}));
                 add_rig(node.value("rig", resources::AssetId{}));
+                add_animation_graph(node.value("animation_graph", resources::AssetId{}));
                 add_material(node.value("material", resources::AssetId{}));
                 if (const auto shader = node.find("shader"); shader != node.end() && shader->is_object())
                     add_shader(shader->get<resources::AssetId>(), node.value("inputs", nlohmann::json::object()));
@@ -133,6 +135,20 @@ namespace star::publish {
         void add_rig(const resources::AssetId& reference) {
             add(resources::AssetKind::Rig, reference,
                 [this](const std::string& name) { return m_source.load_rig(name).transform(resources::encode_rig); });
+        }
+
+        void add_animation_graph(const resources::AssetId& reference) {
+            add(resources::AssetKind::AnimationGraph, reference, [this](const std::string& name) {
+                const auto document = m_source.load_document(resources::AssetKind::AnimationGraph, name);
+                if (document) {
+                    std::vector<std::string> problems;
+                    const auto graph = resources::graph_from_json(*document, problems);
+                    add_rig(graph.model);
+                    for (const auto& more : graph.more_clips)
+                        add_rig(more);
+                }
+                return document.transform(resources::encode_document);
+            });
         }
 
         void add_material(const resources::AssetId& reference) {

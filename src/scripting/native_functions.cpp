@@ -2,13 +2,15 @@
 
 #include <algorithm>
 #include <memory>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+#include "star/animation/animation_system.hpp"
 #include "star/animation/components/animator.hpp"
-#include "star/animation/pose.hpp"
+#include "star/animation/graph_player.hpp"
 #include "star/core/logger.hpp"
 #include "star/ecs/clone.hpp"
 #include "star/ecs/component_registry.hpp"
@@ -32,9 +34,11 @@ namespace star::scripting {
     static ScriptServices s_services;
     static ScriptRequests* s_requests{nullptr};
     static std::vector<std::unique_ptr<ecs::TypeQuery>> s_queries;
+    static std::set<std::string> s_unknown_parameters;
 
     void forget_queries() {
         s_queries.clear();
+        s_unknown_parameters.clear();
     }
 
     void set_native_context(const ScriptServices& services, ScriptRequests& requests) {
@@ -341,6 +345,75 @@ namespace star::scripting {
         *position = place.position;
         *rotation = place.rotation;
         return 1;
+    }
+
+    using ParameterKind = resources::GraphParameter::Kind;
+
+    static animation::GraphPlayer* player_of(const u64 id) {
+        return s_services.animation ? s_services.animation->player_of(find_entity(id), *s_services.resources) : nullptr;
+    }
+
+    static animation::ParameterValue* parameter_of(const u64 id, const char* name, const ParameterKind kind) {
+        auto* player = player_of(id);
+        auto* value = player ? player->parameter(name, kind) : nullptr;
+        if (const auto entity = find_entity(id);
+            !value && entity.is_valid() && s_unknown_parameters.insert(std::to_string(id) + '/' + name).second) {
+            constexpr std::string_view KINDS[]{"number", "switch", "trigger", "point"};
+            if (player)
+                STAR_LOG_WARN(LogCategory::Game, "The animation graph of '{}' has no {} called '{}'", entity.name(),
+                              KINDS[static_cast<std::size_t>(kind)], name);
+            else
+                STAR_LOG_WARN(LogCategory::Game, "'{}' has no animation graph, so '{}' changes nothing", entity.name(),
+                              name);
+        }
+        return value;
+    }
+
+    static void set_graph_number(const u64 id, const char* name, const f32 number) {
+        if (auto* value = parameter_of(id, name, ParameterKind::Number))
+            value->number = number;
+    }
+
+    static void set_graph_switch(const u64 id, const char* name, const u8 is_on) {
+        if (auto* value = parameter_of(id, name, ParameterKind::Switch))
+            value->is_on = is_on != 0;
+    }
+
+    static void set_graph_point(const u64 id, const char* name, const Vector3* point) {
+        if (auto* value = parameter_of(id, name, ParameterKind::Point))
+            value->point = *point;
+    }
+
+    static void fire_graph_trigger(const u64 id, const char* name) {
+        if (auto* value = parameter_of(id, name, ParameterKind::Trigger))
+            value->fire();
+    }
+
+    static f32 graph_number(const u64 id, const char* name) {
+        const auto* value = parameter_of(id, name, ParameterKind::Number);
+        return value ? value->number : 0.0f;
+    }
+
+    static u8 graph_switch(const u64 id, const char* name) {
+        const auto* value = parameter_of(id, name, ParameterKind::Switch);
+        return value && value->is_on;
+    }
+
+    static void graph_point(const u64 id, const char* name, Vector3* point) {
+        const auto* value = parameter_of(id, name, ParameterKind::Point);
+        *point = value ? value->point : Vector3{};
+    }
+
+    static const char* graph_state(const u64 id) {
+        static std::string s_state;
+        const auto* player = player_of(id);
+        s_state = player ? player->state() : std::string{};
+        return s_state.c_str();
+    }
+
+    static void graph_travel(const u64 id, Vector3* travel) {
+        const auto* player = player_of(id);
+        *travel = player ? ecs::world_matrix(find_entity(id)).transform_direction(player->sample().travel) : Vector3{};
     }
 
     static u8 raycast(const Vector3* origin, const Vector3* direction, const f32 reach, const u64 ignored,

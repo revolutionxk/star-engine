@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "star/animation/animation_system.hpp"
 #include "star/core/types.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/scripting/script_host.hpp"
@@ -32,6 +33,10 @@ namespace star::runtime {
             return m_scene != nullptr;
         }
 
+        [[nodiscard]] animation::AnimationSystem& animation() noexcept {
+            return m_animation;
+        }
+
         [[nodiscard]] bool wants_to_quit() const noexcept;
         [[nodiscard]] bool locks_mouse() const noexcept;
 
@@ -40,6 +45,7 @@ namespace star::runtime {
         void open_scene(const std::string& name);
 
         physics::PhysicsSystem m_physics;
+        animation::AnimationSystem m_animation;
         scene::Scene* m_scene{nullptr};
         resources::ResourceManager* m_resources{nullptr};
         scripting::ScriptHost* m_scripts{nullptr};

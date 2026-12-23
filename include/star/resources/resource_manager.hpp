@@ -10,6 +10,7 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/core/uuid.hpp"
+#include "star/resources/animation/animation_graph.hpp"
 #include "star/resources/asset_error.hpp"
 #include "star/resources/assets.hpp"
 #include "star/resources/material/material.hpp"
@@ -28,7 +29,7 @@ namespace star::graphics {
 namespace star::resources {
     template<typename T>
     concept Asset = std::is_same_v<T, Mesh> || std::is_same_v<T, Texture> || std::is_same_v<T, Material> ||
-                    std::is_same_v<T, Shader> || std::is_same_v<T, Rig>;
+                    std::is_same_v<T, Shader> || std::is_same_v<T, Rig> || std::is_same_v<T, AnimationGraph>;
 
     class TextureStore;
 
@@ -48,6 +49,7 @@ namespace star::resources {
 
         [[nodiscard]] Result<Handle<Mesh>, AssetError> load_mesh(const AssetId& id);
         [[nodiscard]] Result<Handle<Rig>, AssetError> load_rig(const AssetId& id);
+        [[nodiscard]] Result<Handle<AnimationGraph>, AssetError> load_animation_graph(const AssetId& id);
         [[nodiscard]] Result<Handle<Texture>, AssetError> load_texture(const AssetId& id, TextureUse use);
         [[nodiscard]] Result<Handle<Material>, AssetError> load_material(const AssetId& id);
         [[nodiscard]] Result<Handle<Shader>, AssetError> load_shader(const AssetId& id);
@@ -57,6 +59,7 @@ namespace star::resources {
         [[nodiscard]] Result<nlohmann::json, AssetError> load_document(AssetKind kind, const std::string& name) const;
 
         [[nodiscard]] Result<void, AssetError> save_material(Handle<Material> handle, const std::string& name) const;
+        [[nodiscard]] Result<void, AssetError> save_animation_graph(Handle<AnimationGraph> handle) const;
         [[nodiscard]] Result<void, AssetError> reload_shader(Handle<Shader> handle);
 
         Handle<Mesh> add(const std::string& name, Mesh mesh, const UUID& uuid = {});
@@ -147,6 +150,8 @@ namespace star::resources {
                 return self.m_materials;
             else if constexpr (std::is_same_v<T, Rig>)
                 return self.m_rigs;
+            else if constexpr (std::is_same_v<T, AnimationGraph>)
+                return self.m_animation_graphs;
             else
                 return self.m_shaders;
         }
@@ -170,6 +175,8 @@ namespace star::resources {
 
         void release(const Rig&) const noexcept {}
 
+        void release(const AnimationGraph&) const noexcept {}
+
         template<Asset T, typename Predicate>
         void remove_if(const Predicate& predicate);
 
@@ -182,6 +189,7 @@ namespace star::resources {
         Assets<Material> m_materials;
         Assets<Shader> m_shaders;
         Assets<Rig> m_rigs;
+        Assets<AnimationGraph> m_animation_graphs;
         std::array<Handle<graphics::Shader>, static_cast<std::size_t>(BuiltinShader::Count)> m_programs{};
 
         Handle<Mesh> m_cube_mesh;

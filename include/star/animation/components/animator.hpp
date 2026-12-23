@@ -7,12 +7,14 @@
 #include "star/ecs/component_registry.hpp"
 
 namespace star::resources {
+    struct AnimationGraph;
     struct Rig;
 } // namespace star::resources
 
 namespace star::components {
     struct Animator {
         Handle<resources::Rig> rig{};
+        Handle<resources::AnimationGraph> graph{};
         std::string clip;
         f32 speed{1.0f};
         f32 time{0.0f};

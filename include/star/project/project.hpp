@@ -15,6 +15,7 @@ namespace star::project {
         inline constexpr std::string_view MATERIAL_EXTENSION = ".starmat";
         inline constexpr std::string_view SHADER_EXTENSION = ".starshader";
         inline constexpr std::string_view PREFAB_EXTENSION = ".starprefab";
+        inline constexpr std::string_view GRAPH_EXTENSION = ".staranim";
         inline constexpr std::string_view CODE_EXTENSION = ".cs";
         inline constexpr std::string_view SCREEN_EXTENSION = ".razor";
         inline constexpr std::string_view STYLE_EXTENSION = ".rcss";

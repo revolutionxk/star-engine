@@ -2,7 +2,6 @@
 
 #include <filesystem>
 
-#include "star/animation/animation.hpp"
 #include "star/core/logger.hpp"
 #include "star/project/project.hpp"
 #include "star/resources/resource_manager.hpp"
@@ -29,9 +28,11 @@ namespace star::runtime {
 
     void Simulation::begin() {
         m_physics.settle(m_scene->world());
+        m_animation.rewind(m_scene->world());
         if (m_scripts)
             m_scripts->begin({.scene = m_scene,
                               .physics = &m_physics,
+                              .animation = &m_animation,
                               .resources = m_resources,
                               .input = m_input,
                               .screens = m_screens});
@@ -66,7 +67,9 @@ namespace star::runtime {
             if (const auto next = m_scripts->take_requested_scene(); !next.empty())
                 open_scene(next);
         }
-        animation::update(m_scene->world(), *m_resources, delta_time);
+        m_animation.update(m_scene->world(), *m_resources, delta_time);
+        if (m_scripts)
+            m_scripts->send(m_animation.take_events());
     }
 
     void Simulation::open_scene(const std::string& name) {

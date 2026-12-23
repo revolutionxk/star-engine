@@ -1,13 +1,16 @@
-#include "star/animation/animation.hpp"
+#include "star/animation/animation_system.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "star/animation/components/animator.hpp"
 #include "star/animation/components/attachment.hpp"
-#include "star/animation/pose.hpp"
+#include "star/animation/graph_player.hpp"
+#include "star/core/logger.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/world.hpp"
+#include "star/ecs/world_transform.hpp"
 #include "star/resources/resource_manager.hpp"
 
 namespace star::animation {
@@ -94,20 +97,96 @@ namespace star::animation {
             });
     }
 
-    void update(ecs::World& world, const resources::ResourceManager& resources, const f32 delta_time) {
-        give_poses(world);
-        world.each<components::Animator, Pose>([&](const ecs::Entity&, auto& animator, auto& pose) {
-            pose.rig = animator.rig;
-            const auto* rig = resources.get(animator.rig);
-            if (!rig) {
-                pose.joints.clear();
-                return;
-            }
+    std::shared_ptr<const ClipShelf> AnimationSystem::shelf_for(const GraphSource& source,
+                                                                resources::ResourceManager& resources) {
+        if (const auto it = std::ranges::find(m_shelves, source, &Shelf::source); it != m_shelves.end())
+            return it->clips;
+
+        auto shelf = std::make_shared<ClipShelf>();
+        const auto& rig = *resources.get(source.rig);
+        for (const auto& clip : rig.clips)
+            shelf->clips.push_back(&clip);
+        for (const auto& more : resources.get(source.graph)->more_clips) {
+            if (const auto other = resources.load_rig(more))
+                shelf->borrow(*resources.get(*other), rig);
+            else
+                STAR_LOG_WARN(LogCategory::Resources, "The clips of {} were not found. {}", more.name,
+                              describe(other.error()));
+        }
+        std::erase_if(m_shelves, [&](const Shelf& old) {
+            return !resources.get(old.source.graph) || !resources.get(old.source.rig) ||
+                   (old.source.graph == source.graph && old.source.rig == source.rig);
+        });
+        m_shelves.push_back({source, shelf});
+        return shelf;
+    }
+
+    GraphPlayer* AnimationSystem::player_of(ecs::Entity entity, resources::ResourceManager& resources) {
+        const auto* animator = entity.is_valid() ? entity.get<components::Animator>() : nullptr;
+        const auto* graph = animator ? resources.get(animator->graph) : nullptr;
+        const auto* rig = animator ? resources.get(animator->rig) : nullptr;
+        if (!graph || !rig) {
+            if (auto* pose = entity.is_valid() ? entity.get_mut<Pose>() : nullptr)
+                pose->player.reset();
+            return nullptr;
+        }
+
+        const GraphSource source{animator->graph, animator->rig, graph->revision};
+        if (!entity.has<Pose>())
+            entity.add<Pose>();
+        auto& pose = *entity.get_mut<Pose>();
+        if (!pose.player || pose.source != source) {
+            auto player = std::make_shared<GraphPlayer>(*graph, *rig, shelf_for(source, resources));
+            if (pose.player && pose.source.graph == source.graph && pose.source.rig == source.rig)
+                player->carry_on_from(*pose.player);
+            pose.player = std::move(player);
+            pose.source = source;
+        }
+        return pose.player.get();
+    }
+
+    void AnimationSystem::animate(const ecs::Entity& entity, resources::ResourceManager& resources,
+                                  const f32 delta_time) {
+        auto* player = player_of(entity, resources);
+        auto& animator = *entity.get_mut<components::Animator>();
+        auto& pose = *entity.get_mut<Pose>();
+        pose.rig = animator.rig;
+        const auto* rig = resources.get(animator.rig);
+        if (!rig) {
+            pose.joints.clear();
+            return;
+        }
+        if (!player) {
             change_clip(animator, pose, delta_time);
             advance(*rig, animator, pose, delta_time);
             pose.joints = joints_of(*rig, pose);
-        });
+            return;
+        }
+        player->update(*rig, ecs::world_matrix(entity), animator.is_playing ? delta_time * animator.speed : 0.0f);
+        pose.joints = rig->place(player->sample().joints);
+        for (auto& name : player->take_events())
+            m_events.push_back({entity, std::move(name)});
+    }
+
+    void AnimationSystem::update(ecs::World& world, resources::ResourceManager& resources, const f32 delta_time) {
+        give_poses(world);
+        world.each<const components::Animator, Pose>(
+            [&](const ecs::Entity& entity, const auto&, auto&) { animate(entity, resources, delta_time); });
         follow_joints(world, resources);
+    }
+
+    void AnimationSystem::preview(ecs::Entity entity, resources::ResourceManager& resources, const f32 delta_time) {
+        if (player_of(entity, resources))
+            animate(entity, resources, delta_time);
+    }
+
+    void AnimationSystem::rewind(ecs::World& world) {
+        world.each<Pose>([](const ecs::Entity&, auto& pose) { pose.player.reset(); });
+        m_events.clear();
+    }
+
+    std::vector<AnimationEvent> AnimationSystem::take_events() {
+        return std::exchange(m_events, {});
     }
 
     PosedBy pose_above(ecs::Entity entity) {

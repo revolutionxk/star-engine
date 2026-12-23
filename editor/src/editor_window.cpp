@@ -12,7 +12,6 @@
 #include "core/presets.hpp"
 #include "core/visuals.hpp"
 #include "scenes/sample_scene.hpp"
-#include "star/animation/animation.hpp"
 #include "star/application/application.hpp"
 #include "star/core/file.hpp"
 #include "star/core/text.hpp"
@@ -115,7 +114,7 @@ namespace star::editor {
 
     void EditorWindow::on_frame(const f32 delta_time, const f32 alpha) {
         if (m_play_state == PlayState::Editing)
-            animation::update(scene().world(), resources(), 0.0f);
+            m_simulation.animation().update(scene().world(), resources(), 0.0f);
         if (m_play_state != PlayState::Playing)
             return;
         m_simulation.update(delta_time, alpha);

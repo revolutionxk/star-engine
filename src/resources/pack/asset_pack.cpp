@@ -54,7 +54,7 @@ namespace star::resources {
             !table.read(entry.offset) || !table.read(entry.stored_size) || !table.read(entry.size))
             return false;
         entry.uuid = UUID{high, low};
-        return entry.kind <= AssetKind::Rig;
+        return entry.kind <= AssetKind::AnimationGraph;
     }
 
     AssetKind kind_of(const TextureUse use) {

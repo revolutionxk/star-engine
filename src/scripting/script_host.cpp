@@ -8,6 +8,7 @@
 #include "dotnet_runtime.hpp"
 #include "managed_functions.hpp"
 #include "native_functions.hpp"
+#include "star/animation/animation_system.hpp"
 #include "star/core/logger.hpp"
 #include "star/ecs/component_registry.hpp"
 #include "star/ecs/dynamic_component.hpp"
@@ -360,6 +361,13 @@ namespace star::scripting {
             seen.push_back(from(contact.second, contact.first, 1.0f));
         }
         m_impl->managed.touch(seen.data(), static_cast<i32>(seen.size()));
+    }
+
+    void ScriptHost::send(const std::span<const animation::AnimationEvent> events) {
+        if (!m_impl->is_running)
+            return;
+        for (const auto& [entity, name] : events)
+            m_impl->managed.hear_animation(entity.id(), name.data(), static_cast<i32>(name.size()));
     }
 
     void ScriptHost::listen_to(const GameInput& input) {

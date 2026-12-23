@@ -144,6 +144,15 @@ internal static unsafe class ScriptWorld
         Finish();
     }
 
+    public static void HearAnimation(Entity animated, string name)
+    {
+        for (Entity? entity = animated; entity is not null; entity = entity.Parent)
+            if (ByEntity.TryGetValue(entity.Id, out var scripts))
+                foreach (var script in scripts.ToArray())
+                    Run(script, s => s.OnAnimationEvent(name), nameof(Script.OnAnimationEvent));
+        Finish();
+    }
+
     private static Script Attach(ulong entity, ScriptType type)
     {
         var script = type.Create();

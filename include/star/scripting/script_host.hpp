@@ -14,6 +14,11 @@
 #include "star/physics/physics_world.hpp"
 #include "star/scripting/script_error.hpp"
 
+namespace star::animation {
+    class AnimationSystem;
+    struct AnimationEvent;
+} // namespace star::animation
+
 namespace star::physics {
     class PhysicsSystem;
 } // namespace star::physics
@@ -43,6 +48,7 @@ namespace star::scripting {
     struct ScriptServices {
         scene::Scene* scene{nullptr};
         physics::PhysicsSystem* physics{nullptr};
+        animation::AnimationSystem* animation{nullptr};
         resources::ResourceManager* resources{nullptr};
         GameInput input;
         ui::Canvas* screens{nullptr};
@@ -108,6 +114,7 @@ namespace star::scripting {
         void update(f32 delta_time);
         void fixed_update(f32 fixed_dt);
         void send(std::span<const physics::Contact> contacts);
+        void send(std::span<const animation::AnimationEvent> events);
 
         void listen_to(const GameInput& input);
 

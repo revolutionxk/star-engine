@@ -72,6 +72,7 @@ namespace star::resources {
         remove_if<Material>(from_project);
         remove_if<Mesh>(from_project);
         remove_if<Rig>(from_project);
+        remove_if<AnimationGraph>(from_project);
         remove_if<Texture>(from_project);
         remove_if<Shader>(from_project);
         m_asset_source = std::move(source);
@@ -155,6 +156,33 @@ namespace star::resources {
                 return add(asset.name, std::move(rig), asset.uuid);
             });
         });
+    }
+
+    Result<Handle<AnimationGraph>, AssetError> ResourceManager::load_animation_graph(const AssetId& id) {
+        return load<AnimationGraph>(id, {}, [this](const AssetId& asset) {
+            return m_asset_source->load_document(AssetKind::AnimationGraph, asset.name)
+                .and_then([&](const nlohmann::json& document) -> Result<Handle<AnimationGraph>, AssetError> {
+                    try {
+                        std::vector<std::string> problems;
+                        auto graph = graph_from_json(document, problems);
+                        for (const auto& problem : problems)
+                            STAR_LOG_WARN(LogCategory::Resources, "{}: {}", asset.name, problem);
+                        return m_animation_graphs.add(asset, std::move(graph));
+                    } catch (const nlohmann::json::exception& error) {
+                        return fail(AssetError::Malformed, asset.name, error.what());
+                    }
+                });
+        });
+    }
+
+    Result<void, AssetError> ResourceManager::save_animation_graph(const Handle<AnimationGraph> handle) const {
+        const auto* graph = get(handle);
+        const auto id = id_of(handle);
+        if (!graph)
+            return fail(AssetError::NotFound, id.name);
+        if (const auto error = write_file(m_asset_root / id.name, graph_to_json(*graph).dump(4)))
+            return fail(AssetError::WriteFailed, id.name, error.message());
+        return {};
     }
 
     Result<Handle<Texture>, AssetError> ResourceManager::load_texture(const AssetId& id, const TextureUse use) {

@@ -10,6 +10,7 @@ uniform vec4 u_fogColor;
 uniform vec4 u_fogNoise;
 
 #define PI 3.14159265
+#define BRIGHTEST 4096.0
 
 float phase(float cosine, float g)
 {
@@ -91,6 +92,7 @@ void main()
     Indirect indirect = indirectAt(position, up, -way, down);
     around = mix(around, (indirect.along + indirect.mirrored) * 0.5, indirect.cover);
     light += around * u_fogNoise.w;
+    light = min(max(light, vec3_splat(0.0)), vec3_splat(BRIGHTEST));
     vec4 lit = vec4(light * u_fogColor.rgb * density, density);
 
     vec3 middle = (vec3(cell) + 0.5) / size;

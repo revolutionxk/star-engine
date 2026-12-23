@@ -29,7 +29,8 @@ cmake -P samples/showcase/fetch_models.cmake
 | Interface/Stage | A Razor form that changes the scene as you type: `@bind`, a component with a callback, a box that asks before it is ticked |
 | Interface/Shop | A shop in Razor: a list with a search, a `GameSystem` through `@inject`, a question answered with `await`, goods that take time to arrive |
 | Interface/Radio | A talk over the radio: the keyboard, the focus, and a field that waits for its turn |
-| Characters/Course | Skinned models in their bind pose, with stairs, slopes and jumps |
+| Characters/Fox | Press play and walk with WASD, run with shift. Three clips that fade into each other, and a crate on a joint of its back |
+| Characters/Course | Two animated models, with stairs, slopes and jumps |
 | Gameplay/Level | A small game in C#: walk with WASD, jump with space, open the door, take the coins, dodge the turret. Coins, crates and bullets are prefabs |
 | Gameplay/Storm | Dodge the crates, their shadows show where they land. The whole match is one `async` method |
 
@@ -37,7 +38,7 @@ The code is in `Code`, and `Showcase.sln` opens it in your IDE. Change one while
 
 The screens in Razor are in `Code/Screens`, each with its style beside it, such as `Shop.razor` and `Shop.razor.rcss`. Press play, change one and save. It reloads and keeps what you had done, even in the middle of an `await`.
 
-**Course** still needs skeletal animation and a character controller.
+**Course** still needs a character controller.
 
 ## Credits
 

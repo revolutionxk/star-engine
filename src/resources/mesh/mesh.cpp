@@ -9,7 +9,18 @@
 namespace star::resources {
     constexpr f32 SMOOTH_TURN = 0.906f;
 
-    std::vector<u32> Mesh::edges() const {
+    MeshLevel Mesh::level(const u32 number) const {
+        const auto* coarser = coarse.level(number);
+        return coarser ? *coarser : MeshLevel{.count = static_cast<u32>(indices.size())};
+    }
+
+    std::span<const u32> Mesh::indices_of(const MeshLevel& level) const {
+        const auto full = static_cast<u32>(indices.size());
+        return level.first < full ? std::span{indices}.subspan(level.first, level.count)
+                                  : std::span{coarse.indices}.subspan(level.first - full, level.count);
+    }
+
+    std::vector<u32> Mesh::edges(const std::span<const u32> indices) {
         std::vector<std::pair<u32, u32>> pairs;
         pairs.reserve(indices.size());
         for (std::size_t i = 0; i + 2 < indices.size(); i += 3)

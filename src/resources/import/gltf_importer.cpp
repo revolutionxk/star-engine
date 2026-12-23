@@ -428,6 +428,7 @@ namespace star::resources {
                     mesh.skin = rig_reader.read_skin(prim, *mesh_skins[mi]);
                 mesh.morphs = read_morphs(gmesh, prim);
                 make_room_for_morphs(mesh);
+                mesh.coarse = make_coarse(mesh.vertices, mesh.indices);
 
                 const auto mesh_index = static_cast<u32>(model.meshes.size());
                 model.meshes.push_back(std::move(mesh));

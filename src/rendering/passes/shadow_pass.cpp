@@ -109,7 +109,10 @@ namespace star::rendering {
         for (const auto& shadow : m_render_system.shadow_atlas().locals()) {
             const u32 view = ctx.frame.views.acquire("LocalShadow");
             bind_tile(ctx.gpu, view, shadow.tile);
-            m_render_system.draw_casters(ctx.gpu, view, shadow.view_proj, false);
+            m_render_system.draw_casters(ctx.gpu, view,
+                                         {.view_proj = shadow.view_proj,
+                                          .light = ctx.frame.scene->lights[shadow.light].position,
+                                          .texel = shadow.texel_per_meter});
         }
     }
 
@@ -159,8 +162,10 @@ namespace star::rendering {
                 state.cascades[i] = fit_cascade(*viewport, -sun.direction, splits[i], splits[i + 1]);
                 const u32 view = ctx.frame.views.acquire("SunShadow");
                 bind_tile(ctx.gpu, view, atlas.sun_tile(i));
-                m_render_system.draw_casters(ctx.gpu, view, state.cascades[i].view_proj, true,
-                                             state.cascades[i].texel_world_size);
+                m_render_system.draw_casters(ctx.gpu, view,
+                                             {.view_proj = state.cascades[i].view_proj,
+                                              .texel = state.cascades[i].texel_world_size,
+                                              .from_the_sun = true});
             }
         }
         m_render_system.set_shadow(state);

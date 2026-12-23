@@ -36,6 +36,7 @@ namespace star::rendering {
         Detail decals = Detail::High;
         Detail depth_of_field = Detail::High;
         Detail motion_blur = Detail::High;
+        QualityLevel models = QualityLevel::High;
         QualityLevel textures = QualityLevel::High;
         QualityLevel shaders = QualityLevel::High;
 
@@ -74,6 +75,8 @@ namespace star {
                 attr::Tooltip{"How clean the blur is, in cameras that have it"},
             field("motion_blur", "Motion blur", &rendering::RenderQuality::motion_blur) | rendering::DETAILS |
                 attr::Tooltip{"How clean the blur is, in cameras that have it"},
+            field("models", "Models", &rendering::RenderQuality::models) | rendering::QUALITY_LEVELS |
+                attr::Tooltip{"How close they keep every triangle, and how small they get before they are left out"},
             field("textures", "Textures", &rendering::RenderQuality::textures) | rendering::QUALITY_LEVELS |
                 attr::Tooltip{"The largest size of a texture: 1024, 2048, 4096 or no limit"},
             field("shaders", "Project shaders", &rendering::RenderQuality::shaders) | rendering::QUALITY_LEVELS |

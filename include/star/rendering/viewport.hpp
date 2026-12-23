@@ -105,6 +105,17 @@ namespace star::rendering {
             return m_camera_position;
         }
 
+        [[nodiscard]] bool looks_for_hidden() noexcept {
+            if (m_frames_of_rest == 0)
+                return true;
+            --m_frames_of_rest;
+            return false;
+        }
+
+        void rest_from_hidden(const u32 frames) noexcept {
+            m_frames_of_rest = frames;
+        }
+
         [[nodiscard]] f32 near_plane() const noexcept {
             return m_near_plane;
         }
@@ -182,6 +193,7 @@ namespace star::rendering {
         Matrix4 m_projection_matrix{Matrix4::identity()};
         Vector3 m_camera_position{0.0f, 0.0f, 0.0f};
         f32 m_near_plane{0.1f};
+        u32 m_frames_of_rest{0};
         f32 m_far_plane{1000.0f};
         bool m_has_camera{false};
 

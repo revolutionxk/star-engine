@@ -28,6 +28,10 @@ namespace star::resources {
         out.write(static_cast<u32>(mesh.indices.size()));
         out.write_array(mesh.vertices);
         out.write_array(mesh.indices);
+        out.write(static_cast<u32>(mesh.coarse.levels.size()));
+        out.write_array(mesh.coarse.levels);
+        out.write(static_cast<u32>(mesh.coarse.indices.size()));
+        out.write_array(mesh.coarse.indices);
         out.write(static_cast<u32>(mesh.skin.joints.size()));
         for (const auto& joint : mesh.skin.joints)
             out.write_string(joint);
@@ -42,6 +46,20 @@ namespace star::resources {
             out.write_array(morph.moved);
         }
         return out.take();
+    }
+
+    static bool read_coarse(ByteReader& in, const u32 vertex_count, const u32 index_count, CoarseMesh& coarse) {
+        u32 level_count = 0;
+        u32 coarse_count = 0;
+        if (!in.read(level_count) || !in.read_array(coarse.levels, level_count) || !in.read(coarse_count) ||
+            !in.read_array(coarse.indices, coarse_count))
+            return false;
+        const u64 end = u64{index_count} + coarse_count;
+        return std::ranges::all_of(coarse.levels,
+                                   [&](const MeshLevel& level) {
+                                       return level.first >= index_count && u64{level.first} + level.count <= end;
+                                   }) &&
+               std::ranges::all_of(coarse.indices, [vertex_count](const u32 index) { return index < vertex_count; });
     }
 
     static bool read_skin(ByteReader& in, const u32 vertex_count, Skin& skin) {
@@ -87,7 +105,8 @@ namespace star::resources {
 
         RawMesh mesh;
         if (!in.read_array(mesh.vertices, vertex_count) || !in.read_array(mesh.indices, index_count) ||
-            !read_skin(in, vertex_count, mesh.skin) || !read_morphs(in, vertex_count, mesh.morphs) || !in.at_end())
+            !read_coarse(in, vertex_count, index_count, mesh.coarse) || !read_skin(in, vertex_count, mesh.skin) ||
+            !read_morphs(in, vertex_count, mesh.morphs) || !in.at_end())
             return std::nullopt;
         if (std::ranges::any_of(mesh.indices, [vertex_count](const u32 index) { return index >= vertex_count; }))
             return std::nullopt;

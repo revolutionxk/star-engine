@@ -17,6 +17,7 @@ namespace star::rendering {
                         .decals = Detail::Low,
                         .depth_of_field = Detail::Low,
                         .motion_blur = Detail::Off,
+                        .models = level,
                         .textures = level,
                         .shaders = level};
             case QualityLevel::Medium:
@@ -31,6 +32,7 @@ namespace star::rendering {
                         .decals = Detail::Medium,
                         .depth_of_field = Detail::Medium,
                         .motion_blur = Detail::Medium,
+                        .models = level,
                         .textures = level,
                         .shaders = level};
             case QualityLevel::High:
@@ -46,6 +48,7 @@ namespace star::rendering {
                         .decals = Detail::Ultra,
                         .depth_of_field = Detail::Ultra,
                         .motion_blur = Detail::Ultra,
+                        .models = level,
                         .textures = level,
                         .shaders = level};
         }

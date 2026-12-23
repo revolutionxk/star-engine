@@ -41,6 +41,20 @@ namespace star::rendering {
     constexpr std::array<ShadowDetail, 5> SHADOW_DETAILS{
         {{1024, 0.0f, 0.0f}, {1024, 5.0f, 4.0f}, {1536, 8.0f, 6.0f}, {2048, 12.0f, 8.0f}, {3072, 20.0f, 12.0f}}};
 
+    struct ModelDetail {
+        f32 error;
+        f32 smallest;
+    };
+
+    constexpr std::array<ModelDetail, 4> MODEL_DETAILS{{{2.5f, 1.6f}, {1.5f, 1.0f}, {0.8f, 0.5f}, {0.4f, 0.0f}}};
+    constexpr f32 SHADOW_ERROR = 0.7f;
+    constexpr f32 HIDER_SIZE = 0.05f;
+    constexpr f32 HIDER_ERROR = 0.4f;
+    constexpr u32 MOST_HIDING_INDICES = 12000 * 3;
+    constexpr u32 LARGEST_HIDER = 3000 * 3;
+    constexpr std::size_t WORTH_LOOKING = 40;
+    constexpr u32 FRAMES_OF_REST = 8;
+
     enum SamplerStage : u8 {
         AlbedoStage,
         NormalStage,
@@ -206,12 +220,27 @@ namespace star::rendering {
         const Matrix4 view_proj = viewport.projection_matrix() * viewport.view_matrix();
         m_draws.cull(Frustum::extract(view_proj, m_device.caps().homogeneous_depth), m_jobs, m_visible);
 
+        const auto& detail = MODEL_DETAILS[static_cast<std::size_t>(m_quality.models)];
+        const f32 pixels = viewport.projection_matrix()(1, 1) * static_cast<f32>(viewport.render_height()) * 0.5f;
+        std::erase_if(m_visible, [&](const u32 i) {
+            const auto& item = m_draws[i];
+            return item.has_bounds &&
+                   item.radius * pixels <
+                       item.bounds.center().distance_to(viewport.camera_position()) * detail.smallest;
+        });
+        if (viewport.mode() != ViewMode::Wireframe && viewport.looks_for_hidden())
+            hide_what_is_behind(viewport);
+
         m_opaque.clear();
         m_transparent.clear();
         for (const u32 i : m_visible)
             (m_draws[i].material->alpha_mode == resources::AlphaMode::Blend ? m_transparent : m_opaque).push_back(i);
 
         const auto& eye = viewport.camera_position();
+        const Sight sight{.eye = eye, .error_per_meter = detail.error / std::max(pixels, 1.0f)};
+        m_levels.assign(m_draws.size(), 0);
+        choose_levels(m_opaque, sight, {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color}, m_levels);
+        choose_levels(m_transparent, sight, {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color}, m_levels);
         std::ranges::stable_sort(m_transparent, [&](const u32 a, const u32 b) {
             const auto& near_one = m_draws[b];
             const auto& far_one = m_draws[a];
@@ -222,6 +251,63 @@ namespace star::rendering {
 
         viewport.light_grid().build(m_light_data, m_light_bounds, m_directional_count, viewport.view_matrix(),
                                     viewport.projection_matrix());
+    }
+
+    void RenderSystem::hide_what_is_behind(Viewport& viewport) {
+        const auto& eye = viewport.camera_position();
+        const auto size_of = [&](const u32 i) {
+            const auto& item = m_draws[i];
+            return item.radius / std::max(item.bounds.center().distance_to(eye), item.radius);
+        };
+        m_hiders.clear();
+        for (const u32 i : m_visible)
+            if (m_draws[i].can_hide_others && size_of(i) > HIDER_SIZE)
+                m_hiders.push_back(i);
+        if (m_hiders.empty())
+            return;
+        std::ranges::sort(m_hiders, std::ranges::greater{}, size_of);
+
+        const auto& projection = viewport.projection_matrix();
+        const f32 pixels = projection(1, 1) * static_cast<f32>(OcclusionBuffer::HEIGHT) * 0.5f;
+        m_occlusion.begin(projection * viewport.view_matrix(), viewport.near_plane());
+        u32 drawn = 0;
+        for (const u32 i : m_hiders) {
+            const auto& item = m_draws[i];
+            const f32 away = std::max(item.bounds.center().distance_to(eye) - item.radius, 0.0f);
+            const auto level =
+                item.mesh->level(item.mesh->coarse.level_within(HIDER_ERROR / pixels * away / item.scale));
+            if (level.count > LARGEST_HIDER || drawn + level.count > MOST_HIDING_INDICES)
+                continue;
+            drawn += level.count;
+            m_occlusion.draw(item.mesh->vertices, item.mesh->indices_of(level), item.rows, item.is_mirrored,
+                             item.material->double_sided);
+        }
+        m_occlusion.finish();
+        const auto before = m_visible.size();
+        const auto hidden = std::erase_if(m_visible, [this](const u32 i) {
+            const auto& item = m_draws[i];
+            return item.has_bounds && m_occlusion.hides(item.bounds);
+        });
+        if (hidden * WORTH_LOOKING < before)
+            viewport.rest_from_hidden(FRAMES_OF_REST);
+    }
+
+    void RenderSystem::choose_levels(std::vector<u32>& items, const Sight& sight, const Look& look,
+                                     std::vector<u8>& levels) const {
+        for (const u32 i : items) {
+            const auto& item = m_draws[i];
+            if (!item.has_bounds || item.mesh->coarse.levels.empty())
+                continue;
+            const f32 away = std::max(item.bounds.center().distance_to(sight.eye) - item.radius, 0.0f);
+            levels[i] = static_cast<u8>(
+                item.mesh->coarse.level_within((sight.error + sight.error_per_meter * away) / item.scale));
+        }
+        for (auto begin = items.begin(); begin != items.end();) {
+            const auto end = std::find_if(begin + 1, items.end(),
+                                          [&, first = *begin](const u32 i) { return !same_batch(first, i, look); });
+            std::stable_sort(begin, end, [&levels](const u32 a, const u32 b) { return levels[a] < levels[b]; });
+            begin = end;
+        }
     }
 
     ViewValues RenderSystem::values_of(const Viewport& viewport, const bool is_transparent) const {
@@ -345,7 +431,11 @@ namespace star::rendering {
         return m_resources.get(m_resources.default_shader())->program(pass);
     }
 
-    bool RenderSystem::same_batch(const DrawItem& a, const DrawItem& b, const Look& look) {
+    bool RenderSystem::same_batch(const u32 first, const u32 second, const Look& look) const {
+        const auto& a = m_draws[first];
+        const auto& b = m_draws[second];
+        if (!look.levels.empty() && look.levels[first] != look.levels[second])
+            return false;
         if (a.mesh != b.mesh || a.is_mirrored != b.is_mirrored || a.parameters || b.parameters)
             return false;
         if (a.material == b.material)
@@ -422,7 +512,7 @@ namespace star::rendering {
             m_instances.clear();
             for (end = begin; end < items.size(); ++end) {
                 const auto& item = m_draws[items[end]];
-                if (end > begin && !same_batch(first, item, look))
+                if (end > begin && !same_batch(items[begin], items[end], look))
                     break;
                 m_instances.insert(m_instances.end(), item.rows.begin(), item.rows.end());
                 m_instances.emplace_back(static_cast<f32>(item.object), look.flattens_near ? 1.0f : 0.0f,
@@ -444,7 +534,9 @@ namespace star::rendering {
             gpu.set_vertex_buffer(0, first.mesh->vertex_buffer);
             if (first.mesh->skin_buffer.is_valid())
                 gpu.set_vertex_buffer(1, first.mesh->skin_buffer);
-            gpu.set_index_buffer(indices);
+            const u32 number = look.levels.empty() ? 0 : look.levels[items[begin]];
+            const auto level = look.is_wire ? first.mesh->edge_levels[number] : first.mesh->level(number);
+            gpu.set_index_range(indices, level.first, level.count);
             gpu.set_texture(m_samplers.objects, ObjectStage, m_draws.objects(), graphics::Sampling::Point);
             bind_material(gpu, first, look);
             if (viewport)
@@ -467,13 +559,15 @@ namespace star::rendering {
 
     void RenderSystem::draw_geometry(graphics::DeviceContext& gpu, const u32 view_id, const Viewport& viewport) {
         describe_view(gpu, view_id, viewport);
-        submit(gpu, view_id, m_opaque, {.pass = ShaderPass::Geometry, .masked_pass = ShaderPass::GeometryMasked}, {},
+        submit(gpu, view_id, m_opaque,
+               {.pass = ShaderPass::Geometry, .masked_pass = ShaderPass::GeometryMasked, .levels = m_levels}, {},
                nullptr);
     }
 
     void RenderSystem::draw_wires(graphics::DeviceContext& gpu, const u32 view_id, const graphics::PipelineState& state,
                                   const Viewport& viewport) {
-        const Look look{.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color, .is_wire = true};
+        const Look look{
+            .pass = ShaderPass::Color, .masked_pass = ShaderPass::Color, .is_wire = true, .levels = m_levels};
         submit(gpu, view_id, m_opaque, look, state, &viewport);
         submit(gpu, view_id, m_transparent, look, state, &viewport);
     }
@@ -500,7 +594,8 @@ namespace star::rendering {
             return;
         }
         describe_view(gpu, view_id, viewport);
-        submit(gpu, view_id, m_opaque, {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color},
+        submit(gpu, view_id, m_opaque,
+               {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color, .levels = m_levels},
                {.depth_test = graphics::DepthTest::Equal, .depth_write = false}, &viewport);
     }
 
@@ -509,30 +604,39 @@ namespace star::rendering {
             return;
         gpu.keep_draw_order(view_id, true);
         m_view_uniforms.upload(gpu, view_id, values_of(viewport, true));
-        submit(gpu, view_id, m_transparent, {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color},
+        submit(gpu, view_id, m_transparent,
+               {.pass = ShaderPass::Color, .masked_pass = ShaderPass::Color, .levels = m_levels},
                {.blend_mode = graphics::BlendMode::Premultiplied, .depth_write = false}, &viewport);
     }
 
-    void RenderSystem::draw_casters(graphics::DeviceContext& gpu, const u32 view_id, const Matrix4& view_proj,
-                                    const bool from_the_sun, const f32 smallest_radius) {
-        Frustum lit = Frustum::extract(view_proj, m_device.caps().homogeneous_depth);
-        if (from_the_sun)
+    void RenderSystem::draw_casters(graphics::DeviceContext& gpu, const u32 view_id, const CasterView& view) {
+        Frustum lit = Frustum::extract(view.view_proj, m_device.caps().homogeneous_depth);
+        if (view.from_the_sun)
             lit.ignore_near_plane();
         m_draws.cull(lit, m_jobs, m_casters);
-        std::erase_if(m_casters, [this, smallest_radius](const u32 i) {
+        std::erase_if(m_casters, [this, &view](const u32 i) {
             const auto& item = m_draws[i];
+            const f32 away = view.from_the_sun ? 1.0f : item.bounds.center().distance_to(view.light);
             return !item.casts_shadow || item.material->alpha_mode == resources::AlphaMode::Blend ||
-                   (item.has_bounds && item.radius < smallest_radius);
+                   (item.has_bounds && item.radius < view.texel * away);
         });
 
-        gpu.set_view_transform(view_id, Matrix4::identity(), view_proj);
+        Look look{.pass = ShaderPass::Shadow,
+                  .masked_pass = ShaderPass::ShadowMasked,
+                  .is_shadow = true,
+                  .flattens_near = view.from_the_sun};
+        const f32 error = view.texel * SHADOW_ERROR;
+        m_caster_levels.assign(m_draws.size(), 0);
+        choose_levels(m_casters,
+                      {.eye = view.light,
+                       .error = view.from_the_sun ? error : 0.0f,
+                       .error_per_meter = view.from_the_sun ? 0.0f : error},
+                      look, m_caster_levels);
+        look.levels = m_caster_levels;
+
+        gpu.set_view_transform(view_id, Matrix4::identity(), view.view_proj);
         m_view_uniforms.upload_frame(gpu, view_id, m_time, {static_cast<f32>(m_quality.shaders), 0.0f, 0.0f, 0.0f});
-        submit(gpu, view_id, m_casters,
-               {.pass = ShaderPass::Shadow,
-                .masked_pass = ShaderPass::ShadowMasked,
-                .is_shadow = true,
-                .flattens_near = from_the_sun},
-               {.color_write = false}, nullptr);
+        submit(gpu, view_id, m_casters, look, {.color_write = false}, nullptr);
     }
 
     void RenderSystem::draw_ids(graphics::DeviceContext& gpu, const u32 view_id, const Matrix4& view_proj) {

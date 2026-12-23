@@ -9,6 +9,7 @@
 #include "star/math/math.hpp"
 #include "star/rendering/draw_list.hpp"
 #include "star/rendering/light_grid.hpp"
+#include "star/rendering/occlusion_buffer.hpp"
 #include "star/rendering/render_quality.hpp"
 #include "star/rendering/shadow_atlas.hpp"
 #include "star/rendering/shadow_settings.hpp"
@@ -61,8 +62,15 @@ namespace star::rendering {
         void draw_opaque(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_transparent(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_edges(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
-        void draw_casters(graphics::DeviceContext& gpu, u32 view_id, const Matrix4& view_proj, bool from_the_sun,
-                          f32 smallest_radius = 0.0f);
+
+        struct CasterView {
+            Matrix4 view_proj{Matrix4::identity()};
+            Vector3 light;
+            f32 texel{0.0f};
+            bool from_the_sun{false};
+        };
+
+        void draw_casters(graphics::DeviceContext& gpu, u32 view_id, const CasterView& view);
         void draw_ids(graphics::DeviceContext& gpu, u32 view_id, const Matrix4& view_proj);
 
         [[nodiscard]] const std::vector<u64>& entities() const noexcept {
@@ -207,6 +215,7 @@ namespace star::rendering {
             bool flattens_near{false};
             bool is_wire{false};
             Handle<graphics::Shader> program{};
+            std::span<const u8> levels;
         };
 
         void resolve_samplers(graphics::DeviceContext& gpu);
@@ -217,7 +226,17 @@ namespace star::rendering {
         [[nodiscard]] ViewValues values_of(const Viewport& viewport, bool is_transparent) const;
 
         [[nodiscard]] Handle<graphics::Shader> program_for(const DrawItem& item, const Look& look) const;
-        [[nodiscard]] static bool same_batch(const DrawItem& a, const DrawItem& b, const Look& look);
+
+        struct Sight {
+            Vector3 eye;
+            f32 error{0.0f};
+            f32 error_per_meter{0.0f};
+        };
+
+        [[nodiscard]] bool same_batch(u32 a, u32 b, const Look& look) const;
+        void hide_what_is_behind(Viewport& viewport);
+        void choose_levels(std::vector<u32>& items, const Sight& sight, const Look& look,
+                           std::vector<u8>& levels) const;
         void submit(graphics::DeviceContext& gpu, u32 view_id, std::span<const u32> items, const Look& look,
                     graphics::PipelineState state, const Viewport* viewport);
         void bind_material(graphics::DeviceContext& gpu, const DrawItem& item, const Look& look);
@@ -244,6 +263,10 @@ namespace star::rendering {
         std::vector<u32> m_opaque;
         std::vector<u32> m_transparent;
         std::vector<u32> m_casters;
+        std::vector<u8> m_levels;
+        std::vector<u8> m_caster_levels;
+        std::vector<u32> m_hiders;
+        OcclusionBuffer m_occlusion;
         std::vector<Vector4> m_instances;
 
         RenderQuality m_quality;

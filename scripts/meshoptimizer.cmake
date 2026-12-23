@@ -1,0 +1,10 @@
+message("meshoptimizer")
+
+file(GLOB MESHOPTIMIZER_SRC "${bgfx_SOURCE_DIR}/bgfx/3rdparty/meshoptimizer/src/*.cpp")
+add_library(meshoptimizer STATIC ${MESHOPTIMIZER_SRC})
+target_include_directories(meshoptimizer SYSTEM PUBLIC "${bgfx_SOURCE_DIR}/bgfx/3rdparty/meshoptimizer/src")
+if (MSVC)
+    target_compile_options(meshoptimizer PRIVATE /w)
+else ()
+    target_compile_options(meshoptimizer PRIVATE -w -O2)
+endif ()

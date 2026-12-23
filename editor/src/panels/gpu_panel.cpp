@@ -216,6 +216,12 @@ namespace star::editor {
         if (const auto* mesh = m_editor.resources().get(item.mesh)) {
             figures.push_back({"Vertices", std::to_string(mesh->vertices.size())});
             figures.push_back({"Triangles", std::to_string(mesh->indices.size() / 3)});
+            if (!mesh->coarse.levels.empty()) {
+                std::string levels;
+                for (const auto& level : mesh->coarse.levels)
+                    levels += (levels.empty() ? "" : ", ") + std::to_string(level.count / 3);
+                figures.push_back({"From afar", levels});
+            }
             const auto size = mesh->bounds.half_extents() * 2.0f;
             figures.push_back({"Size", fmt::format("{:.2f} × {:.2f} × {:.2f} m", size.x, size.y, size.z)});
         }

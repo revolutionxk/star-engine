@@ -46,6 +46,7 @@ include(scripts/zstd.cmake)
 include(scripts/cgltf.cmake)
 include(scripts/lunasvg.cmake)
 include(scripts/miniaudio.cmake)
+include(scripts/meshoptimizer.cmake)
 include(scripts/rmlui.cmake)
 include(scripts/embed_files.cmake)
 
@@ -125,6 +126,8 @@ if (MSVC)
     set_source_files_properties("${SRC_DIR}/audio/miniaudio_impl.cpp" PROPERTIES COMPILE_OPTIONS "/w")
 else ()
     set_source_files_properties("${SRC_DIR}/audio/miniaudio_impl.cpp" PROPERTIES COMPILE_OPTIONS "-w;-O2")
+    set_source_files_properties("${SRC_DIR}/rendering/occlusion_buffer.cpp" PROPERTIES
+            COMPILE_OPTIONS "-O2" SKIP_PRECOMPILE_HEADERS ON)
 endif ()
 file(GLOB_RECURSE STAR_PHYSICS_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/physics/*.cpp" "${SRC_DIR}/physics/*.hpp" "${SRC_DIR}/physics/*.h"
@@ -236,7 +239,7 @@ star_add_module(star_ecs
 
 star_add_module(star_resources
         SOURCES ${STAR_RESOURCES_SRC}
-        DEPS star_core star_graphics nlohmann_json::nlohmann_json stb cgltf libzstd_static bc7enc
+        DEPS star_core star_graphics nlohmann_json::nlohmann_json stb cgltf libzstd_static bc7enc meshoptimizer
 )
 
 star_add_module(star_rendering

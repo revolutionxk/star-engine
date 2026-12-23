@@ -379,8 +379,17 @@ namespace star::resources {
         auto* mesh = get(handle);
         if (!mesh)
             return {};
-        if (!mesh->edge_buffer.is_valid())
-            mesh->edge_buffer = upload_lines(mesh->edges(), id_of(handle).name);
+        if (!mesh->edge_buffer.is_valid()) {
+            mesh->edge_levels.clear();
+            std::vector<u32> lines;
+            for (u32 number = 0; number <= mesh->coarse.levels.size(); ++number) {
+                const auto edges = Mesh::edges(mesh->indices_of(mesh->level(number)));
+                mesh->edge_levels.push_back(
+                    {.first = static_cast<u32>(lines.size()), .count = static_cast<u32>(edges.size())});
+                lines.insert(lines.end(), edges.begin(), edges.end());
+            }
+            mesh->edge_buffer = upload_lines(lines, id_of(handle).name);
+        }
         return mesh->edge_buffer;
     }
 
@@ -414,10 +423,12 @@ namespace star::resources {
             .initial_data = mesh.vertices.data(),
             .name = name,
         });
+        auto indices = mesh.indices;
+        indices.insert(indices.end(), mesh.coarse.indices.begin(), mesh.coarse.indices.end());
         mesh.index_buffer = m_device.create_buffer({
-            .size_in_bytes = mesh.indices.size() * sizeof(u32),
+            .size_in_bytes = indices.size() * sizeof(u32),
             .type = BufferDescriptor::Type::Index32,
-            .initial_data = mesh.indices.data(),
+            .initial_data = indices.data(),
             .name = name,
         });
         if (!mesh.skin.is_empty())
@@ -489,11 +500,16 @@ namespace star::resources {
                 remove(handle);
     }
 
+    static Mesh with_levels(Mesh mesh) {
+        mesh.coarse = make_coarse(mesh.vertices, mesh.indices);
+        return mesh;
+    }
+
     void ResourceManager::create_default_assets() {
         m_cube_mesh = add("__default_cube", Mesh::cube(1.0f));
         m_plane_mesh = add("__default_plane", Mesh::plane());
-        m_sphere_mesh = add("__default_sphere", Mesh::sphere(1.0f, 32, 32));
-        m_capsule_mesh = add("__default_capsule", Mesh::capsule(0.5f, 0.5f, 32, 32));
+        m_sphere_mesh = add("__default_sphere", with_levels(Mesh::sphere(1.0f, 32, 32)));
+        m_capsule_mesh = add("__default_capsule", with_levels(Mesh::capsule(0.5f, 0.5f, 32, 32)));
 
         m_white_texture = add("__white", Texture{.width = 1, .height = 1, .pixels = {255, 255, 255, 255}});
         m_black_texture = add("__black", Texture{.width = 1, .height = 1, .pixels = {0, 0, 0, 255}});

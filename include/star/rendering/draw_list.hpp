@@ -39,7 +39,9 @@ namespace star::rendering {
         bool has_bounds{false};
         bool casts_shadow{true};
         bool is_mirrored{false};
+        bool can_hide_others{false};
         f32 radius{0.0f};
+        f32 scale{1.0f};
         std::array<Vector4, 3> rows{};
         u32 layer{0};
         u32 object{0};
@@ -57,6 +59,10 @@ namespace star::rendering {
 
         [[nodiscard]] const DrawItem& operator[](const u32 index) const {
             return m_items[index];
+        }
+
+        [[nodiscard]] std::size_t size() const noexcept {
+            return m_items.size();
         }
 
         [[nodiscard]] const std::vector<u64>& entities() const noexcept {

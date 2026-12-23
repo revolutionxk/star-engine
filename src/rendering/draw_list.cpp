@@ -36,6 +36,13 @@ namespace star::rendering {
         return x.dot(y.cross(z)) < 0.0f;
     }
 
+    static f32 largest_scale(const Matrix4& model) {
+        const auto length = [&model](const u32 axis) {
+            return Vector3{model(axis, 0), model(axis, 1), model(axis, 2)}.length();
+        };
+        return std::max({length(0), length(1), length(2), 1e-6f});
+    }
+
     static bool is_custom(const MaterialProperty& property) {
         return property.name != uniforms::BASE_COLOR && property.name != uniforms::MATERIAL_PARAMS &&
                property.name != uniforms::EMISSIVE_COLOR;
@@ -143,6 +150,10 @@ namespace star::rendering {
                 .object = object++,
             };
             item.rows = rows_of(renderable.model_matrix);
+            item.scale = largest_scale(renderable.model_matrix);
+            item.can_hide_others = item.has_bounds && !renderable.is_deformed() &&
+                                   item.material->alpha_mode == resources::AlphaMode::Opaque &&
+                                   item.material->shader == resources.default_shader();
             if (item.has_bounds) {
                 item.bounds = placed(renderable.bounds, renderable.model_matrix);
                 item.radius = item.bounds.half_extents().length();

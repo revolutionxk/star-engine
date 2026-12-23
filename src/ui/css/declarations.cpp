@@ -37,11 +37,6 @@ namespace star::ui {
                    : std::string{};
     }
 
-    static bool is_color(const std::string& word) {
-        Rml::Property property;
-        return Rml::StyleSheetSpecification::GetParser("color")->ParseValue(property, word, {});
-    }
-
     static bool is_length(const std::string& word) {
         Rml::Property property;
         return Rml::StyleSheetSpecification::GetParser("length_percent")->ParseValue(property, word, {});

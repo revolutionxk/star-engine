@@ -7,6 +7,9 @@
 
 #ifdef STAR_PLATFORM_WINDOWS
     #include "star/core/platform_win32.hpp"
+
+extern "C" __declspec(dllimport) HRESULT WINAPI DwmSetWindowAttribute(HWND window, DWORD attribute, LPCVOID value,
+                                                                      DWORD size);
 #endif
 #ifdef STAR_PLATFORM_MACOS
     #include "../macos/macos_menu.hpp"
@@ -121,6 +124,11 @@ namespace star::platform::sdl {
         });
 #else
         SDL_SetWindowHitTest(m_window, &SDLWindow::hit_test, this);
+#endif
+#ifdef STAR_PLATFORM_WINDOWS
+        constexpr DWORD CORNER_PREFERENCE = 33;
+        constexpr DWORD ROUND = 2;
+        DwmSetWindowAttribute(static_cast<HWND>(native_handle()), CORNER_PREFERENCE, &ROUND, sizeof(ROUND));
 #endif
     }
 

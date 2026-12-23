@@ -189,6 +189,8 @@ star_add_module(star_platform
 
 if (APPLE)
     target_link_libraries(star_platform PUBLIC "-framework AppKit")
+elseif (WIN32)
+    target_link_libraries(star_platform PUBLIC dwmapi)
 endif ()
 
 star_add_module(star_graphics
@@ -376,5 +378,6 @@ if (EXISTS "${SAMPLES_DIR}/CMakeLists.txt")
 endif ()
 
 if (EXISTS "${TEST_DIR}/CMakeLists.txt")
+    enable_testing()
     add_subdirectory(${TEST_DIR})
 endif ()

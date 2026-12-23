@@ -34,7 +34,7 @@ namespace star::graphics {
         for (u32 level = 0; level < std::max(descriptor.mip_levels, 1u); ++level)
             bytes += static_cast<u64>(bytes_of_level(std::max(descriptor.width >> level, 1u),
                                                      std::max(descriptor.height >> level, 1u), descriptor.format)) *
-                     std::max(descriptor.depth >> level, 1u);
+                     std::max(descriptor.depth >> level, 1u) * descriptor.layers;
         return descriptor.multisampled ? bytes * SAMPLES_AND_RESOLVED : bytes;
     }
 

@@ -7,6 +7,7 @@
 
 #include "star/core/logger.hpp"
 #include "star/project/project.hpp"
+#include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/particles.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound_asset.hpp"
@@ -122,6 +123,7 @@ namespace star::runtime {
             m_navigation.move_agents(m_scene->world(), delta_time);
         });
         age_particles(delta_time);
+        age_decals(delta_time);
         m_times.measure(Stage::Animation, [&] { m_animation.update(m_scene->world(), *m_resources, delta_time); });
         if (m_scripts)
             m_times.measure(Stage::Scripts, [&] { m_scripts->send(m_animation.take_events()); });
@@ -144,6 +146,18 @@ namespace star::runtime {
                 finished.push_back(entity);
         });
         for (const auto& entity : finished)
+            if (entity.is_valid())
+                entity.destroy();
+    }
+
+    void Simulation::age_decals(const f32 delta_time) const {
+        std::vector<ecs::Entity> worn;
+        m_scene->world().each<components::Decal>([&](const ecs::Entity& entity, components::Decal& decal) {
+            decal.age += delta_time;
+            if (decal.lasts > 0.0f && decal.age >= decal.lasts)
+                worn.push_back(entity);
+        });
+        for (const auto& entity : worn)
             if (entity.is_valid())
                 entity.destroy();
     }

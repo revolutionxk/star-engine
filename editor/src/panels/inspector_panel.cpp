@@ -19,6 +19,7 @@
 #include "star/audio/components/sound_source.hpp"
 #include "star/ecs/entity_path.hpp"
 #include "star/ecs/unknown_components.hpp"
+#include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/components/particles.hpp"
@@ -343,6 +344,8 @@ namespace star::editor {
             add_model_slot(section.properties, edit);
             add_graph_slot(section.properties, edit);
         }
+        if (type.id == reflection::id_of<components::Decal>())
+            add_decal_material(section.properties, edit);
         const bool is_source = type.id == reflection::id_of<components::SoundSource>();
         if (is_source)
             add_sound_slot(section.properties, edit);
@@ -393,6 +396,28 @@ namespace star::editor {
                                            [&](const ecs::Entity& entity) { m_editor.drop_on(entity, asset); });
                            });
         material.tip = "Drop a material from the content panel here";
+    }
+
+    void InspectorPanel::add_decal_material(PropertyList& list, const Edit& edit) const {
+        auto& resources = m_editor.resources();
+        auto& slot = list.add_asset(
+            "Material", "palette", name_of([&resources](const ecs::Entity& entity) {
+                return resources.id_of(entity.get<components::Decal>()->material).name;
+            }),
+            [this, &resources, edit](const std::string& asset) {
+                const auto material = resources.load_material({.name = asset});
+                if (!material) {
+                    m_editor.notifications().error("The material was not used", describe(material.error()));
+                    return;
+                }
+                edited(edit,
+                       [&](const ecs::Entity& entity) { entity.get_mut<components::Decal>()->material = *material; })();
+            });
+        slot.tip = "Drop a material here. The transparency of its color decides the shape of the mark";
+        slot.is_changed =
+            any([](const ecs::Entity& entity) { return entity.get<components::Decal>()->material.is_valid(); });
+        slot.reset =
+            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Decal>()->material = {}; });
     }
 
     void InspectorPanel::add_model_slot(PropertyList& list, const Edit& edit) const {
@@ -676,7 +701,8 @@ namespace star::editor {
 
     void InspectorPanel::open_add_menu(const Vector2& at) const {
         std::vector<MenuItem> items;
-        for (const char* category : {"Rendering", "Animation", "Physics", "Navigation", "Sound", "Interface", "Scripts"}) {
+        for (const char* category :
+             {"Rendering", "Animation", "Physics", "Navigation", "Sound", "Interface", "Scripts"}) {
             MenuItem group{.label = category};
             for (const auto* type : component_types()) {
                 const auto* info = component_info(type->id);

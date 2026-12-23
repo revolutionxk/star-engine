@@ -32,6 +32,7 @@ namespace star::rendering {
         Detail indirect_light = Detail::High;
         Detail fog = Detail::High;
         Detail particles = Detail::High;
+        Detail decals = Detail::High;
         QualityLevel textures = QualityLevel::High;
         QualityLevel shaders = QualityLevel::High;
 
@@ -62,6 +63,8 @@ namespace star {
                 attr::Tooltip{"Light crossing the air"},
             field("particles", "Particles", &rendering::RenderQuality::particles) | rendering::DETAILS |
                 attr::Tooltip{"How many there are, and whether light reaches them"},
+            field("decals", "Decals", &rendering::RenderQuality::decals) | rendering::DETAILS |
+                attr::Tooltip{"Marks on surfaces. Low leaves out their relief and the small ones"},
             field("textures", "Textures", &rendering::RenderQuality::textures) | rendering::QUALITY_LEVELS |
                 attr::Tooltip{"The largest size of a texture: 1024, 2048, 4096 or no limit"},
             field("shaders", "Project shaders", &rendering::RenderQuality::shaders) | rendering::QUALITY_LEVELS |

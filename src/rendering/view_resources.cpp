@@ -44,7 +44,7 @@ namespace star::rendering {
     }
 
     RenderTarget* ViewResources::target(const std::string_view id, const u32 width, const u32 height,
-                                        const graphics::TextureFormat format, const bool with_depth) {
+                                        const graphics::TextureFormat format, const bool with_depth, const u32 layers) {
         const u32 w = std::max(1u, width);
         const u32 h = std::max(1u, height);
 
@@ -55,12 +55,13 @@ namespace star::rendering {
 
         Entry& entry = it->second;
         if (entry.target && entry.target->is_valid() && entry.width == w && entry.height == h &&
-            entry.format == format && entry.depth == with_depth) {
+            entry.format == format && entry.depth == with_depth && entry.layers == layers) {
             return entry.target.get();
         }
 
         auto created = std::make_unique<RenderTarget>();
-        if (!created->create(*m_device, w, h, {format}, {.name = full_name(id), .depth = with_depth})) {
+        if (!created->create(*m_device, w, h, {format},
+                             {.name = full_name(id), .depth = with_depth, .layers = layers})) {
             STAR_LOG_ERROR(LogCategory::Rendering, "ViewResources: failed to create target '{}' ({}x{})", id, w, h);
             entry = Entry{};
             return nullptr;
@@ -71,6 +72,7 @@ namespace star::rendering {
         entry.height = h;
         entry.format = format;
         entry.depth = with_depth;
+        entry.layers = layers;
         return entry.target.get();
     }
 

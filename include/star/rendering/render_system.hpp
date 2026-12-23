@@ -47,6 +47,7 @@ namespace star::rendering {
     class RenderSystem {
       public:
         RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs = nullptr);
+        ~RenderSystem();
 
         void begin_frame(const RenderScene& scene, const Vector3& eye, f32 delta_time = 0.0f);
         void begin_view(Viewport& viewport);
@@ -54,6 +55,7 @@ namespace star::rendering {
         void describe_view(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void describe_output(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void bind_lighting(graphics::DeviceContext& gpu, const Viewport& viewport);
+        void bind_decals(graphics::DeviceContext& gpu, const Viewport& viewport);
         void draw_geometry(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_opaque(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_transparent(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
@@ -190,6 +192,7 @@ namespace star::rendering {
             graphics::UniformId objects;
             graphics::UniformId lights;
             graphics::UniformId probes;
+            graphics::UniformId decals;
         };
 
         struct Look {
@@ -219,6 +222,7 @@ namespace star::rendering {
         JobSystem* m_jobs;
 
         DrawList m_draws;
+        Handle<graphics::Texture> m_no_decals;
         ShadowAtlas m_shadow_atlas;
         ViewUniforms m_view_uniforms;
         Samplers m_samplers;

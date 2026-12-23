@@ -28,7 +28,7 @@ namespace star::rendering {
         void begin_frame();
 
         RenderTarget* target(std::string_view id, u32 width, u32 height, graphics::TextureFormat format,
-                             bool with_depth = false);
+                             bool with_depth = false, u32 layers = 1);
 
         [[nodiscard]] Handle<graphics::Texture> volume(std::string_view id, u32 width, u32 height, u32 depth,
                                                        graphics::TextureFormat format);
@@ -54,6 +54,7 @@ namespace star::rendering {
             u32 height{0};
             graphics::TextureFormat format{graphics::TextureFormat::RGBA8};
             bool depth{false};
+            u32 layers{1};
         };
 
         [[nodiscard]] std::string full_name(std::string_view id) const {

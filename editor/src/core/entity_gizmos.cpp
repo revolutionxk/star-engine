@@ -12,6 +12,7 @@
 #include "star/ecs/world_transform.hpp"
 #include "star/math/math.hpp"
 #include "star/navigation/components/navigation_area.hpp"
+#include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
@@ -143,6 +144,16 @@ namespace star::editor {
         pen.debug.draw_arrow(position, position + up * std::max(radius * 1.5f, 0.6f), EMITTER_COLOR);
     }
 
+    static void draw_decal(const ecs::Entity& entity, const components::Decal& decal, const GizmoPen& pen) {
+        const auto position = ecs::world_position(entity);
+        const auto rotation = ecs::world_rotation(entity);
+        const auto forward = rotation * Vector3::forward();
+        pen.debug.use_fill(0.0f);
+        pen.debug.draw_box(position, decal.size * 0.5f, rotation, EMITTER_COLOR);
+        pen.debug.draw_arrow(position - forward * (decal.size.z * 0.5f + 0.35f),
+                             position - forward * (decal.size.z * 0.5f), EMITTER_COLOR);
+    }
+
     static void draw_volume(const ecs::Entity& entity, const Vector3& size, const f32 bottom, const Color4& color,
                             const GizmoPen& pen) {
         pen.debug.use_fill(VOLUME_FILL);
@@ -164,6 +175,8 @@ namespace star::editor {
                 draw_sound(entity, *source, pen);
             if (const auto* particles = entity.get<components::Particles>())
                 draw_emitter(entity, *particles, pen);
+            if (const auto* decal = entity.get<components::Decal>())
+                draw_decal(entity, *decal, pen);
             if (const auto* area = entity.get<components::NavigationArea>())
                 draw_volume(entity, area->size, -0.5f, AREA_COLOR, pen);
             if (const auto* volume = entity.get<components::IndirectLightVolume>())

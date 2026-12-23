@@ -8,6 +8,7 @@
 #include "star/graphics/device_context.hpp"
 #include "star/rendering/frustum.hpp"
 #include "star/rendering/indirect/indirect_light.hpp"
+#include "star/rendering/passes/decal_pass.hpp"
 #include "star/rendering/passes/post_pass.hpp"
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/shader_inputs.hpp"
@@ -56,6 +57,7 @@ namespace star::rendering {
         ObjectStage,
         LightStage,
         ProbeStage,
+        DecalStage,
     };
 
     constexpr f32 FOG_START = 0.3f;
@@ -90,7 +92,12 @@ namespace star::rendering {
     }
 
     RenderSystem::RenderSystem(graphics::Device& device, resources::ResourceManager& resource_manager, JobSystem* jobs)
-        : m_device(device), m_resources(resource_manager), m_jobs(jobs), m_draws(device) {}
+        : m_device(device), m_resources(resource_manager), m_jobs(jobs), m_draws(device),
+          m_no_decals(device.create_texture({.width = 1, .height = 1, .layers = 2, .name = "No decals"})) {}
+
+    RenderSystem::~RenderSystem() {
+        m_device.destroy_texture(m_no_decals);
+    }
 
     void RenderSystem::set_environment(const Handle<resources::Texture> texture, const f32 intensity) {
         m_environment = {};
@@ -247,6 +254,9 @@ namespace star::rendering {
         values.view_mode.x =
             static_cast<f32>(viewport.mode() == ViewMode::LitWithEdges ? ViewMode::Lit : viewport.mode());
 
+        if (!is_transparent && images.texture(resource_names::DECALS).is_valid())
+            values.decals.x = static_cast<f32>(decal_layers(m_quality.decals));
+
         const auto& caps = m_device.caps();
         for (u32 i = 0; i < m_shadow.cascade_count; ++i) {
             const auto& cascade = m_shadow.cascades[i];
@@ -319,6 +329,7 @@ namespace star::rendering {
             .objects = sampler("s_objects"),
             .lights = sampler("s_lights"),
             .probes = sampler("s_probes"),
+            .decals = sampler("s_decals"),
         };
     }
 
@@ -388,6 +399,14 @@ namespace star::rendering {
             gpu.set_texture(m_samplers.fog, FogStage, fog);
         gpu.set_texture(m_samplers.lights, LightStage, viewport.light_grid().texture(), Sampling::Point);
         gpu.set_texture(m_samplers.probes, ProbeStage, m_indirect ? m_indirect->atlas() : black);
+        bind_decals(gpu, viewport);
+    }
+
+    void RenderSystem::bind_decals(graphics::DeviceContext& gpu, const Viewport& viewport) {
+        resolve_samplers(gpu);
+        const auto decals = viewport.resources().texture(resource_names::DECALS);
+        gpu.set_texture(m_samplers.decals, DecalStage, decals.is_valid() ? decals : m_no_decals,
+                        graphics::Sampling::Point);
     }
 
     void RenderSystem::submit(graphics::DeviceContext& gpu, const u32 view_id, const std::span<const u32> items,

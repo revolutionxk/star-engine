@@ -15,5 +15,6 @@ namespace star::graphics {
         std::vector<Handle<Texture>> colors;
         Handle<Texture> depth{};
         void* window{nullptr};
+        u32 layers{1};
     };
 } // namespace star::graphics

@@ -7,6 +7,7 @@
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/fog.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
@@ -54,6 +55,7 @@ namespace star::scene {
         flecs::query<const components::IndirectLightVolume> light_volumes;
         flecs::query<const components::ReflectionProbe> reflection_probes;
         flecs::query<const components::Particles> particles;
+        flecs::query<const components::Decal> decals;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
         Skinning skinning;
 
@@ -66,6 +68,7 @@ namespace star::scene {
             light_volumes = w.query<const components::IndirectLightVolume>();
             reflection_probes = w.query<const components::ReflectionProbe>();
             particles = w.query<const components::Particles>();
+            decals = w.query<const components::Decal>();
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
         }
 
@@ -204,6 +207,14 @@ namespace star::scene {
                                      .look = particles});
         });
 
+        m_cache->decals.each([&](const flecs::entity e, const components::Decal& decal) {
+            if (!decal.enabled || decal.visibility() <= 0.0f)
+                return;
+            const auto [position, rotation, scale] = QueryCache::world_pose(e, poses).matrix.decompose();
+            out.decals.push_back(
+                {.position = position, .rotation = rotation, .material = decal.material, .look = decal});
+        });
+
         out.renderables.reserve(64);
         m_cache->renderables.each([&](const flecs::entity e, const components::MeshRenderer& mr,
                                       const components::Transform&) {
@@ -221,6 +232,7 @@ namespace star::scene {
             snap.layer = mr.layer;
             snap.cast_shadow = mr.cast_shadow;
             snap.receive_shadow = mr.receive_shadow;
+            snap.receives_decals = mr.receives_decals;
             if (m_resources) {
                 if (const auto* mesh = m_resources->get(mr.mesh)) {
                     snap.bounds = mesh->bounds;

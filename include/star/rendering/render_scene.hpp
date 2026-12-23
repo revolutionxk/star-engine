@@ -7,6 +7,7 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
+#include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/particles.hpp"
 #include "star/rendering/material_property.hpp"
 #include "star/rendering/render_settings.hpp"
@@ -98,6 +99,7 @@ namespace star::rendering {
         bool is_transparent{false};
         bool cast_shadow{true};
         bool receive_shadow{true};
+        bool receives_decals{true};
         bool has_bounds{false};
         AABB bounds{};
         u32 first_joint{0};
@@ -118,6 +120,13 @@ namespace star::rendering {
         components::Particles look;
     };
 
+    struct DecalSnapshot {
+        Vector3 position;
+        Quaternion rotation;
+        Handle<resources::Material> material{};
+        components::Decal look;
+    };
+
     struct RenderScene {
         std::optional<CameraSnapshot> primary_camera;
         std::vector<LightSnapshot> lights;
@@ -127,6 +136,7 @@ namespace star::rendering {
         std::vector<ReflectionProbeSnapshot> reflection_probes;
         std::vector<RenderableSnapshot> renderables;
         std::vector<ParticleSnapshot> particles;
+        std::vector<DecalSnapshot> decals;
         std::vector<Matrix4> joints;
         std::vector<Vector4> offsets;
         RenderSettings settings;
@@ -143,6 +153,7 @@ namespace star::rendering {
             reflection_probes.clear();
             renderables.clear();
             particles.clear();
+            decals.clear();
             joints.clear();
             offsets.clear();
             settings = {};

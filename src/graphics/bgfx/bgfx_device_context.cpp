@@ -392,6 +392,10 @@ namespace star::graphics {
             case BlendMode::Premultiplied:
                 flags |= BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_ALPHA);
                 break;
+            case BlendMode::Covering:
+                flags |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_INV_SRC_ALPHA,
+                                                        BGFX_STATE_BLEND_ZERO, BGFX_STATE_BLEND_INV_SRC_ALPHA);
+                break;
             case BlendMode::Opaque:
             default:
                 break;

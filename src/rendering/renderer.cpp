@@ -14,6 +14,7 @@
 #include "star/rendering/passes/auto_exposure_pass.hpp"
 #include "star/rendering/passes/bloom_pass.hpp"
 #include "star/rendering/passes/debug_render_pass.hpp"
+#include "star/rendering/passes/decal_pass.hpp"
 #include "star/rendering/passes/effect_pass.hpp"
 #include "star/rendering/passes/fog_pass.hpp"
 #include "star/rendering/passes/ibl_pass.hpp"
@@ -51,6 +52,7 @@ namespace star::rendering {
         add_pass(std::make_unique<IndirectLightPass>(device, resources, *m_render_system, jobs));
         add_pass(std::make_unique<ShadowPass>(device, *m_render_system));
         add_pass(std::make_unique<GeometryPass>(*m_render_system));
+        add_pass(std::make_unique<DecalPass>(device, resources, *m_render_system));
         add_pass(std::make_unique<HalfDepthPass>(device, resources, m_post_settings, *m_render_system));
         add_pass(std::make_unique<SsaoPass>(device, resources, m_post_settings, *m_render_system));
         add_pass(std::make_unique<SsrPass>(device, resources, m_post_settings, *m_render_system));

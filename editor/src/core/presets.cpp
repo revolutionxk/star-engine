@@ -10,6 +10,7 @@
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/fog.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
@@ -78,6 +79,13 @@ namespace star::editor {
     static Preset effect(std::string name, const components::Particles& particles) {
         return {std::move(name), "sparkles",
                 [particles](const PresetSource&) { return saved(Transform{}, particles); }};
+    }
+
+    static Preset decal(std::string name, const Vector3& way, const Vector3& size) {
+        return {std::move(name), "stamp", [way, size](const PresetSource&) {
+                    return saved(Transform{.rotation = Quaternion::looking_along(way)},
+                                 components::Decal{.size = size});
+                }};
     }
 
     static std::vector<Preset> effects() {
@@ -230,6 +238,10 @@ namespace star::editor {
                [](const PresetSource&) { return saved(Transform{}, components::ReflectionProbe{}); }},
               {"Fog", "cloud-fog", [](const PresetSource&) { return saved(components::Fog{}); }, false}}},
             {"Effects", "sparkles", effects()},
+            {"Decals",
+             "stamp",
+             {decal("Decal on the ground", Vector3::down(), {1.0f, 1.0f, 0.5f}),
+              decal("Decal on a wall", Vector3::forward(), {1.0f, 1.0f, 0.5f})}},
             {"Physics",
              "weight",
              {falling("Crate", CUBE, {.half_extents = WHOLE, .friction = 0.6f}, {0.5f, 0.5f, 0.5f}),

@@ -57,6 +57,7 @@ namespace star::rendering {
         gpu.set_texture(m_s_velocity, 2, images.texture(resource_names::VELOCITY), Sampling::Point);
         gpu.set_texture(m_s_history, 3, viewport->hdr_color_texture());
         gpu.set_texture(m_s_half_depth, 4, images.texture(resource_names::HALF_DEPTH), Sampling::Point);
+        m_render_system.bind_decals(gpu, *viewport);
         draw_fullscreen(gpu, ctx.view_id, m_shader);
 
         const u32 view = ctx.frame.views.acquire("ReflectBlur");
@@ -65,6 +66,7 @@ namespace star::rendering {
         gpu.set_texture(m_s_depth, 0, depth, Sampling::Point);
         gpu.set_texture(m_s_geometry, 1, geometry, Sampling::Point);
         gpu.set_texture(m_s_traced, 2, traced->color_texture());
+        m_render_system.bind_decals(gpu, *viewport);
         draw_fullscreen(gpu, view, m_resources.program(resources::BuiltinShader::ReflectionsBlur));
 
         images.publish(resource_names::REFLECTIONS, blurred->color_texture());

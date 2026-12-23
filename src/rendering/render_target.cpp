@@ -22,10 +22,12 @@ namespace star::rendering {
         m_options = options;
         m_color_formats = std::move(color_formats);
 
-        const auto create_attachment = [&](const graphics::TextureFormat format, const std::string& part) {
+        const auto create_attachment = [&](const graphics::TextureFormat format, const std::string& part,
+                                           const u32 layers = 1) {
             return m_device->create_texture({
                 .width = width,
                 .height = height,
+                .layers = layers,
                 .mip_levels = options.has_mips ? static_cast<u32>(std::bit_width(std::max(width, height))) : 1,
                 .format = format,
                 .usage = graphics::TextureUsage::RenderTarget,
@@ -37,8 +39,8 @@ namespace star::rendering {
 
         for (const auto format : m_color_formats) {
             const auto number = m_color_textures.size() + 1;
-            m_color_textures.push_back(
-                create_attachment(format, m_color_formats.size() > 1 ? " " + std::to_string(number) : std::string{}));
+            m_color_textures.push_back(create_attachment(
+                format, m_color_formats.size() > 1 ? " " + std::to_string(number) : std::string{}, options.layers));
             if (!m_color_textures.back().is_valid()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "RenderTarget: Failed to create a color texture");
                 destroy();
@@ -58,7 +60,8 @@ namespace star::rendering {
         m_framebuffer = m_device->create_framebuffer({.width = width,
                                                       .height = height,
                                                       .colors = m_color_textures,
-                                                      .depth = options.depth ? m_depth_texture : options.shared_depth});
+                                                      .depth = options.depth ? m_depth_texture : options.shared_depth,
+                                                      .layers = options.layers});
         if (!m_framebuffer.is_valid()) {
             destroy();
             return false;

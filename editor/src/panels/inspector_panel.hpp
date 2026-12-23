@@ -65,6 +65,7 @@ namespace star::editor {
         void add_component(const reflection::RuntimeTypeInfo& type);
         void add_missing(const ecs::Entity& entity, const std::string& name);
         void add_mesh_slots(PropertyList& list) const;
+        void add_decal_material(PropertyList& list, const Edit& edit) const;
         void add_model_slot(PropertyList& list, const Edit& edit) const;
         void add_morphs(PropertyList& list, const Edit& edit) const;
         void add_graph_slot(PropertyList& list, const Edit& edit) const;

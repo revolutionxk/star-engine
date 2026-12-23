@@ -77,7 +77,9 @@ namespace star::rendering {
         m_object_data.emplace_back(metal_rough.x, metal_rough.y, normal_scale, occlusion);
         m_object_data.emplace_back(emissive.x, emissive.y, emissive.z, material.alpha_cutoff);
         m_object_data.emplace_back(material.clearcoat, material.clearcoat_roughness,
-                                   renderable.receive_shadow ? 1.0f : 0.0f, material.double_sided ? 1.0f : 0.0f);
+                                   (renderable.receive_shadow ? 1.0f : 0.0f) +
+                                       (renderable.receives_decals ? 2.0f : 0.0f),
+                                   material.double_sided ? 1.0f : 0.0f);
     }
 
     f32 DrawList::write_rows(const std::vector<Vector4>& rows) {

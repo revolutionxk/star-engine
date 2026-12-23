@@ -14,15 +14,16 @@
 #include "star/core/text.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/math/json.hpp"
+#include "star/navigation/components/navigation_area.hpp"
 #include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/rigid_body.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/fog.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
-#include "star/navigation/components/navigation_area.hpp"
 #include "star/rendering/components/particles.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/material_asset.hpp"
@@ -55,6 +56,8 @@ namespace star::editor {
             return {"cloud-fog", "a"};
         if (entity.has<components::Particles>())
             return {"sparkles", "o"};
+        if (entity.has<components::Decal>())
+            return {"stamp", "o"};
         if (entity.has<components::NavigationArea>())
             return {"route", "b"};
         if (entity.has<components::IndirectLightVolume>())
@@ -93,6 +96,8 @@ namespace star::editor {
             return {"cloud-fog", "a"};
         if (name == "Particles")
             return {"sparkles", "o"};
+        if (name == "Decal")
+            return {"stamp", "o"};
         if (name == "NavigationArea" || name == "NavigationAgent")
             return {"route", "b"};
         if (name == "IndirectLightVolume")
@@ -135,7 +140,7 @@ namespace star::editor {
             return "Sound";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||
-            name == "PrimaryCamera" || name == "Particles")
+            name == "PrimaryCamera" || name == "Particles" || name == "Decal")
             return "Rendering";
         if (name == "NavigationArea" || name == "NavigationAgent")
             return "Navigation";

@@ -2,6 +2,7 @@ $input v_texcoord0
 
 #include <bgfx_shader.sh>
 #include <star/view.sh>
+#include <star/decals.sh>
 
 SAMPLER2D(s_depth, 0);
 SAMPLER2D(s_geometry, 1);
@@ -12,6 +13,8 @@ void main()
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     vec4 center = texelFetch(s_traced, pixel, 0);
     vec4 geometry = texelFetch(s_geometry, pixel, 0);
+    if (u_decals.x > 0.5)
+        geometry = covered(geometry, decalsAt(gl_FragCoord.xy * u_screen.zw));
     float depth = texelFetch(s_depth, pixel, 0).x;
     if (geometry.w < 0.5 || geometry.z < 0.08 || geometry.z >= 0.6 || depth >= 1.0)
     {

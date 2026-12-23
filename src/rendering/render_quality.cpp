@@ -13,6 +13,7 @@ namespace star::rendering {
                         .indirect_light = Detail::Low,
                         .fog = Detail::Low,
                         .particles = Detail::Low,
+                        .decals = Detail::Low,
                         .textures = level,
                         .shaders = level};
             case QualityLevel::Medium:
@@ -23,6 +24,7 @@ namespace star::rendering {
                         .indirect_light = Detail::Medium,
                         .fog = Detail::Medium,
                         .particles = Detail::Medium,
+                        .decals = Detail::Medium,
                         .textures = level,
                         .shaders = level};
             case QualityLevel::High:
@@ -34,6 +36,7 @@ namespace star::rendering {
                         .indirect_light = Detail::Ultra,
                         .fog = Detail::Ultra,
                         .particles = Detail::Ultra,
+                        .decals = Detail::Ultra,
                         .textures = level,
                         .shaders = level};
         }

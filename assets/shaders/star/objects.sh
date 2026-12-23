@@ -21,4 +21,14 @@ vec4 objectTexel(float object, int part)
     return tableTexel(int(object) * OBJECT_TEXELS + part);
 }
 
+bool receivesShadows(float object)
+{
+    return (int(objectTexel(object, 6).z) & 1) != 0;
+}
+
+bool receivesDecals(float object)
+{
+    return int(objectTexel(object, 6).z) > 1;
+}
+
 #endif

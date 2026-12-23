@@ -77,6 +77,7 @@ namespace star::runtime {
         void open_scene(const std::string& name);
         void play_screen_sounds();
         void age_particles(f32 delta_time) const;
+        void age_decals(f32 delta_time) const;
 
         project::GameSettings m_settings;
         platform::InputMap m_controls;

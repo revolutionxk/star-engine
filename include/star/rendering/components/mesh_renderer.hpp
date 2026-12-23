@@ -16,6 +16,7 @@ namespace star::components {
         u8 layer{0};
         bool cast_shadow{true};
         bool receive_shadow{true};
+        bool receives_decals{true};
     };
 } // namespace star::components
 
@@ -28,7 +29,8 @@ namespace star {
             std::make_tuple(field("visible", "Visible", &components::MeshRenderer::visible),
                             field("layer", "Layer", &components::MeshRenderer::layer),
                             field("cast_shadow", "Casts shadows", &components::MeshRenderer::cast_shadow),
-                            field("receive_shadow", "Receives shadows", &components::MeshRenderer::receive_shadow));
+                            field("receive_shadow", "Receives shadows", &components::MeshRenderer::receive_shadow),
+                            field("receives_decals", "Receives decals", &components::MeshRenderer::receives_decals));
     };
 } // namespace star
 

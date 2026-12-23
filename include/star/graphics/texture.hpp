@@ -49,6 +49,7 @@ namespace star::graphics {
         u32 width{0};
         u32 height{0};
         u32 depth{1};
+        u32 layers{1};
         u32 mip_levels{1};
         TextureFormat format{TextureFormat::RGBA8};
         const void* initial_data{nullptr};

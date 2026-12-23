@@ -4,6 +4,7 @@
 
 #include "star/core/logger.hpp"
 #include "star/ecs/asset_fields.hpp"
+#include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/components/particles.hpp"
@@ -160,6 +161,18 @@ namespace star::rendering {
 } // namespace star::rendering
 
 namespace star::components {
+    nlohmann::json to_json(const Decal& value, const ecs::WriteContext& context) {
+        auto j = ecs::to_json(value, context);
+        if (value.material.is_valid())
+            j["material"] = context.resources.id_of(value.material);
+        return j;
+    }
+
+    void from_json(const nlohmann::json& j, Decal& value, ecs::ReadContext& context) {
+        ecs::from_json(j, value, context);
+        rendering::read_material(j, value.material, context);
+    }
+
     nlohmann::json to_json(const Particles& value, const ecs::WriteContext& context) {
         auto j = ecs::to_json(value, context);
         if (value.texture.is_valid())
@@ -169,7 +182,8 @@ namespace star::components {
 
     void from_json(const nlohmann::json& j, Particles& value, ecs::ReadContext& context) {
         ecs::from_json(j, value, context);
-        ecs::read_asset(j, "texture", value.texture, context,
-                        [&](const auto& id) { return context.resources.load_texture(id, resources::TextureUse::Color); });
+        ecs::read_asset(j, "texture", value.texture, context, [&](const auto& id) {
+            return context.resources.load_texture(id, resources::TextureUse::Color);
+        });
     }
 } // namespace star::components

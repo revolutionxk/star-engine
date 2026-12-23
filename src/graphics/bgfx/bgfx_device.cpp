@@ -269,7 +269,8 @@ namespace star::graphics {
         const bgfx::TextureHandle bgfx_handle =
             descriptor.depth > 1 ? bgfx::createTexture3D(width, height, static_cast<u16>(descriptor.depth), has_mips,
                                                          bgfx_format, flags, mem)
-                                 : bgfx::createTexture2D(width, height, has_mips, 1, bgfx_format, flags, mem);
+                                 : bgfx::createTexture2D(width, height, has_mips, static_cast<u16>(descriptor.layers),
+                                                         bgfx_format, flags, mem);
 
         if (!bgfx::isValid(bgfx_handle)) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Failed to create texture ({}x{})", descriptor.width,
@@ -450,17 +451,21 @@ namespace star::graphics {
             return {};
         }
 
-        std::vector<bgfx::TextureHandle> bgfx_attachments;
-        bgfx_attachments.reserve(descriptor.colors.size() + 1);
+        std::vector<bgfx::Attachment> bgfx_attachments;
+        const auto attach = [&bgfx_attachments](const Handle<Texture> texture, const u32 layer) {
+            bgfx_attachments.emplace_back().init({static_cast<u16>(texture.id)}, bgfx::Access::Write,
+                                                 static_cast<u16>(layer));
+        };
         for (const auto color : descriptor.colors) {
             if (!color.is_valid()) {
                 STAR_LOG_ERROR(LogCategory::Graphics, "Invalid color attachment texture");
                 return {};
             }
-            bgfx_attachments.push_back({static_cast<u16>(color.id)});
+            for (u32 layer = 0; layer < descriptor.layers; ++layer)
+                attach(color, layer);
         }
         if (descriptor.depth.is_valid())
-            bgfx_attachments.push_back({static_cast<u16>(descriptor.depth.id)});
+            attach(descriptor.depth, 0);
 
         if (bgfx_attachments.empty()) {
             STAR_LOG_ERROR(LogCategory::Graphics, "Framebuffer must have at least one attachment");

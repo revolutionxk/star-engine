@@ -23,7 +23,8 @@ namespace star::graphics {
         Opaque,
         AlphaBlend,
         Additive,
-        Premultiplied
+        Premultiplied,
+        Covering
     };
     enum class CullMode {
         None,

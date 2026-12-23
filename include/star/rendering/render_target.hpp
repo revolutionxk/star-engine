@@ -17,6 +17,7 @@ namespace star::rendering {
         Handle<graphics::Texture> shared_depth{};
         bool multisampled{false};
         bool has_mips{false};
+        u32 layers{1};
         graphics::TextureWrap wrap{graphics::TextureWrap::Clamp};
     };
 

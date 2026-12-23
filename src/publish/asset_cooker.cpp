@@ -8,6 +8,7 @@
 #include "star/resources/material_asset.hpp"
 #include "star/resources/pack/asset_codec.hpp"
 #include "star/resources/pack/asset_pack_writer.hpp"
+#include "star/resources/sound/sound_asset.hpp"
 #include "star/resources/source/project_asset_source.hpp"
 #include "star/runtime/game_manifest.hpp"
 #include "star/scene/scene_serializer.hpp"
@@ -58,19 +59,26 @@ namespace star::publish {
             add_references(scene);
         }
 
-        [[nodiscard]] std::vector<std::string> files_of_kind(const std::filesystem::path& folder,
-                                                             const std::string_view extension) const {
+        template<typename Predicate>
+        [[nodiscard]] std::vector<std::string> files_where(const std::filesystem::path& folder,
+                                                           const Predicate& is_wanted) const {
             std::vector<std::string> names;
             std::error_code ec;
             for (std::filesystem::recursive_directory_iterator it{folder, ec}, end; !ec && it != end; it.increment(ec))
-                if (it->path().extension() == extension)
+                if (is_wanted(it->path()))
                     names.push_back(m_project.to_relative(it->path()).generic_string());
             return names;
+        }
+
+        [[nodiscard]] std::vector<std::string> files_of_kind(const std::filesystem::path& folder,
+                                                             const std::string_view extension) const {
+            return files_where(folder, [extension](const auto& file) { return file.extension() == extension; });
         }
 
         void add_what_scripts_open() {
             for (const auto& name : files_of_kind(m_project.assets_dir(), project::layout::PREFAB_EXTENSION))
                 add_prefab({.name = name});
+            add_sounds();
             for (const auto& name : files_of_kind(m_project.assets_dir(), project::layout::SCENE_EXTENSION)) {
                 if (name == m_project.default_scene())
                     continue;
@@ -79,6 +87,12 @@ namespace star::publish {
                 else
                     m_missing.insert(name);
             }
+        }
+
+        void add_sounds() {
+            const auto is_sound = [](const auto& file) { return resources::is_sound(file.filename().string()); };
+            for (const auto& name : files_where(m_project.resolve(project::layout::SOUNDS), is_sound))
+                add_sound({.name = name});
         }
 
         void add_references(const nlohmann::json& node) {
@@ -91,6 +105,8 @@ namespace star::publish {
                 add_rig(node.value("rig", resources::AssetId{}));
                 add_animation_graph(node.value("animation_graph", resources::AssetId{}));
                 add_material(node.value("material", resources::AssetId{}));
+                if (const auto sound = node.find("sound"); sound != node.end() && sound->is_object())
+                    add_sound(sound->get<resources::AssetId>());
                 if (const auto shader = node.find("shader"); shader != node.end() && shader->is_object())
                     add_shader(shader->get<resources::AssetId>(), node.value("inputs", nlohmann::json::object()));
                 add_texture(node.value("environment", resources::AssetId{}), resources::TextureUse::Environment);
@@ -147,6 +163,22 @@ namespace star::publish {
                     for (const auto& more : graph.more_clips)
                         add_rig(more);
                 }
+                return document.transform(resources::encode_document);
+            });
+        }
+
+        void add_sound(const resources::AssetId& reference) {
+            const auto asset = m_source.resolve(reference);
+            if (asset && resources::is_sound_file(asset->name)) {
+                add(resources::AssetKind::File, *asset,
+                    [this](const std::string& name) { return m_source.read_file(name); });
+                return;
+            }
+            add(resources::AssetKind::Sound, reference, [this](const std::string& name) {
+                const auto document = m_source.load_document(resources::AssetKind::Sound, name);
+                if (document)
+                    for (const auto& clip : resources::sound_clips(*document))
+                        add_sound(clip);
                 return document.transform(resources::encode_document);
             });
         }

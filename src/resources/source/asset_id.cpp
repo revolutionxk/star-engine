@@ -33,6 +33,14 @@ namespace star::resources {
         ref.prefab = j.value("prefab", AssetId{});
     }
 
+    void to_json(nlohmann::json& j, const SoundRef& ref) {
+        j = {{"sound", ref.sound}};
+    }
+
+    void from_json(const nlohmann::json& j, SoundRef& ref) {
+        ref.sound = j.value("sound", AssetId{});
+    }
+
     void to_json(nlohmann::json& j, const PrefabKey& key) {
         j = PrefabRef{{.uuid = key.uuid}};
     }

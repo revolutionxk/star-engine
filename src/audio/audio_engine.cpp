@@ -1,0 +1,423 @@
+#include "star/audio/audio_engine.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <ranges>
+#include <tuple>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#include <miniaudio.h>
+
+#include "star/core/logger.hpp"
+
+namespace star::audio {
+    constexpr u32 SAMPLE_RATE = 48000;
+    constexpr u32 CHANNELS = 2;
+    constexpr u32 SMOOTHED_FRAMES = 480;
+    constexpr std::size_t MOST_VOICES = 128;
+    constexpr std::size_t MIXER_COUNT = static_cast<std::size_t>(Mixer::Count);
+    constexpr f32 LONGEST_DECODED_CLIP = 4.0f;
+    constexpr f32 LOWEST_PITCH = 0.01f;
+    constexpr f32 HIGHEST_PITCH = 64.0f;
+    constexpr f32 LOUDEST = 0.98f;
+    constexpr f32 RECOVERY_PER_FRAME = 1.0f / (0.2f * SAMPLE_RATE);
+
+    struct Clip {
+        std::shared_ptr<const std::vector<u8>> file;
+        std::vector<f32> samples;
+        u32 channels{0};
+        f32 seconds{0.0f};
+
+        [[nodiscard]] bool is_readable() const noexcept {
+            return channels > 0;
+        }
+    };
+
+    struct Voice {
+        VoiceSettings settings;
+        std::shared_ptr<const Clip> clip;
+        ma_audio_buffer_ref samples{};
+        ma_decoder decoder{};
+        ma_sound sound{};
+        Mixer mixer{Mixer::Master};
+        u64 order{0};
+        bool is_decoding{false};
+        bool is_ready{false};
+        bool is_paused{false};
+        bool is_leaving{false};
+
+        Voice() = default;
+        Voice(const Voice&) = delete;
+        Voice& operator=(const Voice&) = delete;
+
+        ~Voice() {
+            if (is_ready)
+                ma_sound_uninit(&sound);
+            if (is_decoding)
+                ma_decoder_uninit(&decoder);
+        }
+
+        [[nodiscard]] bool is_over() const {
+            return ma_sound_at_end(&sound) || (is_leaving && !ma_sound_is_playing(&sound));
+        }
+    };
+
+    struct VoiceSlot {
+        std::unique_ptr<Voice> voice;
+        u32 generation{1};
+    };
+
+    struct AudioEngine::Impl {
+        ma_engine engine{};
+        std::array<ma_sound_group, MIXER_COUNT> groups{};
+        std::array<MixerSettings, MIXER_COUNT> mixers;
+        std::array<VoiceSlot, MOST_VOICES> slots;
+        std::unordered_map<const void*, std::shared_ptr<const Clip>> clips;
+        Vector3 ear;
+        f32 limit{1.0f};
+        u64 played{0};
+        bool is_ready{false};
+        bool is_awake{false};
+        bool is_running{false};
+        bool is_paused{false};
+
+        explicit Impl(Output output);
+        ~Impl();
+
+        [[nodiscard]] std::shared_ptr<const Clip> clip_for(const resources::SoundClip& clip);
+        [[nodiscard]] VoiceSlot& free_slot();
+        [[nodiscard]] Voice* find(VoiceId id);
+        [[nodiscard]] bool open(Voice& voice);
+        void apply(Voice& voice);
+        void leave(VoiceSlot& slot, f32 fade_out) const;
+        void set_running(bool wants_to_run);
+
+        static void close(VoiceSlot& slot) {
+            slot.voice.reset();
+            ++slot.generation;
+        }
+
+        [[nodiscard]] ma_sound_group& group(const Mixer mixer) noexcept {
+            return groups[static_cast<std::size_t>(mixer)];
+        }
+    };
+
+    static ma_uint64 milliseconds(const f32 seconds) {
+        return static_cast<ma_uint64>(std::max(seconds, 0.0f) * 1000.0f);
+    }
+
+    static ma_decoder_config decoder_config() {
+        return ma_decoder_config_init(ma_format_f32, 0, SAMPLE_RATE);
+    }
+
+    static std::shared_ptr<const Clip> read_clip(const std::shared_ptr<const std::vector<u8>>& file) {
+        auto clip = std::make_shared<Clip>(Clip{.file = file});
+        const auto config = decoder_config();
+        ma_decoder decoder;
+        if (ma_decoder_init_memory(file->data(), file->size(), &config, &decoder) != MA_SUCCESS)
+            return clip;
+
+        ma_uint64 frames = 0;
+        ma_decoder_get_length_in_pcm_frames(&decoder, &frames);
+        clip->channels = decoder.outputChannels;
+        clip->seconds = static_cast<f32>(frames) / SAMPLE_RATE;
+        if (frames > 0 && clip->seconds <= LONGEST_DECODED_CLIP) {
+            clip->samples.resize(frames * clip->channels);
+            ma_decoder_read_pcm_frames(&decoder, clip->samples.data(), frames, &frames);
+            clip->samples.resize(frames * clip->channels);
+        }
+        ma_decoder_uninit(&decoder);
+        return clip;
+    }
+
+    static f32 loudness_at(const f32 distance, const VoiceSettings& settings) {
+        const f32 radius = std::max(settings.radius, 0.001f);
+        if (distance <= radius)
+            return 1.0f;
+        if (distance >= settings.distance)
+            return 0.0f;
+        const f32 way = (distance - radius) / (settings.distance - radius);
+        const f32 fade = 1.0f - way * way;
+        return radius / distance * fade * fade;
+    }
+
+    static void limit_peaks(void* user, float* frames, const ma_uint64 count) {
+        auto& gain = *static_cast<f32*>(user);
+        for (ma_uint64 i = 0; i < count; ++i) {
+            auto* frame = frames + i * CHANNELS;
+            const f32 peak = std::max(std::abs(frame[0]), std::abs(frame[1]));
+            const f32 allowed = peak > LOUDEST ? LOUDEST / peak : 1.0f;
+            gain = std::min(allowed, gain + RECOVERY_PER_FRAME);
+            frame[0] *= gain;
+            frame[1] *= gain;
+        }
+    }
+
+    AudioEngine::Impl::Impl(const Output output) {
+        auto config = ma_engine_config_init();
+        config.channels = CHANNELS;
+        config.sampleRate = SAMPLE_RATE;
+        config.defaultVolumeSmoothTimeInPCMFrames = SMOOTHED_FRAMES;
+        config.gainSmoothTimeInFrames = SMOOTHED_FRAMES;
+        config.noAutoStart = MA_TRUE;
+        config.noDevice = output == Output::Nowhere;
+        config.onProcess = &limit_peaks;
+        config.pProcessUserData = &limit;
+        if (ma_engine_init(&config, &engine) != MA_SUCCESS) {
+            STAR_LOG_ERROR(LogCategory::Audio, "The sound could not start, so nothing is heard");
+            return;
+        }
+        is_ready = true;
+
+        for (std::size_t i = 0; i < MIXER_COUNT; ++i) {
+            auto group_config = ma_sound_group_config_init_2(&engine);
+            group_config.flags = MA_SOUND_FLAG_NO_PITCH | MA_SOUND_FLAG_NO_SPATIALIZATION;
+            group_config.pInitialAttachment = i > 0 ? &group(Mixer::Master) : nullptr;
+            ma_sound_group_init_ex(&engine, &group_config, &groups[i]);
+        }
+        if (const auto* device = ma_engine_get_device(&engine); device && device->pContext->backend == ma_backend_null)
+            STAR_LOG_WARN(LogCategory::Audio, "This machine has no sound device, so nothing is heard");
+        else if (device)
+            STAR_LOG_INFO(LogCategory::Audio, "The sound goes to {}", device->playback.name);
+    }
+
+    AudioEngine::Impl::~Impl() {
+        if (!is_ready)
+            return;
+        ma_engine_stop(&engine);
+        for (auto& slot : slots)
+            slot.voice.reset();
+        for (auto& used : groups | std::views::reverse)
+            ma_sound_group_uninit(&used);
+        ma_engine_uninit(&engine);
+    }
+
+    std::shared_ptr<const Clip> AudioEngine::Impl::clip_for(const resources::SoundClip& clip) {
+        if (!clip.file)
+            return std::make_shared<const Clip>();
+        auto& known = clips[clip.file.get()];
+        if (!known)
+            known = read_clip(clip.file);
+        return known;
+    }
+
+    VoiceSlot& AudioEngine::Impl::free_slot() {
+        const auto rank = [](const VoiceSlot& slot) {
+            return slot.voice ? std::tuple{1, slot.voice->settings.loops, slot.voice->order}
+                              : std::tuple{0, false, u64{0}};
+        };
+        auto& slot = *std::ranges::min_element(slots, {}, rank);
+        if (slot.voice)
+            close(slot);
+        return slot;
+    }
+
+    Voice* AudioEngine::Impl::find(const VoiceId id) {
+        if (id.id >= slots.size() || slots[id.id].generation != id.generation)
+            return nullptr;
+        auto* voice = slots[id.id].voice.get();
+        return voice && !voice->is_leaving ? voice : nullptr;
+    }
+
+    bool AudioEngine::Impl::open(Voice& voice) {
+        const auto& clip = *voice.clip;
+        ma_data_source* source = &voice.samples;
+        if (clip.samples.empty()) {
+            const auto config = decoder_config();
+            voice.is_decoding =
+                ma_decoder_init_memory(clip.file->data(), clip.file->size(), &config, &voice.decoder) == MA_SUCCESS;
+            if (!voice.is_decoding)
+                return false;
+            source = &voice.decoder;
+        } else {
+            ma_audio_buffer_ref_init(ma_format_f32, clip.channels, clip.samples.data(),
+                                     clip.samples.size() / clip.channels, &voice.samples);
+            voice.samples.sampleRate = SAMPLE_RATE;
+        }
+
+        voice.mixer = voice.settings.mixer;
+        auto config = ma_sound_config_init_2(&engine);
+        config.pDataSource = source;
+        config.pInitialAttachment = &group(voice.mixer);
+        voice.is_ready = ma_sound_init_ex(&engine, &config, &voice.sound) == MA_SUCCESS;
+        if (voice.is_ready)
+            ma_sound_set_rolloff(&voice.sound, 0.0f);
+        return voice.is_ready;
+    }
+
+    void AudioEngine::Impl::apply(Voice& voice) {
+        const auto& settings = voice.settings;
+        auto* sound = &voice.sound;
+        f32 volume = std::max(settings.volume, 0.0f);
+        if (const f32 away = settings.position.distance_to(ear); settings.is_placed && std::isfinite(away)) {
+            volume *= loudness_at(away, settings);
+            ma_sound_set_position(sound, settings.position.x, settings.position.y, settings.position.z);
+            ma_sound_set_directional_attenuation_factor(sound,
+                                                        std::min(away / std::max(settings.radius, 0.001f), 1.0f));
+        }
+        ma_sound_set_spatialization_enabled(sound, settings.is_placed);
+        ma_sound_set_volume(sound, std::isfinite(volume) ? volume : 0.0f);
+        ma_sound_set_pitch(
+            sound, std::isfinite(settings.pitch) ? std::clamp(settings.pitch, LOWEST_PITCH, HIGHEST_PITCH) : 1.0f);
+        ma_sound_set_looping(sound, settings.loops);
+        if (voice.mixer != settings.mixer && settings.mixer < Mixer::Count) {
+            voice.mixer = settings.mixer;
+            ma_node_attach_output_bus(sound, 0, &group(voice.mixer), 0);
+        }
+        if (std::exchange(voice.is_paused, settings.is_paused) != settings.is_paused) {
+            if (settings.is_paused)
+                ma_sound_stop(sound);
+            else
+                ma_sound_start(sound);
+        }
+    }
+
+    void AudioEngine::Impl::leave(VoiceSlot& slot, const f32 fade_out) const {
+        auto& voice = *slot.voice;
+        if (voice.is_paused || is_paused || !is_running)
+            return close(slot);
+        voice.is_leaving = true;
+        ma_sound_stop_with_fade_in_milliseconds(&voice.sound, milliseconds(fade_out));
+    }
+
+    void AudioEngine::Impl::set_running(const bool wants_to_run) {
+        if (std::exchange(is_running, wants_to_run) == wants_to_run)
+            return;
+        if (wants_to_run)
+            ma_engine_start(&engine);
+        else
+            ma_engine_stop(&engine);
+    }
+
+    AudioEngine::AudioEngine(const Output output) : m_impl(std::make_unique<Impl>(output)) {}
+
+    AudioEngine::~AudioEngine() = default;
+
+    VoiceId AudioEngine::play(const resources::SoundClip& clip, const VoiceSettings& settings, const f32 fade_in) {
+        if (!can_read(clip))
+            return {};
+        auto voice = std::make_unique<Voice>();
+        voice->settings = settings;
+        voice->clip = m_impl->clip_for(clip);
+        voice->is_paused = settings.is_paused;
+        voice->order = m_impl->played++;
+        if (!m_impl->open(*voice))
+            return {};
+
+        m_impl->apply(*voice);
+        if (fade_in > 0.0f)
+            ma_sound_set_fade_in_milliseconds(&voice->sound, 0.0f, 1.0f, milliseconds(fade_in));
+        if (!settings.is_paused)
+            ma_sound_start(&voice->sound);
+        m_impl->set_running(true);
+        auto& slot = m_impl->free_slot();
+        slot.voice = std::move(voice);
+        return {static_cast<u32>(&slot - m_impl->slots.data()), slot.generation};
+    }
+
+    void AudioEngine::stop(const VoiceId voice, const f32 fade_out) {
+        if (m_impl->find(voice))
+            m_impl->leave(m_impl->slots[voice.id], fade_out);
+    }
+
+    void AudioEngine::stop_all(const bool keeps_what_outlives_scene, const f32 fade_out) {
+        for (auto& slot : m_impl->slots)
+            if (slot.voice && !slot.voice->is_leaving &&
+                !(keeps_what_outlives_scene && slot.voice->settings.outlives_scene))
+                m_impl->leave(slot, fade_out);
+    }
+
+    VoiceSettings* AudioEngine::settings_of(const VoiceId voice) {
+        auto* found = m_impl->find(voice);
+        return found ? &found->settings : nullptr;
+    }
+
+    MixerSettings& AudioEngine::settings_of(const Mixer mixer) {
+        return m_impl->mixers[std::min(static_cast<std::size_t>(mixer), MIXER_COUNT - 1)];
+    }
+
+    f32 AudioEngine::time_of(const VoiceId voice) const {
+        f32 seconds = 0.0f;
+        if (const auto* found = m_impl->find(voice))
+            ma_sound_get_cursor_in_seconds(&found->sound, &seconds);
+        return seconds;
+    }
+
+    void AudioEngine::set_time(const VoiceId voice, const f32 seconds) {
+        if (auto* found = m_impl->find(voice); found && std::isfinite(seconds))
+            ma_sound_seek_to_second(&found->sound, std::clamp(seconds, 0.0f, found->clip->seconds));
+    }
+
+    f32 AudioEngine::length_of(const resources::SoundClip& clip) {
+        return m_impl->clip_for(clip)->seconds;
+    }
+
+    bool AudioEngine::can_read(const resources::SoundClip& clip) {
+        return m_impl->is_ready && m_impl->clip_for(clip)->is_readable();
+    }
+
+    void AudioEngine::listen_from(const Vector3& position, const Quaternion& rotation) {
+        if (!m_impl->is_ready)
+            return;
+        const auto forward = rotation * Vector3::forward();
+        const auto up = rotation * Vector3::up();
+        m_impl->ear = position;
+        ma_engine_listener_set_position(&m_impl->engine, 0, position.x, position.y, position.z);
+        ma_engine_listener_set_direction(&m_impl->engine, 0, forward.x, forward.y, forward.z);
+        ma_engine_listener_set_world_up(&m_impl->engine, 0, up.x, up.y, up.z);
+    }
+
+    void AudioEngine::stay_awake(const bool is_awake) {
+        m_impl->is_awake = is_awake;
+        if (m_impl->is_ready && is_awake)
+            m_impl->set_running(true);
+    }
+
+    void AudioEngine::set_paused(const bool is_paused) {
+        if (!m_impl->is_ready || std::exchange(m_impl->is_paused, is_paused) == is_paused)
+            return;
+        if (is_paused)
+            ma_sound_group_stop(&m_impl->group(Mixer::Master));
+        else
+            ma_sound_group_start(&m_impl->group(Mixer::Master));
+    }
+
+    void AudioEngine::update() {
+        if (!m_impl->is_ready)
+            return;
+        bool is_heard = false;
+        for (auto& slot : m_impl->slots) {
+            if (!slot.voice)
+                continue;
+            if (slot.voice->is_over()) {
+                Impl::close(slot);
+                continue;
+            }
+            is_heard = true;
+            if (!slot.voice->is_leaving)
+                m_impl->apply(*slot.voice);
+        }
+        for (std::size_t i = 0; i < MIXER_COUNT; ++i) {
+            const auto& [volume, is_muted] = m_impl->mixers[i];
+            ma_sound_group_set_volume(&m_impl->groups[i],
+                                      is_muted || !std::isfinite(volume) ? 0.0f : std::max(volume, 0.0f));
+        }
+        if (!is_heard && !m_impl->is_awake)
+            m_impl->set_running(false);
+    }
+
+    void AudioEngine::render(const std::span<f32> stereo) {
+        if (m_impl->is_ready)
+            ma_engine_read_pcm_frames(&m_impl->engine, stereo.data(), stereo.size() / CHANNELS, nullptr);
+    }
+
+    void AudioEngine::forget_unused_clips() {
+        std::erase_if(m_impl->clips, [](const auto& known) {
+            const auto& clip = known.second;
+            return clip.use_count() == 1 && clip->file.use_count() == 1;
+        });
+    }
+} // namespace star::audio

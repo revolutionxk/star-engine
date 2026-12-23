@@ -3,6 +3,8 @@
 #include "star/animation/components/animator.hpp"
 #include "star/animation/components/attachment.hpp"
 #include "star/animation/components/morphs.hpp"
+#include "star/audio/components/sound_listener.hpp"
+#include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/physics/components/character_controller.hpp"

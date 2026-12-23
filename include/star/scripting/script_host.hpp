@@ -19,6 +19,10 @@ namespace star::animation {
     struct AnimationEvent;
 } // namespace star::animation
 
+namespace star::audio {
+    class AudioSystem;
+} // namespace star::audio
+
 namespace star::physics {
     class PhysicsSystem;
 } // namespace star::physics
@@ -49,6 +53,7 @@ namespace star::scripting {
         scene::Scene* scene{nullptr};
         physics::PhysicsSystem* physics{nullptr};
         animation::AnimationSystem* animation{nullptr};
+        audio::AudioSystem* audio{nullptr};
         resources::ResourceManager* resources{nullptr};
         GameInput input;
         ui::Canvas* screens{nullptr};

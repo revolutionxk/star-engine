@@ -29,10 +29,12 @@ namespace star::runtime {
     void Simulation::begin() {
         m_physics.settle(m_scene->world());
         m_animation.rewind(m_scene->world());
+        m_audio.begin();
         if (m_scripts)
             m_scripts->begin({.scene = m_scene,
                               .physics = &m_physics,
                               .animation = &m_animation,
+                              .audio = &m_audio,
                               .resources = m_resources,
                               .input = m_input,
                               .screens = m_screens});
@@ -44,7 +46,13 @@ namespace star::runtime {
         if (m_scripts)
             m_scripts->end();
         m_physics.reset(m_scene->world());
+        m_audio.end();
         m_scene = nullptr;
+    }
+
+    void Simulation::set_paused(const bool is_paused) {
+        if (m_scene)
+            m_audio.set_paused(is_paused);
     }
 
     void Simulation::fixed_update(const f32 fixed_dt) {
@@ -70,6 +78,7 @@ namespace star::runtime {
         m_animation.update(m_scene->world(), *m_resources, delta_time);
         if (m_scripts)
             m_scripts->send(m_animation.take_events());
+        m_audio.update(m_scene->world(), *m_resources);
     }
 
     void Simulation::open_scene(const std::string& name) {
@@ -83,6 +92,7 @@ namespace star::runtime {
         if (m_scripts)
             m_scripts->end();
         m_physics.reset(m_scene->world());
+        m_audio.leave_scene();
         const auto report = scene::deserialize_scene(*m_scene, std::move(*document), *m_resources);
         if (!report)
             STAR_LOG_ERROR(LogCategory::Game, "The scene was not opened. {}: {}", file, describe(report.error()));

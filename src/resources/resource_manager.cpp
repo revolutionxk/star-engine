@@ -12,6 +12,7 @@
 #include "star/resources/asset_meta.hpp"
 #include "star/resources/import/shader_compiler.hpp"
 #include "star/resources/material_asset.hpp"
+#include "star/resources/sound/sound_asset.hpp"
 #include "star/resources/source/project_asset_source.hpp"
 #include "star/resources/texture/mipmaps.hpp"
 #include "star/resources/texture/texture_store.hpp"
@@ -73,6 +74,8 @@ namespace star::resources {
         remove_if<Mesh>(from_project);
         remove_if<Rig>(from_project);
         remove_if<AnimationGraph>(from_project);
+        remove_if<Sound>(from_project);
+        remove_if<SoundClip>(from_project);
         remove_if<Texture>(from_project);
         remove_if<Shader>(from_project);
         m_asset_source = std::move(source);
@@ -181,6 +184,45 @@ namespace star::resources {
         if (!graph)
             return fail(AssetError::NotFound, id.name);
         if (const auto error = write_file(m_asset_root / id.name, graph_to_json(*graph).dump(4)))
+            return fail(AssetError::WriteFailed, id.name, error.message());
+        return {};
+    }
+
+    Result<Handle<SoundClip>, AssetError> ResourceManager::load_sound_clip(const AssetId& id) {
+        return load<SoundClip>(id, {}, [this](const AssetId& asset) {
+            return m_asset_source->read_file(asset.name).transform([&](std::vector<u8> bytes) {
+                return m_sound_clips.add(asset, {std::make_shared<const std::vector<u8>>(std::move(bytes))});
+            });
+        });
+    }
+
+    Result<Handle<Sound>, AssetError> ResourceManager::load_sound(const AssetId& id) {
+        return load<Sound>(id, {}, [this](const AssetId& asset) -> Result<Handle<Sound>, AssetError> {
+            if (is_sound_file(asset.name))
+                return load_sound_clip(asset).transform([&](const Handle<SoundClip> clip) {
+                    return m_sounds.add(asset, {.clips = {clip}, .is_plain_file = true});
+                });
+            return m_asset_source->load_document(AssetKind::Sound, asset.name)
+                .and_then([&](const nlohmann::json& document) -> Result<Handle<Sound>, AssetError> {
+                    try {
+                        std::vector<std::string> problems;
+                        auto sound = sound_from_json(document, *this, problems);
+                        for (const auto& problem : problems)
+                            STAR_LOG_WARN(LogCategory::Resources, "{}: {}", asset.name, problem);
+                        return m_sounds.add(asset, std::move(sound));
+                    } catch (const nlohmann::json::exception& error) {
+                        return fail(AssetError::Malformed, asset.name, error.what());
+                    }
+                });
+        });
+    }
+
+    Result<void, AssetError> ResourceManager::save_sound(const Handle<Sound> handle) const {
+        const auto* sound = get(handle);
+        const auto id = id_of(handle);
+        if (!sound || sound->is_plain_file)
+            return fail(AssetError::NotFound, id.name);
+        if (const auto error = write_file(m_asset_root / id.name, sound_to_json(*sound, *this).dump(4)))
             return fail(AssetError::WriteFailed, id.name, error.message());
         return {};
     }

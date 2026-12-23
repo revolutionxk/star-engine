@@ -26,6 +26,12 @@ namespace star::resources {
         [[nodiscard]] bool operator==(const PrefabRef&) const = default;
     };
 
+    struct SoundRef {
+        AssetId sound;
+
+        [[nodiscard]] bool operator==(const SoundRef&) const = default;
+    };
+
     struct PrefabKey {
         UUID uuid;
 
@@ -38,6 +44,8 @@ namespace star::resources {
     void from_json(const nlohmann::json& j, AssetId& id);
     void to_json(nlohmann::json& j, const PrefabRef& ref);
     void from_json(const nlohmann::json& j, PrefabRef& ref);
+    void to_json(nlohmann::json& j, const SoundRef& ref);
+    void from_json(const nlohmann::json& j, SoundRef& ref);
     void to_json(nlohmann::json& j, const PrefabKey& key);
     void from_json(const nlohmann::json& j, PrefabKey& key);
 } // namespace star::resources

@@ -3,6 +3,7 @@
 #include <string>
 
 #include "star/animation/animation_system.hpp"
+#include "star/audio/audio_system.hpp"
 #include "star/core/types.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/scripting/script_host.hpp"
@@ -23,6 +24,7 @@ namespace star::runtime {
 
         void fixed_update(f32 fixed_dt);
         void update(f32 delta_time, f32 alpha);
+        void set_paused(bool is_paused);
         void listen_to(const scripting::GameInput& input);
 
         void show_screens_on(ui::Canvas& canvas) noexcept {
@@ -37,6 +39,10 @@ namespace star::runtime {
             return m_animation;
         }
 
+        [[nodiscard]] audio::AudioSystem& audio() noexcept {
+            return m_audio;
+        }
+
         [[nodiscard]] bool wants_to_quit() const noexcept;
         [[nodiscard]] bool locks_mouse() const noexcept;
 
@@ -46,6 +52,7 @@ namespace star::runtime {
 
         physics::PhysicsSystem m_physics;
         animation::AnimationSystem m_animation;
+        audio::AudioSystem m_audio;
         scene::Scene* m_scene{nullptr};
         resources::ResourceManager* m_resources{nullptr};
         scripting::ScriptHost* m_scripts{nullptr};

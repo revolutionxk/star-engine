@@ -11,6 +11,9 @@ EXTERN_C DECLSPEC_IMPORT void STDAPICALLTYPE SHAddToRecentDocs(UINT flags, LPCVO
     #include <sys/resource.h>
 #endif
 
+#include <array>
+#include <mutex>
+
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_messagebox.h>
@@ -224,6 +227,62 @@ namespace star::platform {
 #endif
     }
 
+#ifdef STAR_PLATFORM_WINDOWS
+    static std::wstring quoted(const std::string& argument) {
+        std::wstring text = L"\"";
+        std::size_t slashes = 0;
+        for (const wchar_t c : std::filesystem::path{argument}.wstring()) {
+            if (c == L'"')
+                text.append(slashes + 1, L'\\');
+            slashes = c == L'\\' ? slashes + 1 : 0;
+            text += c;
+        }
+        return text.append(slashes, L'\\') + L"\" ";
+    }
+
+    ProcessResult run_and_read(const std::vector<std::string>& arguments) {
+        std::wstring command;
+        for (const auto& argument : arguments)
+            command += quoted(argument);
+
+        HANDLE output = nullptr;
+        PROCESS_INFORMATION process{};
+        {
+            static std::mutex s_starting;
+            const std::lock_guard lock{s_starting};
+            HANDLE written = nullptr;
+            if (!CreatePipe(&output, &written, nullptr, 0))
+                return {.output = fmt::format("it could not be started, error {}", GetLastError())};
+            SetHandleInformation(written, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+            STARTUPINFOW startup{.cb = sizeof(STARTUPINFOW), .dwFlags = STARTF_USESTDHANDLES};
+            startup.hStdOutput = written;
+            startup.hStdError = written;
+            const bool is_started =
+                CreateProcessW(nullptr, command.data(), nullptr, nullptr, TRUE,
+                               CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS, nullptr, nullptr, &startup, &process);
+            const auto error = GetLastError();
+            CloseHandle(written);
+            if (!is_started) {
+                CloseHandle(output);
+                return {.output = fmt::format("it could not be started, error {}", error)};
+            }
+        }
+
+        ProcessResult result;
+        std::array<char, 4096> part{};
+        for (DWORD size = 0;
+             ReadFile(output, part.data(), static_cast<DWORD>(part.size()), &size, nullptr) && size > 0;)
+            result.output.append(part.data(), size);
+        DWORD exit_code = 0;
+        WaitForSingleObject(process.hProcess, INFINITE);
+        if (GetExitCodeProcess(process.hProcess, &exit_code))
+            result.exit_code = static_cast<int>(exit_code);
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+        CloseHandle(output);
+        return result;
+    }
+#else
     ProcessResult run_and_read(const std::vector<std::string>& arguments) {
         const auto argv = null_terminated(arguments);
         const SDL_PropertiesID options = SDL_CreateProperties();
@@ -244,4 +303,5 @@ namespace star::platform {
         SDL_DestroyProcess(process);
         return result;
     }
+#endif
 } // namespace star::platform

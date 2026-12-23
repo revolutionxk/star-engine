@@ -22,6 +22,7 @@ cmake -P samples/showcase/fetch_models.cmake
 | Rendering/Gallery | A reflection probe: polished floor and metal that mirror the room, not the sky |
 | Rendering/Cornell Box | Light bounced between the walls and the boxes |
 | Rendering/Light Shafts | Sunlight and a spot crossing the air, in a hall lit by what bounces off the floor |
+| Rendering/Effects | Particles that live on the graphics card: fire, sparks that bounce, magic, water and snow. Pick one and drag its curves |
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |
 | Physics/Playground | Press play: a wall, bounciness, friction, and dominoes that end in a bomb |
 | Performance/Crowd | 1600 objects in a handful of draws. Press play: one C# system moves them all |

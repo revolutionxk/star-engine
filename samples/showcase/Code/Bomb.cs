@@ -3,6 +3,7 @@ public sealed class Bomb : Script
     [Property, Range(0, 50, 0.1f), Tip("How far it reaches, in meters")] public float Radius = 5;
     [Property, Range(0, 50, 0.1f), Tip("Meters per second it gives to what is close")] public float Force = 10;
     [Property] public Sound? Blast;
+    [Property] public Prefab? Effect;
 
     protected override void OnCollisionStart(Collision collision)
     {
@@ -21,6 +22,7 @@ public sealed class Bomb : Script
             body.Velocity += (way.Normalized + Vector3.Up) * Force * Math.Max(1 - way.Length / Radius, 0);
         }
         Blast?.Play(center);
+        Effect?.Spawn(center, Quaternion.Identity);
         Entity.Destroy();
     }
 }

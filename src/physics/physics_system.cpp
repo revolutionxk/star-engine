@@ -15,7 +15,7 @@ namespace star::physics {
     PhysicsSystem::PhysicsSystem(const Vector3& gravity) : m_gravity(gravity), m_world(gravity) {}
 
     PhysicsSystem::Pose PhysicsSystem::Pose::of(const ecs::Entity& entity) {
-        return {ecs::world_position(entity), ecs::world_rotation(entity)};
+        return {ecs::world_position(entity), ecs::world_rotation(entity).normalized()};
     }
 
     bool PhysicsSystem::Pose::is_exactly(const Pose& other) const noexcept {

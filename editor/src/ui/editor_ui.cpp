@@ -287,7 +287,8 @@ namespace star::editor {
         const bool is_listening = m_is_game_focused && m_game->is_visible() && !m_popups->is_open() &&
                                   m_editor.play_state() == PlayState::Playing && !m_editor.ui().is_using_keyboard();
         game.listen_to({.source = is_listening ? &input() : nullptr,
-                        .origin = m_game->area().position / m_editor.window().pixel_density()});
+                        .origin = m_game->area().position / m_editor.window().pixel_density(),
+                        .size = m_game->area().size / m_editor.window().pixel_density()});
         if (const bool is_locked = is_listening && game.locks_mouse();
             std::exchange(m_is_mouse_locked, is_locked) != is_locked)
             m_editor.window().set_relative_mouse_mode(is_locked);

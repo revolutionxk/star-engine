@@ -21,6 +21,7 @@
 #include "star/core/logger.hpp"
 #include "star/ecs/clone.hpp"
 #include "star/ecs/component_registry.hpp"
+#include "star/ecs/components/camera.hpp"
 #include "star/ecs/entity_path.hpp"
 #include "star/ecs/type_query.hpp"
 #include "star/ecs/world_transform.hpp"
@@ -35,6 +36,7 @@
 #include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
 #include "star/scene/scene.hpp"
+#include "star/scene/scene_serializer.hpp"
 #include "ui_functions.hpp"
 
 namespace star::scripting {
@@ -820,7 +822,56 @@ namespace star::scripting {
     }
 
     static void scene_load(const char* name, const i32 size) {
-        s_requests->scene = text_of(name, size);
+        s_requests->scene = {.name = text_of(name, size)};
+    }
+
+    static u64 scene_add(const char* name, const i32 size, const Vector3* position, const Quaternion* rotation) {
+        const auto file = project::scene_file(text_of(name, size));
+        auto document = s_services.resources->load_document(resources::AssetKind::Scene, file);
+        if (!document) {
+            STAR_LOG_ERROR(LogCategory::Game, "The scene was not added. {}", describe(document.error()));
+            return 0;
+        }
+        const auto holder = s_services.scene->create_entity(std::filesystem::path{file}.stem().string());
+        holder.set<components::Transform>({.position = *position, .rotation = *rotation});
+        const auto report = scene::add_scene(*s_services.scene, std::move(*document), holder, *s_services.resources);
+        if (!report) {
+            STAR_LOG_ERROR(LogCategory::Game, "The scene was not added. {}: {}", file, describe(report.error()));
+            holder.destroy();
+            return 0;
+        }
+        for (const auto& problem : report->problems)
+            STAR_LOG_WARN(LogCategory::Game, "{}: {}", file, problem);
+        s_requests->start_scripts();
+        return holder.id();
+    }
+
+    static void scene_save(const char* file, const i32 size) {
+        const auto saved = scene::save_scene(*s_services.scene, text_of(file, size), *s_services.resources);
+        if (!saved)
+            STAR_LOG_ERROR(LogCategory::Game, "The game was not saved. {}", describe(saved.error()));
+    }
+
+    static void scene_restore(const char* file, const i32 size) {
+        s_requests->scene = {.name = text_of(file, size), .is_save = true};
+    }
+
+    static const char* saves_folder() {
+        return s_services.saves.c_str();
+    }
+
+    static void screen_size(Vector2* size) {
+        *size = s_services.input.size;
+    }
+
+    static u64 primary_camera() {
+        u64 found = 0;
+        world().each<const components::PrimaryCamera, const components::Camera>(
+            [&](const ecs::Entity& entity, const auto&, const auto&) {
+                if (found == 0)
+                    found = entity.id();
+            });
+        return found;
     }
 
     static void quit() {

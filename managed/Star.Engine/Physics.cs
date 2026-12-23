@@ -21,6 +21,10 @@ public static unsafe class Physics
         return Native.Functions.Raycast(&origin, &way, ignored?.Id ?? 0, Bits(layers), &hit) != 0 ? Hit(hit) : null;
     }
 
+    /// <summary>Finds the first body along a ray, such as Camera.Main.MouseRay.</summary>
+    public static RayHit? Raycast(Ray ray, float reach = 1000, Entity? ignored = null, LayerMask? layers = null) =>
+        Raycast(ray.Origin, ray.Direction, reach, ignored, layers);
+
     /// <summary>Moves a ball along a line and finds the first body it touches, like a thick ray.</summary>
     public static RayHit? SphereCast(Vector3 origin, float radius, Vector3 direction, float reach = 1000,
                                      Entity? ignored = null, LayerMask? layers = null) =>

@@ -21,7 +21,7 @@ namespace star::player {
         m_graphics = std::make_unique<application::GraphicsMenu>(ui().game(), m_settings);
         application::Application::instance().game_loop().set_fixed_rate(m_game.settings().physics_rate);
 
-        m_game.simulation().keep_controls_in(platform::user_data_path(m_game.title()) / "controls.json");
+        m_game.simulation().keep_files_in(platform::user_data_path(m_game.title()));
         m_game.simulation().show_screens_on(ui().game());
         const auto report = m_game.start(*m_scene, resources(), scripting::ScriptFolders::in(platform::base_path()));
         if (!report) {
@@ -30,7 +30,6 @@ namespace star::player {
         }
         for (const auto& problem : report->problems)
             STAR_LOG_WARN(LogCategory::Game, "{}", problem);
-        m_game.simulation().listen_to({.source = &application::Application::instance().input()});
         return true;
     }
 
@@ -44,6 +43,8 @@ namespace star::player {
     void PlayerWindow::on_update(const f32) {
         const auto size = this->size();
         m_viewport->resize(static_cast<u32>(size.x), static_cast<u32>(size.y));
+        m_game.simulation().listen_to(
+            {.source = &application::Application::instance().input(), .size = size / window().pixel_density()});
         m_graphics->update();
         use(m_settings);
         if (m_settings != m_saved_settings) {

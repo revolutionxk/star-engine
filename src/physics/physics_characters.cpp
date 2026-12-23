@@ -118,11 +118,13 @@ namespace star::physics {
             if (!contact.mHadCollision || contact.mIsSensorB)
                 continue;
             touching.insert(contact.mUserData);
+            const f32 speed = (contact.mLinearVelocity - to_jolt(step.velocity)).Dot(contact.mContactNormal);
             if (!character.touching.contains(contact.mUserData))
                 m_impl->contacts.add({.first = body.GetUserData(),
                                       .second = contact.mUserData,
                                       .point = from_jolt(Vec3(contact.mPosition)),
-                                      .normal = from_jolt(-contact.mContactNormal)});
+                                      .normal = from_jolt(-contact.mContactNormal),
+                                      .speed = std::max(speed, 0.0f)});
         }
         for (const u64 left : character.touching)
             if (!touching.contains(left))

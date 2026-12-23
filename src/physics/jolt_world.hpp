@@ -230,6 +230,7 @@ namespace star::physics {
                 return;
             const RVec3 point = manifold.GetWorldSpaceContactPointOn1(0);
             const Vec3 normal = manifold.mWorldSpaceNormal;
+            const f32 speed = (first.GetPointVelocity(point) - second.GetPointVelocity(point)).Dot(normal);
             const std::lock_guard lock{m_mutex};
             m_added.push_back({{first.GetID(), second.GetID()},
                                {.first = first.GetUserData(),
@@ -237,7 +238,8 @@ namespace star::physics {
                                 .is_trigger = is_trigger,
                                 .point = {static_cast<f32>(point.GetX()), static_cast<f32>(point.GetY()),
                                           static_cast<f32>(point.GetZ())},
-                                .normal = {normal.GetX(), normal.GetY(), normal.GetZ()}}});
+                                .normal = {normal.GetX(), normal.GetY(), normal.GetZ()},
+                                .speed = std::max(speed, 0.0f)}});
         }
 
         void OnContactRemoved(const SubShapeIDPair& pair) override {

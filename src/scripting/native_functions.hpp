@@ -36,7 +36,7 @@ namespace star::scripting {
     };
 
     struct ScriptRequests {
-        std::string scene;
+        SceneRequest scene;
         bool wants_to_quit{false};
         bool locks_mouse{false};
         reflection::TypeId type_being_added;

@@ -359,6 +359,7 @@ namespace star::scripting {
                                      .other = other,
                                      .point = contact.point,
                                      .normal = contact.normal * side,
+                                     .speed = contact.speed,
                                      .has_begun = contact.has_begun,
                                      .is_trigger = contact.is_trigger};
             };
@@ -449,7 +450,7 @@ namespace star::scripting {
         return m_impl->is_running;
     }
 
-    std::string ScriptHost::take_requested_scene() {
+    SceneRequest ScriptHost::take_requested_scene() {
         return std::exchange(m_impl->requests.scene, {});
     }
 

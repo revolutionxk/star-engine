@@ -32,6 +32,8 @@ internal static class Values
 
     public static string? KindOf(Type type) => type.IsEnum ? type.GetEnumUnderlyingType() == typeof(int) ? "enum" : null : Kinds.GetValueOrDefault(type);
 
+    public static bool IsOfEngine(Type type) => type.Assembly == typeof(Values).Assembly && !type.IsEnum && Kinds.ContainsKey(type);
+
     public static unsafe void Write(Utf8JsonWriter json, object? value, Entity? owner = null)
     {
         switch (value)
@@ -77,6 +79,7 @@ internal static class Values
             return new Quaternion(Part(json, "x"), Part(json, "y"), Part(json, "z"), Part(json, "w"));
         if (type == typeof(Prefab)) return Prefab.Read(json);
         if (type == typeof(Sound)) return Sound.Read(json);
+        if (type == typeof(EntityId)) return new EntityId(json.GetUInt64());
         if (type == typeof(PrefabId)) return PrefabId.Parse(Prefab.Read(json)?.Uuid ?? "");
         if (type == typeof(Entity))
             return json.GetString() is { Length: > 0 } path ? path[0] == '.' ? owner?.Near(path) : Entity.Find(path) : null;

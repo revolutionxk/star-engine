@@ -50,6 +50,8 @@ namespace star::project {
     [[nodiscard]] std::filesystem::path free_path(const std::filesystem::path& folder, const std::string& name,
                                                   std::string_view extension);
 
+    [[nodiscard]] std::string scene_file(const std::string& name);
+
     class Project {
       public:
         [[nodiscard]] static Result<Project, ProjectError> create(const std::filesystem::path& parent_dir,

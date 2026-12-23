@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <utility>
 #include <vector>
 
+#include "star/core/json_file.hpp"
 #include "star/core/logger.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/decal.hpp"
@@ -17,23 +19,15 @@
 #include "star/ui/canvas.hpp"
 
 namespace star::runtime {
-    static std::string scene_file(const std::string& name) {
-        std::filesystem::path file{name};
-        if (file.extension() != project::layout::SCENE_EXTENSION)
-            file += project::layout::SCENE_EXTENSION;
-        if (file.empty() || *file.begin() != project::layout::ASSETS)
-            file = project::layout::SCENES / file;
-        return file.generic_string();
-    }
-
     void Simulation::use(const project::GameSettings& settings) {
         m_settings = settings;
         m_physics.use(settings.collision_layers);
         m_controls.use(settings.input_actions);
     }
 
-    void Simulation::keep_controls_in(std::filesystem::path file) {
-        m_controls.keep_changes_in(std::move(file));
+    void Simulation::keep_files_in(const std::filesystem::path& folder) {
+        m_controls.keep_changes_in(folder / "controls.json");
+        m_saves = folder / "Saves";
     }
 
     void Simulation::start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts) {
@@ -68,7 +62,8 @@ namespace star::runtime {
                 .input = m_input,
                 .screens = m_screens,
                 .settings = &m_settings,
-                .controls = &m_controls};
+                .controls = &m_controls,
+                .saves = m_saves.string()};
     }
 
     rendering::DebugOverlay Simulation::gizmos_of(const std::span<const ecs::Entity> entities, scene::Scene& scene,
@@ -118,7 +113,7 @@ namespace star::runtime {
         m_times.measure(Stage::Physics, [&] { m_physics.blend(m_scene->world(), alpha); });
         if (m_scripts) {
             m_times.measure(Stage::Scripts, [&] { m_scripts->update(delta_time); });
-            if (const auto next = m_scripts->take_requested_scene(); !next.empty())
+            if (const auto next = m_scripts->take_requested_scene(); !next.name.empty())
                 open_scene(next);
         }
         m_times.measure(Stage::Physics, [&] {
@@ -187,13 +182,23 @@ namespace star::runtime {
         }
     }
 
-    void Simulation::open_scene(const std::string& name) {
-        const auto file = scene_file(name);
-        auto document = m_resources->load_document(resources::AssetKind::Scene, file);
-        if (!document) {
+    static std::optional<nlohmann::json> read_scene(const scripting::SceneRequest& request, const std::string& file,
+                                                    const resources::ResourceManager& resources) {
+        const auto read = [](auto document) -> std::optional<nlohmann::json> {
+            if (document)
+                return std::move(*document);
             STAR_LOG_ERROR(LogCategory::Game, "The scene was not opened. {}", describe(document.error()));
+            return std::nullopt;
+        };
+        return request.is_save ? read(read_json(file))
+                               : read(resources.load_document(resources::AssetKind::Scene, file));
+    }
+
+    void Simulation::open_scene(const scripting::SceneRequest& request) {
+        const auto file = request.is_save ? request.name : project::scene_file(request.name);
+        auto document = read_scene(request, file, *m_resources);
+        if (!document)
             return;
-        }
 
         if (m_scripts)
             m_scripts->end();

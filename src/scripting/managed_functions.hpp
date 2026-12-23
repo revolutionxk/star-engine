@@ -12,6 +12,7 @@ namespace star::scripting {
         u64 other{0};
         Vector3 point;
         Vector3 normal;
+        f32 speed{0.0f};
         u8 has_begun{0};
         u8 is_trigger{0};
     };

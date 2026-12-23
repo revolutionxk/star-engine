@@ -26,7 +26,7 @@ namespace star::runtime {
     class Simulation {
       public:
         void use(const project::GameSettings& settings);
-        void keep_controls_in(std::filesystem::path file);
+        void keep_files_in(const std::filesystem::path& folder);
         void start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts);
         void stop();
 
@@ -74,7 +74,7 @@ namespace star::runtime {
         void begin();
         [[nodiscard]] scripting::ScriptServices services(scene::Scene& scene, resources::ResourceManager& resources,
                                                          rendering::DebugOverlay& overlay);
-        void open_scene(const std::string& name);
+        void open_scene(const scripting::SceneRequest& request);
         void play_screen_sounds();
         void age_particles(f32 delta_time) const;
         void age_decals(f32 delta_time) const;
@@ -92,5 +92,6 @@ namespace star::runtime {
         scripting::ScriptHost* m_scripts{nullptr};
         scripting::GameInput m_input;
         ui::Canvas* m_screens{nullptr};
+        std::filesystem::path m_saves;
     };
 } // namespace star::runtime

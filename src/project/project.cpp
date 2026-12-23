@@ -16,6 +16,15 @@ namespace star::project {
         return {};
     }
 
+    std::string scene_file(const std::string& name) {
+        std::filesystem::path file{name};
+        if (file.extension() != layout::SCENE_EXTENSION)
+            file += layout::SCENE_EXTENSION;
+        if (file.empty() || *file.begin() != layout::ASSETS)
+            file = layout::SCENES / file;
+        return file.generic_string();
+    }
+
     std::string_view describe(const ProjectError error) {
         switch (error) {
             case ProjectError::NameMissing:

@@ -44,5 +44,5 @@ public abstract class Script : Component
     protected internal virtual void OnAnimationEvent(string name) { }
 }
 
-/// <summary>What was touched, where, and which way the surface points.</summary>
-public readonly record struct Collision(Entity Other, Vector3 Point, Vector3 Normal);
+/// <summary>What was touched, where, which way the surface points, and how fast the two came together in meters per second.</summary>
+public readonly record struct Collision(Entity Other, Vector3 Point, Vector3 Normal, float Speed);

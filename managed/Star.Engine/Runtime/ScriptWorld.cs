@@ -6,6 +6,7 @@ internal static unsafe class ScriptWorld
 {
     private static readonly Dictionary<ulong, List<Script>> ByEntity = [];
     private static readonly List<Entity> Doomed = [];
+    private static readonly List<string> Saves = [];
     private static readonly Dictionary<(ulong Entity, ulong Type), Script> Shown = [];
     private static List<Script> _scripts = [];
     private static List<GameSystem> _systems = [];
@@ -104,6 +105,8 @@ internal static unsafe class ScriptWorld
 
     public static void DestroyLater(Entity entity) => Doomed.Add(entity);
 
+    public static void SaveLater(string file) => Saves.Add(file);
+
     public static void Update()
     {
         MainThread.Continue();
@@ -134,7 +137,7 @@ internal static unsafe class ScriptWorld
             if (!ByEntity.TryGetValue(contact.Entity, out var scripts))
                 continue;
             var other = new Entity(contact.Other);
-            var collision = new Collision(other, contact.Point, contact.Normal);
+            var collision = new Collision(other, contact.Point, contact.Normal, contact.Speed);
             foreach (var script in scripts.ToArray())
                 switch (contact.IsTrigger != 0, contact.HasBegun != 0)
                 {
@@ -265,6 +268,18 @@ internal static unsafe class ScriptWorld
             Native.Functions.EntityDestroy(Doomed[i].Id);
         Doomed.Clear();
         _scripts.RemoveAll(script => !script.IsAlive);
+        Save();
+    }
+
+    private static void Save()
+    {
+        if (Saves.Count == 0)
+            return;
+        foreach (var root in Scene.Roots)
+            StoreValues(root);
+        foreach (var file in Saves)
+            Native.WithText(file, (text, size) => Native.Functions.SceneSave((byte*)text, size));
+        Saves.Clear();
     }
 
     private static void Retire(Script script)
@@ -297,6 +312,7 @@ internal static unsafe class ScriptWorld
         _scripts = [];
         ByEntity.Clear();
         Doomed.Clear();
+        Saves.Clear();
         ForgetShown();
     }
 }

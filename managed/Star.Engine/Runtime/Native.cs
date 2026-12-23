@@ -30,6 +30,7 @@ internal struct RawContact
     public ulong Other;
     public Vector3 Point;
     public Vector3 Normal;
+    public float Speed;
     public byte HasBegun;
     public byte IsTrigger;
 }

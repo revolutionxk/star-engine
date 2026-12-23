@@ -614,7 +614,7 @@ namespace star::editor {
             m_simulation.audio().stop_preview();
             m_simulation.show_screens_on(ui().game());
             m_simulation.use(m_projects.active()->settings());
-            m_simulation.keep_controls_in(m_projects.active()->cache_dir() / "controls.json");
+            m_simulation.keep_files_in(m_projects.active()->cache_dir());
             m_simulation.start(scene(), resources(), m_code->scripts());
             renderer().particles().restart();
             m_events.publish(PlayStarted{});

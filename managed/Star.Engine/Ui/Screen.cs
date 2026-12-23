@@ -16,6 +16,17 @@ public abstract class Screen : Script, Microsoft.AspNetCore.Components.IComponen
 
     protected Screen() => _content = BuildRenderTree;
 
+    /// <summary>The size of what the player sees, in the units of Input.MousePosition and of the styles.</summary>
+    public static unsafe Vector2 Size
+    {
+        get
+        {
+            Vector2 size;
+            Native.Functions.ScreenSize(&size);
+            return size;
+        }
+    }
+
     [Property] public bool IsVisible { get; set; } = true;
 
     protected virtual void BuildRenderTree(RenderTreeBuilder builder) { }

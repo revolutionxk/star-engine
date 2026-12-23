@@ -74,6 +74,7 @@ namespace star::physics {
         bool is_trigger{false};
         Vector3 point;
         Vector3 normal;
+        f32 speed{0.0f};
     };
 
     struct BodyHit {

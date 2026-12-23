@@ -1,7 +1,13 @@
 #include "star/scene/scene_serializer.hpp"
 
 #include "entity_tree.hpp"
+#include "star/audio/components/sound_listener.hpp"
 #include "star/core/json_file.hpp"
+#include "star/ecs/components/camera.hpp"
+#include "star/rendering/components/atmosphere.hpp"
+#include "star/rendering/components/clouds.hpp"
+#include "star/rendering/components/fog.hpp"
+#include "star/rendering/components/light.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/prefab_library.hpp"
 #include "star/scene/scene.hpp"
@@ -59,6 +65,55 @@ namespace star::scene {
         if (const auto entities = upgraded->find("entities"); entities != upgraded->end())
             TreeReader{scene.prefabs(), scene.world(), context}.children(*entities, scene.root());
 
+        resources.release_asset_cache();
+        return SceneReport{std::move(context.problems)};
+    }
+
+    static bool is_sun(const components::Light& light) {
+        return light.type == components::Light::Type::Directional;
+    }
+
+    template<typename Visit>
+    static void visit_below(const ecs::Entity& parent, const Visit& visit) {
+        for (const auto& child : parent.children()) {
+            visit(child);
+            visit_below(child, visit);
+        }
+    }
+
+    Result<SceneReport, SceneError> add_scene(Scene& scene, nlohmann::json document, const ecs::Entity& parent,
+                                              resources::ResourceManager& resources) {
+        const auto upgraded = upgrade_scene(std::move(document));
+        if (!upgraded)
+            return std::unexpected(upgraded.error());
+
+        auto& world = scene.world();
+        const bool has_camera = world.count<components::PrimaryCamera>() > 0;
+        const bool has_sky = world.count<components::Atmosphere>() > 0;
+        const bool has_fog = world.count<components::Fog>() > 0;
+        const bool has_clouds = world.count<components::Clouds>() > 0;
+        const bool has_listener = world.count<components::SoundListener>() > 0;
+        bool has_sun = false;
+        world.each<const components::Light>(
+            [&](const ecs::Entity&, const components::Light& light) { has_sun |= is_sun(light); });
+
+        ecs::ReadContext context{resources};
+        if (const auto entities = upgraded->find("entities"); entities != upgraded->end())
+            TreeReader{scene.prefabs(), world, context}.children(*entities, parent);
+        visit_below(parent, [&](const ecs::Entity& entity) {
+            if (has_camera)
+                entity.remove<components::PrimaryCamera>();
+            if (has_sky)
+                entity.remove<components::Atmosphere>();
+            if (has_fog)
+                entity.remove<components::Fog>();
+            if (has_clouds)
+                entity.remove<components::Clouds>();
+            if (has_listener)
+                entity.remove<components::SoundListener>();
+            if (const auto* light = entity.get<components::Light>(); has_sun && light && is_sun(*light))
+                entity.remove<components::Light>();
+        });
         resources.release_asset_cache();
         return SceneReport{std::move(context.problems)};
     }

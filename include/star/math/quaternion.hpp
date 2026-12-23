@@ -34,12 +34,8 @@ namespace star::math {
             T cr = std::cos(roll * T(0.5));
             T sr = std::sin(roll * T(0.5));
 
-            return {
-                cy * sp * cr + sy * cp * sr,
-                sy * cp * cr - cy * sp * sr,
-                cy * cp * sr - sy * sp * cr,
-                cy * cp * cr + sy * sp * sr
-            };
+            return {cy * sp * cr + sy * cp * sr, sy * cp * cr - cy * sp * sr, cy * cp * sr - sy * sp * cr,
+                    cy * cp * cr + sy * sp * sr};
         }
 
         static QuaternionT looking_along(const Vector3T<T>& direction) {
@@ -134,7 +130,7 @@ namespace star::math {
 
             // Linear interpolation for small angles
             if (cos_theta > T(0.9995)) {
-                return (*this) * (T(1) - t) + q * t;
+                return ((*this) * (T(1) - t) + q * t).normalized();
             }
 
             T theta = std::acos(cos_theta);

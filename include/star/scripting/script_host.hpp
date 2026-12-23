@@ -60,6 +60,12 @@ namespace star::scripting {
     struct GameInput {
         platform::Input* source{nullptr};
         Vector2 origin;
+        Vector2 size;
+    };
+
+    struct SceneRequest {
+        std::string name;
+        bool is_save{false};
     };
 
     struct ScriptServices {
@@ -74,6 +80,7 @@ namespace star::scripting {
         ui::Canvas* screens{nullptr};
         const project::GameSettings* settings{nullptr};
         platform::InputMap* controls{nullptr};
+        std::string saves;
     };
 
     struct ScriptFolders {
@@ -146,7 +153,7 @@ namespace star::scripting {
 
         [[nodiscard]] const std::vector<reflection::TypeId>& types() const noexcept;
         [[nodiscard]] bool is_running() const noexcept;
-        [[nodiscard]] std::string take_requested_scene();
+        [[nodiscard]] SceneRequest take_requested_scene();
         [[nodiscard]] bool wants_to_quit() const noexcept;
         [[nodiscard]] bool locks_mouse() const noexcept;
 

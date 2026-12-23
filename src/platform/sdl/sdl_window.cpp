@@ -77,7 +77,7 @@ namespace star::platform::sdl {
                 break;
         }
 
-        if (config.position)
+        if (config.position || config.starts_hidden)
             flags |= SDL_WINDOW_HIDDEN;
         m_window = SDL_CreateWindow(config.title.c_str(), config.video_mode.size.x, config.video_mode.size.y, flags);
 

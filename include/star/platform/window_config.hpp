@@ -35,5 +35,6 @@ namespace star::platform {
         TitleBar title_bar{TitleBar::System};
         std::optional<Vector2> position{};
         bool takes_focus{true};
+        bool starts_hidden{false};
     };
 } // namespace star::platform

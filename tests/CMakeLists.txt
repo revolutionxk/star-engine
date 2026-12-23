@@ -62,3 +62,7 @@ target_link_libraries(${TEST_TARGET} PRIVATE
 catch_discover_tests(${TEST_TARGET})
 
 message(STATUS "Configured test: ${TEST_TARGET}")
+
+if (APPLE OR WIN32)
+    add_subdirectory(pictures)
+endif ()

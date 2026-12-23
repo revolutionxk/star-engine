@@ -47,6 +47,7 @@ namespace star::rendering {
         }
 
         [[nodiscard]] bool is_starting() const;
+        [[nodiscard]] bool has_settled_light() const noexcept;
 
         void set_quality(const RenderQuality& quality);
 

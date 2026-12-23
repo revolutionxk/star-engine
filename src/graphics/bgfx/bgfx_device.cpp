@@ -63,6 +63,8 @@ namespace star::graphics {
 
         init.platformData = platform_data;
         init.type = bgfx::RendererType::Count;
+        if (config.draws_in_software)
+            init.vendorId = BGFX_PCI_ID_SOFTWARE_RASTERIZER;
 
         const auto size = config.window_size;
 

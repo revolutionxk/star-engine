@@ -35,6 +35,7 @@ namespace star::graphics {
         bool vsync = true;
         bool debug = false;
         bool profile = false;
+        bool draws_in_software = false;
     };
 
     struct DeviceCaps {

@@ -165,6 +165,10 @@ namespace star::rendering {
         return std::ranges::any_of(m_views, is_shown) && (!m_resources.are_programs_ready() || m_graph.is_starting());
     }
 
+    bool Renderer::has_settled_light() const noexcept {
+        return m_render_system->has_settled_light();
+    }
+
     void Renderer::render_views(const FrameContext& frame, graphics::DeviceContext& context) {
         FrameContext global_frame = frame;
         for (const auto& [id, view] : m_views) {

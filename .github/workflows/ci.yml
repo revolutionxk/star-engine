@@ -37,10 +37,18 @@ jobs:
         run: cmake --preset debug
 
       - name: Build
-        run: cmake --build build/debug --target star_engine_tests star_engine_editor
+        run: cmake --build build/debug --target star_engine_tests star_engine_pictures star_engine_editor
 
       - name: Test
         run: ctest --test-dir build/debug --output-on-failure --parallel 4
+
+      - name: Keep the pictures that changed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: build/debug/pictures
+          if-no-files-found: ignore
 
   linux:
     name: Linux / Clang (best-effort)

@@ -9,7 +9,8 @@ namespace star::project {
     static std::filesystem::path find_manifest(const std::filesystem::path& dir) {
         std::error_code ec;
         for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
-            if (entry.path().extension() == layout::PROJECT_EXTENSION)
+            if (entry.path().extension() == layout::PROJECT_EXTENSION &&
+                !entry.path().filename().string().starts_with('.'))
                 return entry.path();
         }
         return {};

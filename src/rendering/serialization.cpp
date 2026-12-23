@@ -1,10 +1,9 @@
-#include "star/ecs/serialization.hpp"
-
 #include <optional>
 #include <string>
 #include <variant>
 
 #include "star/core/logger.hpp"
+#include "star/ecs/asset_fields.hpp"
 #include "star/rendering/components/material_instance.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/render_settings.hpp"
@@ -14,28 +13,10 @@
 namespace star::rendering {
     constexpr Vector4 MISSING_COLOR{1.0f, 0.0f, 1.0f, 1.0f};
 
-    template<typename T, typename Load>
-    static void read_asset(const nlohmann::json& j, const char* key, Handle<T>& handle, ecs::ReadContext& context,
-                           const Load& load, T stand_in = {}) {
-        if (!j.contains(key))
-            return;
-        const auto id = j.value(key, resources::AssetId{});
-        if (id.is_empty()) {
-            handle = {};
-            return;
-        }
-        if (const auto loaded = load(id)) {
-            handle = *loaded;
-        } else {
-            handle = context.resources.missing<T>(id, std::move(stand_in));
-            context.report("'" + std::string{key} + "' is missing, " + describe(loaded.error()));
-        }
-    }
-
     static void read_material(const nlohmann::json& j, Handle<resources::Material>& handle, ecs::ReadContext& context) {
-        read_asset(j, "material", handle, context,
-                   [&](const resources::AssetId& id) { return context.resources.load_material(id); },
-                   {.albedo_color = MISSING_COLOR});
+        ecs::read_asset(j, "material", handle, context,
+                        [&](const resources::AssetId& id) { return context.resources.load_material(id); },
+                        {.albedo_color = MISSING_COLOR});
     }
 
     static std::optional<nlohmann::json> write_property(const MaterialProperty& property) {
@@ -105,8 +86,8 @@ namespace star::components {
 
     void from_json(const nlohmann::json& j, MeshRenderer& value, ecs::ReadContext& context) {
         ecs::from_json(j, value, context);
-        rendering::read_asset(j, "mesh", value.mesh, context,
-                              [&](const resources::AssetId& id) { return context.resources.load_mesh(id); });
+        ecs::read_asset(j, "mesh", value.mesh, context,
+                        [&](const resources::AssetId& id) { return context.resources.load_mesh(id); });
         rendering::read_material(j, value.material, context);
     }
 
@@ -147,8 +128,8 @@ namespace star::rendering {
         std::vector<ImageEffect> effects;
         for (const auto& entry : json) {
             ImageEffect effect{.enabled = entry.value("enabled", true)};
-            read_asset(entry, "shader", effect.shader, context,
-                       [&](const resources::AssetId& id) { return context.resources.load_shader(id); });
+            ecs::read_asset(entry, "shader", effect.shader, context,
+                            [&](const resources::AssetId& id) { return context.resources.load_shader(id); });
             resources::read_inputs(entry.value("inputs", nlohmann::json::object()), effect.inputs, effect.shader,
                                    context.resources);
             effects.push_back(std::move(effect));
@@ -170,7 +151,7 @@ namespace star::rendering {
         ecs::from_json(j.value("post", nlohmann::json::object()), value.post, context);
         value.post.effects = read_effects(j.value("effects", nlohmann::json::array()), context);
         ecs::from_json(j.value("shadows", nlohmann::json::object()), value.shadows, context);
-        read_asset(j, "environment", value.environment, context, [&](const resources::AssetId& id) {
+        ecs::read_asset(j, "environment", value.environment, context, [&](const resources::AssetId& id) {
             return context.resources.load_texture(id, resources::TextureUse::Environment);
         });
         value.environment_intensity = j.value("environment_intensity", value.environment_intensity);

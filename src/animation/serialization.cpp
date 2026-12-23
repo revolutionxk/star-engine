@@ -1,26 +1,8 @@
 #include "star/animation/components/animator.hpp"
 #include "star/animation/components/morphs.hpp"
-#include "star/resources/resource_manager.hpp"
+#include "star/ecs/asset_fields.hpp"
 
 namespace star::components {
-    template<typename T, typename Load>
-    static void read_asset(const nlohmann::json& j, const char* key, Handle<T>& handle, ecs::ReadContext& context,
-                           const Load& load) {
-        if (!j.contains(key))
-            return;
-        const auto id = j.value(key, resources::AssetId{});
-        if (id.is_empty()) {
-            handle = {};
-            return;
-        }
-        if (const auto asset = load(id)) {
-            handle = *asset;
-        } else {
-            handle = context.resources.missing<T>(id);
-            context.report("'" + std::string{key} + "' is missing, " + describe(asset.error()));
-        }
-    }
-
     nlohmann::json to_json(const Morphs& value, const ecs::WriteContext&) {
         return value.weights.empty() ? nlohmann::json::object() : nlohmann::json(value.weights);
     }
@@ -44,8 +26,8 @@ namespace star::components {
 
     void from_json(const nlohmann::json& j, Animator& value, ecs::ReadContext& context) {
         ecs::from_json(j, value, context);
-        read_asset(j, "rig", value.rig, context, [&](const auto& id) { return context.resources.load_rig(id); });
-        read_asset(j, "animation_graph", value.graph, context,
-                   [&](const auto& id) { return context.resources.load_animation_graph(id); });
+        ecs::read_asset(j, "rig", value.rig, context, [&](const auto& id) { return context.resources.load_rig(id); });
+        ecs::read_asset(j, "animation_graph", value.graph, context,
+                        [&](const auto& id) { return context.resources.load_animation_graph(id); });
     }
 } // namespace star::components

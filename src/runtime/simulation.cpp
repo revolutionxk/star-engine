@@ -8,6 +8,8 @@
 
 #include "star/core/json_file.hpp"
 #include "star/core/logger.hpp"
+#include "star/physics/components/character_controller.hpp"
+#include "star/physics/components/ragdoll.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/particles.hpp"
@@ -19,6 +21,8 @@
 #include "star/ui/canvas.hpp"
 
 namespace star::runtime {
+    constexpr f32 NEXT_TO_A_WALL = 0.3f;
+
     void Simulation::use(const project::GameSettings& settings) {
         m_settings = settings;
         m_physics.use(settings.collision_layers);
@@ -134,8 +138,24 @@ namespace star::runtime {
             m_times.measure(Stage::Scripts, [&] { m_scripts->send(m_animation.take_events()); });
         m_times.measure(Stage::Sound, [&] {
             play_screen_sounds();
-            m_audio.update(m_scene->world(), *m_resources);
+            m_audio.update(m_scene->world(), *m_resources, delta_time,
+                           [this](const auto&... way) { return is_sound_blocked(way...); });
         });
+    }
+
+    bool Simulation::is_sound_blocked(const Vector3& from, const Vector3& to, const ecs::Entity& ear,
+                                      const u64 emitter) const {
+        const auto way = to - from;
+        const f32 reach = way.length() - NEXT_TO_A_WALL;
+        if (reach <= 0.0f)
+            return false;
+        const auto& world = m_scene->world();
+        const auto hit = m_physics.raycast(world, {from, way.normalized()}, reach, {.ignored = ear});
+        if (!hit)
+            return false;
+        const auto body = physics::group_above(hit->entity);
+        const bool is_someone = body.has<components::CharacterController>() || hit->entity.has<components::Ragdoll>();
+        return !is_someone && !(world.is_alive(emitter) && physics::group_above(world.entity(emitter)) == body);
     }
 
     static bool has_finished(const ecs::Entity& entity) {

@@ -60,6 +60,15 @@ public sealed unsafe class SoundHandle
     /// <summary>In meters. Nobody hears it from farther than this.</summary>
     public float Distance { get => Voice.Distance; set => Voice.Distance = value; }
 
+    /// <summary>Higher as it comes and lower as it goes away. 1 is what happens in the world, 0 turns it off.</summary>
+    public float Doppler { get => Voice.Doppler; set => Voice.Doppler = value; }
+
+    /// <summary>From 0 to 1, how much of it is lost behind what collides.</summary>
+    public float MuffledByWalls { get => Voice.Walls; set => Voice.Walls = value; }
+
+    /// <summary>How much of it the reverb zones hear.</summary>
+    public float Reverb { get => Voice.Reverb; set => Voice.Reverb = value; }
+
     /// <summary>Seconds from its start. Change it to jump to another part.</summary>
     public float Time { get => Native.Functions.VoiceTime(_voice); set => Native.Functions.SetVoiceTime(_voice, value); }
 

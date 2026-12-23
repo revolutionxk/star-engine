@@ -32,6 +32,9 @@ namespace star::resources {
         bool is_3d{true};
         f32 radius{1.0f};
         f32 distance{40.0f};
+        f32 doppler{1.0f};
+        f32 walls{1.0f};
+        f32 reverb{1.0f};
         Mixer mixer{Mixer::Effects};
         bool is_plain_file{false};
     };
@@ -63,6 +66,13 @@ namespace star {
             field("radius", "Radius", &Sound::radius) | attr::Speed{0.05f} | attr::Range{0.01f, 1000.0f} |
                 attr::EnabledBy{"is_3d"} | attr::Tooltip{"In meters. It has its full volume inside it"},
             field("distance", "Distance", &Sound::distance) | attr::Speed{0.5f} | attr::Range{0.1f, 10000.0f} |
-                attr::EnabledBy{"is_3d"} | attr::Tooltip{"In meters. Nobody hears it from farther than this"});
+                attr::EnabledBy{"is_3d"} | attr::Tooltip{"In meters. Nobody hears it from farther than this"},
+            field("doppler", "Doppler", &Sound::doppler) | attr::Speed{0.01f} | attr::Range{0.0f, 10.0f} |
+                attr::EnabledBy{"is_3d"} |
+                attr::Tooltip{"Higher as it comes and lower as it goes away. 1 is what happens in the world"},
+            field("walls", "Muffled by walls", &Sound::walls) | attr::Speed{0.01f} | attr::Range{0.0f, 1.0f} |
+                attr::EnabledBy{"is_3d"} | attr::Tooltip{"How much of it is lost behind what collides"},
+            field("reverb", "Reverb", &Sound::reverb) | attr::Speed{0.01f} | attr::Range{0.0f, 4.0f} |
+                attr::EnabledBy{"is_3d"} | attr::Tooltip{"How much of it the reverb zones hear"});
     };
 } // namespace star

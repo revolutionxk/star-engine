@@ -8,6 +8,7 @@
 
 #include "star/animation/components/animator.hpp"
 #include "star/animation/components/attachment.hpp"
+#include "star/audio/components/reverb_zone.hpp"
 #include "star/audio/components/sound_listener.hpp"
 #include "star/audio/components/sound_source.hpp"
 #include "star/core/json_file.hpp"
@@ -84,6 +85,8 @@ namespace star::editor {
             return {"link", "m"};
         if (entity.has<components::SoundSource>())
             return {"volume-2", "b"};
+        if (entity.has<components::ReverbZone>())
+            return {"audio-waveform", "b"};
         if (entity.has<components::SoundListener>())
             return {"ear", "b"};
         return {"circle-dashed", "a"};
@@ -136,6 +139,8 @@ namespace star::editor {
             return {"person-standing", "m"};
         if (name == "SoundSource")
             return {"volume-2", "b"};
+        if (name == "ReverbZone")
+            return {"audio-waveform", "b"};
         if (name == "SoundListener")
             return {"ear", "b"};
         return {"file-code", "o"};
@@ -149,7 +154,7 @@ namespace star::editor {
             return "Interface";
         if (name == "Animator" || name == "Attachment" || name == "Morphs")
             return "Animation";
-        if (name == "SoundSource" || name == "SoundListener")
+        if (name == "SoundSource" || name == "SoundListener" || name == "ReverbZone")
             return "Sound";
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "Camera" ||

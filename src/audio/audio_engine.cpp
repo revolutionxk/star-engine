@@ -11,7 +11,9 @@
 
 #include <miniaudio.h>
 
+#include "reverb.hpp"
 #include "star/core/logger.hpp"
+#include "voice_filter.hpp"
 
 namespace star::audio {
     constexpr u32 SAMPLE_RATE = 48000;
@@ -23,6 +25,9 @@ namespace star::audio {
     constexpr f32 LOWEST_PITCH = 0.01f;
     constexpr f32 HIGHEST_PITCH = 64.0f;
     constexpr f32 LOUDEST = 0.98f;
+    constexpr f32 FASTEST = 150.0f;
+    constexpr f32 SPEED_FOLLOWS = 12.0f;
+    constexpr f32 FARTHEST_ECHO = 4.0f;
     constexpr f32 RECOVERY_PER_FRAME = 1.0f / (0.2f * SAMPLE_RATE);
 
     struct Clip {
@@ -36,12 +41,31 @@ namespace star::audio {
         }
     };
 
+    struct Motion {
+        Vector3 place;
+        Vector3 velocity;
+        bool has_place{false};
+
+        void follow(const Vector3& now, const f32 delta_time) {
+            if (has_place && delta_time > 0.0f) {
+                const auto speed = (now - place) / delta_time;
+                const bool has_jumped = !std::isfinite(speed.length()) || speed.length() > FASTEST;
+                velocity = has_jumped ? Vector3{} : velocity.lerp(speed, std::min(delta_time * SPEED_FOLLOWS, 1.0f));
+            }
+            if (!has_place || delta_time > 0.0f)
+                place = now;
+            has_place = true;
+        }
+    };
+
     struct Voice {
         VoiceSettings settings;
         std::shared_ptr<const Clip> clip;
         ma_audio_buffer_ref samples{};
         ma_decoder decoder{};
         ma_sound sound{};
+        VoiceFilter filter;
+        Motion motion;
         Mixer mixer{Mixer::Master};
         u64 order{0};
         bool is_decoding{false};
@@ -56,6 +80,7 @@ namespace star::audio {
         ~Voice() {
             if (is_ready)
                 ma_sound_uninit(&sound);
+            filter.close();
             if (is_decoding)
                 ma_decoder_uninit(&decoder);
         }
@@ -73,10 +98,12 @@ namespace star::audio {
     struct AudioEngine::Impl {
         ma_engine engine{};
         std::array<ma_sound_group, MIXER_COUNT> groups{};
+        Reverb reverb;
         std::array<MixerSettings, MIXER_COUNT> mixers;
         std::array<VoiceSlot, MOST_VOICES> slots;
         std::unordered_map<const void*, std::shared_ptr<const Clip>> clips;
         Vector3 ear;
+        Motion ear_motion;
         f32 limit{1.0f};
         u64 played{0};
         bool is_ready{false};
@@ -91,9 +118,10 @@ namespace star::audio {
         [[nodiscard]] VoiceSlot& free_slot();
         [[nodiscard]] Voice* find(VoiceId id);
         [[nodiscard]] bool open(Voice& voice);
-        void apply(Voice& voice);
+        void apply(Voice& voice, f32 delta_time);
         void leave(VoiceSlot& slot, f32 fade_out) const;
         void set_running(bool wants_to_run);
+        [[nodiscard]] f32 volume_of(Mixer mixer) const;
 
         static void close(VoiceSlot& slot) {
             slot.voice.reset();
@@ -178,6 +206,7 @@ namespace star::audio {
             group_config.pInitialAttachment = i > 0 ? &group(Mixer::Master) : nullptr;
             ma_sound_group_init_ex(&engine, &group_config, &groups[i]);
         }
+        reverb.open(engine, &group(Mixer::Master));
         if (const auto* device = ma_engine_get_device(&engine); device && device->pContext->backend == ma_backend_null)
             STAR_LOG_WARN(LogCategory::Audio, "This machine has no sound device, so nothing is heard");
         else if (device)
@@ -190,6 +219,7 @@ namespace star::audio {
         ma_engine_stop(&engine);
         for (auto& slot : slots)
             slot.voice.reset();
+        reverb.close();
         for (auto& used : groups | std::views::reverse)
             ma_sound_group_uninit(&used);
         ma_engine_uninit(&engine);
@@ -239,25 +269,43 @@ namespace star::audio {
         }
 
         voice.mixer = voice.settings.mixer;
+        if (!voice.filter.open(engine))
+            return false;
+        ma_node_attach_output_bus(&voice.filter, VoiceFilter::DRY, &group(voice.mixer), 0);
+        ma_node_attach_output_bus(&voice.filter, VoiceFilter::WET, &reverb, 0);
         auto config = ma_sound_config_init_2(&engine);
         config.pDataSource = source;
-        config.pInitialAttachment = &group(voice.mixer);
+        config.pInitialAttachment = &voice.filter;
         voice.is_ready = ma_sound_init_ex(&engine, &config, &voice.sound) == MA_SUCCESS;
         if (voice.is_ready)
             ma_sound_set_rolloff(&voice.sound, 0.0f);
         return voice.is_ready;
     }
 
-    void AudioEngine::Impl::apply(Voice& voice) {
+    f32 AudioEngine::Impl::volume_of(const Mixer mixer) const {
+        const auto& [volume, is_muted] = mixers[static_cast<std::size_t>(mixer)];
+        return is_muted || !std::isfinite(volume) ? 0.0f : std::max(volume, 0.0f);
+    }
+
+    void AudioEngine::Impl::apply(Voice& voice, const f32 delta_time) {
         const auto& settings = voice.settings;
         auto* sound = &voice.sound;
         f32 volume = std::max(settings.volume, 0.0f);
+        f32 sent = 0.0f;
         if (const f32 away = settings.position.distance_to(ear); settings.is_placed && std::isfinite(away)) {
-            volume *= loudness_at(away, settings);
+            const f32 loudness = loudness_at(away, settings);
+            volume *= loudness;
+            sent = settings.reverb * std::min(1.0f / std::sqrt(std::max(loudness, 1e-4f)), FARTHEST_ECHO) *
+                   volume_of(voice.mixer);
+            voice.motion.follow(settings.position, delta_time);
+            const auto& speed = voice.motion.velocity;
+            ma_sound_set_velocity(sound, speed.x, speed.y, speed.z);
+            ma_sound_set_doppler_factor(sound, std::clamp(settings.doppler, 0.0f, 10.0f));
             ma_sound_set_position(sound, settings.position.x, settings.position.y, settings.position.z);
             ma_sound_set_directional_attenuation_factor(sound,
                                                         std::min(away / std::max(settings.radius, 0.001f), 1.0f));
         }
+        voice.filter.shape(settings.is_placed ? std::max(settings.behind_walls, 0.0f) * settings.walls : 0.0f, sent);
         ma_sound_set_spatialization_enabled(sound, settings.is_placed);
         ma_sound_set_volume(sound, std::isfinite(volume) ? volume : 0.0f);
         ma_sound_set_pitch(
@@ -265,7 +313,7 @@ namespace star::audio {
         ma_sound_set_looping(sound, settings.loops);
         if (voice.mixer != settings.mixer && settings.mixer < Mixer::Count) {
             voice.mixer = settings.mixer;
-            ma_node_attach_output_bus(sound, 0, &group(voice.mixer), 0);
+            ma_node_attach_output_bus(&voice.filter, VoiceFilter::DRY, &group(voice.mixer), 0);
         }
         if (std::exchange(voice.is_paused, settings.is_paused) != settings.is_paused) {
             if (settings.is_paused)
@@ -307,7 +355,7 @@ namespace star::audio {
         if (!m_impl->open(*voice))
             return {};
 
-        m_impl->apply(*voice);
+        m_impl->apply(*voice, 0.0f);
         if (fade_in > 0.0f)
             ma_sound_set_fade_in_milliseconds(&voice->sound, 0.0f, 1.0f, milliseconds(fade_in));
         if (!settings.is_paused)
@@ -333,6 +381,12 @@ namespace star::audio {
     VoiceSettings* AudioEngine::settings_of(const VoiceId voice) {
         auto* found = m_impl->find(voice);
         return found ? &found->settings : nullptr;
+    }
+
+    void AudioEngine::each_voice(const std::function<void(VoiceSettings&)>& visit) {
+        for (auto& slot : m_impl->slots)
+            if (slot.voice && !slot.voice->is_leaving)
+                visit(slot.voice->settings);
     }
 
     MixerSettings& AudioEngine::settings_of(const Mixer mixer) {
@@ -370,6 +424,10 @@ namespace star::audio {
         ma_engine_listener_set_world_up(&m_impl->engine, 0, up.x, up.y, up.z);
     }
 
+    void AudioEngine::use_reverb(const ReverbSettings& settings) {
+        m_impl->reverb.shape(settings);
+    }
+
     void AudioEngine::stay_awake(const bool is_awake) {
         m_impl->is_awake = is_awake;
         if (m_impl->is_ready && is_awake)
@@ -385,9 +443,12 @@ namespace star::audio {
             ma_sound_group_start(&m_impl->group(Mixer::Master));
     }
 
-    void AudioEngine::update() {
+    void AudioEngine::update(const f32 delta_time) {
         if (!m_impl->is_ready)
             return;
+        auto& ear = m_impl->ear_motion;
+        ear.follow(m_impl->ear, delta_time);
+        ma_engine_listener_set_velocity(&m_impl->engine, 0, ear.velocity.x, ear.velocity.y, ear.velocity.z);
         bool is_heard = false;
         for (auto& slot : m_impl->slots) {
             if (!slot.voice)
@@ -398,13 +459,10 @@ namespace star::audio {
             }
             is_heard = true;
             if (!slot.voice->is_leaving)
-                m_impl->apply(*slot.voice);
+                m_impl->apply(*slot.voice, delta_time);
         }
-        for (std::size_t i = 0; i < MIXER_COUNT; ++i) {
-            const auto& [volume, is_muted] = m_impl->mixers[i];
-            ma_sound_group_set_volume(&m_impl->groups[i],
-                                      is_muted || !std::isfinite(volume) ? 0.0f : std::max(volume, 0.0f));
-        }
+        for (std::size_t i = 0; i < MIXER_COUNT; ++i)
+            ma_sound_group_set_volume(&m_impl->groups[i], m_impl->volume_of(static_cast<Mixer>(i)));
         if (!is_heard && !m_impl->is_awake)
             m_impl->set_running(false);
     }

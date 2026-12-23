@@ -43,11 +43,16 @@ internal struct RawVoice
     public float Pitch;
     public float Radius;
     public float Distance;
+    public float Doppler;
+    public float Walls;
+    public float Reverb;
     public byte Mixer;
     public byte IsPlaced;
     public byte Loops;
     public byte IsPaused;
     public byte OutlivesScene;
+    public float BehindWalls;
+    public ulong Emitter;
 }
 
 [StructLayout(LayoutKind.Sequential)]

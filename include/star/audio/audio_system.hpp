@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <random>
@@ -30,12 +31,16 @@ namespace star::audio {
         ecs::Entity followed;
     };
 
+    using SoundBlocker =
+        std::function<bool(const Vector3& from, const Vector3& to, const ecs::Entity& ear, u64 emitter)>;
+
     class AudioSystem {
       public:
         explicit AudioSystem(const Output output = Output::Speakers) : m_output(output) {}
 
         void begin();
-        void update(ecs::World& world, const resources::ResourceManager& resources);
+        void update(ecs::World& world, const resources::ResourceManager& resources, f32 delta_time = 0.0f,
+                    const SoundBlocker& is_blocked = {});
         void leave_scene();
         void end();
         void set_paused(bool is_paused);
@@ -77,6 +82,8 @@ namespace star::audio {
         [[nodiscard]] VoiceId start(const Take& take, const VoiceSettings& settings, f32 fade_in,
                                     const resources::ResourceManager& resources);
         void place_listener(const ecs::World& world);
+        void choose_reverb(const ecs::World& world);
+        void hide_behind_walls(f32 delta_time, const SoundBlocker& is_blocked);
         void update_sources(const ecs::World& world, const resources::ResourceManager& resources);
         void update_source(const ecs::Entity& entity, components::SoundSource& source,
                            const resources::ResourceManager& resources);
@@ -86,6 +93,10 @@ namespace star::audio {
         std::unique_ptr<AudioEngine> m_engine;
         std::unordered_map<u64, PlayingSource> m_sources;
         std::vector<Follower> m_followers;
+        ecs::Entity m_ear;
+        Vector3 m_ear_place;
+        ReverbSettings m_reverb;
+        u32 m_turn{0};
         std::unordered_map<Handle<resources::Sound>, std::size_t> m_last_clips;
         std::mt19937 m_dice{std::random_device{}()};
         Handle<resources::Sound> m_previewed;

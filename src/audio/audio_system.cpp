@@ -1,9 +1,13 @@
 #include "star/audio/audio_system.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <limits>
 #include <ranges>
 #include <utility>
 
+#include "star/audio/components/reverb_zone.hpp"
 #include "star/audio/components/sound_listener.hpp"
 #include "star/audio/components/sound_source.hpp"
 #include "star/core/logger.hpp"
@@ -13,11 +17,20 @@
 #include "star/resources/resource_manager.hpp"
 
 namespace star::audio {
+    constexpr f32 AROUND_A_CORNER = 1.4f;
+    constexpr f32 HALF_HIDDEN = 0.45f;
+    constexpr f32 HIDES_IN_SECONDS = 0.12f;
+    constexpr u32 TURNS = 3;
+    constexpr f32 NOT_KNOWN = -1.0f;
+
     static VoiceSettings settings_from(const resources::Sound& sound) {
         return {.volume = sound.volume,
                 .pitch = sound.pitch,
                 .radius = sound.radius,
                 .distance = sound.distance,
+                .doppler = sound.doppler,
+                .walls = sound.walls,
+                .reverb = sound.reverb,
                 .mixer = sound.mixer,
                 .is_placed = sound.is_3d};
     }
@@ -27,6 +40,9 @@ namespace star::audio {
         if (sound.is_plain_file) {
             settings.radius = source.radius;
             settings.distance = source.distance;
+            settings.doppler = source.doppler;
+            settings.walls = source.walls;
+            settings.reverb = source.reverb;
             settings.mixer = source.mixer;
             settings.is_placed = source.is_3d;
         }
@@ -113,6 +129,8 @@ namespace star::audio {
         const bool follows = request.followed.is_valid();
         settings.is_placed &= follows || request.position.has_value();
         settings.position = follows ? ecs::world_position(request.followed) : request.position.value_or(Vector3{});
+        settings.emitter = follows ? request.followed.id() : 0;
+        settings.behind_walls = NOT_KNOWN;
         const auto voice = start(take, settings, request.fade_in, resources);
         if (follows && voice.is_valid())
             m_followers.push_back({voice, request.followed});
@@ -133,11 +151,82 @@ namespace star::audio {
         return it != m_sources.end() ? it->second.voice : VoiceId{};
     }
 
-    void AudioSystem::update(ecs::World& world, const resources::ResourceManager& resources) {
+    void AudioSystem::update(ecs::World& world, const resources::ResourceManager& resources, const f32 delta_time,
+                             const SoundBlocker& is_blocked) {
         place_listener(world);
+        choose_reverb(world);
         update_sources(world, resources);
         update_followers();
-        engine().update();
+        hide_behind_walls(delta_time, is_blocked);
+        engine().update(delta_time);
+    }
+
+    void AudioSystem::choose_reverb(const ecs::World& world) {
+        struct Heard {
+            const components::ReverbZone* zone;
+            f32 share;
+            f32 size;
+        };
+
+        std::vector<Heard> zones;
+        world.each<const components::ReverbZone, const components::Transform>(
+            [&](const ecs::Entity& entity, const components::ReverbZone& zone, const auto&) {
+                const auto middle = ecs::world_position(entity) + Vector3::up() * (zone.size.y * 0.5f);
+                const auto away = m_ear_place - middle;
+                const Vector3 outside{std::max(std::abs(away.x) - zone.size.x * 0.5f, 0.0f),
+                                      std::max(std::abs(away.y) - zone.size.y * 0.5f, 0.0f),
+                                      std::max(std::abs(away.z) - zone.size.z * 0.5f, 0.0f)};
+                const f32 share =
+                    zone.is_everywhere ? 1.0f : 1.0f - std::min(outside.length() / std::max(zone.fade, 0.01f), 1.0f);
+                const f32 size =
+                    zone.is_everywhere ? std::numeric_limits<f32>::max() : zone.size.x * zone.size.y * zone.size.z;
+                if (share > 0.0f)
+                    zones.push_back({&zone, share, size});
+            });
+        std::ranges::sort(zones, std::ranges::greater{}, &Heard::size);
+
+        ReverbSettings reverb;
+        for (bool is_first = true; const auto& [zone, share, size] : zones) {
+            const f32 shape = std::exchange(is_first, false) ? 1.0f : share;
+            reverb = {.volume = std::lerp(reverb.volume, zone->volume, share),
+                      .seconds = std::lerp(reverb.seconds, zone->seconds, shape),
+                      .size = std::lerp(reverb.size, zone->room, shape),
+                      .brightness = std::lerp(reverb.brightness, zone->brightness, shape)};
+        }
+        m_reverb = zones.empty() ? ReverbSettings{0.0f, m_reverb.seconds, m_reverb.size, m_reverb.brightness} : reverb;
+        engine().use_reverb(m_reverb);
+    }
+
+    void AudioSystem::hide_behind_walls(const f32 delta_time, const SoundBlocker& is_blocked) {
+        if (!is_blocked)
+            return;
+        u32 index = m_turn++;
+        engine().each_voice([&](VoiceSettings& voice) {
+            const bool is_new = voice.behind_walls < 0.0f;
+            if (!voice.is_placed || voice.walls <= 0.0f) {
+                voice.behind_walls = 0.0f;
+                return;
+            }
+            if (index++ % TURNS != 0 && !is_new)
+                return;
+            const auto between = [&](const Vector3& from, const Vector3& to) {
+                return is_blocked(from, to, m_ear, voice.emitter);
+            };
+            f32 hidden = 0.0f;
+            const auto way = voice.position - m_ear_place;
+            if (const f32 away = way.length(); away < voice.distance && between(m_ear_place, voice.position)) {
+                const auto side = Vector3{-way.z, 0.0f, way.x}.normalized() * AROUND_A_CORNER;
+                const auto goes_around = [&](const Vector3& offset) {
+                    const auto corner = m_ear_place + way * 0.5f + offset;
+                    return !between(m_ear_place, corner) && !between(corner, voice.position);
+                };
+                const bool is_around =
+                    std::ranges::any_of(std::array{side, -side, Vector3::up() * AROUND_A_CORNER}, goes_around);
+                hidden = is_around ? HALF_HIDDEN : 1.0f;
+            }
+            const f32 share = is_new ? 1.0f : std::min(delta_time * TURNS / HIDES_IN_SECONDS, 1.0f);
+            voice.behind_walls = std::lerp(std::max(voice.behind_walls, 0.0f), hidden, share);
+        });
     }
 
     void AudioSystem::place_listener(const ecs::World& world) {
@@ -156,9 +245,11 @@ namespace star::audio {
                 ear = entity;
                 turns_with_camera = listener.turns_with_camera;
             });
-        if (ear.is_valid())
-            engine().listen_from(ecs::world_position(ear),
-                                 ecs::world_rotation(turns_with_camera && camera.is_valid() ? camera : ear));
+        m_ear = ear;
+        if (!ear.is_valid())
+            return;
+        m_ear_place = ecs::world_position(ear);
+        engine().listen_from(m_ear_place, ecs::world_rotation(turns_with_camera && camera.is_valid() ? camera : ear));
     }
 
     void AudioSystem::update_sources(const ecs::World& world, const resources::ResourceManager& resources) {
@@ -193,11 +284,14 @@ namespace star::audio {
         settings.volume *= playing.take.volume;
         settings.pitch *= playing.take.pitch;
         settings.position = ecs::world_position(entity);
+        settings.emitter = entity.id();
+        settings.behind_walls = NOT_KNOWN;
         if (!was_on) {
             playing.voice = start(playing.take, settings, 0.0f, resources);
         } else if (auto* live = engine().settings_of(playing.voice)) {
             settings.is_paused = live->is_paused;
             settings.outlives_scene = live->outlives_scene;
+            settings.behind_walls = live->behind_walls;
             *live = settings;
         } else {
             source.is_playing = false;

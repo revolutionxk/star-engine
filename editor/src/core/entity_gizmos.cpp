@@ -6,6 +6,7 @@
 
 #include "placement.hpp"
 #include "selection.hpp"
+#include "star/audio/components/reverb_zone.hpp"
 #include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -214,6 +215,8 @@ namespace star::editor {
                 draw_decal(entity, *decal, pen);
             if (const auto* area = entity.get<components::NavigationArea>())
                 draw_volume(entity, area->size, -0.5f, AREA_COLOR, pen);
+            if (const auto* zone = entity.get<components::ReverbZone>(); zone && !zone->is_everywhere)
+                draw_volume(entity, zone->size, 0.0f, SOUND_COLOR, pen);
             if (const auto* volume = entity.get<components::IndirectLightVolume>())
                 draw_volume(entity, volume->size, 0.0f, VOLUME_COLOR, pen);
             if (const auto* probe = entity.get<components::ReflectionProbe>()) {

@@ -76,6 +76,8 @@ namespace star::runtime {
                                                          rendering::DebugOverlay& overlay);
         void open_scene(const scripting::SceneRequest& request);
         void play_screen_sounds();
+        [[nodiscard]] bool is_sound_blocked(const Vector3& from, const Vector3& to, const ecs::Entity& ear,
+                                            u64 emitter) const;
         void age_particles(f32 delta_time) const;
         void age_decals(f32 delta_time) const;
 

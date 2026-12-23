@@ -1,6 +1,7 @@
 #include "presets.hpp"
 
 #include "color.hpp"
+#include "star/audio/components/reverb_zone.hpp"
 #include "star/audio/components/sound_listener.hpp"
 #include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
@@ -269,7 +270,9 @@ namespace star::editor {
                },
                false},
               {"Sound listener", "ear",
-               [](const PresetSource&) { return saved(Transform{}, components::SoundListener{}); }}}},
+               [](const PresetSource&) { return saved(Transform{}, components::SoundListener{}); }},
+              {"Reverb zone", "audio-waveform",
+               [](const PresetSource&) { return saved(Transform{}, components::ReverbZone{}); }}}},
             {"Camera and screen",
              "camera",
              {{"Camera", "camera", camera},

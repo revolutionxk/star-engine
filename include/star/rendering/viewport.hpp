@@ -101,6 +101,10 @@ namespace star::rendering {
             return m_projection_matrix;
         }
 
+        [[nodiscard]] const Matrix4& jittered_projection() const {
+            return m_render_projection;
+        }
+
         [[nodiscard]] const Vector3& camera_position() const {
             return m_camera_position;
         }

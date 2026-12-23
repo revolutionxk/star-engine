@@ -21,14 +21,14 @@ vec2 vogelDisk(int index, float count, float turn)
     return sqrt((float(index) + 0.5) / count) * vec2(cos(angle), sin(angle));
 }
 
-float litThrough(vec3 place, vec4 tile, vec2 radius, float lean, float turn, int count)
+float litThrough(vec3 place, vec4 tile, vec2 radius, vec3 tilt, float turn, int count)
 {
     float lit = 0.0;
     for (int i = 0; i < count; ++i)
     {
         vec2 offset = vogelDisk(i, float(count), turn);
         vec2 uv = clamp(place.xy + offset * radius, tile.xy, tile.zw);
-        lit += shadow2D(s_shadows, vec3(uv, place.z - lean * length(offset)));
+        lit += shadow2D(s_shadows, vec3(uv, place.z + dot(tilt, vec3(offset, -length(offset)))));
     }
     return lit / float(count);
 }
@@ -59,7 +59,9 @@ float sunShadow(vec3 position, vec3 normal, vec3 sun, float viewDepth, int count
     vec3 place = mul(u_cascades[cascade], vec4(lifted, 1.0)).xyz;
 
     float turn = noise.y * 6.2831853;
-    float lean = min(slope / max(dot(normal, sun), 0.05), 4.0) / depthRange;
+    float steep = max(dot(normal, sun), 0.05);
+    vec2 across = mul(u_cascades[cascade], vec4(normal, 0.0)).xy / (uvPerMeter * steep);
+    vec3 tilt = vec3(across * min(8.0 / max(length(across), 1e-4), 1.0), min(slope / steep, 4.0) * 0.3) / depthRange;
     float search = min(u_shadowStyle.z * 40.0, 1.5) + 2.0 * texel;
     float blockers = 0.0;
     float blockerDepth = 0.0;
@@ -68,7 +70,7 @@ float sunShadow(vec3 position, vec3 normal, vec3 sun, float viewDepth, int count
         vec2 offset = vogelDisk(i, u_detail.w, turn);
         vec2 uv = clamp(place.xy + offset * (search * uvPerMeter), tile.xy, tile.zw);
         float depth = texture2DLod(s_shadowDepth, uv, 0.0).x;
-        if (depth < place.z - length(offset) * search * lean)
+        if (depth < place.z + dot(tilt, vec3(offset, -length(offset))) * search)
         {
             blockers += 1.0;
             blockerDepth += depth;
@@ -80,7 +82,7 @@ float sunShadow(vec3 position, vec3 normal, vec3 sun, float viewDepth, int count
 
     float away = (place.z - blockerDepth / blockers) * depthRange;
     float radius = clamp(away * u_shadowStyle.z, 1.4 * texel, search);
-    float lit = litThrough(place, tile, radius * uvPerMeter, radius * lean, turn, int(u_detail.z));
+    float lit = litThrough(place, tile, radius * uvPerMeter, radius * tilt, turn, int(u_detail.z));
     return mix(lit, 1.0, saturate((viewDepth / reach - 0.9) * 10.0));
 }
 

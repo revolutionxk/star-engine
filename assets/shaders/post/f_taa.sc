@@ -117,20 +117,25 @@ void main()
     bool isSeen = u_taa.y > 0.5 && old.x > 0.0 && old.x < 1.0 && old.y > 0.0 && old.y < 1.0;
     if (!isSeen)
     {
-        gl_FragColor = vec4(expanded(current), 1.0);
+        gl_FragColor = vec4(expanded(current), 0.0);
         return;
     }
 
+    float speed = length(moved * u_screen.xy);
+    float still = 1.0 - saturate(speed * 2.0);
     mean /= 9.0;
     vec3 spread = sqrt(max(squares / 9.0 - mean * mean, vec3_splat(0.0))) * 1.25;
-    vec3 low = max(mean - spread, lowest);
-    vec3 high = min(mean + spread, highest);
-    vec3 history = clippedTowards((low + high) * 0.5, (high - low) * 0.5 + 1e-4, compressed(sharpHistory(old)));
+    vec3 low = mix(max(mean - spread, lowest), lowest, still);
+    vec3 high = mix(min(mean + spread, highest), highest, still);
+    vec3 seen = compressed(sharpHistory(old));
+    vec3 allowed = clippedTowards((low + high) * 0.5, (high - low) * 0.5 + 1e-4, seen);
+    float calm = texelFetch(s_history, ivec2(old * u_screen.xy), 0).a * still;
+    vec3 history = mix(allowed, seen, calm * 0.85);
 
-    float unlike = abs(current.x - history.x) / max(max(current.x, history.x), 0.1);
+    float reference = mix(current.x, allowed.x, still);
+    float unlike = abs(mix(history.x, seen.x, still) - reference) / max(max(reference, seen.x), 0.1) * (1.0 - calm * 0.75);
     float steady = pow(1.0 - saturate(unlike), 2.0);
-    float speed = length(moved * u_screen.xy);
-    float keep = mix(u_taa.x - 0.06, min(u_taa.x + 0.05, 0.97), steady) - saturate(speed * 0.05) * 0.08;
+    float keep = mix(u_taa.x - 0.06, min(u_taa.x + 0.05 + 0.02 * still, 0.97), steady) - saturate(speed * 0.05) * 0.08;
     keep = 1.0 - (1.0 - max(keep, 0.0)) * max(closeness, 0.1);
-    gl_FragColor = vec4(expanded(mix(current, history, keep)), 1.0);
+    gl_FragColor = vec4(expanded(mix(current, history, keep)), min(calm + 0.1, 1.0) * still);
 }

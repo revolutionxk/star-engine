@@ -49,7 +49,7 @@ namespace star::rendering {
         viewport.bind_overlay(gpu, view);
         set_exposure(ctx, viewport);
 
-        const auto view_projection = viewport.projection_matrix() * viewport.view_matrix();
+        const auto view_projection = viewport.jittered_projection() * viewport.view_matrix();
         const auto inverse = view_projection.inversed();
         const auto& eye = viewport.camera_position();
         const Vector4 upright{};

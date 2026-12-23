@@ -88,7 +88,7 @@ float localShadow(int face, vec3 L, float texel, Surface s, float turn, float so
     vec4 tile = lightTexel(face + 4);
     float w = dot(lightTexel(face + 3), at);
     vec3 place = vec3(dot(lightTexel(face), at), dot(lightTexel(face + 1), at), dot(lightTexel(face + 2), at)) / w;
-    return litThrough(place, tile, vec2(1.0, u_shadowStyle.w) * (softness * u_detail.y), 0.0, turn,
+    return litThrough(place, tile, vec2(1.0, u_shadowStyle.w) * (softness * u_detail.y), vec3_splat(0.0), turn,
                       int(u_detail.z * 0.67));
 }
 

@@ -26,6 +26,8 @@ cmake -P samples/showcase/fetch_models.cmake
 | Rendering/Decals | Marks projected on what is there: paint over stairs, a puddle that reflects, a burn, a rune that glows. Press play to shoot at the wall |
 | Rendering/Clouds | A sky of volumetric clouds that move with the wind, darken the ground and show in the mirror. Drag the coverage and the sun |
 | Rendering/Lens | Depth of field and motion blur, seen in the Game panel. Press play: a script pulls the focus from one ball to the next |
+| Rendering/Studio | Area lights: a window, a tube and a panel. Balls of clear, frosted and green glass, velvet, linen, skin and wax |
+| Rendering/Image Zones | Press play and walk through the frames: each room has its own color table, exposure and vignette |
 | Rendering/Terrain | A valley of 400 m with a lake: four materials painted on it, cliffs that turn to rock by themselves. Pick Valley, choose a brush and drag over the ground. Press play and walk with WASD |
 | Rendering/Custom Shaders | Water, jelly, dissolve and hologram materials, with an outline and a film look |
 | Physics/Playground | Press play: a wall, bounciness, friction, and dominoes that end in a bomb |

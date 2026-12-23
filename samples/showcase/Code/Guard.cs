@@ -34,6 +34,12 @@ public sealed class Guard : Script
         _agent.MoveTo(place);
     }
 
+    protected override void OnDrawGizmos()
+    {
+        DebugOverlay.Sphere(Transform.WorldPosition + Vector3.Up * 1.4f, Sight, Color.Yellow, fill: 0.08f);
+        DebugOverlay.Circle(_agent == null ? Transform.WorldPosition : _home, Round, color: Color.Green, fill: 0.12f);
+    }
+
     private bool Sees(Entity prey)
     {
         var eyes = Transform.WorldPosition + Vector3.Up * 1.4f;

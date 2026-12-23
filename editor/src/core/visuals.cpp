@@ -32,6 +32,7 @@
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/material_asset.hpp"
 #include "star/resources/sound/sound.hpp"
+#include "star/scene/components/scatter.hpp"
 #include "star/scene/components/terrain.hpp"
 #include "star/ui/components/ui_screen.hpp"
 #include "star/ui/dom.hpp"
@@ -65,6 +66,8 @@ namespace star::editor {
             return {"sparkles", "o"};
         if (entity.has<components::Terrain>())
             return {"mountain", "o"};
+        if (entity.has<components::Scatter>())
+            return {"trees", "g"};
         if (entity.has<components::Decal>())
             return {"stamp", "o"};
         if (entity.has<components::NavigationArea>())
@@ -115,6 +118,10 @@ namespace star::editor {
             return {"sparkles", "o"};
         if (name == "Terrain")
             return {"mountain", "o"};
+        if (name == "Grass")
+            return {"sprout", "g"};
+        if (name == "Scatter")
+            return {"trees", "g"};
         if (name == "Decal")
             return {"stamp", "o"};
         if (name == "NavigationArea" || name == "NavigationAgent")
@@ -169,7 +176,7 @@ namespace star::editor {
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "ImageZone" ||
             name == "Camera" || name == "PrimaryCamera" || name == "Particles" || name == "Decal" || name == "Clouds" ||
-            name == "Terrain")
+            name == "Terrain" || name == "Grass" || name == "Scatter")
             return "Rendering";
         if (name == "NavigationArea" || name == "NavigationAgent")
             return "Navigation";

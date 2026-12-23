@@ -27,8 +27,10 @@ namespace star::resources {
 
 namespace star::rendering {
     struct Frustum;
+    struct GrassSnapshot;
     struct RenderScene;
     struct RenderableSnapshot;
+    struct ScatterSnapshot;
 
     struct DrawItem {
         const resources::Mesh* mesh{nullptr};
@@ -40,8 +42,10 @@ namespace star::rendering {
         bool casts_shadow{true};
         bool is_mirrored{false};
         bool can_hide_others{false};
+        bool is_grass{false};
         f32 radius{0.0f};
         f32 scale{1.0f};
+        f32 away{0.0f};
         std::array<Vector4, 3> rows{};
         u32 layer{0};
         u32 object{0};
@@ -53,7 +57,13 @@ namespace star::rendering {
       public:
         explicit DrawList(graphics::Device& device);
 
-        void build(const RenderScene& scene, const resources::ResourceManager& resources);
+        struct GroundDetail {
+            f32 share{1.0f};
+            f32 reach{1.0f};
+        };
+
+        void build(const RenderScene& scene, const resources::ResourceManager& resources, const Vector3& eye,
+                   const GroundDetail& detail);
 
         void cull(const Frustum& frustum, JobSystem* jobs, std::vector<u32>& visible) const;
 
@@ -76,6 +86,9 @@ namespace star::rendering {
       private:
         static constexpr u32 PARALLEL_CULL_THRESHOLD = 256;
         static constexpr u32 CULL_GRAIN = 128;
+        static constexpr u32 OBJECT_TEXELS = 9;
+        static constexpr u32 GRASS_TEXEL = 4;
+        static constexpr u32 MOST_PUSHERS = 8;
 
         struct Deformation {
             std::vector<Vector4> joints;
@@ -83,8 +96,13 @@ namespace star::rendering {
         };
 
         void write_deformations(const RenderScene& scene);
+        void add_scattered(const ScatterSnapshot& scattered, const resources::ResourceManager& resources,
+                           const Vector3& eye, const GroundDetail& detail);
+        void press_grass(const RenderScene& scene);
         [[nodiscard]] f32 write_rows(const std::vector<Vector4>& rows);
-        void write_object(const RenderableSnapshot& renderable, const DrawItem& item);
+        void write_finish(const RenderableSnapshot& renderable, const resources::Material& material);
+        void add_grass(const GrassSnapshot& grass, const resources::ResourceManager& resources, const Vector3& eye,
+                       const GroundDetail& detail);
         [[nodiscard]] const Matrix4& remember(const RenderableSnapshot& renderable);
 
         std::vector<DrawItem> m_items;

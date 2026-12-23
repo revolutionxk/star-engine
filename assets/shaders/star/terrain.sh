@@ -9,6 +9,9 @@ uniform vec4 u_groundLook2;
 uniform vec4 u_groundLook3;
 uniform vec4 u_groundRepeats;
 uniform vec4 u_groundStyle;
+uniform vec4 u_groundGrass;
+uniform vec4 u_groundShade;
+uniform vec4 u_groundTint;
 
 #define CLIFF_EDGE 0.08
 #define FAR_REPEAT 0.17
@@ -52,6 +55,14 @@ vec3 raisedBy(float bump, vec3 place, vec3 normal, float strength)
     return normalize(max(abs(area), 1e-8) * normal - slope * strength);
 }
 
+float grassOver(vec4 paint, float flatness, float away)
+{
+    if (u_groundShade.x <= 0.0 || away >= u_groundShade.x)
+        return 0.0;
+    float grown = smoothstep(0.35, 0.7, dot(paint, u_groundGrass)) * smoothstep(u_groundShade.z - 0.05, u_groundShade.z + 0.05, flatness);
+    return u_groundShade.y * grown * (1.0 - smoothstep(0.1, 0.8, away / u_groundShade.x));
+}
+
 Material groundMaterial(Pixel pixel)
 {
     vec3 normal = normalize(pixel.normal);
@@ -80,11 +91,12 @@ Material groundMaterial(Pixel pixel)
     float bump = layers[0].bump * share.x + layers[1].bump * share.y + layers[2].bump * share.z + layers[3].bump * share.w;
 
     Material material;
-    material.baseColor = color;
+    float covered = grassOver(paint, normal.y, away);
+    material.baseColor = mix(color, u_groundTint.rgb, covered) * (1.0 - covered * 0.6);
     material.opacity = 1.0;
     material.metallic = 0.0;
     material.roughness = roughness;
-    material.occlusion = 1.0;
+    material.occlusion = 1.0 - covered * 0.6;
     material.clearcoat = 0.0;
     material.clearcoatRoughness = 1.0;
     material.emissive = vec3_splat(0.0);

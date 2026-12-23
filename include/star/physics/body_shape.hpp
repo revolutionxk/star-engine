@@ -1,15 +1,12 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <vector>
 
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/entity.hpp"
 #include "star/physics/physics_world.hpp"
-
-namespace star::ecs {
-    class World;
-} // namespace star::ecs
 
 namespace star::physics {
     struct PlacedMesh {
@@ -21,11 +18,12 @@ namespace star::physics {
 
     struct PlacedGround {
         ecs::Entity entity;
-        ColliderDesc shape;
+        std::shared_ptr<const std::vector<ColliderDesc>> shapes;
         u8 layer{DEFAULT_LAYER};
+        bool is_scattered{false};
     };
 
-    using GroundFinder = std::function<void(const ecs::World& world, std::vector<PlacedGround>& found)>;
+    using GroundFinder = std::function<void(std::vector<PlacedGround>& found)>;
 
     [[nodiscard]] ecs::Entity body_above(const ecs::Entity& collider);
     [[nodiscard]] ecs::Entity group_above(const ecs::Entity& collider);

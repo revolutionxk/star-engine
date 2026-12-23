@@ -9,6 +9,7 @@
 
 namespace star::scene {
     class PrefabLibrary;
+    class Scattering;
 
     class Scene {
       public:
@@ -60,9 +61,14 @@ namespace star::scene {
             return *m_prefabs;
         }
 
+        [[nodiscard]] Scattering& scattering() const noexcept {
+            return *m_scattering;
+        }
+
       private:
         std::string m_name;
         std::unique_ptr<PrefabLibrary> m_prefabs;
+        std::unique_ptr<Scattering> m_scattering;
         ecs::World m_world;
         ecs::Entity m_root;
         rendering::RenderSettings m_render_settings;

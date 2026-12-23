@@ -17,7 +17,7 @@
 #include "star/rendering/renderer.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound_asset.hpp"
-#include "star/runtime/collision_meshes.hpp"
+#include "star/scene/collision_meshes.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/scene_serializer.hpp"
 #include "star/ui/canvas.hpp"
@@ -45,9 +45,9 @@ namespace star::runtime {
         m_scene = &scene;
         m_resources = &resources;
         m_scripts = scripts;
-        m_physics.take_meshes_from(resources, &meshes_shown_by);
-        m_physics.take_grounds_from([&resources](const ecs::World& world, std::vector<physics::PlacedGround>& found) {
-            grounds_in(world, resources, found);
+        m_physics.take_meshes_from(resources, &scene::meshes_shown_by);
+        m_physics.take_grounds_from([&scene, &resources](std::vector<physics::PlacedGround>& found) {
+            scene::grounds_in(scene, resources, found);
         });
         m_has_scene = first_scene.empty();
         begin();

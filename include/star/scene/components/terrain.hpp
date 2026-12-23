@@ -13,6 +13,17 @@ namespace star::resources {
 } // namespace star::resources
 
 namespace star::components {
+    enum class GroundLayer : u8 {
+        Everywhere,
+        First,
+        Second,
+        Third,
+        Fourth
+    };
+
+    inline constexpr reflection::attr::EnumOptions GROUND_LAYERS{"Everywhere", "First material", "Second material",
+                                                                 "Third material", "Fourth material"};
+
     struct Terrain {
         Handle<resources::Terrain> terrain{};
         std::array<Handle<resources::Material>, resources::Terrain::LAYERS> layers{};

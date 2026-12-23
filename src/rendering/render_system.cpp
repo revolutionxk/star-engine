@@ -47,6 +47,8 @@ namespace star::rendering {
     };
 
     constexpr std::array<ModelDetail, 4> MODEL_DETAILS{{{2.5f, 1.6f}, {1.5f, 1.0f}, {0.8f, 0.5f}, {0.4f, 0.0f}}};
+    constexpr std::array<DrawList::GroundDetail, 4> GROUND_DETAILS{
+        {{0.35f, 0.5f}, {0.65f, 0.75f}, {1.0f, 1.0f}, {1.0f, 1.4f}}};
     constexpr f32 SHADOW_ERROR = 0.7f;
     constexpr f32 HIDER_SIZE = 0.05f;
     constexpr f32 HIDER_ERROR = 0.4f;
@@ -221,7 +223,7 @@ namespace star::rendering {
         collect_lights(scene);
         m_clouds.update(scene.clouds, delta_time);
         m_clouds.add_shadows(m_light_data, eye, m_sun.direction);
-        m_draws.build(scene, m_resources);
+        m_draws.build(scene, m_resources, eye, GROUND_DETAILS[static_cast<std::size_t>(m_quality.models)]);
     }
 
     bool RenderSystem::has_settled_light() const noexcept {
@@ -312,6 +314,10 @@ namespace star::rendering {
             const auto& item = m_draws[i];
             if (!item.has_bounds || item.mesh->coarse.levels.empty())
                 continue;
+            if (item.is_grass) {
+                levels[i] = static_cast<u8>(item.mesh->coarse.level_within(item.away));
+                continue;
+            }
             const f32 away = std::max(item.bounds.center().distance_to(sight.eye) - item.radius, 0.0f);
             levels[i] = static_cast<u8>(
                 item.mesh->coarse.level_within((sight.error + sight.error_per_meter * away) / item.scale));
@@ -547,7 +553,10 @@ namespace star::rendering {
             state.cull = first.material->double_sided ? graphics::CullMode::None
                          : first.is_mirrored          ? graphics::CullMode::Front
                                                       : graphics::CullMode::Back;
-            gpu.set_pipeline_state(state);
+            auto own = state;
+            if (first.is_grass && state.depth_test == graphics::DepthTest::Equal)
+                own.depth_test = graphics::DepthTest::LessEqual;
+            gpu.set_pipeline_state(own);
             gpu.set_vertex_buffer(0, first.mesh->vertex_buffer);
             if (first.mesh->skin_buffer.is_valid())
                 gpu.set_vertex_buffer(1, first.mesh->skin_buffer);
@@ -659,6 +668,7 @@ namespace star::rendering {
 
     void RenderSystem::draw_ids(graphics::DeviceContext& gpu, const u32 view_id, const Matrix4& view_proj) {
         m_draws.cull(Frustum::extract(view_proj, m_device.caps().homogeneous_depth), m_jobs, m_casters);
+        std::erase_if(m_casters, [this](const u32 i) { return m_draws[i].is_grass; });
         gpu.set_view_transform(view_id, Matrix4::identity(), view_proj);
         submit(gpu, view_id, m_casters,
                {.pass = ShaderPass::Shadow,

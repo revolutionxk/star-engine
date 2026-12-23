@@ -345,7 +345,7 @@ namespace star::editor {
         auto& debug = m_editor.renderer().overlays();
         debug.use_layer(rendering::DebugLayer::InScene);
         if (is_editing) {
-            m_navigation_view.follow(m_editor.scene().world(), m_editor.resources(), delta_time);
+            m_navigation_view.follow(m_editor.scene(), m_editor.resources(), delta_time);
             m_navigation_view.draw(debug);
         } else {
             m_navigation_view.draw(m_editor.simulation().navigation(), debug);

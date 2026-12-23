@@ -31,7 +31,7 @@
 #include "star/rendering/material_property.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound.hpp"
-#include "star/runtime/collision_meshes.hpp"
+#include "star/scene/collision_meshes.hpp"
 #include "star/scene/components/prefab_instance.hpp"
 #include "star/scene/components/terrain.hpp"
 #include "star/scene/morphing.hpp"
@@ -676,7 +676,7 @@ namespace star::editor {
                                const auto own_mesh = entity.get<components::Collider>()->mesh;
                                std::vector<physics::PlacedMesh> shown;
                                if (!own_mesh.is_valid())
-                                   runtime::meshes_shown_by(entity, shown);
+                                   scene::meshes_shown_by(entity, shown);
                                return resources.id_of(shown.empty() ? own_mesh : shown.front().mesh).name;
                            }),
                            [this, &resources, edit](const std::string& asset) {

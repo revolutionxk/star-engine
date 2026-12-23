@@ -724,19 +724,32 @@ namespace star::resources {
                                                     create_embedded_program(m_device, BuiltinShader::ShadowMasked),
                                                 }});
         const auto parameter = [](const char* name) { return ShaderParameter{.name = name}; };
-        m_terrain_shader =
-            m_shaders.add({.name = "__terrain_shader"},
-                          Shader{.programs =
-                                     {
-                                         create_embedded_program(m_device, BuiltinShader::TerrainColor),
-                                         create_embedded_program(m_device, BuiltinShader::TerrainGeometry),
-                                         create_embedded_program(m_device, BuiltinShader::TerrainGeometry),
-                                         create_embedded_program(m_device, BuiltinShader::Shadow),
-                                         create_embedded_program(m_device, BuiltinShader::ShadowMasked),
-                                     },
-                                 .parameters = {parameter("u_groundLook0"), parameter("u_groundLook1"),
-                                                parameter("u_groundLook2"), parameter("u_groundLook3"),
-                                                parameter("u_groundRepeats"), parameter("u_groundStyle")}});
+        m_terrain_shader = m_shaders.add(
+            {.name = "__terrain_shader"},
+            Shader{.programs =
+                       {
+                           create_embedded_program(m_device, BuiltinShader::TerrainColor),
+                           create_embedded_program(m_device, BuiltinShader::TerrainGeometry),
+                           create_embedded_program(m_device, BuiltinShader::TerrainGeometry),
+                           create_embedded_program(m_device, BuiltinShader::Shadow),
+                           create_embedded_program(m_device, BuiltinShader::ShadowMasked),
+                       },
+                   .parameters = {parameter("u_groundLook0"), parameter("u_groundLook1"), parameter("u_groundLook2"),
+                                  parameter("u_groundLook3"), parameter("u_groundRepeats"), parameter("u_groundStyle"),
+                                  parameter("u_groundGrass"), parameter("u_groundShade"), parameter("u_groundTint")}});
+        m_grass_shader = m_shaders.add(
+            {.name = "__grass_shader"},
+            Shader{.programs =
+                       {
+                           create_embedded_program(m_device, BuiltinShader::GrassColor),
+                           create_embedded_program(m_device, BuiltinShader::GrassGeometry),
+                           create_embedded_program(m_device, BuiltinShader::GrassGeometry),
+                           create_embedded_program(m_device, BuiltinShader::GrassShadow),
+                           create_embedded_program(m_device, BuiltinShader::GrassShadow),
+                       },
+                   .parameters = {parameter("u_grassPlace"), parameter("u_grassBlade"), parameter("u_grassWind"),
+                                  parameter("u_grassRoot"), parameter("u_grassTip"), parameter("u_grassDry"),
+                                  parameter("u_grassGround")}});
         m_default_material = add("__default_material", Material{.shader = m_default_shader});
     }
 } // namespace star::resources

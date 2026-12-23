@@ -2,10 +2,13 @@
 
 #include "star/core/common.hpp"
 #include "star/scene/prefab_library.hpp"
+#include "star/scene/scattering.hpp"
 #include "world_module.hpp"
 
 namespace star::scene {
-    Scene::Scene(std::string name) : m_name(std::move(name)), m_prefabs(std::make_unique<PrefabLibrary>()) {
+    Scene::Scene(std::string name)
+        : m_name(std::move(name)), m_prefabs(std::make_unique<PrefabLibrary>()),
+          m_scattering(std::make_unique<Scattering>()) {
         STAR_LOG_INFO(LogCategory::Scene, "Creating scene '{}'", m_name);
 
         auto& world = m_world.native();

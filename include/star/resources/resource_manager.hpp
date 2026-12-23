@@ -198,6 +198,10 @@ namespace star::resources {
             return m_terrain_shader;
         }
 
+        [[nodiscard]] Handle<Shader> grass_shader() const noexcept {
+            return m_grass_shader;
+        }
+
       private:
         template<Asset T, typename Self>
         [[nodiscard]] auto& assets(this Self& self) noexcept {
@@ -298,6 +302,7 @@ namespace star::resources {
         Handle<Material> m_default_material;
         Handle<Shader> m_default_shader;
         Handle<Shader> m_terrain_shader;
+        Handle<Shader> m_grass_shader;
 
         u32 m_largest_texture{std::numeric_limits<u32>::max()};
         std::filesystem::path m_asset_root;

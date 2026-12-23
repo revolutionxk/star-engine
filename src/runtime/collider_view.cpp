@@ -14,7 +14,7 @@
 #include "star/rendering/debug_renderer.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/rig/rig.hpp"
-#include "star/runtime/collision_meshes.hpp"
+#include "star/scene/collision_meshes.hpp"
 
 namespace star::runtime {
     using physics::ColliderShape;
@@ -90,7 +90,7 @@ namespace star::runtime {
         const auto owner = physics::body_above(entity);
         const auto* body = owner.get<components::RigidBody>();
         std::vector<physics::ColliderDesc> parts;
-        physics::describe_collider(entity, owner, &meshes_shown_by, parts);
+        physics::describe_collider(entity, owner, &scene::meshes_shown_by, parts);
         const auto place =
             Matrix4::translate(ecs::world_position(owner)) * Matrix4::from_quaternion(ecs::world_rotation(owner));
         const bool is_exact = collider->shape == ColliderShape::Mesh && !collider->is_trigger &&
@@ -108,7 +108,7 @@ namespace star::runtime {
         const auto [known, is_new] = m_ragdolls.try_emplace(animator->rig);
         if (is_new) {
             std::vector<physics::PlacedMesh> meshes;
-            meshes_shown_by(entity, meshes);
+            scene::meshes_shown_by(entity, meshes);
             known->second = physics::plan_ragdoll(*rig, meshes, resources);
         }
         const auto* pose = entity.get<animation::Pose>();

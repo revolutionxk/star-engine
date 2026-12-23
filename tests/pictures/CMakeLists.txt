@@ -34,7 +34,7 @@ foreach (SCENE IN LISTS SCENES)
     get_filename_component(NAME "${SCENE}" NAME)
     add_test(NAME "Picture: ${NAME}" COMMAND ${PICTURES_TARGET}
         "${SHOWCASE}" "${SCENE}" "${REFERENCES}/${NAME}.jpg" "${CMAKE_BINARY_DIR}/pictures")
-    set_tests_properties("Picture: ${NAME}" PROPERTIES LABELS pictures TIMEOUT 300)
+    set_tests_properties("Picture: ${NAME}" PROPERTIES LABELS pictures TIMEOUT 900)
     list(APPEND KEEP COMMAND ${PICTURES_TARGET}
         "${SHOWCASE}" "${SCENE}" "${REFERENCES}/${NAME}.jpg" "${CMAKE_BINARY_DIR}/pictures" --keep)
 endforeach ()

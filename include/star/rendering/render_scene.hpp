@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -123,6 +124,42 @@ namespace star::rendering {
         }
     };
 
+    struct GrassCell {
+        f32 low{0.0f};
+        f32 high{0.0f};
+        bool is_bare{true};
+    };
+
+    struct GrassSnapshot {
+        u64 entity_id{0};
+        Vector3 corner;
+        f32 cell{8.0f};
+        u32 across{0};
+        std::shared_ptr<const std::vector<GrassCell>> cells;
+        Handle<resources::Mesh> mesh{};
+        Handle<resources::Material> material{};
+        f32 blade{0.5f};
+        f32 reach{70.0f};
+        bool cast_shadow{false};
+    };
+
+    struct GrassPusher {
+        Vector3 foot;
+        f32 radius{0.5f};
+    };
+
+    struct ScatterSnapshot {
+        u64 entity_id{0};
+        Vector3 origin;
+        std::shared_ptr<const std::vector<Matrix4>> places;
+        Handle<resources::Mesh> mesh{};
+        Handle<resources::Material> material{};
+        Matrix4 part{Matrix4::identity()};
+        f32 reach{200.0f};
+        bool cast_shadow{true};
+        bool receive_shadow{true};
+    };
+
     struct ParticleSnapshot {
         u64 entity_id{0};
         Matrix4 place{Matrix4::identity()};
@@ -152,6 +189,9 @@ namespace star::rendering {
         std::vector<LightVolumeSnapshot> light_volumes;
         std::vector<ReflectionProbeSnapshot> reflection_probes;
         std::vector<RenderableSnapshot> renderables;
+        std::vector<GrassSnapshot> grass;
+        std::vector<GrassPusher> grass_pushers;
+        std::vector<ScatterSnapshot> scattered;
         std::vector<ParticleSnapshot> particles;
         std::vector<DecalSnapshot> decals;
         std::vector<Matrix4> joints;
@@ -171,6 +211,9 @@ namespace star::rendering {
             light_volumes.clear();
             reflection_probes.clear();
             renderables.clear();
+            grass.clear();
+            grass_pushers.clear();
+            scattered.clear();
             particles.clear();
             decals.clear();
             joints.clear();

@@ -168,26 +168,28 @@ namespace star::physics {
             keep_body({owner.id()}, owner, solids > 0 ? all.first(solids) : all);
             if (solids > 0)
                 for (std::size_t i = solids; i < all.size(); ++i)
-                    keep_body({all[i].collider.id(), true}, all[i].collider, all.subspan(i, 1));
+                    keep_body({all[i].collider.id(), Share::Trigger}, all[i].collider, all.subspan(i, 1));
             begin += all.size();
         }
         std::vector<PlacedGround> grounds;
         if (m_find_grounds)
-            m_find_grounds(world, grounds);
-        for (const auto& [entity, shape, layer] : grounds) {
-            const auto [entry, is_new] = m_bodies.try_emplace(BodyKey{entity.id(), true});
+            m_find_grounds(grounds);
+        for (const auto& [entity, shapes, layer, is_scattered] : grounds) {
+            const auto [entry, is_new] =
+                m_bodies.try_emplace(BodyKey{entity.id(), is_scattered ? Share::Scattered : Share::Ground});
             auto& state = entry->second;
             state.is_present = state.follows_entity = true;
-            const BodyDesc wanted{.colliders = {shape},
-                                  .motion = MotionType::Static,
-                                  .layer = layer,
-                                  .owner = entity.id(),
-                                  .group = entity.id()};
-            if (!is_new && wanted == state.made_from)
+            const bool is_same = state.ground == shapes || (state.ground && *state.ground == *shapes);
+            state.ground = shapes;
+            if (!is_new && is_same && state.made_from.layer == layer)
                 continue;
             m_world.remove_body(state.body);
             const Pose pose{ecs::world_position(entity)};
-            state.made_from = wanted;
+            state.made_from = {.colliders = *shapes,
+                               .motion = MotionType::Static,
+                               .layer = layer,
+                               .owner = entity.id(),
+                               .group = entity.id()};
             state.previous = state.current = state.shown = pose;
             make_body(state, entity, pose);
         }
@@ -208,7 +210,7 @@ namespace star::physics {
     void PhysicsSystem::keep_body(const BodyKey& key, const ecs::Entity& owner, const std::span<const Part> parts) {
         const auto [entry, is_new] = m_bodies.try_emplace(key);
         auto& state = entry->second;
-        const auto* rigid_body = key.is_part ? nullptr : owner.get<components::RigidBody>();
+        const auto* rigid_body = key.share == Share::Trigger ? nullptr : owner.get<components::RigidBody>();
         const bool is_trigger = parts.front().is_trigger;
         state.is_present = true;
         state.follows_entity = !rigid_body;
@@ -216,7 +218,7 @@ namespace star::physics {
         m_wanted.colliders.clear();
         for (const auto& part : parts)
             describe_collider(part.collider, owner, m_find_meshes, m_wanted.colliders);
-        const bool is_carried = key.is_part || (state.has_moved && !is_trigger);
+        const bool is_carried = key.share == Share::Trigger || (state.has_moved && !is_trigger);
         m_wanted.motion = rigid_body ? rigid_body->motion : is_carried ? MotionType::Kinematic : MotionType::Static;
         m_wanted.locks_rotation = rigid_body && rigid_body->locks_rotation;
         m_wanted.mass = rigid_body ? rigid_body->mass : 0.0f;
@@ -259,7 +261,7 @@ namespace star::physics {
             if (!state.follows_entity)
                 continue;
             auto pose = Pose::of(world.entity(key.entity));
-            if (state.made_from.colliders.front().shape == ColliderShape::Ground)
+            if (state.ground)
                 pose.rotation = Quaternion::identity();
             if (pose.is_exactly(state.current))
                 continue;

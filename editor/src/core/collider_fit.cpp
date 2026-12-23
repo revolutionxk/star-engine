@@ -6,14 +6,14 @@
 #include "star/ecs/world_transform.hpp"
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/resources/resource_manager.hpp"
-#include "star/runtime/collision_meshes.hpp"
+#include "star/scene/collision_meshes.hpp"
 
 namespace star::editor {
     using physics::ColliderShape;
 
     static AABB bounds_inside(const ecs::Entity& entity, const resources::ResourceManager& resources) {
         std::vector<physics::PlacedMesh> meshes;
-        runtime::meshes_shown_by(entity, meshes);
+        scene::meshes_shown_by(entity, meshes);
         AABB all;
         for (const auto& [handle, place] : meshes)
             if (const auto* mesh = resources.get(handle))

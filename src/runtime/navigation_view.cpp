@@ -4,7 +4,8 @@
 #include "star/ecs/world_transform.hpp"
 #include "star/navigation/components/navigation_agent.hpp"
 #include "star/rendering/debug_renderer.hpp"
-#include "star/runtime/collision_meshes.hpp"
+#include "star/scene/collision_meshes.hpp"
+#include "star/scene/scene.hpp"
 
 namespace star::runtime {
     constexpr Color4 SURFACE_COLOR{0.1f, 0.55f, 1.0f, 1.0f};
@@ -15,13 +16,14 @@ namespace star::runtime {
     constexpr f32 PATH_WIDTH = 0.12f;
     constexpr f32 PATH_FILL = 0.7f;
 
-    void NavigationView::follow(ecs::World& world, const resources::ResourceManager& resources, const f32 delta_time) {
+    void NavigationView::follow(scene::Scene& scene, const resources::ResourceManager& resources,
+                                const f32 delta_time) {
+        auto& world = scene.world();
         if (!std::exchange(m_is_following, true)) {
-            m_physics.take_meshes_from(resources, &meshes_shown_by);
-            m_physics.take_grounds_from(
-                [&resources](const ecs::World& world, std::vector<physics::PlacedGround>& found) {
-                    grounds_in(world, resources, found);
-                });
+            m_physics.take_meshes_from(resources, &scene::meshes_shown_by);
+            m_physics.take_grounds_from([&scene, &resources](std::vector<physics::PlacedGround>& found) {
+                scene::grounds_in(scene, resources, found);
+            });
             m_physics.track(world);
             m_navigation.build(world, m_physics.bodies());
             return;

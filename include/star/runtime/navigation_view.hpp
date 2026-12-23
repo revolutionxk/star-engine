@@ -10,10 +10,14 @@ namespace star::rendering {
     class DebugRenderer;
 } // namespace star::rendering
 
+namespace star::scene {
+    class Scene;
+} // namespace star::scene
+
 namespace star::runtime {
     class NavigationView {
       public:
-        void follow(ecs::World& world, const resources::ResourceManager& resources, f32 delta_time);
+        void follow(scene::Scene& scene, const resources::ResourceManager& resources, f32 delta_time);
         void forget();
         void draw(const navigation::NavigationSystem& navigation, rendering::DebugRenderer& debug);
 

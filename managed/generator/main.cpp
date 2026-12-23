@@ -190,11 +190,13 @@ static std::string write_component(const reflection::RuntimeTypeInfo& type) {
             continue;
         const auto short_name = pascal_case(field.label);
         const auto member = used.insert(short_name).second ? short_name : pascal_case(field.key);
+        std::string summary;
         if (const auto tip = field.find_attr<reflection::attr::Tooltip>())
-            code += fmt::format("\n    /// <summary>{}</summary>", escape_xml(tip->text));
+            summary = fmt::format("\n    /// <summary>{}</summary>", escape_xml(tip->text));
 
         if (field.value_type == typeid(std::string)) {
-            code += fmt::format("\n    public string {0} {{ get => Text(\"{1}\"); set => SetText(\"{1}\", value); }}\n",
+            code += summary +
+                    fmt::format("\n    public string {0} {{ get => Text(\"{1}\"); set => SetText(\"{1}\", value); }}\n",
                                 member, field.key);
             continue;
         }
@@ -204,7 +206,7 @@ static std::string write_component(const reflection::RuntimeTypeInfo& type) {
         if (!field.enum_labels.empty())
             enums += write_enum(kind, field);
         const auto offset = offset_of(type, field);
-        code += fmt::format("\n    public ref {0} {1} => ref *({0}*)Field({2});\n", kind, member, offset);
+        code += summary + fmt::format("\n    public ref {0} {1} => ref *({0}*)Field({2});\n", kind, member, offset);
     }
     return code + "}\n" + enums;
 }

@@ -21,6 +21,7 @@
 #include "star/rendering/components/particles.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/components/scatter.hpp"
 #include "star/scene/components/terrain.hpp"
 #include "star/ui/components/ui_screen.hpp"
 
@@ -250,7 +251,8 @@ namespace star::editor {
             {"Effects", "sparkles", effects()},
             {"Ground",
              "mountain",
-             {{"Terrain", "mountain", [](const PresetSource&) { return saved(components::Terrain{}); }, false}}},
+             {{"Terrain", "mountain", [](const PresetSource&) { return saved(components::Terrain{}); }, false},
+              {"Scattered objects", "trees", [](const PresetSource&) { return saved(components::Scatter{}); }, false}}},
             {"Decals",
              "stamp",
              {decal("Decal on the ground", Vector3::down(), {1.0f, 1.0f, 0.5f}),

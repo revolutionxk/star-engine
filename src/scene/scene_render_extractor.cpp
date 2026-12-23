@@ -6,6 +6,10 @@
 #include "star/core/common.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
+#include "star/physics/components/character_controller.hpp"
+#include "star/physics/components/collider.hpp"
+#include "star/physics/components/ragdoll.hpp"
+#include "star/physics/components/rigid_body.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
@@ -20,13 +24,19 @@
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/sky/sun.hpp"
 #include "star/resources/resource_manager.hpp"
+#include "star/scene/components/grass.hpp"
+#include "star/scene/components/scatter.hpp"
 #include "star/scene/components/terrain.hpp"
+#include "star/scene/grass_fields.hpp"
 #include "star/scene/morphing.hpp"
+#include "star/scene/scattering.hpp"
 #include "star/scene/scene.hpp"
 #include "star/scene/skinning.hpp"
 #include "star/scene/terrain_meshes.hpp"
 
 namespace star::scene {
+    constexpr f32 FALLEN_BODY = 0.55f;
+
     static rendering::LightSnapshot::Type to_snapshot(const components::Light::Type t) noexcept {
         switch (t) {
             case components::Light::Type::Point:
@@ -66,7 +76,12 @@ namespace star::scene {
         flecs::query<const components::ImageZone> image_zones;
         flecs::query<const components::MeshRenderer, const components::Transform> renderables;
         flecs::query<const components::Terrain> terrains;
+        flecs::query<const components::Scatter> scatters;
+        flecs::query<const components::CharacterController> characters;
+        flecs::query<const components::RigidBody, const components::Collider> bodies;
+        flecs::query<const components::Ragdoll> ragdolls;
         TerrainMeshes terrain_meshes;
+        GrassFields grass_fields;
         Skinning skinning;
 
         void rebuild_for(flecs::world& w) {
@@ -83,7 +98,13 @@ namespace star::scene {
             image_zones = w.query<const components::ImageZone>();
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
             terrains = w.query<const components::Terrain>();
+            scatters = w.query<const components::Scatter>();
+            characters = w.query<const components::CharacterController>();
+            bodies = w.query<const components::RigidBody, const components::Collider>();
+            ragdolls = w.query<const components::Ragdoll>();
         }
+
+        void add_grass_pushers(PoseCache& poses, std::vector<rendering::GrassPusher>& out) const;
 
         static WorldPose world_pose(const flecs::entity e, PoseCache& cache) {
             if (const auto it = cache.find(e.id()); it != cache.end())
@@ -100,6 +121,38 @@ namespace star::scene {
             return pose;
         }
     };
+
+    static Vector3 half_size_of(const components::Collider& collider) {
+        switch (collider.shape) {
+            case physics::ColliderShape::Sphere:
+                return {collider.radius, collider.radius, collider.radius};
+            case physics::ColliderShape::Capsule:
+                return {collider.radius, collider.half_height + collider.radius, collider.radius};
+            default:
+                return collider.half_extents;
+        }
+    }
+
+    void SceneRenderExtractor::QueryCache::add_grass_pushers(PoseCache& poses,
+                                                             std::vector<rendering::GrassPusher>& out) const {
+        characters.each([&](const flecs::entity e, const components::CharacterController& character) {
+            out.push_back({world_pose(e, poses).position(), character.radius * 1.5f});
+        });
+        bodies.each(
+            [&](const flecs::entity e, const components::RigidBody& body, const components::Collider& collider) {
+                if (body.motion == physics::MotionType::Static || collider.is_trigger)
+                    return;
+                const Vector3 half = half_size_of(collider);
+                const auto box =
+                    AABB{collider.center - half, collider.center + half}.transformed(world_pose(e, poses).matrix);
+                const Vector3 reach = box.half_extents();
+                out.push_back({box.center() - Vector3{0.0f, reach.y, 0.0f}, std::max(reach.x, reach.z)});
+            });
+        ragdolls.each([&](const flecs::entity, const components::Ragdoll& ragdoll) {
+            if (ragdoll.has_fallen || ragdoll.state == physics::RagdollState::Limp)
+                out.push_back({ragdoll.position - Vector3{0.0f, 0.2f, 0.0f}, FALLEN_BODY});
+        });
+    }
 
     SceneRenderExtractor::SceneRenderExtractor() : m_cache(std::make_unique<QueryCache>()) {}
 
@@ -248,11 +301,36 @@ namespace star::scene {
 
         if (m_resources) {
             m_cache->terrain_meshes.begin();
+            m_cache->grass_fields.begin();
             m_cache->terrains.each([&](const flecs::entity e, const components::Terrain& terrain) {
-                m_cache->terrain_meshes.add(ecs::Entity{e}, terrain, QueryCache::world_pose(e, poses).position(),
-                                            *m_resources, out.renderables);
+                const auto place = QueryCache::world_pose(e, poses).position();
+                const auto* grass = e.try_get<components::Grass>();
+                if (grass && !grass->enabled)
+                    grass = nullptr;
+                m_cache->terrain_meshes.add(ecs::Entity{e}, terrain, grass, place, *m_resources, out.renderables);
+                if (grass)
+                    m_cache->grass_fields.add(ecs::Entity{e}, *grass, terrain, place, *m_resources, out.grass);
             });
             m_cache->terrain_meshes.end(*m_resources);
+            m_cache->grass_fields.end(*m_resources);
+            if (!out.grass.empty())
+                m_cache->add_grass_pushers(poses, out.grass_pushers);
+            m_cache->scatters.each([&](const flecs::entity e, const components::Scatter& scatter) {
+                const auto things = scene.scattering().things_of(ecs::Entity{e}, *m_resources, scene.prefabs());
+                if (!things)
+                    return;
+                for (const auto& part : things->parts)
+                    out.scattered.push_back({.entity_id = e.id(),
+                                             .origin = QueryCache::world_pose(e, poses).position(),
+                                             .places = {things, &things->places},
+                                             .mesh = part.mesh,
+                                             .material = part.material,
+                                             .part = part.place,
+                                             .reach = scatter.reach,
+                                             .cast_shadow = part.cast_shadow,
+                                             .receive_shadow = part.receive_shadow});
+            });
+            scene.scattering().forget_dead(scene.world());
         }
 
         m_cache->renderables.each([&](const flecs::entity e, const components::MeshRenderer& mr,

@@ -8,8 +8,10 @@ namespace star::resources {
     class ResourceManager;
 } // namespace star::resources
 
-namespace star::runtime {
-    void grounds_in(const ecs::World& world, const resources::ResourceManager& resources,
+namespace star::scene {
+    class Scene;
+
+    void grounds_in(const Scene& scene, const resources::ResourceManager& resources,
                     std::vector<physics::PlacedGround>& found);
     void meshes_shown_by(const ecs::Entity& collider, std::vector<physics::PlacedMesh>& found);
-} // namespace star::runtime
+} // namespace star::scene

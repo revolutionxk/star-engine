@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -74,22 +75,30 @@ namespace star::physics {
             [[nodiscard]] bool is_exactly(const Pose& other) const noexcept;
         };
 
+        enum class Share : u8 {
+            Whole,
+            Trigger,
+            Ground,
+            Scattered
+        };
+
         struct BodyKey {
             u64 entity{0};
-            bool is_part{false};
+            Share share{Share::Whole};
 
             [[nodiscard]] bool operator==(const BodyKey&) const = default;
         };
 
         struct BodyKeyHash {
             [[nodiscard]] std::size_t operator()(const BodyKey& key) const noexcept {
-                return std::hash<u64>{}(key.entity << 1 | (key.is_part ? 1 : 0));
+                return std::hash<u64>{}(key.entity << 2 | static_cast<u64>(key.share));
             }
         };
 
         struct BodyState {
             BodyHandle body{INVALID_BODY};
             BodyDesc made_from;
+            std::shared_ptr<const std::vector<ColliderDesc>> ground;
             Pose previous;
             Pose current;
             Pose shown;

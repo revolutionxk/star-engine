@@ -5,6 +5,7 @@
 
 #include "star/core/handle.hpp"
 #include "star/ecs/entity.hpp"
+#include "star/scene/components/grass.hpp"
 #include "star/scene/components/terrain.hpp"
 
 namespace star::rendering {
@@ -21,8 +22,9 @@ namespace star::scene {
     class TerrainMeshes {
       public:
         void begin() noexcept;
-        void add(const ecs::Entity& entity, const components::Terrain& terrain, const Vector3& place,
-                 resources::ResourceManager& resources, std::vector<rendering::RenderableSnapshot>& out);
+        void add(const ecs::Entity& entity, const components::Terrain& terrain, const components::Grass* grass,
+                 const Vector3& place, resources::ResourceManager& resources,
+                 std::vector<rendering::RenderableSnapshot>& out);
         void end(resources::ResourceManager& resources);
 
       private:
@@ -40,8 +42,8 @@ namespace star::scene {
             bool is_present{false};
         };
 
-        static void dress(const components::Terrain& terrain, resources::Material& material,
-                          const resources::ResourceManager& resources);
+        static void dress(const components::Terrain& terrain, const components::Grass* grass,
+                          resources::Material& material, const resources::ResourceManager& resources);
         static void forget(Ground& ground, resources::ResourceManager& resources);
 
         std::unordered_map<u64, Ground> m_grounds;

@@ -140,8 +140,27 @@ namespace star::scene {
             ground.is_present = false;
     }
 
-    void TerrainMeshes::dress(const components::Terrain& terrain, resources::Material& material,
-                              const resources::ResourceManager& resources) {
+    static Vector4 where_it_grows(const components::GroundLayer ground) {
+        using components::GroundLayer;
+        const auto on = [ground](const GroundLayer layer) {
+            return ground == GroundLayer::Everywhere || ground == layer ? 1.0f : 0.0f;
+        };
+        return {on(GroundLayer::First), on(GroundLayer::Second), on(GroundLayer::Third), on(GroundLayer::Fourth)};
+    }
+
+    static Vector4 shade_of(const components::Grass& grass) {
+        const f32 leaves = grass.thickness * grass.height * grass.width;
+        return {grass.reach, 1.0f - std::exp(-leaves), std::cos(radians(std::clamp(grass.steepest, 0.0f, 90.0f))),
+                0.0f};
+    }
+
+    static Vector4 tint_of(const components::Grass& grass) {
+        const Color3 middle = (grass.root + grass.tip) * 0.5f;
+        return {middle.x, middle.y, middle.z, 0.0f};
+    }
+
+    void TerrainMeshes::dress(const components::Terrain& terrain, const components::Grass* grass,
+                              resources::Material& material, const resources::ResourceManager& resources) {
         std::array<Handle<resources::Texture>, resources::Terrain::LAYERS> images;
         std::array<Vector4, resources::Terrain::LAYERS> looks = BARE_LOOKS;
         for (std::size_t i = 0; i < looks.size(); ++i)
@@ -165,11 +184,15 @@ namespace star::scene {
              {per_meter(terrain.ground_size), per_meter(terrain.cliffs_size), per_meter(terrain.third_size),
               per_meter(terrain.fourth_size)}},
             {"u_groundStyle", {steep, terrain.relief, 0.0f, 0.0f}},
+            {"u_groundGrass", grass ? where_it_grows(grass->grows_on) : Vector4{0.0f, 0.0f, 0.0f, 0.0f}},
+            {"u_groundShade", grass ? shade_of(*grass) : Vector4{0.0f, 0.0f, 0.0f, 0.0f}},
+            {"u_groundTint", grass ? tint_of(*grass) : Vector4{0.0f, 0.0f, 0.0f, 0.0f}},
         };
     }
 
-    void TerrainMeshes::add(const ecs::Entity& entity, const components::Terrain& terrain, const Vector3& place,
-                            resources::ResourceManager& resources, std::vector<rendering::RenderableSnapshot>& out) {
+    void TerrainMeshes::add(const ecs::Entity& entity, const components::Terrain& terrain,
+                            const components::Grass* grass, const Vector3& place, resources::ResourceManager& resources,
+                            std::vector<rendering::RenderableSnapshot>& out) {
         const auto* shape = resources.get(terrain.terrain);
         if (!shape || shape->side == 0)
             return;
@@ -186,7 +209,7 @@ namespace star::scene {
             ground.patches.resize(static_cast<std::size_t>(count) * count);
             ground.material = resources.add(name, resources::Material{});
         }
-        dress(terrain, *resources.get(ground.material), resources);
+        dress(terrain, grass, *resources.get(ground.material), resources);
 
         for (u32 row = 0; row < count; ++row)
             for (u32 column = 0; column < count; ++column) {

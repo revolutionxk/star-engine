@@ -4,6 +4,7 @@ public sealed class Bomb : Script
     [Property, Range(0, 50, 0.1f), Tip("Meters per second it gives to what is close")] public float Force = 10;
     [Property] public Sound? Blast;
     [Property] public Prefab? Effect;
+    [Property, Tip("Left on the ground")] public Prefab? Mark;
 
     protected override void OnCollisionStart(Collision collision)
     {
@@ -23,6 +24,8 @@ public sealed class Bomb : Script
         }
         Blast?.Play(center);
         Effect?.Spawn(center, Quaternion.Identity);
+        if (Mark is not null && Physics.Raycast(center, Vector3.Down, Radius, Entity) is { } ground)
+            Decal.Place(Mark, ground);
         Entity.Destroy();
     }
 }

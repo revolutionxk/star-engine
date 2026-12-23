@@ -1,0 +1,38 @@
+{
+  "prefab": {
+    "components": {
+      "Decal": {
+        "material": {
+          "name": "Assets/Materials/Scorch.starmat",
+          "uuid": "fd3dd2d0bd554b54ab90224b57a713de"
+        },
+        "size": {
+          "x": 5.5,
+          "y": 5.5,
+          "z": 1.2
+        },
+        "steepest": 60.0
+      },
+      "Transform": {
+        "position": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "w": 1.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      }
+    },
+    "name": "Scorch"
+  },
+  "version": 1
+}

@@ -93,6 +93,7 @@ namespace star::scripting {
             {"entity", &ValueType::of<std::string>()},
             {"prefab_id", &ValueType::of<resources::PrefabKey>()},
             {"prefab", &ValueType::of<resources::PrefabRef>()},
+            {"sound", &ValueType::of<resources::SoundRef>()},
             {"vector3", &ValueType::of<Vector3>()},
             {"color", &ValueType::of<PackedVector4>()},
             {"rotation", &ValueType::of<Quaternion>()},

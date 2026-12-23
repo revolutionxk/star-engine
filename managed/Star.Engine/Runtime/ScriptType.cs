@@ -57,7 +57,7 @@ internal sealed class ScriptProperty
         if (Get(script) is { } value)
             Values.Write(json, value, owner);
         else
-            json.WriteRawValue(Kind == "prefab" ? "{}" : "\"\"");
+            json.WriteRawValue(Kind is "prefab" or "sound" ? "{}" : "\"\"");
     }
 
     public object? Get(object script) => _field != null ? _field.GetValue(script) : _property!.GetValue(script);

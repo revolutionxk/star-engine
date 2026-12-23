@@ -2,7 +2,7 @@ using Star.Runtime;
 
 namespace Star;
 
-public sealed unsafe class Entity : IEquatable<Entity>
+public sealed unsafe partial class Entity : IEquatable<Entity>
 {
     internal Entity(ulong id) => Id = id;
 

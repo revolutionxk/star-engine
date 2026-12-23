@@ -1,10 +1,12 @@
 #include "native_functions.hpp"
 
 #include <algorithm>
+#include <filesystem>
 #include <memory>
 #include <set>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -12,6 +14,8 @@
 #include "star/animation/components/animator.hpp"
 #include "star/animation/components/morphs.hpp"
 #include "star/animation/graph_player.hpp"
+#include "star/audio/audio_system.hpp"
+#include "star/audio/components/sound_source.hpp"
 #include "star/core/logger.hpp"
 #include "star/ecs/clone.hpp"
 #include "star/ecs/component_registry.hpp"
@@ -20,6 +24,7 @@
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input.hpp"
+#include "star/project/project.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/scene/morphing.hpp"
 #include "star/scene/prefab.hpp"
@@ -37,10 +42,12 @@ namespace star::scripting {
     static ScriptRequests* s_requests{nullptr};
     static std::vector<std::unique_ptr<ecs::TypeQuery>> s_queries;
     static std::set<std::string> s_unknown_parameters;
+    static std::unordered_map<std::string, Handle<resources::Sound>> s_sounds;
 
     void forget_queries() {
         s_queries.clear();
         s_unknown_parameters.clear();
+        s_sounds.clear();
     }
 
     void set_native_context(const ScriptServices& services, ScriptRequests& requests) {
@@ -446,6 +453,121 @@ namespace star::scripting {
     static void graph_travel(const u64 id, Vector3* travel) {
         const auto* player = player_of(id);
         *travel = player ? ecs::world_matrix(find_entity(id)).transform_direction(player->sample().travel) : Vector3{};
+    }
+
+    static std::optional<resources::AssetId> find_sound_file(const std::string& name) {
+        const auto resolve = [](const std::filesystem::path& file) {
+            return s_services.resources->resolve({.name = file.generic_string()});
+        };
+        if (const auto found = resolve(name))
+            return found;
+        const auto place = std::filesystem::path{project::layout::SOUNDS} / name;
+        for (const auto& start : {place, place / place.filename()}) {
+            if (const auto found = resolve(start.string() + std::string{project::layout::SOUND_EXTENSION}))
+                return found;
+            for (const auto extension : resources::SOUND_FILES)
+                if (const auto found = resolve(start.string() + std::string{extension}))
+                    return found;
+        }
+        return std::nullopt;
+    }
+
+    static Handle<resources::Sound> sound_of(const char* uuid, const char* name) {
+        const auto [it, is_new] = s_sounds.try_emplace(*uuid ? uuid : name);
+        if (!is_new)
+            return it->second;
+        const auto file = *uuid ? resources::AssetId{UUID::parse(uuid).value_or(UUID{}), name} : find_sound_file(name);
+        const auto sound = file ? s_services.resources->load_sound(*file)
+                                : fail(resources::AssetError::NotFound, name, "it is not in Assets/Sounds");
+        if (sound)
+            it->second = *sound;
+        else
+            STAR_LOG_ERROR(LogCategory::Game, "The sound can't be played. {}", describe(sound.error()));
+        return it->second;
+    }
+
+    static u64 number_of(const audio::VoiceId voice) {
+        return voice.is_valid() ? static_cast<u64>(voice.generation) << 32 | voice.id : 0;
+    }
+
+    static audio::VoiceId voice_of(const u64 number) {
+        return number != 0 ? audio::VoiceId{static_cast<u32>(number), static_cast<u32>(number >> 32)}
+                           : audio::VoiceId{};
+    }
+
+    static u64 sound_play(const char* uuid, const char* name, const f32 volume, const f32 pitch, const f32 fade_in,
+                          const Vector3* position, const u64 followed) {
+        if (!s_services.audio)
+            return 0;
+        audio::PlayRequest request{
+            .volume = volume, .pitch = pitch, .fade_in = fade_in, .followed = find_entity(followed)};
+        if (position)
+            request.position = *position;
+        return number_of(s_services.audio->play(sound_of(uuid, name), request, *s_services.resources));
+    }
+
+    static f32 sound_length(const char* uuid, const char* name) {
+        const auto* sound = s_services.audio ? s_services.resources->get(sound_of(uuid, name)) : nullptr;
+        f32 longest = 0.0f;
+        if (sound)
+            for (const auto handle : sound->clips)
+                if (const auto* clip = s_services.resources->get(handle))
+                    longest = std::max(longest, s_services.audio->engine().length_of(*clip));
+        return longest;
+    }
+
+    static void sounds_stop(const f32 fade_out) {
+        if (s_services.audio)
+            s_services.audio->engine().stop_all(false, fade_out);
+    }
+
+    static audio::VoiceSettings* voice_settings(const u64 voice) {
+        return s_services.audio ? s_services.audio->engine().settings_of(voice_of(voice)) : nullptr;
+    }
+
+    static f32 voice_time(const u64 voice) {
+        return s_services.audio ? s_services.audio->engine().time_of(voice_of(voice)) : 0.0f;
+    }
+
+    static void set_voice_time(const u64 voice, const f32 seconds) {
+        if (s_services.audio)
+            s_services.audio->engine().set_time(voice_of(voice), seconds);
+    }
+
+    static void voice_stop(const u64 voice, const f32 fade_out) {
+        if (s_services.audio)
+            s_services.audio->engine().stop(voice_of(voice), fade_out);
+    }
+
+    static audio::MixerSettings* mixer_settings(const i32 mixer) {
+        return s_services.audio ? &s_services.audio->engine().settings_of(static_cast<audio::Mixer>(mixer)) : nullptr;
+    }
+
+    static void source_restart(const u64 id) {
+        if (s_services.audio)
+            s_services.audio->restart(find_entity(id));
+    }
+
+    static u64 source_voice(const u64 id) {
+        const auto entity = find_entity(id);
+        return s_services.audio && entity.is_valid() ? number_of(s_services.audio->voice_of(entity)) : 0;
+    }
+
+    static components::SoundSource* source_of(const u64 id) {
+        const auto entity = find_entity(id);
+        return entity.is_valid() ? entity.get_mut<components::SoundSource>() : nullptr;
+    }
+
+    static const char* source_sound(const u64 id) {
+        static std::string s_name;
+        const auto* source = source_of(id);
+        s_name = source ? s_services.resources->id_of(source->sound).name : std::string{};
+        return s_name.c_str();
+    }
+
+    static void set_source_sound(const u64 id, const char* uuid, const char* name) {
+        if (auto* source = source_of(id))
+            source->sound = *uuid || *name ? sound_of(uuid, name) : Handle<resources::Sound>{};
     }
 
     static u8 raycast(const Vector3* origin, const Vector3* direction, const f32 reach, const u64 ignored,

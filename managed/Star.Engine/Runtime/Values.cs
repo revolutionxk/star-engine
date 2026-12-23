@@ -18,6 +18,7 @@ internal static class Values
         [typeof(Entity)] = "entity",
         [typeof(Prefab)] = "prefab",
         [typeof(PrefabId)] = "prefab_id",
+        [typeof(Sound)] = "sound",
         [typeof(Vector2)] = "vector2",
         [typeof(Vector4)] = "vector4",
         [typeof(long)] = "long",
@@ -49,6 +50,7 @@ internal static class Values
             case Quaternion q: WriteParts(json, q.X, q.Y, q.Z, q.W); break;
             case Entity entity: json.WriteStringValue(Native.TextAt(Native.Functions.EntityPath(owner?.Id ?? 0, entity.Id))); break;
             case Prefab prefab: prefab.Write(json); break;
+            case Sound sound: sound.Write(json); break;
             case PrefabId id: (id.Prefab ?? Prefab.Of(id)).Write(json); break;
             default: json.WriteStringValue(value?.ToString() ?? ""); break;
         }
@@ -74,6 +76,7 @@ internal static class Values
         if (type == typeof(Quaternion))
             return new Quaternion(Part(json, "x"), Part(json, "y"), Part(json, "z"), Part(json, "w"));
         if (type == typeof(Prefab)) return Prefab.Read(json);
+        if (type == typeof(Sound)) return Sound.Read(json);
         if (type == typeof(PrefabId)) return PrefabId.Parse(Prefab.Read(json)?.Uuid ?? "");
         if (type == typeof(Entity))
             return json.GetString() is { Length: > 0 } path ? path[0] == '.' ? owner?.Near(path) : Entity.Find(path) : null;

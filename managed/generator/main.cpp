@@ -72,6 +72,14 @@ static std::string name_in_csharp(Same<ScreenEvent>) {
     return "RawUiEvent";
 }
 
+static std::string name_in_csharp(Same<audio::VoiceSettings>) {
+    return "RawVoice";
+}
+
+static std::string name_in_csharp(Same<audio::MixerSettings>) {
+    return "RawMixer";
+}
+
 static std::string name_in_csharp(Same<ScriptContact>) {
     return "RawContact";
 }

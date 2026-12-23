@@ -24,6 +24,28 @@ internal struct RawContact
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct RawVoice
+{
+    public Vector3 Position;
+    public float Volume;
+    public float Pitch;
+    public float Radius;
+    public float Distance;
+    public byte Mixer;
+    public byte IsPlaced;
+    public byte Loops;
+    public byte IsPaused;
+    public byte OutlivesScene;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct RawMixer
+{
+    public float Volume;
+    public byte IsMuted;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal unsafe struct RawUiEvent
 {
     public ulong Body;

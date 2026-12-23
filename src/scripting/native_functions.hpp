@@ -3,6 +3,7 @@
 #include <functional>
 #include <string>
 
+#include "star/audio/audio_engine.hpp"
 #include "star/core/types.hpp"
 #include "star/ecs/type_query.hpp"
 #include "star/math/math.hpp"

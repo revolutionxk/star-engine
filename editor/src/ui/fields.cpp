@@ -1,5 +1,7 @@
 #include "fields.hpp"
 
+#include <utility>
+
 #include <RmlUi/Core/Input.h>
 #include <spdlog/fmt/fmt.h>
 
@@ -36,6 +38,12 @@ namespace star::editor {
 
     void NumberField::refresh() {
         const f32 value = m_binding.get();
+        if (const bool is_mixed = m_binding.differs(); std::exchange(m_is_mixed, is_mixed) != is_mixed) {
+            if (is_mixed)
+                m_root.SetAttribute("mixed", "");
+            else
+                m_root.RemoveAttribute("mixed");
+        }
         if (m_shown == value)
             return;
         m_shown = value;
@@ -54,6 +62,7 @@ namespace star::editor {
 
     void SwitchField::refresh() {
         const bool value = m_binding.get();
+        m_root.SetClass("mixed", m_binding.differs());
         if (m_root.HasAttribute("checked") == value)
             return;
         if (value)
@@ -73,7 +82,7 @@ namespace star::editor {
         ui::on(m_input, "keydown", [this](Rml::Event& event) {
             const int key = event.GetParameter("key_identifier", 0);
             if (key == Rml::Input::KI_ESCAPE)
-                m_input.SetAttribute("value", m_binding.get());
+                m_input.SetAttribute("value", m_shown.value_or(""));
             if (key == Rml::Input::KI_ESCAPE || key == Rml::Input::KI_RETURN)
                 m_input.Blur();
         });
@@ -82,7 +91,7 @@ namespace star::editor {
 
     void TextField::apply() {
         const auto text = m_input.GetAttribute<Rml::String>("value", {});
-        if (text == m_binding.get())
+        if (text == m_shown)
             return;
         m_edit.begin();
         m_binding.set(text);
@@ -93,9 +102,11 @@ namespace star::editor {
     void TextField::refresh() {
         if (m_is_focused)
             return;
-        auto value = m_binding.get();
-        if (m_shown == value)
+        const bool is_mixed = m_binding.differs();
+        auto value = is_mixed ? std::string{} : m_binding.get();
+        if (std::exchange(m_is_mixed, is_mixed) == is_mixed && m_shown == value)
             return;
+        m_input.SetAttribute("placeholder", is_mixed ? MIXED : "");
         m_input.SetAttribute("value", value);
         m_shown = std::move(value);
     }
@@ -111,28 +122,30 @@ namespace star::editor {
 
     void ChoiceField::open(Popups& popups) {
         std::vector<MenuItem> items;
+        const int shown = m_binding.differs() ? -1 : m_binding.get();
         for (int i = 0; i < static_cast<int>(m_options.size()); ++i)
             items.push_back({.label = m_options[static_cast<std::size_t>(i)],
                              .action =
-                                 [this, i] {
-                                     if (i == m_binding.get())
+                                 [this, i, shown] {
+                                     if (i == shown)
                                          return;
                                      m_edit.begin();
                                      m_binding.set(i);
                                      m_edit.commit();
                                  },
-                             .checked = i == m_binding.get()});
+                             .checked = i == shown});
         m_root.SetClass("open", true);
         popups.open_menu(below(m_root), items, [&root = m_root] { root.SetClass("open", false); });
     }
 
     void ChoiceField::refresh() {
         const int value = m_binding.get();
-        if (m_shown == value)
+        const bool is_mixed = m_binding.differs();
+        if (std::exchange(m_is_mixed, is_mixed) == is_mixed && m_shown == value)
             return;
         m_shown = value;
         const bool is_known = value >= 0 && value < static_cast<int>(m_options.size());
-        ui::set_text(m_label, is_known ? m_options[static_cast<std::size_t>(value)] : "Unknown");
+        ui::set_text(m_label, is_mixed ? MIXED : is_known ? m_options[static_cast<std::size_t>(value)] : "Unknown");
     }
 
     ColorField::ColorField(Rml::Element& parent, ColorPicker& picker, Binding<Vector4> binding, const bool has_alpha,
@@ -148,11 +161,12 @@ namespace star::editor {
 
     void ColorField::refresh() {
         const auto value = m_binding.get();
-        if (m_shown == value)
+        const bool is_mixed = m_binding.differs();
+        if (std::exchange(m_is_mixed, is_mixed) == is_mixed && m_shown == value)
             return;
         m_shown = value;
         m_paint.SetProperty("background-color", ui::css_color({value.x, value.y, value.z, 1.0f}));
-        ui::set_text(m_code, ui::css_color(value).substr(0, 7));
+        ui::set_text(m_code, is_mixed ? MIXED : ui::css_color(value).substr(0, 7));
     }
 
     AssetField::AssetField(Rml::Element& parent, const std::string& icon, std::function<std::string()> name,

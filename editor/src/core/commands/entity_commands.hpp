@@ -19,6 +19,11 @@
 namespace star::editor {
     struct TagPresence {};
 
+    inline std::string title_of(const std::vector<ecs::Entity>& entities) {
+        return entities.size() == 1 ? std::string{entities.front().name()}
+                                    : std::to_string(entities.size()) + " entities";
+    }
+
     inline const reflection::RuntimeTypeInfo* runtime_type(const reflection::TypeId type) {
         return reflection::TypeRegistry::instance().find(type);
     }

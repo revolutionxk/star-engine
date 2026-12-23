@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
 #include "star/ecs/entity.hpp"
@@ -27,7 +29,7 @@ namespace star::editor {
 
         void update(f32 delta_time, const Preferences& preferences);
 
-        void look_at(const ecs::Entity& entity, const resources::ResourceManager& resources);
+        void look_at(const std::vector<ecs::Entity>& entities, const resources::ResourceManager& resources);
         void look_from(const Vector3& side);
         void start_at_main_camera(const ecs::World& world);
 

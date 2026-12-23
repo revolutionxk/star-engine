@@ -1,7 +1,6 @@
 #include "gizmo_system.hpp"
 
 #include <memory>
-#include <utility>
 
 #include "commands/entity_commands.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -9,40 +8,66 @@
 #include "star/math/math.hpp"
 
 namespace star::editor {
-    bool GizmoSystem::manipulate(const ecs::Entity& entity, const ImVec2& image_pos, const ImVec2& image_size,
-                                 const rendering::Viewport& viewport, CommandStack& stack) {
-        if (m_dragged != entity) {
-            m_dragged = {};
-            m_drag_before.reset();
-        }
+    void GizmoSystem::begin(const Matrix4& pivot, const std::vector<ecs::Entity>& entities) {
+        m_pivot = pivot;
+        for (const auto& entity : entities)
+            if (const auto* transform = entity.get<components::Transform>())
+                m_moved.push_back({entity, *transform, ecs::world_matrix(entity)});
+    }
 
-        auto* transform = entity.is_valid() ? entity.get_mut<components::Transform>() : nullptr;
-        if (!transform || image_size.x <= 0.0f || image_size.y <= 0.0f)
+    void GizmoSystem::move_to(const Matrix4& pivot) const {
+        if (m_operation == Operation::Scale) {
+            const auto grown = components::Transform::from_matrix(pivot).scale;
+            const auto before = components::Transform::from_matrix(m_pivot).scale;
+            for (const auto& [entity, start, place] : m_moved)
+                if (auto* transform = entity.is_valid() ? entity.get_mut<components::Transform>() : nullptr)
+                    transform->scale = start.scale * (grown / before);
+            return;
+        }
+        const Matrix4 change = pivot * m_pivot.inversed();
+        for (const auto& [entity, start, place] : m_moved)
+            if (auto* transform = entity.is_valid() ? entity.get_mut<components::Transform>() : nullptr)
+                *transform = ecs::local_transform(entity, change * place);
+    }
+
+    void GizmoSystem::commit(CommandStack& stack) {
+        const auto type = reflection::id_of<components::Transform>();
+        stack.group("Transform", [&] {
+            for (const auto& [entity, before, place] : m_moved)
+                if (entity.is_valid())
+                    stack.push(std::make_unique<SetComponentCommand>(entity, type, before,
+                                                                     clone_component(entity, type), "Transform"));
+        });
+        m_moved.clear();
+    }
+
+    bool GizmoSystem::manipulate(const ecs::Entity& pivot, const std::vector<ecs::Entity>& entities,
+                                 const ImVec2& image_pos, const ImVec2& image_size, const rendering::Viewport& viewport,
+                                 CommandStack& stack) {
+        if (!pivot.is_valid() || !pivot.has<components::Transform>() || image_size.x <= 0.0f || image_size.y <= 0.0f) {
+            m_moved.clear();
             return false;
+        }
 
         ImGuizmo::SetOrthographic(false);
         ImGuizmo::SetDrawlist(ImGui::GetWindowDrawList());
         ImGuizmo::SetRect(image_pos.x, image_pos.y, image_size.x, image_size.y);
 
-        const auto type = reflection::id_of<components::Transform>();
-        const components::Transform untouched = *transform;
-
-        Matrix4 model = ecs::world_matrix(entity);
+        const Matrix4 before = ecs::world_matrix(pivot);
+        Matrix4 after = before;
         const f32 steps[3]{m_step, m_step, m_step};
-        if (ImGuizmo::Manipulate(viewport.view_matrix().data(), viewport.projection_matrix().data(),
-                                 to_imguizmo_op(m_operation), to_imguizmo_mode(m_space), model.m, nullptr,
-                                 m_step > 0.0f ? steps : nullptr))
-            *transform = ecs::local_transform(entity, model);
+        const bool is_changed = ImGuizmo::Manipulate(viewport.view_matrix().data(), viewport.projection_matrix().data(),
+                                                     to_imguizmo_op(m_operation), to_imguizmo_mode(m_space), after.m,
+                                                     nullptr, m_step > 0.0f ? steps : nullptr);
 
-        const bool dragging = ImGuizmo::IsUsing();
-        if (dragging && !m_drag_before.has_value()) {
-            m_dragged = entity;
-            m_drag_before = untouched;
-        } else if (!dragging && m_drag_before.has_value()) {
-            stack.push(std::make_unique<SetComponentCommand>(entity, type, std::exchange(m_drag_before, {}),
-                                                             clone_component(entity, type), "Transform"));
-        }
-        return dragging;
+        const bool is_dragging = ImGuizmo::IsUsing();
+        if (is_dragging && m_moved.empty())
+            begin(before, entities);
+        if (is_changed)
+            move_to(after);
+        if (!is_dragging && !m_moved.empty())
+            commit(stack);
+        return is_dragging;
     }
 
     ImGuizmo::OPERATION GizmoSystem::to_imguizmo_op(const Operation op) {

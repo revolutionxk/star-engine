@@ -1,7 +1,10 @@
 #pragma once
 
+#include <algorithm>
 #include <functional>
+#include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -26,7 +29,37 @@ namespace star::editor {
     struct Binding {
         std::function<T()> get;
         std::function<void(const T&)> set;
+        std::function<bool()> is_mixed{};
+
+        [[nodiscard]] bool differs() const {
+            return is_mixed && is_mixed();
+        }
     };
+
+    inline constexpr const char* MIXED = "\u2014";
+
+    template<typename T>
+    Binding<T> on_all(std::vector<Binding<T>> all) {
+        if (all.size() == 1)
+            return std::move(all.front());
+        const auto bindings = std::make_shared<const std::vector<Binding<T>>>(std::move(all));
+        return {.get = bindings->front().get,
+                .set =
+                    [bindings](const T& value) {
+                        for (const auto& one : *bindings)
+                            one.set(value);
+                    },
+                .is_mixed =
+                    [bindings] {
+                        const T first = bindings->front().get();
+                        return std::ranges::any_of(*bindings | std::views::drop(1),
+                                                   [&first](const auto& one) { return !(one.get() == first); });
+                    }};
+    }
+
+    [[nodiscard]] inline std::function<std::string()> name_on_all(const Binding<std::string>& name) {
+        return [name] { return name.differs() ? MIXED : name.get(); };
+    }
 
     class Field {
       public:
@@ -61,6 +94,7 @@ namespace star::editor {
         Edit m_edit;
         Rml::Element& m_root;
         std::optional<f32> m_shown;
+        bool m_is_mixed{false};
     };
 
     class SwitchField final : public Field {
@@ -88,6 +122,7 @@ namespace star::editor {
         Edit m_edit;
         Rml::Element& m_input;
         std::optional<std::string> m_shown;
+        bool m_is_mixed{false};
         bool m_is_focused{false};
     };
 
@@ -107,6 +142,7 @@ namespace star::editor {
         Rml::Element& m_root;
         Rml::Element& m_label;
         std::optional<int> m_shown;
+        bool m_is_mixed{false};
     };
 
     class ColorField final : public Field {
@@ -121,6 +157,7 @@ namespace star::editor {
         Rml::Element& m_paint;
         Rml::Element& m_code;
         std::optional<Vector4> m_shown;
+        bool m_is_mixed{false};
     };
 
     class AssetField final : public Field {

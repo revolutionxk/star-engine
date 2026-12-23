@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <ranges>
 #include <utility>
 
 #include "../core/visuals.hpp"
@@ -55,12 +56,12 @@ namespace star::editor {
     }
 
     template<typename T>
-    static T& value_of(const RuntimeField& field, const PropertyList::Data& data) {
+    static T& value_of(const RuntimeField& field, const PropertyData::One& data) {
         return *field.get_mut(data()).as<T>();
     }
 
     template<typename T>
-    static Binding<f32> as_number(const RuntimeField& field, const PropertyList::Data& data) {
+    static Binding<f32> as_number(const RuntimeField& field, const PropertyData::One& data) {
         return {.get = [&field, data] { return static_cast<f32>(value_of<T>(field, data)); },
                 .set =
                     [&field, data](const f32& value) {
@@ -74,12 +75,12 @@ namespace star::editor {
     }
 
     template<typename T>
-    static Binding<T> as_is(const RuntimeField& field, const PropertyList::Data& data) {
+    static Binding<T> as_is(const RuntimeField& field, const PropertyData::One& data) {
         return {.get = [&field, data] { return value_of<T>(field, data); },
                 .set = [&field, data](const T& value) { value_of<T>(field, data) = value; }};
     }
 
-    static Binding<int> as_choice(const RuntimeField& field, const PropertyList::Data& data) {
+    static Binding<int> as_choice(const RuntimeField& field, const PropertyData::One& data) {
         return {.get =
                     [&field, data] {
                         int value = 0;
@@ -94,7 +95,8 @@ namespace star::editor {
 
     static Binding<int> as_choice_of(const std::vector<std::string>& names, const Binding<std::string>& text) {
         return {.get = [names, text] { return static_cast<int>(std::ranges::find(names, text.get()) - names.begin()); },
-                .set = [names, text](const int& value) { text.set(names[static_cast<std::size_t>(value)]); }};
+                .set = [names, text](const int& value) { text.set(names[static_cast<std::size_t>(value)]); },
+                .is_mixed = text.is_mixed};
     }
 
     static Binding<Vector4> as_opaque(const Binding<Vector3>& rgb) {
@@ -150,6 +152,57 @@ namespace star::editor {
                                   degrees};
                         rotation.set(shown->rotation);
                     }};
+    }
+
+    template<typename Bind>
+    static auto bind_all(const PropertyData& data, const Bind& bind) {
+        std::vector<decltype(bind(data.subjects.front()))> all;
+        for (const auto& one : data.subjects)
+            all.push_back(bind(one));
+        return on_all(std::move(all));
+    }
+
+    template<typename Bind>
+    static std::vector<Binding<f32>> bind_parts(const PropertyData& data, const Bind& bind) {
+        std::vector<std::vector<Binding<f32>>> by_part;
+        for (const auto& one : data.subjects) {
+            const auto parts = bind(one);
+            by_part.resize(parts.size());
+            for (std::size_t i = 0; i < parts.size(); ++i)
+                by_part[i].push_back(parts[i]);
+        }
+        std::vector<Binding<f32>> shared;
+        for (auto& part : by_part)
+            shared.push_back(on_all(std::move(part)));
+        return shared;
+    }
+
+    template<typename T>
+    static Binding<f32> numbers_of(const RuntimeField& field, const PropertyData& data) {
+        return bind_all(data, [&field](const auto& one) { return as_number<T>(field, one); });
+    }
+
+    template<typename T>
+    static Binding<T> values_of(const RuntimeField& field, const PropertyData& data) {
+        return bind_all(data, [&field](const auto& one) { return as_is<T>(field, one); });
+    }
+
+    template<typename Ref>
+    static MakeField make_asset(const std::string& icon, const RuntimeField& field, const PropertyData& data,
+                                const Edit& edit, std::function<std::string(const Ref&)> name_of,
+                                std::function<Ref(const std::string&)> from,
+                                std::function<bool(const std::string&)> accepts) {
+        const auto names = bind_all(data, [&field, name_of](const auto& one) {
+            return Binding<std::string>{.get = [&field, one, name_of] { return name_of(value_of<Ref>(field, one)); }};
+        });
+        return make<AssetField>(icon, name_on_all(names),
+                                [refs = values_of<Ref>(field, data), edit, from, accepts](const std::string& dropped) {
+                                    if (!accepts(dropped))
+                                        return;
+                                    edit.begin();
+                                    refs.set(from(dropped));
+                                    edit.commit();
+                                });
     }
 
     Property& PropertyList::add(std::string label, MakeField make) {
@@ -239,68 +292,61 @@ namespace star::editor {
             return make<NumberField>(std::move(binding), std::move(style), edit);
         };
 
+        const auto is_prefab = [](const std::string& name) {
+            return name.ends_with(project::layout::PREFAB_EXTENSION);
+        };
+
         MakeField maker;
         if (!field.enum_labels.empty())
-            maker = make<ChoiceField>(std::ref(m_popups),
-                                      std::vector<std::string>{field.enum_labels.begin(), field.enum_labels.end()},
-                                      as_choice(field, data), edit);
+            maker = make<ChoiceField>(
+                std::ref(m_popups), std::vector<std::string>{field.enum_labels.begin(), field.enum_labels.end()},
+                bind_all(data, [&field](const auto& one) { return as_choice(field, one); }), edit);
         else if (kind == typeid(f32))
-            maker = make<NumberField>(as_number<f32>(field, data), style_of(field, 0.1f), edit);
+            maker = make<NumberField>(numbers_of<f32>(field, data), style_of(field, 0.1f), edit);
         else if (kind == typeid(f64))
-            maker = make<NumberField>(as_number<f64>(field, data), style_of(field, 0.1f), edit);
+            maker = make<NumberField>(numbers_of<f64>(field, data), style_of(field, 0.1f), edit);
         else if (kind == typeid(i32))
-            maker = whole_number(as_number<i32>(field, data));
+            maker = whole_number(numbers_of<i32>(field, data));
         else if (kind == typeid(u32))
-            maker = whole_number(as_number<u32>(field, data));
+            maker = whole_number(numbers_of<u32>(field, data));
         else if (kind == typeid(u8))
-            maker = whole_number(as_number<u8>(field, data));
+            maker = whole_number(numbers_of<u8>(field, data));
         else if (kind == typeid(bool))
-            maker = make<SwitchField>(as_is<bool>(field, data), edit);
-        else if (kind == typeid(std::string) && field.has_attr<attr::EntityPath>()) {
-            const auto path = as_is<std::string>(field, data);
+            maker = make<SwitchField>(values_of<bool>(field, data), edit);
+        else if (kind == typeid(std::string) && field.has_attr<attr::EntityPath>())
             maker = make<AssetField>(
-                std::string{"circle-dashed"}, path.get,
-                [path, edit, path_to = owner.path_to](const std::string& entity) {
+                std::string{"circle-dashed"}, name_on_all(values_of<std::string>(field, data)),
+                [&field, data, edit, path_to = owner.path_to](const std::string& entity) {
                     edit.begin();
-                    path.set(path_to(std::stoull(entity)));
+                    for (std::size_t i = 0; i < data.subjects.size(); ++i)
+                        value_of<std::string>(field, data.subjects[i]) = path_to(i, std::stoull(entity));
                     edit.commit();
                 },
                 std::string{"entity"});
-        } else if (kind == typeid(resources::PrefabRef)) {
-            const auto ref = as_is<resources::PrefabRef>(field, data);
-            maker = make<AssetField>(
-                std::string{"package"}, [ref] { return ref.get().prefab.name; },
-                [ref, edit, resolve = owner.resolve](const std::string& asset) {
-                    if (!asset.ends_with(project::layout::PREFAB_EXTENSION))
-                        return;
-                    edit.begin();
-                    ref.set({resolve({.name = asset})});
-                    edit.commit();
-                });
-        } else if (kind == typeid(resources::SoundRef)) {
-            const auto ref = as_is<resources::SoundRef>(field, data);
-            maker = make<AssetField>(
-                std::string{"volume-2"}, [ref] { return ref.get().sound.name; },
-                [ref, edit, resolve = owner.resolve](const std::string& asset) {
-                    if (!resources::is_sound(asset))
-                        return;
-                    edit.begin();
-                    ref.set({resolve({.name = asset})});
-                    edit.commit();
-                });
-        } else if (kind == typeid(resources::PrefabKey)) {
-            const auto key = as_is<resources::PrefabKey>(field, data);
-            maker = make<AssetField>(
-                std::string{"package"}, [key, resolve = owner.resolve] { return resolve({key.get().uuid, {}}).name; },
-                [key, edit, resolve = owner.resolve](const std::string& asset) {
-                    if (!asset.ends_with(project::layout::PREFAB_EXTENSION))
-                        return;
-                    edit.begin();
-                    key.set({resolve({.name = asset}).uuid});
-                    edit.commit();
-                });
-        } else if (kind == typeid(std::string)) {
-            const auto text = as_is<std::string>(field, data);
+        else if (kind == typeid(resources::PrefabRef))
+            maker = make_asset<resources::PrefabRef>(
+                "package", field, data, edit, [](const resources::PrefabRef& ref) { return ref.prefab.name; },
+                [resolve = owner.resolve](const std::string& name) {
+                    return resources::PrefabRef{resolve({.name = name})};
+                },
+                is_prefab);
+        else if (kind == typeid(resources::SoundRef))
+            maker = make_asset<resources::SoundRef>(
+                "volume-2", field, data, edit, [](const resources::SoundRef& ref) { return ref.sound.name; },
+                [resolve = owner.resolve](const std::string& name) {
+                    return resources::SoundRef{resolve({.name = name})};
+                },
+                [](const std::string& name) { return resources::is_sound(name); });
+        else if (kind == typeid(resources::PrefabKey))
+            maker = make_asset<resources::PrefabKey>(
+                "package", field, data, edit,
+                [resolve = owner.resolve](const resources::PrefabKey& key) { return resolve({key.uuid, {}}).name; },
+                [resolve = owner.resolve](const std::string& name) {
+                    return resources::PrefabKey{resolve({.name = name}).uuid};
+                },
+                is_prefab);
+        else if (kind == typeid(std::string)) {
+            const auto text = values_of<std::string>(field, data);
             if (const auto names = owner.names_for ? owner.names_for(field.key) : std::vector<std::string>{};
                 !names.empty()) {
                 auto shown = names;
@@ -309,24 +355,41 @@ namespace star::editor {
             } else
                 maker = make<TextField>(text, edit);
         } else if (kind == typeid(Vector3) && field.has_attr<attr::Color>())
-            maker = make<ColorField>(std::ref(m_colors), as_opaque(as_is<Vector3>(field, data)), false, edit);
+            maker = make<ColorField>(
+                std::ref(m_colors),
+                bind_all(data, [&field](const auto& one) { return as_opaque(as_is<Vector3>(field, one)); }), false,
+                edit);
         else if (kind == typeid(Vector4) && field.has_attr<attr::Color>())
-            maker = make<ColorField>(std::ref(m_colors), as_is<Vector4>(field, data), true, edit);
+            maker = make<ColorField>(std::ref(m_colors), values_of<Vector4>(field, data), true, edit);
         else if (kind == typeid(PackedVector4) && field.has_attr<attr::Color>())
-            maker = make<ColorField>(std::ref(m_colors), as_aligned(as_is<PackedVector4>(field, data)), true, edit);
+            maker = make<ColorField>(
+                std::ref(m_colors),
+                bind_all(data, [&field](const auto& one) { return as_aligned(as_is<PackedVector4>(field, one)); }),
+                true, edit);
         else if (kind == typeid(Vector2))
-            maker = make_axes(parts_of<Vector2>(as_is<Vector2>(field, data), {&Vector2::x, &Vector2::y}),
+            maker = make_axes(bind_parts(data,
+                                         [&field](const auto& one) {
+                                             return parts_of<Vector2>(as_is<Vector2>(field, one),
+                                                                      {&Vector2::x, &Vector2::y});
+                                         }),
                               axis_style(field), edit);
         else if (kind == typeid(Vector3))
-            maker = make_axes(parts_of(as_is<Vector3>(field, data)), axis_style(field), edit);
-        else if (kind == typeid(PackedVector4))
-            maker = make_axes(
-                parts_of<PackedVector4>(as_is<PackedVector4>(field, data),
-                                        {&PackedVector4::x, &PackedVector4::y, &PackedVector4::z, &PackedVector4::w}),
-                axis_style(field), edit);
-        else if (kind == typeid(Quaternion))
             maker =
-                make_axes(parts_of(as_degrees(as_is<Quaternion>(field, data))), {.step = 0.5f, .decimals = 1}, edit);
+                make_axes(bind_parts(data, [&field](const auto& one) { return parts_of(as_is<Vector3>(field, one)); }),
+                          axis_style(field), edit);
+        else if (kind == typeid(PackedVector4))
+            maker = make_axes(bind_parts(data,
+                                         [&field](const auto& one) {
+                                             return parts_of<PackedVector4>(as_is<PackedVector4>(field, one),
+                                                                            {&PackedVector4::x, &PackedVector4::y,
+                                                                             &PackedVector4::z, &PackedVector4::w});
+                                         }),
+                              axis_style(field), edit);
+        else if (kind == typeid(Quaternion))
+            maker = make_axes(
+                bind_parts(data,
+                           [&field](const auto& one) { return parts_of(as_degrees(as_is<Quaternion>(field, one))); }),
+                {.step = 0.5f, .decimals = 1}, edit);
         else
             return;
         auto& property = add(label, std::move(maker));
@@ -338,16 +401,24 @@ namespace star::editor {
         if (const auto enabled_by = field.find_attr<attr::EnabledBy>())
             if (const auto toggle = std::ranges::find(type.fields, enabled_by->key, &RuntimeField::key);
                 toggle != type.fields.end())
-                property.is_enabled = [&toggle = *toggle, data] { return value_of<bool>(toggle, data); };
+                property.is_enabled = [&toggle = *toggle, shown = data.subjects.front()] {
+                    return value_of<bool>(toggle, shown);
+                };
         if (type.defaults) {
-            const auto defaults = [own = owner.defaults, kept = type.defaults] {
-                const void* from_owner = own ? own() : nullptr;
+            const auto defaults = [own = owner.defaults, kept = type.defaults](const std::size_t subject) {
+                const void* from_owner = own ? own(subject) : nullptr;
                 return from_owner ? from_owner : kept.get();
             };
-            property.is_changed = [&field, data, defaults] { return !field.is_same(data(), defaults()); };
+            property.is_changed = [&field, data, defaults] {
+                for (std::size_t i = 0; i < data.subjects.size(); ++i)
+                    if (!field.is_same(data.subjects[i](), defaults(i)))
+                        return true;
+                return false;
+            };
             property.reset = [&field, data, edit, defaults] {
                 edit.begin();
-                field.copy(data(), defaults());
+                for (std::size_t i = 0; i < data.subjects.size(); ++i)
+                    field.copy(data.subjects[i](), defaults(i));
                 edit.commit();
             };
         }
@@ -471,7 +542,8 @@ namespace star::editor {
             return field.value_type == typeid(bool) && (field.key == "enabled" || field.key == "visible");
         });
         if (toggle != type.fields.end())
-            section.toggle = Toggle{as_is<bool>(*toggle, data), edit};
+            section.toggle =
+                Toggle{bind_all(data, [&field = *toggle](const auto& one) { return as_is<bool>(field, one); }), edit};
         section.properties.add_fields(type, data, edit, toggle != type.fields.end() ? toggle->key : "", owner);
     }
 
@@ -490,7 +562,8 @@ namespace star::editor {
                     return field.template has_attr<attr::EnabledBy>();
                 });
             if (is_switch)
-                section.toggle = Toggle{as_is<bool>(*first, data), edit};
+                section.toggle = Toggle{
+                    bind_all(data, [&field = *first](const auto& one) { return as_is<bool>(field, one); }), edit};
             for (auto field = is_switch ? first + 1 : first; field != last; ++field)
                 section.properties.add_field(type, *field, data, edit);
             first = last;

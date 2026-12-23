@@ -1,6 +1,6 @@
 #pragma once
 
-#include <any>
+#include <vector>
 
 // clang-format off
 #include <imgui.h>
@@ -8,7 +8,9 @@
 // clang-format on
 
 #include "commands/command_stack.hpp"
+#include "star/ecs/components/transform.hpp"
 #include "star/ecs/entity.hpp"
+#include "star/math/math.hpp"
 #include "star/rendering/viewport.hpp"
 
 namespace star::editor {
@@ -52,17 +54,27 @@ namespace star::editor {
             return ImGuizmo::IsOver();
         }
 
-        bool manipulate(const ecs::Entity& entity, const ImVec2& image_pos, const ImVec2& image_size,
-                        const rendering::Viewport& viewport, CommandStack& stack);
+        bool manipulate(const ecs::Entity& pivot, const std::vector<ecs::Entity>& entities, const ImVec2& image_pos,
+                        const ImVec2& image_size, const rendering::Viewport& viewport, CommandStack& stack);
 
       private:
+        struct Moved {
+            ecs::Entity entity;
+            components::Transform before;
+            Matrix4 place;
+        };
+
+        void begin(const Matrix4& pivot, const std::vector<ecs::Entity>& entities);
+        void move_to(const Matrix4& pivot) const;
+        void commit(CommandStack& stack);
+
         static ImGuizmo::OPERATION to_imguizmo_op(Operation op);
         static ImGuizmo::MODE to_imguizmo_mode(Space s);
 
-        ecs::Entity m_dragged;
+        std::vector<Moved> m_moved;
+        Matrix4 m_pivot;
         Operation m_operation = Operation::Translate;
         Space m_space = Space::World;
-        std::any m_drag_before;
         f32 m_step{0.0f};
     };
 } // namespace star::editor

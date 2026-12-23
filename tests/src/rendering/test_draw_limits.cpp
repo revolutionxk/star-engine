@@ -55,7 +55,7 @@ TEST_CASE("Scenes larger than the frame can hold are cut short instead of overfl
 
     SECTION("pickable objects") {
         rendering::PickingPass pass{device, system};
-        pass.request(1, 1);
+        pass.request({.x = 1, .y = 1});
         pass.render({frame, context, views.acquire("Picking")});
         CHECK(context.draw_count() == 3);
     }

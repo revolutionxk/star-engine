@@ -35,13 +35,20 @@ namespace star::rendering {
         }
 
         [[nodiscard]] bool is_enabled() const override {
-            return m_request_pending;
+            return m_request_pending && !m_awaiting_readback;
         }
 
         void render(const RenderContext& ctx) override;
 
-        void request(u32 pixel_x, u32 pixel_y);
-        [[nodiscard]] std::optional<u64> poll();
+        struct Area {
+            u32 x{0};
+            u32 y{0};
+            u32 width{1};
+            u32 height{1};
+        };
+
+        void request(const Area& area);
+        [[nodiscard]] std::optional<std::vector<u64>> poll();
 
       private:
         graphics::Device& m_device;
@@ -50,12 +57,12 @@ namespace star::rendering {
         Handle<graphics::Texture> m_readback;
 
         bool m_request_pending = false;
-        u32 m_pixel_x = 0;
-        u32 m_pixel_y = 0;
+        Area m_area;
+        Area m_readback_area;
 
         bool m_awaiting_readback = false;
         u32 m_ready_frame = 0;
-        u8 m_readback_pixel[4] = {0, 0, 0, 0};
+        std::vector<u8> m_pixels;
         std::vector<u64> m_ids;
     };
 } // namespace star::rendering

@@ -1,5 +1,8 @@
 #pragma once
 
+#include <optional>
+#include <vector>
+
 #include "../core/gizmo_system.hpp"
 #include "../core/sun_handle.hpp"
 #include "star/ui/model.hpp"
@@ -43,14 +46,30 @@ namespace star::editor {
         }
 
       private:
+        struct Marker {
+            ecs::Entity entity;
+            ImVec2 place;
+        };
+
+        struct Pick {
+            bool is_box{false};
+            bool adds{false};
+            Vector2 low{};
+            Vector2 high{};
+            std::vector<ecs::Entity> markers;
+        };
+
         [[nodiscard]] bool is_snapping() const;
         [[nodiscard]] f32& step_setting() const;
         void open_steps(const Vector2& at);
         void open_views(const Vector2& at);
         void open_shown(const Vector2& at);
         void open_modes(const Vector2& at);
-        [[nodiscard]] ecs::Entity draw_markers() const;
-        void pick_under_mouse() const;
+        [[nodiscard]] std::vector<Marker> draw_markers(const ImVec2& origin, const ImVec2& size) const;
+        void select_with_mouse(const std::vector<Marker>& markers, const ImVec2& origin, const ImVec2& size);
+        void take_picked();
+        [[nodiscard]] bool surrounds_box(const ecs::Entity& entity) const;
+        void pick(std::vector<ecs::Entity> entities) const;
 
         EditorWindow& m_editor;
         rendering::PickingPass& m_picking;
@@ -59,6 +78,8 @@ namespace star::editor {
         SceneCamera& m_camera;
         GizmoSystem m_gizmo;
         SunHandle m_sun;
+        std::optional<ImVec2> m_pressed_at;
+        Pick m_pick;
         ui::Value<std::string> m_state;
         ui::Value<int> m_tool{0};
         ui::Value<bool> m_uses_world{true};

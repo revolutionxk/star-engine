@@ -1,6 +1,7 @@
 #pragma once
 
 #include <any>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -34,7 +35,7 @@ namespace star::editor {
 
       private:
         struct Subject {
-            u64 entity{0};
+            std::vector<u64> entities;
             std::string asset;
             std::size_t clips{0};
             std::vector<reflection::TypeId> components;
@@ -50,35 +51,45 @@ namespace star::editor {
 
         struct EditSession {
             reflection::TypeId type;
-            std::any before;
+            std::vector<std::any> before;
         };
 
         [[nodiscard]] Subject current_subject() const;
         void show_nothing(std::string hint);
         void compare_with_prefab(f32 delta_time);
-        [[nodiscard]] PropertyOwner owner_of(const ecs::Entity& entity, reflection::TypeId type) const;
-        void show_entity(const ecs::Entity& entity);
+        [[nodiscard]] PropertyOwner owner_of(reflection::TypeId type) const;
+        void show_entities();
+        void show_name();
         void show_material(const std::string& name);
         void show_sound(const std::string& name);
-        void add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type);
+        void add_component(const reflection::RuntimeTypeInfo& type);
         void add_missing(const ecs::Entity& entity, const std::string& name);
-        void add_mesh_slots(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
-        void add_model_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
-        void add_morphs(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
-        void add_graph_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
-        [[nodiscard]] std::vector<std::string> names_for(const ecs::Entity& entity, reflection::TypeId type) const;
-        void add_collider_shape(PropertyList& list, std::size_t own, const ecs::Entity& entity, const Edit& edit) const;
-        void add_sound_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
-        void add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const;
+        void add_mesh_slots(PropertyList& list) const;
+        void add_model_slot(PropertyList& list, const Edit& edit) const;
+        void add_morphs(PropertyList& list, const Edit& edit) const;
+        void add_graph_slot(PropertyList& list, const Edit& edit) const;
+        [[nodiscard]] std::vector<std::string> names_for(reflection::TypeId type) const;
+        void add_collider_shape(PropertyList& list, std::size_t own, const Edit& edit) const;
+        void add_sound_slot(PropertyList& list, const Edit& edit) const;
+        void add_overrides(PropertyList& list, const Edit& edit) const;
         void open_add_menu(const Vector2& at) const;
         void save_material() const;
-        [[nodiscard]] Edit edit_of(const ecs::Entity& entity, reflection::TypeId type);
+        [[nodiscard]] Edit edit_of(reflection::TypeId type);
+
+        using EntityChange = std::function<void(const ecs::Entity&)>;
+
+        void change_each(const std::vector<ecs::Entity>& entities, std::string label, const EntityChange& change) const;
+        [[nodiscard]] std::function<void()> edited(const Edit& edit, EntityChange change) const;
+        [[nodiscard]] std::function<bool()> any(std::function<bool(const ecs::Entity&)> holds) const;
+        [[nodiscard]] std::function<std::string()> name_of(std::function<std::string(const ecs::Entity&)> name) const;
+        [[nodiscard]] Binding<f32> number_on_all(const std::function<Binding<f32>(const ecs::Entity&)>& bind) const;
 
         EditorWindow& m_editor;
         Popups& m_popups;
         ScriptSheet& m_scripts;
         PropertySheet m_sheet;
         Subject m_subject;
+        std::vector<ecs::Entity> m_entities;
         EditSession m_session;
         bool m_is_shown{false};
 

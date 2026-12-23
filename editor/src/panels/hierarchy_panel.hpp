@@ -55,6 +55,9 @@ namespace star::editor {
 
         void collect(const ecs::Entity& parent, u32 depth, std::vector<Row>& rows) const;
         void toggle(u64 id);
+        void press(const Rml::Event& event, u64 id, int button);
+        void select_up_to(u64 id);
+        void release(u64 id);
         void reparent(u64 child, u64 parent);
         void open_menu(const Vector2& at, const ecs::Entity& entity);
         [[nodiscard]] std::vector<platform::MenuItem> prefab_items(const ecs::Entity& entity) const;
@@ -68,5 +71,7 @@ namespace star::editor {
         ui::Rows<Row> m_rows;
         std::unordered_set<u64> m_expanded;
         u64 m_last_selected{0};
+        u64 m_anchor{0};
+        bool m_waits_release{false};
     };
 } // namespace star::editor

@@ -92,20 +92,23 @@ namespace star::editor {
                     .shader = material ? material->shader : Handle<resources::Shader>{},
                     .shader_revision = m_editor.shader_revision()};
         }
-        const auto entity = selection.entity();
-        if (!entity.is_valid())
+        const auto entities = selection.entities();
+        if (entities.empty())
             return {};
-        Subject subject{.entity = entity.id(), .code_revision = m_editor.code().revision()};
-        if (const auto instance = scene::instance_of(entity); instance.is_valid())
+        const auto& entity = entities.back();
+        const bool is_only = entities.size() == 1;
+        Subject subject{.code_revision = m_editor.code().revision()};
+        std::ranges::transform(entities, std::back_inserter(subject.entities), &ecs::Entity::id);
+        if (const auto instance = scene::instance_of(entity); is_only && instance.is_valid())
             subject.prefab =
                 std::filesystem::path{instance.get<components::PrefabInstance>()->prefab.name}.stem().string();
         if (const auto* animator = entity.get<components::Animator>())
             subject.graph = animator->graph;
-        if (const auto* unknown = entity.get<components::UnknownComponents>())
+        if (const auto* unknown = is_only ? entity.get<components::UnknownComponents>() : nullptr)
             for (const auto& name : unknown->saved | std::views::keys)
                 subject.missing.push_back(name);
         for (const auto* type : component_types())
-            if (component_info(type->id)->has(entity))
+            if (std::ranges::all_of(entities, component_info(type->id)->has))
                 subject.components.emplace_back(type->id);
         return subject;
     }
@@ -120,26 +123,26 @@ namespace star::editor {
                        scene::has_changes(m_editor.scene(), instance, m_editor.resources());
     }
 
-    PropertyOwner InspectorPanel::owner_of(const ecs::Entity& entity, const reflection::TypeId type) const {
+    PropertyOwner InspectorPanel::owner_of(const reflection::TypeId type) const {
         const auto* info = component_info(type);
         return {
-            .defaults = [this, entity, info]() -> const void* {
-                const auto source = m_editor.scene().prefabs().source_of(entity);
+            .defaults = [this, info](const std::size_t subject) -> const void* {
+                const auto source = m_editor.scene().prefabs().source_of(m_entities[subject]);
                 return source.is_valid() && info->has(source) ? info->data(source) : nullptr;
             },
             .path_to =
-                [this, entity](const u64 other) {
-                    return ecs::path_between(entity, m_editor.scene().world().entity(other));
+                [this](const std::size_t subject, const u64 other) {
+                    return ecs::path_between(m_entities[subject], m_editor.scene().world().entity(other));
                 },
             .resolve = [this](const resources::AssetId& id) { return m_editor.resources().resolve(id).value_or(id); },
-            .names_for = [this, entity, type](const std::string_view) { return names_for(entity, type); }};
+            .names_for = [this, type](const std::string_view) { return names_for(type); }};
     }
 
-    std::vector<std::string> InspectorPanel::names_for(const ecs::Entity& entity, const reflection::TypeId type) const {
+    std::vector<std::string> InspectorPanel::names_for(const reflection::TypeId type) const {
         const bool wants_clips = type == reflection::id_of<components::Animator>();
         if (!wants_clips && type != reflection::id_of<components::Attachment>())
             return {};
-        auto body = entity;
+        auto body = m_entities.front();
         while (body.is_valid() && !body.has<components::Animator>())
             body = body.parent();
         const auto* rig = body.is_valid() ? m_editor.resources().get(body.get<components::Animator>()->rig) : nullptr;
@@ -160,8 +163,9 @@ namespace star::editor {
             compare_with_prefab(delta_time);
         auto subject = current_subject();
         if (m_is_shown && subject == m_subject) {
-            if (is_visible() && m_subject.entity != 0)
-                m_editor.mirror_scripts(m_editor.selection().entity());
+            if (is_visible())
+                for (const auto& entity : m_entities)
+                    m_editor.mirror_scripts(entity);
             if (is_visible())
                 m_sheet.refresh();
             m_is_heard = *m_kind == "sound" && m_editor.is_heard(m_subject.asset);
@@ -173,12 +177,14 @@ namespace star::editor {
         if (!m_is_shown)
             return;
         m_subject = std::move(subject);
+        m_entities = m_editor.selection().entities();
+        std::ranges::reverse(m_entities);
         if (resources::is_sound(m_subject.asset))
             show_sound(m_subject.asset);
         else if (!m_subject.asset.empty())
             show_material(m_subject.asset);
-        else if (m_subject.entity != 0)
-            show_entity(m_editor.selection().entity());
+        else if (!m_entities.empty())
+            show_entities();
         else
             show_nothing("Select an entity, a material or a sound to edit it here.");
         m_sheet.publish();
@@ -189,28 +195,59 @@ namespace star::editor {
         m_hint = std::move(hint);
     }
 
-    Edit InspectorPanel::edit_of(const ecs::Entity& entity, const reflection::TypeId type) {
-        return {.begin = [this, entity, type] { m_session = {type, clone_component(entity, type)}; },
+    void InspectorPanel::change_each(const std::vector<ecs::Entity>& entities, std::string label,
+                                     const EntityChange& change) const {
+        m_editor.commands().group(std::move(label), [&] { std::ranges::for_each(entities, change); });
+    }
+
+    std::function<void()> InspectorPanel::edited(const Edit& edit, EntityChange change) const {
+        return [this, edit, change = std::move(change)] {
+            edit.begin();
+            std::ranges::for_each(m_entities, change);
+            edit.commit();
+        };
+    }
+
+    std::function<bool()> InspectorPanel::any(std::function<bool(const ecs::Entity&)> holds) const {
+        return [this, holds = std::move(holds)] { return std::ranges::any_of(m_entities, holds); };
+    }
+
+    std::function<std::string()> InspectorPanel::name_of(std::function<std::string(const ecs::Entity&)> name) const {
+        std::vector<Binding<std::string>> names;
+        for (const auto& entity : m_entities)
+            names.push_back({.get = [name, entity] { return name(entity); }});
+        return name_on_all(on_all(std::move(names)));
+    }
+
+    Binding<f32> InspectorPanel::number_on_all(const std::function<Binding<f32>(const ecs::Entity&)>& bind) const {
+        std::vector<Binding<f32>> numbers;
+        std::ranges::transform(m_entities, std::back_inserter(numbers), bind);
+        return on_all(std::move(numbers));
+    }
+
+    Edit InspectorPanel::edit_of(const reflection::TypeId type) {
+        return {.begin =
+                    [this, type] {
+                        m_session = {type, {}};
+                        for (const auto& entity : m_entities)
+                            m_session.before.push_back(clone_component(entity, type));
+                    },
                 .commit =
-                    [this, entity, type, label = "change to " + readable_name(runtime_type(type)->name)] {
-                        if (!m_session.before.has_value() || m_session.type != type)
+                    [this, type, label = "change to " + readable_name(runtime_type(type)->name)] {
+                        if (m_session.type != type || m_session.before.size() != m_entities.size())
                             return;
-                        auto after = clone_component(entity, type);
-                        if (after.has_value())
-                            m_editor.commands().push(std::make_unique<SetComponentCommand>(
-                                entity, type, std::exchange(m_session.before, {}), std::move(after), label));
+                        m_editor.commands().group(label, [&] {
+                            for (std::size_t i = 0; i < m_entities.size(); ++i)
+                                if (auto after = clone_component(m_entities[i], type); after.has_value())
+                                    m_editor.commands().push(std::make_unique<SetComponentCommand>(
+                                        m_entities[i], type, std::move(m_session.before[i]), std::move(after), label));
+                        });
+                        m_session.before.clear();
                     }};
     }
 
-    void InspectorPanel::show_entity(const ecs::Entity& entity) {
-        const auto visual = visual_of(entity);
-        m_kind = "entity";
-        m_hint = std::string{};
-        m_prefab = m_subject.prefab;
-        m_is_changed = false;
-        m_since_compared = SECONDS_BETWEEN_COMPARISONS;
-        m_icon = std::string{"/icons/"} + visual.icon + ".svg";
-        m_color = visual.star_class;
+    void InspectorPanel::show_name() {
+        const auto entity = m_entities.front();
         const Binding<std::string> name{.get = [entity] { return std::string{entity.name()}; },
                                         .set =
                                             [this, entity](const std::string& name) {
@@ -222,12 +259,28 @@ namespace star::editor {
             fields.push_back(std::make_unique<TextField>(parent, name, Edit::untracked()));
             return fields;
         });
+    }
+
+    void InspectorPanel::show_entities() {
+        const bool is_only = m_entities.size() == 1;
+        const auto visual = is_only ? visual_of(m_entities.front()) : Visual{"boxes", "k"};
+        m_kind = is_only ? "entity" : "entities";
+        m_hint = std::string{};
+        m_prefab = m_subject.prefab;
+        m_is_changed = false;
+        m_since_compared = SECONDS_BETWEEN_COMPARISONS;
+        m_icon = std::string{"/icons/"} + visual.icon + ".svg";
+        m_color = visual.star_class;
+        if (is_only)
+            show_name();
+        else
+            m_name = std::to_string(m_entities.size()) + " entities";
 
         for (const auto* type : component_types())
-            if (component_info(type->id)->has(entity))
-                add_component(entity, *type);
+            if (std::ranges::contains(m_subject.components, type->id))
+                add_component(*type);
         for (const auto& name : m_subject.missing)
-            add_missing(entity, name);
+            add_missing(m_entities.front(), name);
     }
 
     void InspectorPanel::add_missing(const ecs::Entity& entity, const std::string& name) {
@@ -248,13 +301,15 @@ namespace star::editor {
             .properties.add_note("No script has this name. Its values stay in the scene, and return with the script.");
     }
 
-    void InspectorPanel::add_component(const ecs::Entity& entity, const reflection::RuntimeTypeInfo& type) {
+    void InspectorPanel::add_component(const reflection::RuntimeTypeInfo& type) {
         const auto* info = component_info(type.id);
         const auto visual = visual_of_component(type.name);
         const auto title = readable_name(type.name);
+        const auto entity = m_entities.front();
         std::function<void(const Vector2&)> open_menu;
         if (!ecs::has_flag(info->flags, ecs::RegistrationFlags::Required))
-            open_menu = [this, entity, id = type.id, title, name = std::string{type.name}](const Vector2& at) {
+            open_menu = [this, entities = m_entities, id = type.id, title,
+                         name = std::string{type.name}](const Vector2& at) {
                 std::vector<MenuItem> items;
                 if (const auto* scripts = m_editor.code().scripts();
                     scripts && std::ranges::contains(scripts->types(), id))
@@ -263,9 +318,11 @@ namespace star::editor {
                                      .icon = "file-code"});
                 items.push_back({.label = "Remove " + title,
                                  .action =
-                                     [this, entity, id, title] {
-                                         m_editor.commands().push(
-                                             std::make_unique<RemoveComponentCommand>(entity, id, "Remove " + title));
+                                     [this, entities, id, label = "Remove " + title] {
+                                         change_each(entities, label, [&](const ecs::Entity& entity) {
+                                             m_editor.commands().push(
+                                                 std::make_unique<RemoveComponentCommand>(entity, id, label));
+                                         });
                                      },
                                  .icon = "trash-2"});
                 m_popups.open_menu(at, items);
@@ -274,19 +331,22 @@ namespace star::editor {
         auto& section = m_sheet.add_section(title, visual.icon, visual.star_class, std::move(open_menu));
         if (info->is_empty)
             return;
-        const auto edit = edit_of(entity, type.id);
+        const auto edit = edit_of(type.id);
         if (type.id == reflection::id_of<components::MeshRenderer>())
-            add_mesh_slots(section.properties, entity, edit);
+            add_mesh_slots(section.properties);
         const bool is_animator = type.id == reflection::id_of<components::Animator>();
         if (is_animator) {
-            add_model_slot(section.properties, entity, edit);
-            add_graph_slot(section.properties, entity, edit);
+            add_model_slot(section.properties, edit);
+            add_graph_slot(section.properties, edit);
         }
         const bool is_source = type.id == reflection::id_of<components::SoundSource>();
         if (is_source)
-            add_sound_slot(section.properties, entity, edit);
+            add_sound_slot(section.properties, edit);
         const auto own = section.properties.all().size();
-        m_sheet.add_type(section, type, [info, entity] { return info->data(entity); }, edit, owner_of(entity, type.id));
+        std::vector<PropertyData::One> data;
+        for (const auto& each : m_entities)
+            data.emplace_back([info, each] { return info->data(each); });
+        m_sheet.add_type(section, type, PropertyData{std::move(data)}, edit, owner_of(type.id));
         if (is_animator)
             for (auto& property : section.properties.all() | std::views::drop(own))
                 if (property.label != "Speed" && property.label != "Playing")
@@ -305,115 +365,121 @@ namespace star::editor {
                     };
         }
         if (type.id == reflection::id_of<components::Collider>())
-            add_collider_shape(section.properties, own, entity, edit);
+            add_collider_shape(section.properties, own, edit);
         if (type.id == reflection::id_of<components::Morphs>())
-            add_morphs(section.properties, entity, edit);
+            add_morphs(section.properties, edit);
         if (type.id == reflection::id_of<components::MaterialInstance>())
-            add_overrides(section.properties, entity, edit);
+            add_overrides(section.properties, edit);
     }
 
-    void InspectorPanel::add_mesh_slots(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+    void InspectorPanel::add_mesh_slots(PropertyList& list) const {
         const auto& resources = m_editor.resources();
-        list.add_asset(
-            "Mesh", "box",
-            [&resources, entity] { return resources.id_of(entity.get<components::MeshRenderer>()->mesh).name; },
-            nullptr);
-        auto& material = list.add_asset(
-            "Material", "palette",
-            [&resources, entity] { return resources.id_of(entity.get<components::MeshRenderer>()->material).name; },
-            [this, entity](const std::string& asset) { m_editor.drop_on(entity, asset); });
+        list.add_asset("Mesh", "box", name_of([&resources](const ecs::Entity& entity) {
+                           return resources.id_of(entity.get<components::MeshRenderer>()->mesh).name;
+                       }),
+                       nullptr);
+        auto& material =
+            list.add_asset("Material", "palette", name_of([&resources](const ecs::Entity& entity) {
+                               return resources.id_of(entity.get<components::MeshRenderer>()->material).name;
+                           }),
+                           [this](const std::string& asset) {
+                               change_each(m_entities, "Use a material",
+                                           [&](const ecs::Entity& entity) { m_editor.drop_on(entity, asset); });
+                           });
         material.tip = "Drop a material from the content panel here";
     }
 
-    void InspectorPanel::add_model_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+    void InspectorPanel::add_model_slot(PropertyList& list, const Edit& edit) const {
         auto& resources = m_editor.resources();
-        auto& model = list.add_asset(
-            "Model", "box",
-            [&resources, entity] {
-                const auto name = resources.id_of(entity.get<components::Animator>()->rig).name;
-                return name.substr(0, name.find('#'));
-            },
-            [&resources, entity, edit](const std::string& asset) {
-                const auto rig = resources.load_rig({.name = asset + "#rig"});
-                if (!rig)
-                    return;
-                edit.begin();
-                auto* animator = entity.get_mut<components::Animator>();
-                animator->rig = *rig;
-                const auto& clips = resources.get(*rig)->clips;
-                animator->clip = clips.empty() ? std::string{} : clips.front().name;
-                edit.commit();
-            });
+        auto& model = list.add_asset("Model", "box", name_of([&resources](const ecs::Entity& entity) {
+                                         const auto name =
+                                             resources.id_of(entity.get<components::Animator>()->rig).name;
+                                         return name.substr(0, name.find('#'));
+                                     }),
+                                     [this, &resources, edit](const std::string& asset) {
+                                         const auto rig = resources.load_rig({.name = asset + "#rig"});
+                                         if (!rig)
+                                             return;
+                                         const auto& clips = resources.get(*rig)->clips;
+                                         edited(edit, [&](const ecs::Entity& entity) {
+                                             auto* animator = entity.get_mut<components::Animator>();
+                                             animator->rig = *rig;
+                                             animator->clip = clips.empty() ? std::string{} : clips.front().name;
+                                         })();
+                                     });
         model.tip = "Drop a model with a skeleton here";
     }
 
-    void InspectorPanel::add_morphs(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+    void InspectorPanel::add_morphs(PropertyList& list, const Edit& edit) const {
         const auto& resources = m_editor.resources();
-        const auto names = scene::morph_names(entity, resources);
+        const auto names = scene::morph_names(m_entities.front(), resources);
+        const auto weights = [](const ecs::Entity& entity) -> auto& {
+            return entity.get_mut<components::Morphs>()->weights;
+        };
+        const auto animated = [&resources](const ecs::Entity& entity, const std::string& name) {
+            const auto* pose = animation::pose_above(entity).pose;
+            const auto* rig = pose ? resources.get(pose->rig) : nullptr;
+            const auto morph = rig ? rig->morph(name) : std::nullopt;
+            return morph && *morph < pose->morphs.size() ? pose->morphs[*morph] : 0.0f;
+        };
         for (const auto& name : names) {
-            const auto weights = [entity]() -> auto& { return entity.get_mut<components::Morphs>()->weights; };
-            const auto animated = [&resources, entity, name] {
-                const auto* pose = animation::pose_above(entity).pose;
-                const auto* rig = pose ? resources.get(pose->rig) : nullptr;
-                const auto morph = rig ? rig->morph(name) : std::nullopt;
-                return morph && *morph < pose->morphs.size() ? pose->morphs[*morph] : 0.0f;
-            };
-            auto& row = list.add_number(name,
-                                        {.get =
-                                             [weights, animated, name] {
-                                                 const auto it = weights().find(name);
-                                                 return it != weights().end() ? it->second : animated();
-                                             },
-                                         .set = [weights, name](const f32& weight) { weights()[name] = weight; }},
-                                        UNIT_STYLE, edit);
-            row.is_changed = [weights, name] { return weights().contains(name); };
-            row.reset = [weights, name, edit] {
-                edit.begin();
-                weights().erase(name);
-                edit.commit();
-            };
+            const auto weight = number_on_all([&](const ecs::Entity& entity) {
+                return Binding<f32>{
+                    .get =
+                        [weights, animated, entity, name] {
+                            const auto it = weights(entity).find(name);
+                            return it != weights(entity).end() ? it->second : animated(entity, name);
+                        },
+                    .set = [weights, entity, name](const f32& value) { weights(entity)[name] = value; }};
+            });
+            auto& row = list.add_number(name, weight, UNIT_STYLE, edit);
+            row.is_changed = any([weights, name](const ecs::Entity& entity) { return weights(entity).contains(name); });
+            row.reset = edited(edit, [weights, name](const ecs::Entity& entity) { weights(entity).erase(name); });
         }
         if (names.empty())
             list.add_note("The model has no shapes to change.");
     }
 
-    void InspectorPanel::add_graph_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+    void InspectorPanel::add_graph_slot(PropertyList& list, const Edit& edit) const {
         const auto& resources = m_editor.resources();
-        const auto graph_of = [&resources, entity] {
+        const auto graph_of = name_of([&resources](const ecs::Entity& entity) {
             return resources.id_of(entity.get<components::Animator>()->graph).name;
+        });
+        const auto give = [this](const std::string& asset) {
+            change_each(m_entities, "Use an animation graph",
+                        [&](const ecs::Entity& entity) { m_editor.give_graph(entity, asset); });
         };
-        auto& slot = list.add_asset("Graph", "workflow", graph_of, [this, entity](const std::string& asset) {
+        auto& slot = list.add_asset("Graph", "workflow", graph_of, [give](const std::string& asset) {
             if (asset.ends_with(project::layout::GRAPH_EXTENSION))
-                m_editor.give_graph(entity, asset);
+                give(asset);
         });
         slot.tip = "Drop an animation graph here, to change between clips with states and blends";
-        slot.is_changed = [entity] { return entity.get<components::Animator>()->graph.is_valid(); };
-        slot.reset = [entity, edit] {
-            edit.begin();
-            entity.get_mut<components::Animator>()->graph = {};
-            edit.commit();
-        };
+        slot.is_changed =
+            any([](const ecs::Entity& entity) { return entity.get<components::Animator>()->graph.is_valid(); });
+        slot.reset =
+            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Animator>()->graph = {}; });
         const auto open = [this](const std::string& asset) {
             m_editor.open_asset(m_editor.projects().active()->resolve(asset));
         };
-        if (!graph_of().empty())
+        const auto shown = graph_of();
+        const auto entity = m_entities.front();
+        if (!shown.empty() && shown != MIXED)
             list.add_button("Open the graph", [open, graph_of] { open(graph_of()); });
-        else if (entity.get<components::Animator>()->rig.is_valid())
-            list.add_button("New graph", [this, entity, open] {
+        else if (shown.empty() && entity.get<components::Animator>()->rig.is_valid())
+            list.add_button("New graph", [this, entity, open, give] {
                 const auto& now = *entity.get<components::Animator>();
                 const auto asset = m_editor.create_graph(m_editor.resources().id_of(now.rig), now.clip);
                 if (asset.empty())
                     return;
-                m_editor.give_graph(entity, asset);
+                give(asset);
                 open(asset);
             });
     }
 
-    void InspectorPanel::add_collider_shape(PropertyList& list, const std::size_t own, const ecs::Entity& entity,
-                                            const Edit& edit) const {
+    void InspectorPanel::add_collider_shape(PropertyList& list, const std::size_t own, const Edit& edit) const {
         using physics::ColliderShape;
         auto& resources = m_editor.resources();
-        const auto shape_is = [entity](const std::initializer_list<ColliderShape> shapes) {
+        const auto shape_is = [entity = m_entities.front()](const std::initializer_list<ColliderShape> shapes) {
             return [entity, wanted = std::vector<ColliderShape>{shapes}] {
                 return std::ranges::contains(wanted, entity.get<components::Collider>()->shape);
             };
@@ -426,116 +492,121 @@ namespace star::editor {
             else if (property.label == "Half height")
                 property.is_enabled = shape_is({ColliderShape::Capsule});
 
-        auto& slot = list.add_asset(
-            "Mesh", "box",
-            [&resources, entity] {
-                const auto own_mesh = entity.get<components::Collider>()->mesh;
-                std::vector<physics::PlacedMesh> shown;
-                if (!own_mesh.is_valid())
-                    runtime::meshes_shown_by(entity, shown);
-                return resources.id_of(shown.empty() ? own_mesh : shown.front().mesh).name;
-            },
-            [this, &resources, entity, edit](const std::string& asset) {
-                const auto mesh = resources.load_mesh({.name = asset + "#m0_p0"});
-                if (!mesh) {
-                    m_editor.notifications().error("The mesh was not used", describe(mesh.error()));
-                    return;
-                }
-                edit.begin();
-                entity.get_mut<components::Collider>()->mesh = *mesh;
-                edit.commit();
-            });
+        auto& slot =
+            list.add_asset("Mesh", "box", name_of([&resources](const ecs::Entity& entity) {
+                               const auto own_mesh = entity.get<components::Collider>()->mesh;
+                               std::vector<physics::PlacedMesh> shown;
+                               if (!own_mesh.is_valid())
+                                   runtime::meshes_shown_by(entity, shown);
+                               return resources.id_of(shown.empty() ? own_mesh : shown.front().mesh).name;
+                           }),
+                           [this, &resources, edit](const std::string& asset) {
+                               const auto mesh = resources.load_mesh({.name = asset + "#m0_p0"});
+                               if (!mesh) {
+                                   m_editor.notifications().error("The mesh was not used", describe(mesh.error()));
+                                   return;
+                               }
+                               edited(edit, [&](const ecs::Entity& entity) {
+                                   entity.get_mut<components::Collider>()->mesh = *mesh;
+                               })();
+                           });
         slot.tip = "Drop a simpler model here to collide with it instead of the mesh that shows";
         slot.is_enabled = shape_is({ColliderShape::Hull, ColliderShape::Mesh});
-        slot.is_changed = [entity] { return entity.get<components::Collider>()->mesh.is_valid(); };
-        slot.reset = [entity, edit] {
-            edit.begin();
-            entity.get_mut<components::Collider>()->mesh = {};
-            edit.commit();
-        };
-        list.add_button("Fit to the mesh", [&resources, entity, edit] {
-            edit.begin();
-            auto* collider = entity.get_mut<components::Collider>();
-            *collider = fitted_to_mesh(entity, *collider, resources);
-            edit.commit();
-        });
+        slot.is_changed =
+            any([](const ecs::Entity& entity) { return entity.get<components::Collider>()->mesh.is_valid(); });
+        slot.reset = edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Collider>()->mesh = {}; });
+        list.add_button("Fit to the mesh", edited(edit, [&resources](const ecs::Entity& entity) {
+                            auto* collider = entity.get_mut<components::Collider>();
+                            *collider = fitted_to_mesh(entity, *collider, resources);
+                        }));
     }
 
-    void InspectorPanel::add_sound_slot(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
+    void InspectorPanel::add_sound_slot(PropertyList& list, const Edit& edit) const {
         const auto& resources = m_editor.resources();
-        auto& slot = list.add_asset(
-            "Sound", "volume-2",
-            [&resources, entity] { return resources.id_of(entity.get<components::SoundSource>()->sound).name; },
-            [this, entity](const std::string& asset) {
-                if (resources::is_sound(asset))
-                    m_editor.give_sound(entity, asset);
-            });
+        auto& slot = list.add_asset("Sound", "volume-2", name_of([&resources](const ecs::Entity& entity) {
+                                        return resources.id_of(entity.get<components::SoundSource>()->sound).name;
+                                    }),
+                                    [this](const std::string& asset) {
+                                        if (resources::is_sound(asset))
+                                            change_each(m_entities, "Use a sound", [&](const ecs::Entity& entity) {
+                                                m_editor.give_sound(entity, asset);
+                                            });
+                                    });
         slot.tip = "Drop a sound here. A .starsound decides its own mixer and how far it is heard";
-        slot.is_changed = [entity] { return entity.get<components::SoundSource>()->sound.is_valid(); };
-        slot.reset = [entity, edit] {
-            edit.begin();
-            entity.get_mut<components::SoundSource>()->sound = {};
-            edit.commit();
-        };
+        slot.is_changed =
+            any([](const ecs::Entity& entity) { return entity.get<components::SoundSource>()->sound.is_valid(); });
+        slot.reset =
+            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::SoundSource>()->sound = {}; });
     }
 
-    void InspectorPanel::add_overrides(PropertyList& list, const ecs::Entity& entity, const Edit& edit) const {
-        const auto find = [entity](const std::string_view name) -> Vector4* {
-            for (auto& property : entity.get_mut<components::MaterialInstance>()->parameters)
-                if (property.name == name)
-                    return std::get_if<Vector4>(&property.value);
-            return nullptr;
-        };
-        const auto base = [this, entity]() -> const resources::Material* {
-            const auto& resources = m_editor.resources();
-            const auto own = entity.get<components::MaterialInstance>()->material;
-            const auto* renderer = entity.get<components::MeshRenderer>();
-            return resources.get(own.is_valid() || !renderer ? own : renderer->material);
-        };
-        const auto value_of = [find](const std::string_view name, const Vector4& fallback) {
-            const auto* value = find(name);
-            return value ? *value : fallback;
-        };
-        const auto set = [entity, find](const std::string_view name, const Vector4& value) {
-            if (auto* existing = find(name))
-                *existing = value;
-            else
-                entity.get_mut<components::MaterialInstance>()->parameters.push_back({std::string{name}, value});
-        };
+    static Vector4* own_parameter(const ecs::Entity& entity, const std::string_view name) {
+        for (auto& property : entity.get_mut<components::MaterialInstance>()->parameters)
+            if (property.name == name)
+                return std::get_if<Vector4>(&property.value);
+        return nullptr;
+    }
 
-        list.add_color("Albedo",
-                       {.get =
-                            [value_of, base] {
-                                const auto* material = base();
-                                return value_of(rendering::uniforms::BASE_COLOR,
-                                                material ? material->albedo_color : Vector4{1.0f, 1.0f, 1.0f, 1.0f});
-                            },
-                        .set = [set](const Vector4& color) { set(rendering::uniforms::BASE_COLOR, color); }},
-                       true, edit);
+    static void set_parameter(const ecs::Entity& entity, const std::string_view name, const Vector4& value) {
+        if (auto* existing = own_parameter(entity, name))
+            *existing = value;
+        else
+            entity.get_mut<components::MaterialInstance>()->parameters.push_back({std::string{name}, value});
+    }
 
-        const auto surface = [value_of, base] {
-            const auto* material = base();
-            return value_of(rendering::uniforms::MATERIAL_PARAMS,
-                            material ? Vector4{material->metallic, material->roughness, 0.0f, 0.0f}
-                                     : Vector4{0.0f, 0.5f, 0.0f, 0.0f});
+    static const resources::Material* worn_material(const ecs::Entity& entity,
+                                                    const resources::ResourceManager& resources) {
+        const auto own = entity.get<components::MaterialInstance>()->material;
+        const auto* renderer = entity.get<components::MeshRenderer>();
+        return resources.get(own.is_valid() || !renderer ? own : renderer->material);
+    }
+
+    static Binding<Vector4> albedo_of(const ecs::Entity& entity, const resources::ResourceManager& resources) {
+        return {
+            .get =
+                [&resources, entity] {
+                    if (const auto* own = own_parameter(entity, rendering::uniforms::BASE_COLOR))
+                        return *own;
+                    const auto* material = worn_material(entity, resources);
+                    return material ? material->albedo_color : Vector4{1.0f, 1.0f, 1.0f, 1.0f};
+                },
+            .set = [entity](const Vector4& color) { set_parameter(entity, rendering::uniforms::BASE_COLOR, color); }};
+    }
+
+    static Binding<f32> surface_of(const ecs::Entity& entity, const resources::ResourceManager& resources,
+                                   f32 Vector4::* part) {
+        const auto surface = [&resources, entity] {
+            if (const auto* own = own_parameter(entity, rendering::uniforms::MATERIAL_PARAMS))
+                return *own;
+            const auto* material = worn_material(entity, resources);
+            return material ? Vector4{material->metallic, material->roughness, 0.0f, 0.0f}
+                            : Vector4{0.0f, 0.5f, 0.0f, 0.0f};
         };
-        const auto part = [surface, set](f32 Vector4::* member) {
-            return Binding<f32>{.get = [surface, member] { return surface().*member; },
-                                .set =
-                                    [surface, set, member](const f32& value) {
-                                        auto whole = surface();
-                                        whole.*member = value;
-                                        set(rendering::uniforms::MATERIAL_PARAMS, whole);
-                                    }};
+        return {.get = [surface, part] { return surface().*part; },
+                .set =
+                    [surface, entity, part](const f32& value) {
+                        auto whole = surface();
+                        whole.*part = value;
+                        set_parameter(entity, rendering::uniforms::MATERIAL_PARAMS, whole);
+                    }};
+    }
+
+    void InspectorPanel::add_overrides(PropertyList& list, const Edit& edit) const {
+        const auto& resources = m_editor.resources();
+        std::vector<Binding<Vector4>> albedos;
+        for (const auto& entity : m_entities)
+            albedos.push_back(albedo_of(entity, resources));
+        list.add_color("Albedo", on_all(std::move(albedos)), true, edit);
+
+        const auto part = [&](f32 Vector4::* member) {
+            return number_on_all(
+                [&resources, member](const ecs::Entity& entity) { return surface_of(entity, resources, member); });
         };
         list.add_number("Metallic", part(&Vector4::x), UNIT_STYLE, edit);
         list.add_number("Roughness", part(&Vector4::y), UNIT_STYLE, edit);
 
-        list.add_button("Use the material as it is", [entity, edit] {
-            edit.begin();
-            entity.get_mut<components::MaterialInstance>()->parameters.clear();
-            edit.commit();
-        });
+        list.add_button("Use the material as it is", edited(edit, [](const ecs::Entity& entity) {
+                            entity.get_mut<components::MaterialInstance>()->parameters.clear();
+                        }));
     }
 
     static std::unique_ptr<Command> add_command(const ecs::Entity& entity, const reflection::TypeId type,
@@ -551,21 +622,23 @@ namespace star::editor {
     }
 
     void InspectorPanel::open_add_menu(const Vector2& at) const {
-        const auto entity = m_editor.selection().entity();
         std::vector<MenuItem> items;
         for (const char* category : {"Rendering", "Animation", "Physics", "Sound", "Interface", "Scripts"}) {
             MenuItem group{.label = category};
             for (const auto* type : component_types()) {
                 const auto* info = component_info(type->id);
-                if (ecs::has_flag(info->flags, ecs::RegistrationFlags::Hidden) || info->has(entity) ||
-                    category_of_component(type->name) != category)
+                if (ecs::has_flag(info->flags, ecs::RegistrationFlags::Hidden) ||
+                    std::ranges::all_of(m_entities, info->has) || category_of_component(type->name) != category)
                     continue;
                 const auto title = readable_name(type->name);
                 group.items.push_back({.label = title,
                                        .action =
-                                           [this, entity, id = type->id, title] {
-                                               m_editor.commands().push(
-                                                   add_command(entity, id, "Add " + title, m_editor.resources()));
+                                           [this, entities = m_entities, id = type->id, label = "Add " + title] {
+                                               change_each(entities, label, [&](const ecs::Entity& entity) {
+                                                   if (!component_info(id)->has(entity))
+                                                       m_editor.commands().push(
+                                                           add_command(entity, id, label, m_editor.resources()));
+                                               });
                                            },
                                        .icon = visual_of_component(type->name).icon});
             }
@@ -574,8 +647,9 @@ namespace star::editor {
         }
         if (!items.empty())
             items.emplace_back();
-        items.push_back(
-            {.label = "New script...", .action = [this, at, entity] { m_scripts.open(at, entity); }, .icon = "plus"});
+        items.push_back({.label = "New script...",
+                         .action = [this, at, entity = m_entities.front()] { m_scripts.open(at, entity); },
+                         .icon = "plus"});
         m_popups.open_menu(at, items);
     }
 

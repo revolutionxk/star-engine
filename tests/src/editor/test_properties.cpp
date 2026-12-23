@@ -1,3 +1,5 @@
+#include <array>
+
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Factory.h>
@@ -110,6 +112,33 @@ TEST_CASE_METHOD(test::PropertyFixture,
     settle();
     CHECK(threshold->IsVisible());
     CHECK_FALSE(section("Edges")->IsVisible());
+}
+
+TEST_CASE_METHOD(test::PropertyFixture, "A field of several things shows when they differ, and changes them all",
+                 "[editor][properties]") {
+    std::array<rendering::PostProcessSettings, 2> settings;
+    settings[1].exposure = 3.0f;
+    auto& types = reflection::TypeRegistry::instance();
+    types.register_type<rendering::PostProcessSettings>();
+    const editor::PropertyData data{
+        {[&settings]() -> void* { return &settings[0]; }, [&settings]() -> void* { return &settings[1]; }}};
+    m_sheet.add_section("Post processing", "image", "g")
+        .properties.add_fields(*types.find<rendering::PostProcessSettings>(), data, editor::Edit::untracked());
+    auto& document = open();
+
+    auto* exposure = document.QuerySelector(R"(.row[name="Exposure"] number)");
+    REQUIRE(exposure);
+    CHECK(exposure->HasAttribute("mixed"));
+    CHECK_FALSE(document.QuerySelector(R"(.row[name="Threshold"] number)")->HasAttribute("mixed"));
+
+    exposure->Click();
+    settle();
+    type("2");
+    press(SDLK_RETURN);
+    settle();
+    CHECK(settings[0].exposure == 2.0f);
+    CHECK(settings[1].exposure == 2.0f);
+    CHECK_FALSE(exposure->HasAttribute("mixed"));
 }
 
 TEST_CASE_METHOD(test::PropertyFixture, "A typed number is one edit from its beginning to its commit",

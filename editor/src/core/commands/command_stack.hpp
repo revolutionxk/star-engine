@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -21,13 +23,16 @@ namespace star::editor {
                 return;
 
             command->execute();
-            m_undone.clear();
-            m_done.push_back({std::move(command), m_next_id++});
+            record(std::move(command));
+        }
 
-            if (m_max_depth > 0 && m_done.size() > m_max_depth) {
-                m_base = m_done.front().id;
-                m_done.erase(m_done.begin());
-            }
+        void group(std::string label, const std::function<void()>& pushes) {
+            std::vector<std::unique_ptr<Command>> steps;
+            auto* const outer = std::exchange(m_group, &steps);
+            pushes();
+            m_group = outer;
+            if (!steps.empty())
+                record(std::make_unique<GroupCommand>(std::move(steps), std::move(label)));
         }
 
         void undo() {
@@ -129,6 +134,20 @@ namespace star::editor {
 
         static constexpr u64 NEVER_SAVED = std::numeric_limits<u64>::max();
 
+        void record(std::unique_ptr<Command> command) {
+            if (m_group) {
+                m_group->push_back(std::move(command));
+                return;
+            }
+            m_undone.clear();
+            m_done.push_back({std::move(command), m_next_id++});
+
+            if (m_max_depth > 0 && m_done.size() > m_max_depth) {
+                m_base = m_done.front().id;
+                m_done.erase(m_done.begin());
+            }
+        }
+
         [[nodiscard]] static u64 state_of(const std::vector<Entry>& done, const u64 base) noexcept {
             return done.empty() ? base : done.back().id;
         }
@@ -140,6 +159,7 @@ namespace star::editor {
         std::vector<Entry> m_done;
         std::vector<Entry> m_undone;
         std::optional<History> m_suspended;
+        std::vector<std::unique_ptr<Command>>* m_group{nullptr};
         std::size_t m_max_depth;
         u64 m_next_id{1};
         u64 m_base{0};

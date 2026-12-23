@@ -33,8 +33,12 @@ namespace star::editor {
         return m_transform.position + m_transform.forward() * m_distance;
     }
 
-    void SceneCamera::look_at(const ecs::Entity& entity, const resources::ResourceManager& resources) {
-        const auto bounds = bounds_of(entity, resources);
+    void SceneCamera::look_at(const std::vector<ecs::Entity>& entities, const resources::ResourceManager& resources) {
+        AABB bounds;
+        for (const auto& entity : entities)
+            bounds.expand(bounds_of(entity, resources));
+        if (!bounds.is_valid())
+            return;
         const f32 radius = std::max(bounds.half_extents().length(), 0.5f);
         m_distance = radius / std::sin(radians(m_lens.fov_y) * 0.5f) * 1.15f;
         m_system.fly_to(bounds.center() - m_transform.forward() * m_distance, m_transform.rotation);

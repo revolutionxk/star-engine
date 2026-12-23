@@ -1,6 +1,7 @@
 #include "hierarchy_panel.hpp"
 
 #include <algorithm>
+#include <utility>
 
 #include "../core/commands/entity_commands.hpp"
 #include "../editor_window.hpp"
@@ -26,11 +27,8 @@ namespace star::editor {
             event.StopPropagation();
             toggle(id);
         });
-        model.on("press", [this](Rml::Event& event, const u64 id, const int button) {
-            m_editor.selection().select(entity_of(id));
-            if (button == ui::RIGHT_BUTTON)
-                open_menu(ui::mouse_of(event), entity_of(id));
-        });
+        model.on("press", [this](Rml::Event& event, const u64 id, const int button) { press(event, id, button); });
+        model.on("release", [this](const u64 id) { release(id); });
         model.on("press_empty", [this](Rml::Event& event, const int button) {
             if (event.GetTargetElement() != event.GetCurrentElement())
                 return;
@@ -55,8 +53,48 @@ namespace star::editor {
             m_expanded.insert(id);
     }
 
+    void HierarchyPanel::press(const Rml::Event& event, const u64 id, const int button) {
+        auto& selection = m_editor.selection();
+        const auto entity = entity_of(id);
+        const bool adds = event.GetParameter("ctrl_key", 0) != 0 || event.GetParameter("meta_key", 0) != 0;
+        m_waits_release = false;
+        if (event.GetParameter("shift_key", 0) != 0)
+            select_up_to(id);
+        else if (adds && button != ui::RIGHT_BUTTON)
+            selection.toggle(entity);
+        else if (selection.contains(entity))
+            m_waits_release = button != ui::RIGHT_BUTTON;
+        else
+            selection.select(entity);
+        if (event.GetParameter("shift_key", 0) == 0)
+            m_anchor = id;
+        if (button == ui::RIGHT_BUTTON)
+            open_menu(ui::mouse_of(event), entity);
+    }
+
+    void HierarchyPanel::release(const u64 id) {
+        if (std::exchange(m_waits_release, false))
+            m_editor.selection().select(entity_of(id));
+    }
+
+    void HierarchyPanel::select_up_to(const u64 id) {
+        const auto& rows = m_rows.all();
+        auto from = std::ranges::find(rows, m_anchor, &Row::id);
+        const auto to = std::ranges::find(rows, id, &Row::id);
+        if (to == rows.end())
+            return;
+        if (from == rows.end())
+            from = to;
+        std::vector<ecs::Entity> range;
+        for (auto row = std::min(from, to); row <= std::max(from, to); ++row)
+            range.push_back(entity_of(row->id));
+        if (to < from)
+            std::ranges::reverse(range);
+        m_editor.selection().select(std::move(range));
+    }
+
     void HierarchyPanel::collect(const ecs::Entity& parent, const u32 depth, std::vector<Row>& rows) const {
-        const auto selected = m_editor.selection().entity();
+        const auto& selection = m_editor.selection();
         const bool is_searching = !m_search->empty();
         for (const auto& entity : parent.children()) {
             const std::string name{entity.name()};
@@ -72,7 +110,7 @@ namespace star::editor {
                                 .depth = is_searching ? 0 : depth,
                                 .has_children = has_children && !is_searching,
                                 .is_expanded = is_expanded,
-                                .is_selected = entity == selected});
+                                .is_selected = selection.contains(entity)});
             if (has_children && (is_expanded || is_searching))
                 collect(entity, depth + 1, rows);
         }
@@ -104,15 +142,25 @@ namespace star::editor {
     }
 
     void HierarchyPanel::reparent(const u64 child, const u64 parent) {
-        const auto entity = entity_of(child);
+        const auto dragged = entity_of(child);
         const auto target = parent != 0 ? entity_of(parent) : m_editor.scene().root();
-        if (!entity.is_valid() || entity.parent() == target)
+        const auto& selection = m_editor.selection();
+        auto moved = selection.contains(dragged) ? selection.topmost() : std::vector{dragged};
+        std::erase_if(moved, [&](const ecs::Entity& entity) {
+            if (!entity.is_valid() || entity.parent() == target)
+                return true;
+            for (auto above = target; above.is_valid(); above = above.parent())
+                if (above == entity)
+                    return true;
+            return false;
+        });
+        if (moved.empty())
             return;
-        for (auto above = target; above.is_valid(); above = above.parent())
-            if (above == entity)
-                return;
-        m_editor.commands().push(
-            std::make_unique<ReparentCommand>(entity, target, "Move " + std::string{entity.name()}));
+        const auto label = "Move " + title_of(moved);
+        m_editor.commands().group(label, [&] {
+            for (const auto& entity : moved)
+                m_editor.commands().push(std::make_unique<ReparentCommand>(entity, target, label));
+        });
         if (parent != 0)
             m_expanded.insert(parent);
     }

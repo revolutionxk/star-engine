@@ -176,6 +176,7 @@ switch knob
 switch:hover knob { background-color: var(--text-soft); }
 switch:checked { background-color: var(--accent-soft); }
 switch:checked knob { left: 15dp; background-color: var(--accent); }
+switch.mixed knob { left: 9dp; }
 
 pad { position: relative; display: block; cursor: cross; drag: drag; pointer-events: auto; }
 pad thumb { position: absolute; }

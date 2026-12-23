@@ -49,7 +49,7 @@ namespace star::ui {
         const f32 max = number("max", 0.0f);
         if (max > min)
             value = std::clamp(value, min, max);
-        if (value == m_value)
+        if (value == m_value && !HasAttribute("mixed"))
             return;
         SetAttribute("value", value);
         announce("change");
@@ -94,7 +94,8 @@ namespace star::ui {
         SetPseudoClass("typing", true);
         m_input = &append(*this, "input", "text");
         m_input->SetAttribute("type", "text");
-        m_input->SetAttribute("value", text_of(m_value));
+        const std::string text = HasAttribute("mixed") ? "" : text_of(m_value);
+        m_input->SetAttribute("value", text);
         ui::on(*m_input, "blur", [this](Rml::Event&) { m_done_typing = true; });
         ui::on(*m_input, "keydown", [this](Rml::Event& event) {
             const int key = event.GetParameter("key_identifier", 0);
@@ -116,7 +117,8 @@ namespace star::ui {
 
         char* end = nullptr;
         const f32 typed = std::strtof(text.c_str(), &end);
-        if (end == text.c_str() || !std::isfinite(typed) || text_of(typed) == text_of(m_value))
+        const bool is_same = text_of(typed) == text_of(m_value) && !HasAttribute("mixed");
+        if (end == text.c_str() || !std::isfinite(typed) || is_same)
             return;
         announce("begin");
         change_to(typed);
@@ -124,10 +126,11 @@ namespace star::ui {
     }
 
     void NumberElement::show_value() {
-        set_text(m_figure, text_of(m_value) + GetAttribute<Rml::String>("unit", {}));
+        const bool is_mixed = HasAttribute("mixed");
+        set_text(m_figure, is_mixed ? "\u2014" : text_of(m_value) + GetAttribute<Rml::String>("unit", {}));
         const f32 min = number("min", 0.0f);
         const f32 max = number("max", 0.0f);
-        const f32 filled = max > min ? std::clamp((m_value - min) / (max - min), 0.0f, 1.0f) : 0.0f;
+        const f32 filled = max > min && !is_mixed ? std::clamp((m_value - min) / (max - min), 0.0f, 1.0f) : 0.0f;
         m_level.SetProperty("width", fmt::format("{:.2f}%", filled * 100.0f));
         const auto axis = GetAttribute<Rml::String>("axis", {});
         m_tick.SetProperty("display", axis.empty() ? "none" : "block");

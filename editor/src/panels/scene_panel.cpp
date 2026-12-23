@@ -3,12 +3,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <limits>
+#include <utility>
 
 #include <imgui.h>
 #include <spdlog/fmt/fmt.h>
 
 #include "../core/icon_registry.hpp"
+#include "../core/placement.hpp"
 #include "../core/preferences.hpp"
 #include "../core/scene_camera.hpp"
 #include "../core/visuals.hpp"
@@ -26,6 +27,8 @@ namespace star::editor {
     constexpr ImVec4 CAMERA_COLOR{0.56f, 0.69f, 1.0f, 1.0f};
     constexpr ImVec4 LIGHT_COLOR{1.0f, 0.88f, 0.56f, 1.0f};
     constexpr ImVec4 SELECTED_COLOR{1.0f, 0.70f, 0.25f, 1.0f};
+    constexpr ImVec4 BOX_COLOR{1.0f, 0.70f, 0.25f, 0.12f};
+    constexpr f32 SMALLEST_BOX = 4.0f;
     constexpr std::array TOOLS{GizmoSystem::Operation::Translate, GizmoSystem::Operation::Rotate,
                                GizmoSystem::Operation::Scale};
 
@@ -148,8 +151,7 @@ namespace star::editor {
     }
 
     void ScenePanel::focus_selection() const {
-        if (const auto entity = m_editor.selection().entity(); entity.is_valid())
-            m_camera.look_at(entity, m_editor.resources());
+        m_camera.look_at(m_editor.selection().entities(), m_editor.resources());
     }
 
     void ScenePanel::update(const f32 delta_time) {
@@ -159,6 +161,7 @@ namespace star::editor {
         m_uses_world = m_gizmo.space() == GizmoSystem::Space::World;
         m_has_selection = m_editor.selection().entity().is_valid();
         m_step = step_text(m_gizmo.operation(), step_setting());
+        take_picked();
     }
 
     void ScenePanel::draw(const bool can_interact) {
@@ -169,34 +172,117 @@ namespace star::editor {
                      can_interact && !GizmoSystem::is_over() && !GizmoSystem::is_using(), m_editor.commands());
         ImGui::BeginDisabled((!can_interact && !GizmoSystem::is_using()) || m_sun.is_dragging());
         m_gizmo.set_step(is_snapping() ? step_setting() : 0.0f);
-        m_gizmo.manipulate(m_editor.selection().entity(), position, size, viewport(), m_editor.commands());
+        const auto& selection = m_editor.selection();
+        m_gizmo.manipulate(selection.entity(), selection.topmost(), position, size, viewport(), m_editor.commands());
         ImGui::EndDisabled();
         draw_labels(m_editor.simulation().overlay());
 
-        const auto marker = draw_markers();
-        if (m_sun.is_over() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-            m_editor.selection().select(m_sun.sun());
-            return;
+        const auto markers = m_preferences.show_icons ? draw_markers(position, size) : std::vector<Marker>{};
+        const bool can_select =
+            can_interact && !GizmoSystem::is_over() && !GizmoSystem::is_using() && !ImGui::GetIO().KeyAlt;
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            if (m_sun.is_over())
+                m_editor.selection().select(m_sun.sun());
+            else if (can_select)
+                m_pressed_at = ImGui::GetMousePos();
         }
-        if (!can_interact || GizmoSystem::is_over() || GizmoSystem::is_using() || ImGui::GetIO().KeyAlt ||
-            !ImGui::IsMouseClicked(ImGuiMouseButton_Left))
-            return;
-        if (marker.is_valid())
-            m_editor.selection().select(marker);
-        else
-            pick_under_mouse();
+        if (m_pressed_at)
+            select_with_mouse(markers, position, size);
     }
 
-    ecs::Entity ScenePanel::draw_markers() const {
-        const ImVec2 origin = ImGui::GetItemRectMin();
-        const ImVec2 size = ImGui::GetItemRectSize();
+    void ScenePanel::select_with_mouse(const std::vector<Marker>& markers, const ImVec2& origin, const ImVec2& size) {
         const ImVec2 mouse = ImGui::GetMousePos();
+        const ImVec2 end{std::clamp(mouse.x, origin.x, origin.x + size.x),
+                         std::clamp(mouse.y, origin.y, origin.y + size.y)};
+        const ImVec2 low{std::min(m_pressed_at->x, end.x), std::min(m_pressed_at->y, end.y)};
+        const ImVec2 high{std::max(m_pressed_at->x, end.x), std::max(m_pressed_at->y, end.y)};
+        const bool is_box = std::max(high.x - low.x, high.y - low.y) >= SMALLEST_BOX;
+        if (is_box) {
+            auto& list = *ImGui::GetWindowDrawList();
+            list.AddRectFilled(low, high, ImGui::ColorConvertFloat4ToU32(BOX_COLOR));
+            list.AddRect(low, high, ImGui::ColorConvertFloat4ToU32(SELECTED_COLOR));
+        }
+        if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
+            return;
+
+        const auto& io = ImGui::GetIO();
+        m_pick = {.is_box = is_box,
+                  .adds = io.KeyShift || io.KeyCtrl || io.KeySuper,
+                  .low = {(low.x - origin.x) / size.x, (low.y - origin.y) / size.y},
+                  .high = {(high.x - origin.x) / size.x, (high.y - origin.y) / size.y},
+                  .markers = {}};
+        const ImVec2 press = *std::exchange(m_pressed_at, std::nullopt);
+        const auto reach = [&](const Marker& marker) {
+            return std::max(std::abs(press.x - marker.place.x), std::abs(press.y - marker.place.y));
+        };
+        if (is_box) {
+            for (const auto& marker : markers)
+                if (marker.place.x >= low.x && marker.place.x <= high.x && marker.place.y >= low.y &&
+                    marker.place.y <= high.y)
+                    m_pick.markers.push_back(marker.entity);
+        } else if (const auto nearest = std::ranges::min_element(markers, {}, reach);
+                   nearest != markers.end() && reach(*nearest) <= MARKER_HALF) {
+            pick({nearest->entity});
+            return;
+        }
+
+        const Vector2 pixels{static_cast<f32>(viewport().width()), static_cast<f32>(viewport().height())};
+        const Vector2 from = m_pick.low * pixels;
+        const Vector2 to = is_box ? m_pick.high * pixels : from;
+        m_picking.request({.x = static_cast<u32>(from.x),
+                           .y = static_cast<u32>(from.y),
+                           .width = static_cast<u32>(to.x - from.x) + 1,
+                           .height = static_cast<u32>(to.y - from.y) + 1});
+    }
+
+    void ScenePanel::take_picked() {
+        const auto found = m_picking.poll();
+        if (!found)
+            return;
+        std::vector<ecs::Entity> entities;
+        for (const u64 id : *found)
+            entities.push_back(m_editor.scene().world().entity(id));
+        if (m_pick.is_box) {
+            const auto [around, inside] =
+                std::ranges::partition(entities, [this](const ecs::Entity& entity) { return !surrounds_box(entity); });
+            if (around != entities.begin())
+                entities.erase(around, inside);
+        }
+        entities.insert(entities.end(), m_pick.markers.begin(), m_pick.markers.end());
+        pick(std::move(entities));
+    }
+
+    bool ScenePanel::surrounds_box(const ecs::Entity& entity) const {
+        const auto bounds = bounds_of(entity, m_editor.resources());
         const Matrix4 view_proj = viewport().cur_view_proj();
-        const auto selected = m_editor.selection().entity();
-        ecs::Entity under_mouse;
-        if (!m_preferences.show_icons)
-            return under_mouse;
-        f32 nearest = std::numeric_limits<f32>::max();
+        Vector2 low{1.0f, 1.0f};
+        Vector2 high{0.0f, 0.0f};
+        for (int i = 0; i < 8; ++i) {
+            const Vector3 corner = bounds.corner(i);
+            const Vector4 clip = view_proj * Vector4{corner.x, corner.y, corner.z, 1.0f};
+            if (clip.w <= 1e-4f)
+                return true;
+            const Vector2 place{clip.x / clip.w * 0.5f + 0.5f, 0.5f - clip.y / clip.w * 0.5f};
+            low = {std::min(low.x, place.x), std::min(low.y, place.y)};
+            high = {std::max(high.x, place.x), std::max(high.y, place.y)};
+        }
+        return low.x < m_pick.low.x && low.y < m_pick.low.y && high.x > m_pick.high.x && high.y > m_pick.high.y;
+    }
+
+    void ScenePanel::pick(std::vector<ecs::Entity> entities) const {
+        auto& selection = m_editor.selection();
+        if (!m_pick.adds)
+            selection.select(std::move(entities));
+        else if (m_pick.is_box)
+            selection.add(entities);
+        else if (!entities.empty())
+            selection.toggle(entities.front());
+    }
+
+    std::vector<ScenePanel::Marker> ScenePanel::draw_markers(const ImVec2& origin, const ImVec2& size) const {
+        const Matrix4 view_proj = viewport().cur_view_proj();
+        const auto& selection = m_editor.selection();
+        std::vector<Marker> markers;
 
         const auto draw = [&](const ecs::Entity& entity, const ImVec4& color) {
             const Vector3 place = ecs::world_position(entity);
@@ -208,13 +294,8 @@ namespace star::editor {
             ImGui::GetWindowDrawList()->AddImage(
                 m_editor.icons().icon(visual_of(entity).icon), {x - MARKER_HALF, y - MARKER_HALF},
                 {x + MARKER_HALF, y + MARKER_HALF}, {0, 0}, {1, 1},
-                ImGui::ColorConvertFloat4ToU32(entity == selected ? SELECTED_COLOR : color));
-
-            const f32 away = std::max(std::abs(mouse.x - x), std::abs(mouse.y - y));
-            if (away <= MARKER_HALF && away < nearest) {
-                nearest = away;
-                under_mouse = entity;
-            }
+                ImGui::ColorConvertFloat4ToU32(selection.contains(entity) ? SELECTED_COLOR : color));
+            markers.push_back({entity, {x, y}});
         };
 
         const auto& world = m_editor.scene().world();
@@ -222,17 +303,6 @@ namespace star::editor {
             [&](const ecs::Entity& entity, const auto&, const auto&) { draw(entity, CAMERA_COLOR); });
         world.each<const components::Light, const components::Transform>(
             [&](const ecs::Entity& entity, const auto&, const auto&) { draw(entity, LIGHT_COLOR); });
-        return under_mouse;
-    }
-
-    void ScenePanel::pick_under_mouse() const {
-        const ImVec2 origin = ImGui::GetItemRectMin();
-        const ImVec2 size = ImGui::GetItemRectSize();
-        const ImVec2 mouse = ImGui::GetMousePos();
-        const f32 u = (mouse.x - origin.x) / size.x;
-        const f32 v = (mouse.y - origin.y) / size.y;
-        if (u >= 0.0f && u < 1.0f && v >= 0.0f && v < 1.0f)
-            m_picking.request(static_cast<u32>(u * static_cast<f32>(viewport().width())),
-                              static_cast<u32>(v * static_cast<f32>(viewport().height())));
+        return markers;
     }
 } // namespace star::editor

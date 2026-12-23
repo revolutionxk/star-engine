@@ -2,7 +2,7 @@
 <div class="bar subject" data-if="kind != ''">
 	<svg data-attr-src="icon" data-attr-class="color"/>
 	<property data-if="kind == 'entity'" data-attr-key="name_key"/>
-	<div class="grow" data-if="kind == 'material' || kind == 'sound'">{{name}}</div>
+	<div class="grow" data-if="kind != 'entity'">{{name}}</div>
 </div>
 <div class="bar from-prefab" data-if="kind == 'entity' && prefab != ''">
 	<svg src="/icons/package.svg"/><div class="grow">{{prefab}}</div>
@@ -12,7 +12,7 @@
 <div class="bar" data-if="kind != ''"><input type="text" class="search" placeholder="Search properties" data-value="search"/></div>
 <div class="scroll" data-if="kind != ''">
 	<template src="sections"/>
-	<button class="wide" data-if="kind == 'entity'" data-event-click="add_component()">Add component</button>
+	<button class="wide" data-if="kind == 'entity' || kind == 'entities'" data-event-click="add_component()">Add component</button>
 	<button class="wide primary" data-if="kind == 'material'" data-event-click="save_material()">Save material</button>
 	<button class="wide primary" data-if="kind == 'sound'" data-event-click="hear()">{{is_heard ? 'Stop' : 'Play'}}</button>
 </div>

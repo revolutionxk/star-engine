@@ -1,5 +1,6 @@
 #pragma once
 
+#include <concepts>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -35,15 +36,26 @@ namespace star::editor {
     };
 
     struct PropertyOwner {
-        std::function<const void*()> defaults;
-        std::function<std::string(u64 entity)> path_to;
+        std::function<const void*(std::size_t subject)> defaults;
+        std::function<std::string(std::size_t subject, u64 entity)> path_to;
         std::function<resources::AssetId(const resources::AssetId& id)> resolve;
         std::function<std::vector<std::string>(std::string_view field)> names_for;
     };
 
+    struct PropertyData {
+        using One = std::function<void*()>;
+
+        template<std::invocable F>
+        PropertyData(F only) : subjects{std::move(only)} {}
+
+        explicit PropertyData(std::vector<One> all) : subjects(std::move(all)) {}
+
+        std::vector<One> subjects;
+    };
+
     class PropertyList {
       public:
-        using Data = std::function<void*()>;
+        using Data = PropertyData;
 
         PropertyList(Popups& popups, ColorPicker& colors) : m_popups(popups), m_colors(colors) {}
 

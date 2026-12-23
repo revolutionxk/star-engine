@@ -23,9 +23,8 @@ namespace star::rendering {
         }
     }
 
-    void PickingPass::request(const u32 pixel_x, const u32 pixel_y) {
-        m_pixel_x = pixel_x;
-        m_pixel_y = pixel_y;
+    void PickingPass::request(const Area& area) {
+        m_area = area;
         m_request_pending = true;
     }
 
@@ -45,8 +44,17 @@ namespace star::rendering {
         if (!m_target.is_valid() || m_target.width() != width || m_target.height() != height)
             m_target.create(m_device, width, height, {graphics::TextureFormat::RGBA8},
                             {.name = "Picking", .depth = true});
-        if (!m_readback.is_valid())
-            m_readback = m_device.create_readback_texture(1, 1);
+        const u32 left = std::min(m_area.x, width - 1);
+        const u32 top = std::min(m_area.y, height - 1);
+        const u32 columns = std::clamp(m_area.width, 1u, width - left);
+        const u32 rows = std::clamp(m_area.height, 1u, height - top);
+        if (!m_readback.is_valid() || m_readback_area.width != columns || m_readback_area.height != rows) {
+            if (m_readback.is_valid())
+                m_device.destroy_texture(m_readback);
+            m_readback = m_device.create_readback_texture(static_cast<u16>(columns), static_cast<u16>(rows),
+                                                          graphics::TextureFormat::RGBA8);
+            m_readback_area = {.width = columns, .height = rows};
+        }
         if (!m_target.is_valid() || !m_readback.is_valid())
             return;
 
@@ -59,16 +67,15 @@ namespace star::rendering {
         m_render_system.draw_ids(gpu, view, viewport->projection_matrix() * viewport->view_matrix());
         m_ids = m_render_system.entities();
 
-        const u16 px = static_cast<u16>(std::min(m_pixel_x, width - 1));
-        const u16 py = static_cast<u16>(std::min(m_pixel_y, height - 1));
-
         constexpr u32 blit_view = 241;
-        gpu.blit(blit_view, m_readback, 0, 0, m_target.color_texture(0), px, py, 1, 1);
-        m_ready_frame = gpu.read_texture(m_readback, m_readback_pixel);
+        gpu.blit(blit_view, m_readback, 0, 0, m_target.color_texture(0), static_cast<u16>(left), static_cast<u16>(top),
+                 static_cast<u16>(columns), static_cast<u16>(rows));
+        m_pixels.resize(std::size_t{columns} * rows * 4);
+        m_ready_frame = gpu.read_texture(m_readback, m_pixels.data());
         m_awaiting_readback = true;
     }
 
-    std::optional<u64> PickingPass::poll() {
+    std::optional<std::vector<u64>> PickingPass::poll() {
         if (!m_awaiting_readback)
             return std::nullopt;
 
@@ -78,10 +85,19 @@ namespace star::rendering {
 
         m_awaiting_readback = false;
 
-        const u32 index = static_cast<u32>(m_readback_pixel[0]) | (static_cast<u32>(m_readback_pixel[1]) << 8) |
-                          (static_cast<u32>(m_readback_pixel[2]) << 16);
-        if (index == 0 || index > m_ids.size())
-            return u64{0};
-        return m_ids[index - 1];
+        std::vector<u32> found;
+        for (std::size_t i = 0; i < m_pixels.size(); i += 4) {
+            const u32 index = static_cast<u32>(m_pixels[i]) | (static_cast<u32>(m_pixels[i + 1]) << 8) |
+                              (static_cast<u32>(m_pixels[i + 2]) << 16);
+            if (index != 0 && index <= m_ids.size() && (found.empty() || found.back() != index))
+                found.push_back(index);
+        }
+        std::ranges::sort(found);
+        found.erase(std::ranges::unique(found).begin(), found.end());
+
+        std::vector<u64> entities;
+        for (const u32 index : found)
+            entities.push_back(m_ids[index - 1]);
+        return entities;
     }
 } // namespace star::rendering

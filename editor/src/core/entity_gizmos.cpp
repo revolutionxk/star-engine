@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "placement.hpp"
+#include "selection.hpp"
 #include "star/audio/components/sound_source.hpp"
 #include "star/ecs/components/camera.hpp"
 #include "star/ecs/components/transform.hpp"
@@ -10,6 +12,7 @@
 #include "star/math/math.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
 #include "star/rendering/components/light.hpp"
+#include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/components/reflection_probe.hpp"
 #include "star/rendering/debug_renderer.hpp"
 #include "star/resources/resource_manager.hpp"
@@ -20,6 +23,7 @@ namespace star::editor {
     constexpr Color4 VOLUME_COLOR{1.0f, 0.8f, 0.35f, 1.0f};
     constexpr Color4 PROBE_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
     constexpr Color4 SOUND_COLOR{0.45f, 0.7f, 1.0f, 1.0f};
+    constexpr Color4 SELECTED_COLOR{1.0f, 0.7f, 0.25f, 1.0f};
     constexpr f32 EYE_RADIUS = 0.15f;
 
     static void perpendicular_basis(const Vector3& n, Vector3& a, Vector3& b) {
@@ -127,26 +131,48 @@ namespace star::editor {
         debug.draw_sphere(position, decides ? sound->distance : source.distance, SOUND_COLOR, 48);
     }
 
+    static void draw_volume(const ecs::Entity& entity, const Vector3& size, const Color4& color,
+                            rendering::DebugRenderer& debug) {
+        debug.draw_box(ecs::world_position(entity) + Vector3{0.0f, size.y * 0.5f, 0.0f}, size * 0.5f,
+                       Quaternion::identity(), color);
+    }
+
     void draw_entity_gizmos(const scene::Scene& scene, const resources::ResourceManager& resources,
-                            rendering::DebugRenderer& debug, const ecs::Entity& selected) {
+                            rendering::DebugRenderer& debug, const Selection& selection) {
         scene.world().each<const components::Camera, const components::Transform>(
             [&](const ecs::Entity& entity, const components::Camera& camera, const components::Transform&) {
-                draw_camera(entity, camera, debug, entity == selected);
+                draw_camera(entity, camera, debug, selection.contains(entity));
             });
         scene.world().each<const components::Light, const components::Transform>(
             [&](const ecs::Entity& entity, const components::Light& light, const components::Transform&) {
-                draw_light(entity, light, debug, entity == selected);
+                draw_light(entity, light, debug, selection.contains(entity));
             });
-        if (const auto* source = selected.is_valid() ? selected.get<components::SoundSource>() : nullptr)
-            draw_sound(selected, *source, resources, debug);
-        if (const auto* volume = selected.is_valid() ? selected.get<components::IndirectLightVolume>() : nullptr)
-            debug.draw_box(ecs::world_position(selected) + Vector3{0.0f, volume->size.y * 0.5f, 0.0f},
-                           volume->size * 0.5f, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, VOLUME_COLOR);
-        if (const auto* probe = selected.is_valid() ? selected.get<components::ReflectionProbe>() : nullptr) {
-            const Vector3 floor = ecs::world_position(selected);
-            debug.draw_box(floor + Vector3{0.0f, probe->size.y * 0.5f, 0.0f}, probe->size * 0.5f,
-                           Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, PROBE_COLOR);
-            debug.draw_sphere(floor + Vector3{0.0f, probe->height, 0.0f}, EYE_RADIUS, PROBE_COLOR);
+        for (const auto& entity : selection.entities()) {
+            if (const auto* source = entity.get<components::SoundSource>())
+                draw_sound(entity, *source, resources, debug);
+            if (const auto* volume = entity.get<components::IndirectLightVolume>())
+                draw_volume(entity, volume->size, VOLUME_COLOR, debug);
+            if (const auto* probe = entity.get<components::ReflectionProbe>()) {
+                draw_volume(entity, probe->size, PROBE_COLOR, debug);
+                debug.draw_sphere(ecs::world_position(entity) + Vector3{0.0f, probe->height, 0.0f}, EYE_RADIUS,
+                                  PROBE_COLOR);
+            }
+        }
+    }
+
+    void draw_selected_bounds(const Selection& selection, const resources::ResourceManager& resources,
+                              rendering::DebugRenderer& debug) {
+        const auto selected = selection.entities();
+        if (selected.size() < 2)
+            return;
+        for (const auto& entity : selected) {
+            const auto* renderer = entity.get<components::MeshRenderer>();
+            const auto* mesh = renderer ? resources.get(renderer->mesh) : nullptr;
+            const auto bounds = mesh ? mesh->bounds : bounds_of(entity, resources);
+            const auto place =
+                mesh ? components::Transform::from_matrix(ecs::world_matrix(entity)) : components::Transform{};
+            const Vector3 center = place.position + place.rotation * (bounds.center() * place.scale);
+            debug.draw_box(center, bounds.half_extents() * place.scale, place.rotation, SELECTED_COLOR);
         }
     }
 } // namespace star::editor

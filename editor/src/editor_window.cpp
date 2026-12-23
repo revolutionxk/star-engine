@@ -553,20 +553,29 @@ namespace star::editor {
     }
 
     void EditorWindow::duplicate_selection() {
-        const auto selected = m_selection.entity();
-        if (!selected.is_valid())
+        const auto selected = m_selection.topmost();
+        if (selected.empty())
             return;
-        auto command = std::make_unique<DuplicateEntityCommand>(scene().world(), selected,
-                                                                "Duplicate " + std::string{selected.name()});
-        const auto* copy = command.get();
-        m_commands.push(std::move(command));
-        m_selection.select(copy->created());
+        std::vector<ecs::Entity> copies;
+        const auto label = "Duplicate " + title_of(selected);
+        m_commands.group(label, [&] {
+            for (const auto& entity : selected) {
+                auto command = std::make_unique<DuplicateEntityCommand>(scene().world(), entity, label);
+                const auto* copy = command.get();
+                m_commands.push(std::move(command));
+                copies.push_back(copy->created());
+            }
+        });
+        m_selection.select(std::move(copies));
     }
 
     void EditorWindow::delete_selection() {
-        if (const auto selected = m_selection.entity(); selected.is_valid())
-            m_commands.push(std::make_unique<DestroyEntityCommand>(scene().world(), selected,
-                                                                   "Delete " + std::string{selected.name()}));
+        const auto selected = m_selection.topmost();
+        const auto label = "Delete " + title_of(selected);
+        m_commands.group(label, [&] {
+            for (const auto& entity : selected)
+                m_commands.push(std::make_unique<DestroyEntityCommand>(scene().world(), entity, label));
+        });
     }
 
     bool EditorWindow::can_leave_scene() {

@@ -261,8 +261,6 @@ namespace star::editor {
 
         m_camera.update(delta_time, m_preferences);
         m_editor.set_creation_point(m_camera.point_ahead());
-        if (const auto picked = m_picking->poll())
-            m_editor.selection().select(m_editor.scene().world().entity(*picked));
 
         auto& renderer = m_editor.renderer();
         renderer.view(m_scene_view)->enabled = m_scene->is_visible();
@@ -331,19 +329,21 @@ namespace star::editor {
         auto& debug = m_editor.renderer().debug();
         if (m_preferences.show_grid)
             debug.draw_grid({});
-        const auto selected = m_editor.selection().entity();
+        const auto& selection = m_editor.selection();
         auto& overlays = m_editor.renderer().overlays();
         m_editor.simulation().overlay().draw(overlays);
         if (m_preferences.show_colliders) {
             overlays.use_layer(rendering::DebugLayer::SeenThrough);
             m_collider_view.draw_all(m_editor.scene().world(), m_editor.resources(), overlays);
-        } else if (selected.is_valid()) {
+        } else {
             debug.use_layer(rendering::DebugLayer::SeenThrough);
-            m_collider_view.draw(selected, m_editor.resources(), debug);
+            for (const auto& entity : selection.entities())
+                m_collider_view.draw(entity, m_editor.resources(), debug);
             debug.use_layer(rendering::DebugLayer::InScene);
         }
         if (m_preferences.show_outlines)
-            draw_entity_gizmos(m_editor.scene(), m_editor.resources(), debug, selected);
+            draw_entity_gizmos(m_editor.scene(), m_editor.resources(), debug, selection);
+        draw_selected_bounds(selection, m_editor.resources(), debug);
     }
 
     void EditorUi::on_imgui_init() {

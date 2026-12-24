@@ -1,0 +1,1580 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 3.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": -0.3318606833692001,
+            "y": 0.2273322201015467,
+            "z": 0.08274216140661582,
+            "w": 0.9117797339616576
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Floor.starmat",
+            "uuid": "93d28e7b267d2f56d4d06dd12df3a5d7"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -0.5,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 120.0,
+            "y": 0.5,
+            "z": 120.0
+          }
+        }
+      },
+      "name": "Ground"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.55,
+            "z": -38.0
+          },
+          "scale": {
+            "x": 4.0,
+            "y": 0.2,
+            "z": 5.5
+          },
+          "rotation": {
+            "x": 0.12186934340514748,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 0.992546151641322
+          }
+        }
+      },
+      "name": "Jump"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.55,
+            "z": -64.0
+          },
+          "scale": {
+            "x": 4.0,
+            "y": 0.2,
+            "z": 5.5
+          },
+          "rotation": {
+            "x": -0.12186934340514748,
+            "y": -0.0,
+            "z": -0.0,
+            "w": 0.992546151641322
+          }
+        }
+      },
+      "name": "Landing"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 42.0,
+            "y": 2.4,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 10.0,
+            "y": 0.25,
+            "z": 34.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.1908089953765448,
+            "w": 0.981627183447664
+          }
+        }
+      },
+      "name": "Bank"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": -70.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 0.5,
+            "y": 1.0,
+            "z": 60.0
+          }
+        }
+      },
+      "name": "Wall west"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 1.0,
+            "z": -100.0
+          },
+          "scale": {
+            "x": 70.0,
+            "y": 1.0,
+            "z": 0.5
+          }
+        }
+      },
+      "name": "Wall north"
+    },
+    {
+      "components": {
+        "Transform": {}
+      },
+      "name": "Bumps",
+      "children": [
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.0,
+                "y": 0.0,
+                "z": -10.0
+              },
+              "scale": {
+                "x": 3.2,
+                "y": 0.1,
+                "z": 0.35
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+              }
+            }
+          },
+          "name": "Bump 0"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.0,
+                "y": 0.0,
+                "z": -13.2
+              },
+              "scale": {
+                "x": 3.2,
+                "y": 0.1,
+                "z": 0.35
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+              }
+            }
+          },
+          "name": "Bump 1"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.0,
+                "y": 0.0,
+                "z": -16.4
+              },
+              "scale": {
+                "x": 3.2,
+                "y": 0.1,
+                "z": 0.35
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+              }
+            }
+          },
+          "name": "Bump 2"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.0,
+                "y": 0.0,
+                "z": -19.6
+              },
+              "scale": {
+                "x": 3.2,
+                "y": 0.1,
+                "z": 0.35
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+              }
+            }
+          },
+          "name": "Bump 3"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.0,
+                "y": 0.0,
+                "z": -22.8
+              },
+              "scale": {
+                "x": 3.2,
+                "y": 0.1,
+                "z": 0.35
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+              }
+            }
+          },
+          "name": "Bump 4"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.0,
+                "y": 0.0,
+                "z": -26.0
+              },
+              "scale": {
+                "x": 3.2,
+                "y": 0.1,
+                "z": 0.35
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+              }
+            }
+          },
+          "name": "Bump 5"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.0,
+                "y": 0.0,
+                "z": -29.200000000000003
+              },
+              "scale": {
+                "x": 3.2,
+                "y": 0.1,
+                "z": 0.35
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+              }
+            }
+          },
+          "name": "Bump 6"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.0,
+                "y": 0.0,
+                "z": -32.400000000000006
+              },
+              "scale": {
+                "x": 3.2,
+                "y": 0.1,
+                "z": 0.35
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+              }
+            }
+          },
+          "name": "Bump 7"
+        }
+      ]
+    },
+    {
+      "components": {
+        "Transform": {}
+      },
+      "name": "Crates",
+      "children": [
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -21.0,
+                "y": 0.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 1"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -19.939999999999998,
+                "y": 0.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 2"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.88,
+                "y": 0.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 3"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -17.82,
+                "y": 0.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 4"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -16.759999999999998,
+                "y": 0.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 5"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -20.47,
+                "y": 1.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 6"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -19.41,
+                "y": 1.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 7"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.35,
+                "y": 1.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 8"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -17.29,
+                "y": 1.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 9"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -19.939999999999998,
+                "y": 2.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 10"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.88,
+                "y": 2.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 11"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -17.82,
+                "y": 2.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 12"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -19.41,
+                "y": 3.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 13"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -18.35,
+                "y": 3.5,
+                "z": -58.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 35.0
+            }
+          },
+          "name": "Crate 14"
+        }
+      ]
+    },
+    {
+      "components": {
+        "Vehicle": {
+          "torque": 420.0,
+          "low_weight": 0.45
+        },
+        "RigidBody": {
+          "motion": "Dynamic",
+          "mass": 1200.0
+        },
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 0.8,
+            "y": 0.3,
+            "z": 2.05
+          },
+          "center": {
+            "x": 0.0,
+            "y": 0.12,
+            "z": 0.0
+          },
+          "friction": 0.4
+        },
+        "Driver": {
+          "Eyes": "../Main Camera"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.9,
+            "z": 20.0
+          }
+        }
+      },
+      "name": "Car",
+      "children": [
+        {
+          "components": {
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Red.starmat",
+                "uuid": "502b7f4cb62defe66cc6800225dfc761"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.12,
+                "z": 0.0
+              },
+              "scale": {
+                "x": 0.8,
+                "y": 0.3,
+                "z": 2.05
+              }
+            }
+          },
+          "name": "Body"
+        },
+        {
+          "components": {
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Glass.starmat",
+                "uuid": "790722c7e4a95349f1a1927c29910a63"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.66,
+                "z": 0.25
+              },
+              "scale": {
+                "x": 0.68,
+                "y": 0.26,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Cabin"
+        },
+        {
+          "components": {
+            "Wheel": {
+              "radius": 0.36,
+              "width": 0.26,
+              "drives": false,
+              "steers": 34.0,
+              "has_hand_brake": false,
+              "travel": 0.34
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "material": {
+                "name": "Assets/Materials/Dark.starmat",
+                "uuid": "651bb824af47b6b5b809d01d0d88b9eb"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -0.94,
+                "y": -0.36,
+                "z": -1.3
+              },
+              "scale": {
+                "x": 0.15,
+                "y": 0.36,
+                "z": 0.36
+              }
+            }
+          },
+          "name": "Front left",
+          "children": [
+            {
+              "components": {
+                "MeshRenderer": {
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "material": {
+                    "name": "Assets/Materials/White.starmat",
+                    "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+                  }
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.02,
+                    "y": 0.12,
+                    "z": 0.62
+                  }
+                }
+              },
+              "name": "Hub"
+            }
+          ]
+        },
+        {
+          "components": {
+            "Wheel": {
+              "radius": 0.36,
+              "width": 0.26,
+              "drives": false,
+              "steers": 34.0,
+              "has_hand_brake": false,
+              "travel": 0.34
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "material": {
+                "name": "Assets/Materials/Dark.starmat",
+                "uuid": "651bb824af47b6b5b809d01d0d88b9eb"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 0.94,
+                "y": -0.36,
+                "z": -1.3
+              },
+              "scale": {
+                "x": 0.15,
+                "y": 0.36,
+                "z": 0.36
+              }
+            }
+          },
+          "name": "Front right",
+          "children": [
+            {
+              "components": {
+                "MeshRenderer": {
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "material": {
+                    "name": "Assets/Materials/White.starmat",
+                    "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+                  }
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.02,
+                    "y": 0.12,
+                    "z": 0.62
+                  }
+                }
+              },
+              "name": "Hub"
+            }
+          ]
+        },
+        {
+          "components": {
+            "Wheel": {
+              "radius": 0.36,
+              "width": 0.26,
+              "drives": true,
+              "steers": 0.0,
+              "has_hand_brake": true,
+              "travel": 0.34
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "material": {
+                "name": "Assets/Materials/Dark.starmat",
+                "uuid": "651bb824af47b6b5b809d01d0d88b9eb"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -0.94,
+                "y": -0.36,
+                "z": 1.3
+              },
+              "scale": {
+                "x": 0.15,
+                "y": 0.36,
+                "z": 0.36
+              }
+            }
+          },
+          "name": "Back left",
+          "children": [
+            {
+              "components": {
+                "MeshRenderer": {
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "material": {
+                    "name": "Assets/Materials/White.starmat",
+                    "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+                  }
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.02,
+                    "y": 0.12,
+                    "z": 0.62
+                  }
+                }
+              },
+              "name": "Hub"
+            }
+          ]
+        },
+        {
+          "components": {
+            "Wheel": {
+              "radius": 0.36,
+              "width": 0.26,
+              "drives": true,
+              "steers": 0.0,
+              "has_hand_brake": true,
+              "travel": 0.34
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "material": {
+                "name": "Assets/Materials/Dark.starmat",
+                "uuid": "651bb824af47b6b5b809d01d0d88b9eb"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 0.94,
+                "y": -0.36,
+                "z": 1.3
+              },
+              "scale": {
+                "x": 0.15,
+                "y": 0.36,
+                "z": 0.36
+              }
+            }
+          },
+          "name": "Back right",
+          "children": [
+            {
+              "components": {
+                "MeshRenderer": {
+                  "mesh": {
+                    "name": "__default_cube"
+                  },
+                  "material": {
+                    "name": "Assets/Materials/White.starmat",
+                    "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+                  }
+                },
+                "Transform": {
+                  "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  },
+                  "scale": {
+                    "x": 1.02,
+                    "y": 0.12,
+                    "z": 0.62
+                  }
+                }
+              },
+              "name": "Hub"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "components": {
+        "Camera": {
+          "aspect_ratio": 1.7777777910232544,
+          "far_plane": 1000.0,
+          "fov_y": 65.0,
+          "near_plane": 0.1
+        },
+        "PrimaryCamera": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 3.2,
+            "z": 27.5
+          },
+          "rotation": {
+            "x": -0.08715574274765817,
+            "y": -0.0,
+            "z": -0.0,
+            "w": 0.9961946980917455
+          }
+        }
+      },
+      "name": "Main Camera"
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Driving",
+  "version": 4
+}

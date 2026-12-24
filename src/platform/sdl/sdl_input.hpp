@@ -72,7 +72,7 @@ namespace star::platform::sdl {
         Vector2 m_mouse_position{};
         std::vector<Touch> m_touches;
         bool m_was_touch_used_last;
-        Vector2 m_last_mouse_position{};
+        Vector2 m_mouse_moved{};
 
         EventDispatcher<KeyEvent> m_key_dispatcher;
         EventDispatcher<MouseButtonEvent> m_mouse_button_dispatcher;

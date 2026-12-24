@@ -49,7 +49,7 @@ namespace star::platform::sdl {
     }
 
     Vector2 SDLInput::mouse_delta() const {
-        return m_mouse_position - m_last_mouse_position;
+        return m_mouse_moved;
     }
 
     const std::vector<Touch>& SDLInput::touches() const {
@@ -143,7 +143,7 @@ namespace star::platform::sdl {
 
         m_held.begin_frame();
         m_gamepads.begin_frame();
-        m_last_mouse_position = m_mouse_position;
+        m_mouse_moved = {};
     }
 
     KeyEvent SDLInput::key_event(const SDL_KeyboardEvent& event, const KeyCode key, const InputAction action) {
@@ -266,6 +266,7 @@ namespace star::platform::sdl {
 
             case SDL_EVENT_MOUSE_MOTION: {
                 m_mouse_position = {static_cast<f32>(event.motion.x), static_cast<f32>(event.motion.y)};
+                m_mouse_moved = m_mouse_moved + Vector2{event.motion.xrel, event.motion.yrel};
 
                 MouseMoveEvent move_event{};
                 move_event.position = m_mouse_position;

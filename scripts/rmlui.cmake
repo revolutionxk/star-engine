@@ -16,7 +16,7 @@ file(WRITE "${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/lunasvg-config.cmake" "set(lunas
 FetchContent_Declare(
         rmlui
         GIT_REPOSITORY https://github.com/revolutionxk/RmlUi.git
-        GIT_TAG 6.3-star.2
+        GIT_TAG 6.3-star.3
         GIT_SHALLOW TRUE
 )
 

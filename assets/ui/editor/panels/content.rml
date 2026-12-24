@@ -1,16 +1,19 @@
 <div class="bar">
-	<div class="crumbs"><span data-for="crumb, i : crumbs"><span class="crumb-gap" data-if="i > 0">/</span><span class="crumb" data-class-last="i == crumbs.size - 1" data-event-click="go_to(i)">{{crumb}}</span></span></div>
+	<div class="crumbs"><span data-for="crumb, i : crumbs"><span class="crumb-gap" data-if="i > 0">/</span><span class="crumb" data-class-last="i == crumbs.size - 1" data-event-dragdrop="drop_on_crumb(i)" data-event-click="go_to(i)">{{crumb}}</span></span></div>
 	<div class="grow"/>
 	<input type="text" class="search short" placeholder="Search this folder" data-value="search"/>
+	<div class="tool" tip="Create a file or a folder" data-event-click="create()"><svg src="/icons/plus.svg"/></div>
 </div>
 <div class="hint" data-if="hint != ''">{{hint}}</div>
-<div class="shelf" data-event-dragdrop="drop()">
-	<div class="asset" data-for="item, i : items" data-class-selected="item.name == selected" data-attr-asset="item.asset" data-attr-tip="item.name" data-event-mousedown="press(i, ev.button)" data-event-click="select(i)" data-event-dblclick="open(i)">
+<div class="shelf" data-event-mousedown="press_empty(ev.button)" data-event-dragdrop="drop()">
+	<div class="asset" data-for="item, i : items" data-class-selected="item.name == selected" data-attr-asset="item.asset" data-attr-tip="item.name" data-event-mousedown="press(i, ev.button)" data-event-click="select(i)" data-event-dblclick="open(i)" data-event-dragdrop="drop_on(i)">
 		<div class="thumb">
-			<svg data-if="item.look == '' && item.picture == ''" data-attr-src="item.icon" data-attr-class="item.color"/>
+			<svg data-if="item.look == '' && item.picture == '' && item.shot == ''" data-attr-src="item.icon" data-attr-class="item.color"/>
 			<div class="ball" data-if="item.look != ''" data-style-decorator="item.look != '' ? item.look : 'none'"/>
 			<img data-if="item.picture != ''" data-attr-src="item.picture"/>
+			<img class="shot" data-if="item.shot != ''" data-attr-src="item.shot"/>
 		</div>
 		<div class="file">{{item.label}}</div>
 	</div>
+	<input type="text" class="rename" data-class-open="is_renaming" data-value="new_name" data-event-keydown="rename_key(ev.key_identifier)" data-event-blur="rename_done()"/>
 </div>

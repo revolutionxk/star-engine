@@ -67,6 +67,7 @@ namespace star::pictures {
 
         resources::ResourceManager resources{*device};
         resources.work_with(jobs);
+        resources.compile_programs();
         resources.set_asset_root(project);
         scene::Scene scene{"Picture"};
         const auto file = project / "Assets" / "Scenes" / (scene_name + ".starscene");

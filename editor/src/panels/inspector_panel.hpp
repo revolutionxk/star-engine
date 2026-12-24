@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "../studio/preview.hpp"
 #include "../ui/panel.hpp"
 #include "../ui/properties.hpp"
 #include "star/core/handle.hpp"
@@ -24,7 +25,7 @@ namespace star::editor {
         InspectorPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors,
                        ScriptSheet& scripts)
             : Panel("Inspector", "sliders-horizontal"), m_editor(editor), m_popups(popups), m_scripts(scripts),
-              m_sheet(instancer, popups, colors) {}
+              m_sheet(instancer, popups, colors), m_preview(editor, popups, "inspector") {}
 
         [[nodiscard]] std::string view() const override {
             return "inspector";
@@ -32,6 +33,10 @@ namespace star::editor {
 
         void show_in(ui::Model& model) override;
         void update(f32 delta_time) override;
+
+        void draw(const rendering::RenderContext& ctx) {
+            m_preview.draw(ctx);
+        }
 
       private:
         struct Subject {
@@ -60,6 +65,8 @@ namespace star::editor {
         [[nodiscard]] PropertyOwner owner_of(reflection::TypeId type) const;
         void show_entities();
         void show_name();
+        void show_model(const std::string& name);
+        void update_preview(f32 delta_time);
         void show_material(const std::string& name);
         void show_sound(const std::string& name);
         void add_component(const reflection::RuntimeTypeInfo& type);
@@ -94,6 +101,10 @@ namespace star::editor {
         Popups& m_popups;
         ScriptSheet& m_scripts;
         PropertySheet m_sheet;
+        Preview m_preview;
+        std::filesystem::path m_previewed;
+        std::string m_worn;
+        f32 m_since_worn{0.0f};
         Subject m_subject;
         std::vector<ecs::Entity> m_entities;
         EditSession m_session;
@@ -109,5 +120,6 @@ namespace star::editor {
         ui::Value<std::string> m_color;
         ui::Value<int> m_name_key{0};
         ui::Value<bool> m_is_heard{false};
+        ui::Value<std::string> m_action;
     };
 } // namespace star::editor

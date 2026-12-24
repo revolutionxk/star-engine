@@ -1,0 +1,11 @@
+<template name="stage">
+<head></head>
+<body>
+	<div class="stage" data-if="stage_picture != '' || stage_note != ''" data-event-dragstart="stage_hold()" data-event-drag="stage_turn()" data-event-mousescroll="stage_zoom()" data-event-dblclick="stage_reset()">
+		<img data-if="stage_picture != ''" data-attr-src="stage_picture"/>
+		<div class="note" data-if="stage_note != ''">{{stage_note}}</div>
+		<div class="clip" data-if="stage_has_clips" tip="The animation shown here" data-event-click="stage_choose_clip()"><svg src="/icons/play.svg"/><span>{{stage_clip}}</span><svg class="more" src="/icons/chevron-down.svg"/></div>
+	</div>
+	<div class="facts" data-if="stage_facts.size > 0"><div class="fact" data-for="fact : stage_facts"><span>{{fact.name}}</span><span class="value">{{fact.value}}</span></div></div>
+</body>
+</template>

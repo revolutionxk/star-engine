@@ -12,6 +12,12 @@ namespace star::resources {
         return name.starts_with("__");
     }
 
+    std::optional<std::string> moved_name(const std::string& name, const std::string& from, const std::string& to) {
+        const bool is_inside = name.starts_with(from) &&
+                               (name.size() == from.size() || name[from.size()] == '/' || name[from.size()] == '#');
+        return is_inside && !from.empty() ? std::optional{to + name.substr(from.size())} : std::nullopt;
+    }
+
     void to_json(nlohmann::json& j, const AssetId& id) {
         j = nlohmann::json::object();
         if (!id.name.empty())

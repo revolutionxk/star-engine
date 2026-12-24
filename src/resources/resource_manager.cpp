@@ -73,8 +73,8 @@ namespace star::resources {
                 m_device.destroy_shader(program);
     }
 
-    void ResourceManager::work_with(JobSystem& jobs) {
-        m_jobs = &jobs;
+    void ResourceManager::compile_programs() {
+        auto& jobs = *m_jobs;
         std::set<const u8*> seen;
         std::vector<std::span<const u8>> code;
         const auto add = [&](const BuiltinShader shader) {
@@ -159,6 +159,13 @@ namespace star::resources {
 
     void ResourceManager::release_asset_cache() const {
         m_asset_source->release_cache();
+    }
+
+    void ResourceManager::follow_moved_file(const std::string& from, const std::string& to) {
+        m_asset_source->follow_moved_file(from, to);
+        const auto follow = [&](auto&... assets) { (assets.follow_moved_file(from, to), ...); };
+        follow(m_materials, m_meshes, m_rigs, m_animation_graphs, m_sounds, m_sound_clips, m_terrains, m_textures,
+               m_shaders);
     }
 
     template<Asset T, typename Load>

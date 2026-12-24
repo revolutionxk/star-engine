@@ -39,13 +39,28 @@ namespace star::resources {
             if (!slot)
                 return std::nullopt;
 
-            m_by_name.erase(slot->name_key);
+            if (const auto it = m_by_name.find(slot->name_key); it != m_by_name.end() && it->second == handle.id)
+                m_by_name.erase(it);
             if (const auto it = m_by_uuid.find(slot->uuid_key); it != m_by_uuid.end() && it->second == handle.id)
                 m_by_uuid.erase(it);
             m_free.push_back(handle.id);
             ++slot->generation;
             slot->id = {};
             return std::exchange(slot->asset, std::nullopt);
+        }
+
+        void follow_moved_file(const std::string& from, const std::string& to) {
+            for (u32 index = 0; index < m_slots.size(); ++index) {
+                Slot& slot = m_slots[index];
+                auto name = slot.asset ? moved_name(slot.id.name, from, to) : std::nullopt;
+                if (!name)
+                    continue;
+                if (const auto it = m_by_name.find(slot.name_key); it != m_by_name.end() && it->second == index)
+                    m_by_name.erase(it);
+                slot.name_key.replace(0, slot.id.name.size(), *name);
+                slot.id.name = std::move(*name);
+                m_by_name[slot.name_key] = index;
+            }
         }
 
         [[nodiscard]] T* get(const Handle<T> handle) noexcept {

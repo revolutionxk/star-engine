@@ -228,7 +228,7 @@ namespace star::rendering {
 
         viewport.set_taa_enabled(m_post_settings.enabled && m_post_settings.taa_enabled);
         viewport.update_temporal();
-        publish_targets(viewport);
+        viewport.publish_targets();
     }
 
     void Renderer::draw_reflections(const FrameContext& frame, graphics::DeviceContext& context) {
@@ -246,21 +246,11 @@ namespace star::rendering {
         face_frame.quality.shadows = std::min(m_quality.shadows, Detail::Low);
         face->allocate();
         face->update_temporal();
-        publish_targets(*face);
+        face->publish_targets();
         m_render_system->begin_view(*face);
         m_graph.execute(PassScope::PerView, face_frame, context, LAST_SCENE_PRIORITY);
         probes->keep_face({face_frame, context, frame.views.acquire("ReflectionFace")});
         m_post_settings = settings;
-    }
-
-    void Renderer::publish_targets(Viewport& viewport) {
-        auto& res = viewport.resources();
-        res.begin_frame();
-        res.publish(resource_names::HDR, viewport.hdr_color_texture());
-        res.publish(resource_names::LIT, viewport.hdr_color_texture());
-        res.publish(resource_names::NORMAL, viewport.hdr_normal_texture());
-        res.publish(resource_names::VELOCITY, viewport.hdr_velocity_texture());
-        res.publish(resource_names::DEPTH, viewport.hdr_depth_texture());
     }
 
     ViewId Renderer::add_view(const RenderView& view) {

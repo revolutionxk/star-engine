@@ -25,6 +25,7 @@
 #include "../panels/metrics_panel.hpp"
 #include "../panels/rendering_panel.hpp"
 #include "../panels/scene_panel.hpp"
+#include "../studio/studio_pass.hpp"
 #include "create_menu.hpp"
 #include "layouts.hpp"
 #include "star/application/application.hpp"
@@ -97,6 +98,8 @@ namespace star::editor {
         m_opening = std::make_unique<OpeningSheet>(model("opening"), m_editor, *m_popups);
         m_palette = std::make_unique<Palette>(model("palette"), m_editor, *m_popups, menus());
         m_scripts = std::make_unique<ScriptSheet>(model("script"), m_editor, *m_popups);
+        m_import = std::make_unique<ImportSheet>(model("import"), m_editor, *m_popups);
+        m_thumbnails = std::make_unique<Thumbnails>(m_editor);
         m_top_bar->on_find([this] { m_palette->open(); });
         m_dock = std::make_unique<Dock>(m_editor.ui(), *m_canvas, *m_popups);
     }
@@ -109,9 +112,9 @@ namespace star::editor {
         m_dock->add<HierarchyPanel>(m_editor, *m_popups);
         m_scene = &m_dock->add<ScenePanel>(m_editor, *m_picking, *m_popups, m_preferences, m_camera);
         m_game = &m_dock->add<GamePanel>(device);
-        m_dock->add<ContentPanel>(m_editor, *m_popups);
+        m_dock->add<ContentPanel>(m_editor, *m_popups, *m_scripts, *m_thumbnails);
         m_dock->add<ConsolePanel>(*m_popups);
-        m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors, *m_scripts);
+        m_inspector = &m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors, *m_scripts);
         m_dock->add<RenderingPanel>(m_editor, m_properties, *m_popups, *m_colors);
         m_dock->add<MetricsPanel>(m_editor);
         m_dock->add<GpuPanel>(m_editor);
@@ -123,6 +126,11 @@ namespace star::editor {
                                           .draw_debug = true});
         m_game_view = renderer.add_view({.viewport = &m_game->viewport()});
         m_editor.ui().game().show_on(&m_game->viewport());
+        renderer.add_pass(std::make_unique<StudioPass>([this](const rendering::RenderContext& ctx) {
+            m_thumbnails->draw(ctx);
+            m_inspector->draw(ctx);
+            m_import->draw(ctx);
+        }));
     }
 
     void EditorUi::listen() {
@@ -147,6 +155,8 @@ namespace star::editor {
             m_graph->open(opened.asset);
             m_dock->show(*m_graph);
         });
+
+        events.subscribe<ModelOffered>([this](const ModelOffered& offered) { m_import->open(offered.file); });
 
         m_shortcut_listener = input().add_key_listener(
             [this](const platform::KeyEvent& event) { return on_shortcut(event); }, SHORTCUT_PRIORITY);
@@ -185,6 +195,7 @@ namespace star::editor {
         input().remove_mouse_button_listener(m_click_listener);
         m_input.shutdown();
 
+        m_editor.renderer().remove_pass("Studio");
         m_editor.renderer().remove_view(m_scene_view);
         m_editor.renderer().remove_view(m_game_view);
         auto& ui = m_editor.ui();
@@ -192,6 +203,8 @@ namespace star::editor {
         if (m_canvas)
             ui.destroy_canvas(*std::exchange(m_canvas, nullptr));
         m_dock.reset();
+        m_import.reset();
+        m_thumbnails.reset();
     }
 
     Panel* EditorUi::focused_panel() const {
@@ -247,6 +260,8 @@ namespace star::editor {
         m_projects->update();
         m_build->update();
         m_opening->update(delta_time);
+        m_import->update(delta_time);
+        m_thumbnails->update(delta_time);
         m_palette->update();
         if (const auto folder = m_editor.take_project_folder())
             m_projects->set_folder(*folder);

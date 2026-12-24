@@ -1,6 +1,7 @@
 #include "star/resources/source/project_asset_source.hpp"
 
 #include <algorithm>
+#include <ranges>
 
 #include "star/core/json_file.hpp"
 #include "star/project/project.hpp"
@@ -53,6 +54,13 @@ namespace star::resources {
             for (const auto& part : meta->parts)
                 m_names[asset_part_uuid(meta->uuid, part)] = name + part;
         }
+    }
+
+    void ProjectAssetSource::follow_moved_file(const std::string& from, const std::string& to) {
+        const std::lock_guard lock{m_names_mutex};
+        for (auto& name : m_names | std::views::values)
+            if (auto moved = moved_name(name, from, to))
+                name = std::move(*moved);
     }
 
     std::optional<AssetId> ProjectAssetSource::resolve(const AssetId& id) {

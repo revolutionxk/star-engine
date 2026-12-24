@@ -1,0 +1,8 @@
+<h2>Import {{name}}</h2>
+<p class="soft">It is copied to {{folder}}</p>
+<div class="look"><template src="stage"/></div>
+<div class="choice" data-event-click="toggle_placed()"><span>Also put it in the scene</span><div class="toggle" data-class-on="is_placed"><div class="knob"/></div></div>
+<div class="foot">
+	<button data-event-click="close()">Cancel</button>
+	<button class="primary" data-event-click="import()">Import</button>
+</div>

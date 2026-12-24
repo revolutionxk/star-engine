@@ -8,6 +8,7 @@
 	<link type="text/rcss" href="panels.rcss"/>
 	<link type="text/rcss" href="popups.rcss"/>
 	<link type="text/template" href="templates/sections.rml"/>
+	<link type="text/template" href="templates/stage.rml"/>
 </head>
 <body>
 	<div id="topbar" data-model="shell">

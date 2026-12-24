@@ -54,9 +54,14 @@ namespace star::resources {
         void set_asset_root(std::filesystem::path root);
         void set_asset_source(std::unique_ptr<AssetSource> source);
         void release_asset_cache() const;
+        void follow_moved_file(const std::string& from, const std::string& to);
         void set_largest_texture(u32 side);
 
-        void work_with(JobSystem& jobs);
+        void work_with(JobSystem& jobs) noexcept {
+            m_jobs = &jobs;
+        }
+
+        void compile_programs();
 
         [[nodiscard]] bool are_programs_ready() const noexcept {
             return *m_programs_on_the_way == 0;

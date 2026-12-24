@@ -7,9 +7,11 @@
 #include "../core/editor_input_manager.hpp"
 #include "../core/preferences.hpp"
 #include "../core/scene_camera.hpp"
+#include "../studio/thumbnails.hpp"
 #include "build_sheet.hpp"
 #include "color_picker.hpp"
 #include "dock.hpp"
+#include "import_sheet.hpp"
 #include "opening_sheet.hpp"
 #include "palette.hpp"
 #include "popups.hpp"
@@ -40,6 +42,7 @@ namespace star::editor {
     class EditorWindow;
     class GamePanel;
     class GraphPanel;
+    class InspectorPanel;
     class ScenePanel;
 
     class EditorUi final : public application::Layer {
@@ -101,12 +104,15 @@ namespace star::editor {
         std::unique_ptr<BuildSheet> m_build;
         std::unique_ptr<OpeningSheet> m_opening;
         std::unique_ptr<ScriptSheet> m_scripts;
+        std::unique_ptr<ImportSheet> m_import;
+        std::unique_ptr<Thumbnails> m_thumbnails;
         std::unique_ptr<Palette> m_palette;
         std::unique_ptr<application::GraphicsMenu> m_graphics;
         std::unique_ptr<SettingsWindow> m_settings;
         ScenePanel* m_scene{nullptr};
         GamePanel* m_game{nullptr};
         GraphPanel* m_graph{nullptr};
+        InspectorPanel* m_inspector{nullptr};
 
         SceneCamera m_camera;
         rendering::ViewId m_scene_view{rendering::INVALID_VIEW};

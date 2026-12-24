@@ -9,9 +9,11 @@
 	<button data-class-disabled="!is_changed" tip="Save the changes of this entity in the prefab, for every copy" data-event-click="apply_prefab()">Apply</button>
 	<button data-class-disabled="!is_changed" tip="Go back to what the prefab has" data-event-click="revert_prefab()">Revert</button>
 </div>
-<div class="bar" data-if="kind != ''"><input type="text" class="search" placeholder="Search properties" data-value="search"/></div>
+<div class="bar" data-if="kind != '' && kind != 'asset'"><input type="text" class="search" placeholder="Search properties" data-value="search"/></div>
 <div class="scroll" data-if="kind != ''">
+	<template src="stage"/>
 	<template src="sections"/>
+	<button class="wide primary" data-if="kind == 'asset'" data-event-click="open_asset()">{{action}}</button>
 	<button class="wide" data-if="kind == 'entity' || kind == 'entities'" data-event-click="add_component()">Add component</button>
 	<button class="wide primary" data-if="kind == 'material'" data-event-click="save_material()">Save material</button>
 	<button class="wide primary" data-if="kind == 'sound'" data-event-click="hear()">{{is_heard ? 'Stop' : 'Play'}}</button>

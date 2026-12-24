@@ -32,6 +32,8 @@ namespace star::resources {
 
         [[nodiscard]] virtual Result<std::vector<u8>, AssetError> read_file(const std::string& name) = 0;
 
+        virtual void follow_moved_file(const std::string& /*from*/, const std::string& /*to*/) {}
+
         virtual void release_cache() {}
     };
 } // namespace star::resources

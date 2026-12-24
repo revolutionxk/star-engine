@@ -12,7 +12,6 @@
 #include "star/rendering/render_target.hpp"
 
 namespace star::rendering {
-    constexpr u32 BACKGROUND = 0x303030ff;
     constexpr u32 INSPECTED_BACKGROUND = 0x0a0b0eff;
     constexpr f32 JITTERS_PER_PIXEL = 16.0f;
 
@@ -90,7 +89,7 @@ namespace star::rendering {
         const bool has_target = target && target->is_valid();
         context.set_view_framebuffer(view_id, has_target ? target->framebuffer() : Handle<graphics::Framebuffer>{});
         context.set_view_rect(view_id, 0, 0, static_cast<u16>(render_width()), static_cast<u16>(render_height()));
-        context.set_view_clear(view_id, clear, shows_light(m_mode) ? BACKGROUND : INSPECTED_BACKGROUND, 1.0f, 0);
+        context.set_view_clear(view_id, clear, shows_light(m_mode) ? m_background : INSPECTED_BACKGROUND, 1.0f, 0);
         if (m_has_camera)
             context.set_view_transform(view_id, m_view_matrix,
                                        m_taa_enabled ? m_render_projection : m_projection_matrix);
@@ -170,6 +169,15 @@ namespace star::rendering {
             return m_display_target->framebuffer();
         }
         return {};
+    }
+
+    void Viewport::publish_targets() {
+        m_resources.begin_frame();
+        m_resources.publish(resource_names::HDR, hdr_color_texture());
+        m_resources.publish(resource_names::LIT, hdr_color_texture());
+        m_resources.publish(resource_names::NORMAL, hdr_normal_texture());
+        m_resources.publish(resource_names::VELOCITY, hdr_velocity_texture());
+        m_resources.publish(resource_names::DEPTH, hdr_depth_texture());
     }
 
     void Viewport::create_scene_targets() {

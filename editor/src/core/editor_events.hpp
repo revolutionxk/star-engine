@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <tuple>
@@ -18,6 +19,16 @@ namespace star::editor {
         std::string asset;
     };
 
+    struct ModelOffered {
+        std::filesystem::path file;
+    };
+
+    struct AssetAdded {
+        std::string asset;
+    };
+
+    struct AssetMoved {};
+
     class EditorEvents {
       public:
         template<typename Event>
@@ -32,7 +43,8 @@ namespace star::editor {
 
       private:
         std::tuple<VoidEventDispatcher<SceneLoaded>, VoidEventDispatcher<PlayStarted>, VoidEventDispatcher<PlayStopped>,
-                   VoidEventDispatcher<GraphOpened>>
+                   VoidEventDispatcher<GraphOpened>, VoidEventDispatcher<ModelOffered>, VoidEventDispatcher<AssetAdded>,
+                   VoidEventDispatcher<AssetMoved>>
             m_dispatchers;
     };
 } // namespace star::editor

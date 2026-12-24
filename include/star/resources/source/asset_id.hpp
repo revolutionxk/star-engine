@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include <nlohmann/json_fwd.hpp>
@@ -39,6 +40,8 @@ namespace star::resources {
     };
 
     [[nodiscard]] bool is_builtin(const std::string& name);
+    [[nodiscard]] std::optional<std::string> moved_name(const std::string& name, const std::string& from,
+                                                        const std::string& to);
 
     void to_json(nlohmann::json& j, const AssetId& id);
     void from_json(const nlohmann::json& j, AssetId& id);

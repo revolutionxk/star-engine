@@ -72,6 +72,7 @@ namespace star::application {
 
         m_resources = std::make_unique<resources::ResourceManager>(*m_device);
         m_resources->work_with(app.jobs());
+        m_resources->compile_programs();
         m_scene_extractor.set_resource_manager(m_resources.get());
         m_renderer = std::make_unique<rendering::Renderer>(*m_device, *m_resources, app.jobs());
         m_scenes = std::make_unique<scene::SceneManager>();

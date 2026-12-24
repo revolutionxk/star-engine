@@ -101,8 +101,16 @@ namespace star::editor {
 
         void load_model(const std::filesystem::path& path, ModelReady ready);
         void import_model(const std::filesystem::path& path, const ecs::Entity& parent = {});
+        void keep_model(const std::filesystem::path& path);
+        void offer_model(const std::filesystem::path& path);
         void load_environment(const std::filesystem::path& path);
         [[nodiscard]] std::vector<std::string> imports_in_flight() const;
+
+        void set_import_folder(std::string folder) {
+            m_import_folder = std::move(folder);
+        }
+
+        [[nodiscard]] std::string import_folder(std::string_view usual) const;
 
         bool create_project(const std::filesystem::path& parent_dir, std::string_view name);
         bool open_project(const std::filesystem::path& path);
@@ -112,6 +120,7 @@ namespace star::editor {
         bool open_scene(const std::filesystem::path& path);
         void import_file(const std::filesystem::path& path);
         void open_asset(const std::filesystem::path& path);
+        void follow_moved_file(const std::filesystem::path& from, const std::filesystem::path& to);
         void capture_frame();
 
         void create(const Preset& preset, const ecs::Entity& parent);
@@ -199,6 +208,7 @@ namespace star::editor {
         bool save_prefab();
         [[nodiscard]] bool is_editing_prefab() const;
         void remember_scene(const std::filesystem::path& path);
+        [[nodiscard]] std::expected<std::string, std::string> bring_model(const std::filesystem::path& path) const;
         void collect_file_requests();
         void collect_imported_models();
         void show_captured_frame();
@@ -238,6 +248,7 @@ namespace star::editor {
 
         ProjectManager m_projects;
         std::filesystem::path m_scene_path;
+        std::string m_import_folder;
         std::optional<std::filesystem::path> m_project_folder;
 
         Vector3 m_creation_point{};

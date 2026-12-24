@@ -157,6 +157,11 @@
 .recent .where { font-size: 12dp; color: var(--text-faint); }
 #build { width: 520dp; padding: 24dp 26dp; }
 #build progress { width: 100%; margin-top: 14dp; }
+#import { width: 740dp; padding: 24dp 26dp; }
+#import .look { display: flex; align-items: center; min-height: 321dp; margin-top: 14dp; }
+#import .stage { flex: 0 0 428dp; margin: 0; }
+#import .facts { flex: 1 1 0; margin: 0 0 0 14dp; }
+#import .choice { display: flex; justify-content: space-between; align-items: center; margin-top: 6dp; padding: 4dp 8dp; cursor: pointer; }
 .systems { display: flex; margin: 14dp 0; }
 #opening { width: 420dp; padding: 22dp 24dp; }
 #opening .bar { position: relative; height: 4dp; margin: 16dp 0 11dp 0; border-radius: 2dp; overflow: hidden; }

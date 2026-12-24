@@ -30,6 +30,7 @@ namespace star::resources {
                                                                        const std::string& name) override;
         [[nodiscard]] Result<std::vector<u8>, AssetError> read_file(const std::string& name) override;
 
+        void follow_moved_file(const std::string& from, const std::string& to) override;
         void release_cache() override;
 
       private:

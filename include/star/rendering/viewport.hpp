@@ -156,7 +156,12 @@ namespace star::rendering {
             return m_jitter;
         }
 
+        void set_background(const u32 color) noexcept {
+            m_background = color;
+        }
+
         void update_temporal();
+        void publish_targets();
 
         [[nodiscard]] const Matrix4& prev_view_proj() const {
             return m_prev_view_proj;
@@ -202,6 +207,7 @@ namespace star::rendering {
         bool m_has_camera{false};
 
         ViewMode m_mode{ViewMode::Lit};
+        u32 m_background{0x303030ff};
         bool m_taa_enabled{false};
         u32 m_taa_index{0};
         u32 m_steady_frames{0};

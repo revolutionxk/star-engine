@@ -22,6 +22,7 @@
 #include "star/ecs/entity_path.hpp"
 #include "star/ecs/unknown_components.hpp"
 #include "star/physics/components/joint.hpp"
+#include "star/project/project.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/image_zone.hpp"
 #include "star/rendering/components/light.hpp"
@@ -29,6 +30,7 @@
 #include "star/rendering/components/mesh_renderer.hpp"
 #include "star/rendering/components/particles.hpp"
 #include "star/rendering/material_property.hpp"
+#include "star/resources/material_asset.hpp"
 #include "star/resources/resource_manager.hpp"
 #include "star/resources/sound/sound.hpp"
 #include "star/scene/collision_meshes.hpp"
@@ -83,6 +85,9 @@ namespace star::editor {
             const auto origin = ui::origin_of(button);
             open_add_menu({origin.x, origin.y + ui::size_of(button).y + 3.0f * ui::scale_of(button)});
         });
+        m_preview.show_in(model);
+        model.show("action", m_action);
+        model.on("open_asset", [this] { m_editor.open_asset(m_editor.projects().active()->resolve(m_subject.asset)); });
         model.on("save_material", [this] { save_material(); });
         model.show("is_heard", m_is_heard);
         model.on("hear", [this] { m_editor.hear(m_subject.asset); });
@@ -173,6 +178,7 @@ namespace star::editor {
     void InspectorPanel::update(const f32 delta_time) {
         if (is_visible() && !m_subject.prefab.empty())
             compare_with_prefab(delta_time);
+        update_preview(delta_time);
         auto subject = current_subject();
         if (m_is_shown && subject == m_subject) {
             if (is_visible())
@@ -193,12 +199,14 @@ namespace star::editor {
         std::ranges::reverse(m_entities);
         if (resources::is_sound(m_subject.asset))
             show_sound(m_subject.asset);
-        else if (!m_subject.asset.empty())
+        else if (m_subject.asset.ends_with(project::layout::MATERIAL_EXTENSION))
             show_material(m_subject.asset);
+        else if (!m_subject.asset.empty())
+            show_model(m_subject.asset);
         else if (!m_entities.empty())
             show_entities();
         else
-            show_nothing("Select an entity, a material or a sound to edit it here.");
+            show_nothing("Select an entity, a model, a material or a sound to see it here.");
         m_sheet.publish();
     }
 
@@ -901,6 +909,38 @@ namespace star::editor {
                          .action = [this, at, entity = m_entities.front()] { m_scripts.open(at, entity); },
                          .icon = "plus"});
         m_popups.open_menu(at, items);
+    }
+
+    void InspectorPanel::update_preview(const f32 delta_time) {
+        const bool is_wanted = is_visible() && !m_subject.asset.empty();
+        const auto file = is_wanted ? m_editor.projects().active()->resolve(m_subject.asset) : std::filesystem::path{};
+        if (file != m_previewed) {
+            m_previewed = file;
+            m_worn.clear();
+            m_preview.show(file);
+        }
+        m_preview.update(delta_time);
+        m_since_worn += delta_time;
+        if (*m_kind != "material" || !m_preview.is_ready() || m_since_worn < SECONDS_BETWEEN_COMPARISONS)
+            return;
+        m_since_worn = 0.0f;
+        const auto& resources = m_editor.resources();
+        const auto* material = resources.get(resources.find<resources::Material>(m_subject.asset));
+        if (!material)
+            return;
+        const auto look = resources::material_to_json(*material, resources);
+        if (auto text = look.dump(); text != std::exchange(m_worn, text))
+            m_preview.wear(look);
+    }
+
+    void InspectorPanel::show_model(const std::string& name) {
+        const bool is_prefab = name.ends_with(project::layout::PREFAB_EXTENSION);
+        m_kind = "asset";
+        m_hint = std::string{};
+        m_name = std::filesystem::path{name}.stem().string();
+        m_icon = is_prefab ? "/icons/package.svg" : "/icons/box.svg";
+        m_color = "o";
+        m_action = is_prefab ? "Open the prefab" : "Add to the scene";
     }
 
     void InspectorPanel::show_material(const std::string& name) {

@@ -88,7 +88,6 @@ namespace star::rendering {
         void apply_settings(const RenderSettings& settings);
         void render_views(const FrameContext& frame, graphics::DeviceContext& context);
         void prepare_view(const RenderView& view, const RenderScene* scene) const;
-        static void publish_targets(Viewport& viewport);
         void draw_reflections(const FrameContext& frame, graphics::DeviceContext& context);
 
         graphics::Device& m_device;

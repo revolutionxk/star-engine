@@ -153,7 +153,7 @@ namespace star::editor {
         for (const auto& [request, path] : m_file_dialogs.poll()) {
             switch (request) {
                 case FileRequest::Model:
-                    import_model(path);
+                    offer_model(path);
                     break;
                 case FileRequest::Environment:
                     load_environment(path);
@@ -189,7 +189,7 @@ namespace star::editor {
         if (!project)
             return;
 
-        const auto name = import_asset(*project, path, project::layout::ENVIRONMENTS);
+        const auto name = import_asset(*project, path, import_folder(project::layout::ENVIRONMENTS));
         if (!name) {
             m_notifications.error("The environment was not imported", describe(name.error()));
             return;
@@ -204,6 +204,39 @@ namespace star::editor {
         mark_changed();
     }
 
+    std::string EditorWindow::import_folder(const std::string_view usual) const {
+        return m_import_folder.empty() ? std::string{usual} : m_import_folder;
+    }
+
+    std::expected<std::string, std::string> EditorWindow::bring_model(const std::filesystem::path& path) const {
+        const auto dependencies = resources::gltf_dependencies(path);
+        if (!dependencies)
+            return std::unexpected(describe(dependencies.error()));
+        auto name = import_asset(*m_projects.active(), path, import_folder(project::layout::MODELS), *dependencies);
+        if (!name)
+            return std::unexpected(std::string{describe(name.error())});
+        return *std::move(name);
+    }
+
+    void EditorWindow::keep_model(const std::filesystem::path& path) {
+        if (const auto name = bring_model(path))
+            m_events.publish(AssetAdded{*name});
+        else
+            m_notifications.error("The model was not imported", name.error());
+    }
+
+    void EditorWindow::offer_model(const std::filesystem::path& path) {
+        const auto* project = m_projects.active();
+        if (!project)
+            return;
+        const auto place = project->to_relative(path);
+        const bool is_kept = *place.begin() == project::layout::ASSETS;
+        if (is_kept)
+            import_model(path);
+        else
+            m_events.publish(ModelOffered{path});
+    }
+
     void EditorWindow::load_model(const std::filesystem::path& path, ModelReady ready) {
         const auto* project = m_projects.active();
         if (!project)
@@ -213,12 +246,9 @@ namespace star::editor {
             ready(nullptr);
         };
 
-        const auto dependencies = resources::gltf_dependencies(path);
-        if (!dependencies)
-            return refuse(describe(dependencies.error()));
-        const auto name = import_asset(*project, path, project::layout::MODELS, *dependencies);
+        const auto name = bring_model(path);
         if (!name)
-            return refuse(describe(name.error()));
+            return refuse(name.error());
         m_models_on_the_way.emplace(m_model_loader->enqueue(project->resolve(*name), *name), std::move(ready));
     }
 
@@ -509,22 +539,41 @@ namespace star::editor {
         if (extension == project::layout::PROJECT_EXTENSION)
             open_project(path);
         else if (extension == ".glb" || extension == ".gltf")
-            import_model(path);
+            offer_model(path);
         else if (extension == ".hdr")
             load_environment(path);
         else if (project && std::ranges::contains(TEXTURE_EXTENSIONS, extension)) {
-            if (const auto name = import_asset(*project, path, project::layout::TEXTURES))
+            if (const auto name = import_asset(*project, path, import_folder(project::layout::TEXTURES)))
                 m_notifications.info("Imported " + *name);
             else
                 m_notifications.error("The picture was not imported", describe(name.error()));
         } else if (project && resources::is_sound_file(path.filename().string())) {
-            if (const auto name = import_asset(*project, path, project::layout::SOUNDS))
+            if (const auto name = import_asset(*project, path, import_folder(project::layout::SOUNDS)))
                 m_notifications.info("Imported " + *name);
             else
                 m_notifications.error("The sound was not imported", describe(name.error()));
         } else
             m_notifications.error("This file was not imported",
                                   "Drop a .glb or .gltf model, an .hdr environment, a picture or a sound");
+    }
+
+    void EditorWindow::follow_moved_file(const std::filesystem::path& from, const std::filesystem::path& to) {
+        const auto& project = *m_projects.active();
+        const auto old_name = project.to_relative(from).generic_string();
+        const auto new_name = project.to_relative(to).generic_string();
+        resources().follow_moved_file(old_name, new_name);
+
+        if (const auto* asset = m_selection.asset())
+            if (auto moved = resources::moved_name(*asset, old_name, new_name))
+                m_selection.select_asset(std::move(*moved));
+        const auto open_scene = project.to_relative(m_scene_path).generic_string();
+        if (const auto moved = resources::moved_name(open_scene, old_name, new_name)) {
+            m_scene_path = project.resolve(*moved);
+            update_window_title();
+        }
+        if (const auto moved = resources::moved_name(project.default_scene(), old_name, new_name))
+            remember_scene(project.resolve(*moved));
+        m_events.publish(AssetMoved{});
     }
 
     void EditorWindow::open_asset(const std::filesystem::path& path) {

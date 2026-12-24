@@ -87,7 +87,7 @@
 .crumb:hover { color: var(--accent); }
 .crumb.last { color: var(--text); }
 .crumb-gap { padding: 0 5dp; }
-.shelf { display: flex; flex-wrap: wrap; align-content: flex-start; padding: 4dp 8dp 12dp 8dp; flex: 1 1 0; overflow: hidden auto; }
+.shelf { display: flex; flex-wrap: wrap; align-content: flex-start; padding: 4dp 8dp 12dp 8dp; flex: 1 1 0; position: relative; overflow: hidden auto; }
 .asset
 {
 	width: 92dp;
@@ -107,9 +107,23 @@
 .asset .thumb { height: 62dp; padding-top: 13dp; box-sizing: border-box; }
 .asset .thumb svg { width: 36dp; height: 36dp; }
 .asset .thumb img { width: 70dp; height: 52dp; margin-top: -8dp; }
+.asset .thumb .shot { width: 80dp; height: 60dp; margin: -12dp 0 0 0; border-radius: var(--radius); }
 .asset .thumb .ball { width: 42dp; height: 42dp; margin: -3dp auto 0 auto; border-radius: 21dp; }
 .asset .file { font-size: 12dp; line-height: 14dp; max-height: 28dp; overflow: hidden; color: var(--text-soft); word-break: break-word; }
 .asset:hover .file, .asset.selected .file { color: var(--text); }
+
+.shelf > .rename { position: absolute; visibility: hidden; height: 18dp; margin: -2dp 0 0 0; padding: 1dp 3dp; box-sizing: border-box; font-size: 12dp; line-height: 14dp; text-align: center; }
+.shelf > .rename.open { visibility: visible; }
+
+.stage { position: relative; margin: 2dp 8dp 6dp 8dp; border-radius: 7dp; overflow: hidden; background-color: var(--field); drag: drag; cursor: cross; pointer-events: auto; }
+.stage img { display: block; width: 100%; border-radius: 7dp; }
+.stage .note { padding: 40dp 16dp; text-align: center; color: var(--text-soft); }
+.stage .clip { position: absolute; left: 8dp; bottom: 8dp; display: flex; align-items: center; height: 24dp; padding: 0 8dp; border-radius: 12dp; background-color: #000000a0; color: #ffffff; font-size: 12dp; cursor: pointer; }
+.stage .clip svg { width: 11dp; height: 11dp; margin-right: 6dp; image-color: #ffffff; }
+.stage .clip svg.more { margin: 0 0 0 6dp; }
+.facts { margin: 0 8dp 8dp 8dp; }
+.fact { display: flex; padding: 2dp 6dp; color: var(--text-soft); font-size: 12dp; }
+.fact .value { flex: 1 1 0; text-align: right; color: var(--text); }
 
 .log { font-size: 12dp; }
 .log .item { height: 22dp; cursor: arrow; animation: var(--smooth) cubic-out 1 fade; }

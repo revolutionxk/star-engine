@@ -8,7 +8,7 @@ public sealed class Party : Script, INetworkListener
 
     protected override void OnStart()
     {
-        if (Network.IsHost)
+        if (Network.IsHost && !Network.IsDedicated)
             Welcome(Network.Me);
     }
 

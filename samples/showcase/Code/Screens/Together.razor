@@ -3,7 +3,7 @@
 <div class="together">
 	@if (Network.IsActive)
 	{
-		<h1>@(Network.IsHost ? "Others can join you" : $"In the game of {Network.Players[0]}")</h1>
+		<h1>@Title</h1>
 		@foreach (var player in Network.Players)
 		{
 			<div class="player @(player.IsMe ? "me" : "")" @key="player.Number">
@@ -27,6 +27,11 @@
 	private string _address = "127.0.0.1";
 	private string _join = "Join";
 	private string _news = Input.UsesTouch ? "Kick a ball when you are near it." : "WASD to walk, click near a ball to kick it.";
+
+	private static string Title =>
+		Network.IsHost ? "Others can join you"
+		: Network.Players.FirstOrDefault(player => player.IsHost) is { } host ? $"In the game of {host}"
+		: "On a server";
 
 	private void Host() => _news = Network.Host() ? $"Port {Network.DefaultPort}" : "The port is in use.";
 

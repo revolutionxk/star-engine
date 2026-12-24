@@ -188,6 +188,14 @@ namespace star::graphics {
         bgfx::setViewTransform(static_cast<bgfx::ViewId>(view_id), view.data(), projection.data());
     }
 
+    void BGFXDeviceContext::reset_view(const u32 view_id) {
+        const auto view = static_cast<bgfx::ViewId>(view_id);
+        bgfx::setViewFrameBuffer(view, BGFX_INVALID_HANDLE);
+        bgfx::setViewClear(view, BGFX_CLEAR_NONE);
+        bgfx::setViewScissor(view);
+        bgfx::setViewMode(view, bgfx::ViewMode::Default);
+    }
+
     void BGFXDeviceContext::keep_draw_order(const u32 view_id, const bool keep) {
         bgfx::setViewMode(static_cast<bgfx::ViewId>(view_id),
                           keep ? bgfx::ViewMode::Sequential : bgfx::ViewMode::Default);

@@ -33,6 +33,7 @@ namespace star::graphics {
         void set_view_clear(u32 view_id, ClearFlags flags, u32 rgba, f32 depth, u8 stencil) override;
         void set_view_rect(u32 view_id, u16 x, u16 y, u16 width, u16 height) override;
         void set_view_transform(u32 view_id, const Matrix4& view, const Matrix4& projection) override;
+        void reset_view(u32 view_id) override;
         void keep_draw_order(u32 view_id, bool keep) override;
         void set_view_framebuffer(u32 view_id, Handle<Framebuffer> handle) override;
         void divert(Handle<Framebuffer> window, Handle<Framebuffer> image) override;

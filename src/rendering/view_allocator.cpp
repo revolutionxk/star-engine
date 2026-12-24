@@ -26,8 +26,9 @@ namespace star::rendering {
         const u16 base = m_next;
         m_next += count;
 
+        for (u16 view = base; view < m_next; ++view)
+            m_context->reset_view(view);
         m_context->set_view_name(base, debug_name);
-        m_context->keep_draw_order(base, false);
 
         return base;
     }

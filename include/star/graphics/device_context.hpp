@@ -110,6 +110,7 @@ namespace star::graphics {
         virtual void set_view_clear(u32 view_id, ClearFlags flags, u32 rgba, f32 depth, u8 stencil) = 0;
         virtual void set_view_rect(u32 view_id, u16 x, u16 y, u16 width, u16 height) = 0;
         virtual void set_view_transform(u32 view_id, const Matrix4& view, const Matrix4& projection) = 0;
+        virtual void reset_view(u32 view_id) = 0;
         virtual void keep_draw_order(u32 view_id, bool keep) = 0;
         virtual void set_view_framebuffer(u32 view_id, Handle<Framebuffer> handle) = 0;
         virtual void divert(Handle<Framebuffer> window, Handle<Framebuffer> image) = 0;

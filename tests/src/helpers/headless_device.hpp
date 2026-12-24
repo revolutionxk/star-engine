@@ -113,6 +113,8 @@ namespace test {
 
         void set_view_transform(u32, const Matrix4&, const Matrix4&) override {}
 
+        void reset_view(u32) override {}
+
         void keep_draw_order(u32, bool) override {}
 
         void set_view_framebuffer(const u32 view_id, const Handle<graphics::Framebuffer> framebuffer) override {

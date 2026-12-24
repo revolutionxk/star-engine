@@ -97,8 +97,8 @@ namespace star::pictures {
         draw_frames(MOST_FRAMES_FOR_LIGHT, 0.0f, [&] { return renderer.has_settled_light(); });
         draw_frames(FRAMES_FOR_REFLECTIONS, FRAME_SECONDS, never);
         const auto stats = device->context()->frame_stats();
-        fmt::print("{} objects, {} draw calls, {} triangles\n", drawn.renderables.size(), stats.draw_calls,
-                   stats.triangles);
+        fmt::print("{}: {} objects, {} draw calls, {} triangles\n", device->caps().renderer_name,
+                   drawn.renderables.size(), stats.draw_calls, stats.triangles);
         auto picture = read(*device, viewport.color_texture());
         renderer.remove_view(view);
         return picture;

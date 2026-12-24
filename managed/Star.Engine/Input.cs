@@ -9,6 +9,23 @@ public static unsafe class Input
     public static Vector2 MousePosition => Mouse().Position;
     public static Vector2 MouseDelta => Mouse().Moved;
 
+    /// <summary>The fingers on the screen now, and the ones that left it in this frame.</summary>
+    public static Touch[] Touches
+    {
+        get
+        {
+            var found = stackalloc RawTouch[MostTouches];
+            var count = Native.Functions.Touches(found, MostTouches);
+            if (count == 0)
+                return [];
+            var touches = new Touch[count];
+            for (var i = 0; i < count; ++i)
+                touches[i] = new Touch(found[i].Finger, found[i].Position, found[i].Moved, found[i].Pressure,
+                                       (found[i].Moment & 1) != 0, (found[i].Moment & 2) != 0);
+            return touches;
+        }
+    }
+
     /// <summary>Hides the mouse and keeps it inside the game, for looking around with MouseDelta.</summary>
     public static bool MouseIsLocked
     {
@@ -138,6 +155,8 @@ public static unsafe class Input
         foreach (var press in waiting)
             press.SetResult(pressed);
     }
+
+    private const int MostTouches = 16;
 
     internal static void ForgetWaits() => Presses.Clear();
 

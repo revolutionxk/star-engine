@@ -1,5 +1,7 @@
 #include "sdl_input.hpp"
 
+#include <algorithm>
+
 #include "star/core/logger.hpp"
 
 namespace star::platform::sdl {
@@ -41,6 +43,10 @@ namespace star::platform::sdl {
 
     Vector2 SDLInput::mouse_delta() const {
         return m_mouse_position - m_last_mouse_position;
+    }
+
+    const std::vector<Touch>& SDLInput::touches() const {
+        return m_touches;
     }
 
     f32 SDLInput::gamepad_value(const GamepadButton button) const {
@@ -118,6 +124,12 @@ namespace star::platform::sdl {
         m_just_pressed_mouse_buttons.clear();
         m_just_released_mouse_buttons.clear();
 
+        std::erase_if(m_touches, [](const Touch& touch) { return touch.has_ended; });
+        for (auto& touch : m_touches) {
+            touch.has_begun = false;
+            touch.moved = {};
+        }
+
         m_gamepads.begin_frame();
         m_last_mouse_position = m_mouse_position;
     }
@@ -136,6 +148,31 @@ namespace star::platform::sdl {
             .shift_pressed = (event.mod & SDL_KMOD_SHIFT) != 0,
             .command_pressed = (event.mod & command) != 0,
         };
+    }
+
+    void SDLInput::follow_finger(const SDL_TouchFingerEvent& event) {
+        const auto device = SDL_GetTouchDeviceType(event.touchID);
+        if (device == SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE || device == SDL_TOUCH_DEVICE_INDIRECT_RELATIVE)
+            return;
+        int width = 0;
+        int height = 0;
+        SDL_GetWindowSize(SDL_GetWindowFromID(event.windowID), &width, &height);
+        const Vector2 position{event.x * static_cast<f32>(width), event.y * static_cast<f32>(height)};
+
+        const auto is_same = [&event](const Touch& touch) {
+            return touch.finger == event.fingerID && !touch.has_ended;
+        };
+        auto touch = std::ranges::find_if(m_touches, is_same);
+        if (event.type == SDL_EVENT_FINGER_DOWN && touch == m_touches.end()) {
+            m_touches.push_back({.finger = event.fingerID, .position = position, .has_begun = true});
+            touch = m_touches.end() - 1;
+        }
+        if (touch == m_touches.end())
+            return;
+        touch->moved = touch->moved + (position - touch->position);
+        touch->position = position;
+        touch->pressure = event.pressure;
+        touch->has_ended = event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED;
     }
 
     void SDLInput::process_event(const SDL_Event& event) {
@@ -208,6 +245,13 @@ namespace star::platform::sdl {
                 m_mouse_move_dispatcher.dispatch(move_event);
                 break;
             }
+
+            case SDL_EVENT_FINGER_DOWN:
+            case SDL_EVENT_FINGER_MOTION:
+            case SDL_EVENT_FINGER_UP:
+            case SDL_EVENT_FINGER_CANCELED:
+                follow_finger(event.tfinger);
+                break;
 
             case SDL_EVENT_MOUSE_WHEEL: {
                 MouseScrollEvent scroll_event{};

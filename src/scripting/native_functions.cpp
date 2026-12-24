@@ -847,6 +847,23 @@ namespace star::scripting {
         *moved = input ? input->mouse_delta() : Vector2{};
     }
 
+    static i32 touches(ScriptTouch* found, const i32 capacity) {
+        const auto* input = s_services.input.source;
+        if (!input)
+            return 0;
+        const auto& all = input->touches();
+        const auto count = std::min(static_cast<i32>(all.size()), capacity);
+        for (i32 i = 0; i < count; ++i) {
+            const auto& [finger, position, moved, pressure, has_begun, has_ended] = all[static_cast<std::size_t>(i)];
+            found[i] = {.finger = finger,
+                        .position = position - s_services.input.origin,
+                        .moved = moved,
+                        .pressure = pressure,
+                        .moment = (has_begun ? 1u : 0u) | (has_ended ? 2u : 0u)};
+        }
+        return count;
+    }
+
     static u8 mouse_is_locked() {
         return s_requests->locks_mouse;
     }

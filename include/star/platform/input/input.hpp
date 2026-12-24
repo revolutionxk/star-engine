@@ -133,6 +133,15 @@ namespace star::platform {
         Vector2 position;
     };
 
+    struct Touch {
+        u64 finger{0};
+        Vector2 position;
+        Vector2 moved;
+        f32 pressure{0.0f};
+        bool has_begun{false};
+        bool has_ended{false};
+    };
+
     class Input {
       public:
         virtual ~Input() = default;
@@ -146,6 +155,7 @@ namespace star::platform {
         [[nodiscard]] virtual bool is_mouse_button_just_released(MouseButton button) const = 0;
         [[nodiscard]] virtual Vector2 mouse_position() const = 0;
         [[nodiscard]] virtual Vector2 mouse_delta() const = 0;
+        [[nodiscard]] virtual const std::vector<Touch>& touches() const = 0;
 
         [[nodiscard]] virtual f32 gamepad_value(GamepadButton button) const = 0;
         [[nodiscard]] virtual bool is_gamepad_button_just_pressed(GamepadButton button) const = 0;

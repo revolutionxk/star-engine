@@ -20,6 +20,7 @@ using scripting::RayHit;
 using scripting::Receive;
 using scripting::ScreenEvent;
 using scripting::ScriptContact;
+using scripting::ScriptTouch;
 using scripting::Volume;
 
 template<typename T>
@@ -71,6 +72,10 @@ static std::string name_in_csharp(Same<Quaternion>) {
 
 static std::string name_in_csharp(Same<RayHit>) {
     return "RawHit";
+}
+
+static std::string name_in_csharp(Same<ScriptTouch>) {
+    return "RawTouch";
 }
 
 static std::string name_in_csharp(Same<Volume>) {

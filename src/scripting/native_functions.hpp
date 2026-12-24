@@ -26,6 +26,14 @@ namespace star::scripting {
         f32 half_height{0.0f};
     };
 
+    struct ScriptTouch {
+        u64 finger{0};
+        Vector2 position;
+        Vector2 moved;
+        f32 pressure{0.0f};
+        u32 moment{0};
+    };
+
     struct NativeFunctions {
         template<typename Signature>
         using Pointer = Signature*;

@@ -18,6 +18,7 @@ namespace star::platform {
     };
 
     [[nodiscard]] std::filesystem::path base_path();
+    [[nodiscard]] std::filesystem::path executable_path();
     [[nodiscard]] std::filesystem::path user_data_path(const std::string& application);
 
     void show_file(const std::filesystem::path& file);

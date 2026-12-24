@@ -89,8 +89,11 @@ namespace star::editor {
         window().set_close_callback([this] { return can_leave_scene(); });
         window().set_drop_callback([this](const std::filesystem::path& path) { import_file(path); });
 
+        const auto& asked = application::Application::instance().config().command_line_args.positional();
         const auto& recent = m_projects.recent();
-        if (!recent.empty() && Preferences::load(Preferences::file()).reopen_project)
+        if (!asked.empty())
+            open_project(std::filesystem::absolute(asked.front()));
+        else if (!recent.empty() && Preferences::load(Preferences::file()).reopen_project)
             open_project(std::filesystem::path{recent.front()});
         update_window_title();
         return true;

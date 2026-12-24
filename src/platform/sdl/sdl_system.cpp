@@ -8,6 +8,7 @@ EXTERN_C DECLSPEC_IMPORT void STDAPICALLTYPE SHAddToRecentDocs(UINT flags, LPCVO
 // clang-format on
 
 #ifdef __APPLE__
+    #include <mach-o/dyld.h>
     #include <sys/resource.h>
 #endif
 
@@ -34,6 +35,23 @@ namespace star::platform {
 
     std::filesystem::path base_path() {
         return from_utf8(SDL_GetBasePath());
+    }
+
+    std::filesystem::path executable_path() {
+        std::error_code ec;
+#if defined(STAR_PLATFORM_WINDOWS)
+        std::array<wchar_t, 32768> path{};
+        const auto length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+        return std::filesystem::path{path.data(), path.data() + length};
+#elif defined(__APPLE__)
+        std::array<char, 4096> path{};
+        auto size = static_cast<uint32_t>(path.size());
+        if (_NSGetExecutablePath(path.data(), &size) != 0)
+            return {};
+        return std::filesystem::weakly_canonical(from_utf8(path.data()), ec);
+#else
+        return std::filesystem::read_symlink("/proc/self/exe", ec);
+#endif
     }
 
     std::filesystem::path user_data_path(const std::string& application) {

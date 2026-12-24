@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Reflection.PortableExecutable;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -54,8 +55,8 @@ internal static class CodeCompiler
 
         using var code = new MemoryStream();
         using var symbols = new MemoryStream();
-        var result = complete.Emit(code, symbols,
-                                      options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
+        var format = request.IsRelease ? DebugInformationFormat.PortablePdb : DebugInformationFormat.Embedded;
+        var result = complete.Emit(code, request.IsRelease ? symbols : null, options: new EmitOptions(debugInformationFormat: format));
         var isUsable = result.Success && found.All(problem => problem.Severity != DiagnosticSeverity.Error);
         var problems = result.Diagnostics
                              .Concat(found)
@@ -63,7 +64,19 @@ internal static class CodeCompiler
                              .OrderByDescending(problem => problem.Severity)
                              .Select(problem => Describe(problem, request.Root))
                              .ToArray();
-        return new(isUsable ? code.ToArray() : [], isUsable ? symbols.ToArray() : [], problems);
+        if (!isUsable)
+            return new([], [], problems);
+        return new(code.ToArray(), request.IsRelease ? symbols.ToArray() : SymbolsIn(code), problems);
+    }
+
+    private static unsafe byte[] SymbolsIn(MemoryStream code)
+    {
+        code.Position = 0;
+        using var file = new PEReader(code, PEStreamOptions.LeaveOpen);
+        var entry = file.ReadDebugDirectory().First(entry => entry.Type == DebugDirectoryEntryType.EmbeddedPortablePdb);
+        using var symbols = file.ReadEmbeddedPortablePdbDebugDirectoryData(entry);
+        var reader = symbols.GetMetadataReader();
+        return new ReadOnlySpan<byte>(reader.MetadataPointer, reader.MetadataLength).ToArray();
     }
 
     private static SyntaxTree TreeOf(string file, CompileRequest request)

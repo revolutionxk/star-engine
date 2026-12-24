@@ -8,8 +8,10 @@
 #include <spdlog/fmt/fmt.h>
 
 #include "star/core/file.hpp"
+#include "star/core/json_file.hpp"
 #include "star/core/logger.hpp"
 #include "star/core/uuid.hpp"
+#include "star/platform/system.hpp"
 #include "star/project/project.hpp"
 
 namespace star::editor {
@@ -74,6 +76,9 @@ Global
 EndGlobal
 )";
 
+    constexpr const char* LAUNCH_NAME = "Star Engine";
+    constexpr const char* ATTACH_NAME = "Attach to Star Engine";
+
     static std::string guid_for(const std::string& name) {
         auto text = UUID::derive({}, name).to_string();
         std::erase(text, '-');
@@ -95,6 +100,57 @@ EndGlobal
             write(file, text);
     }
 
+    static std::string text_of(const std::filesystem::path& path) {
+        const auto text = path.generic_u8string();
+        return {text.begin(), text.end()};
+    }
+
+    static void keep_entry(const std::filesystem::path& file, const nlohmann::json& fresh, const auto& place_entry) {
+        auto document = fresh;
+        if (std::error_code ec; std::filesystem::exists(file, ec)) {
+            const auto known = read_json(file);
+            if (!known || !known->is_object())
+                return;
+            document = *known;
+        }
+        place_entry(document);
+        write(file, document.dump(2) + "\n");
+    }
+
+    static void write_launch_settings(const project::Project& project, const std::filesystem::path& editor) {
+        const nlohmann::json opened{{"commandName", "Executable"},
+                                    {"executablePath", text_of(editor)},
+                                    {"commandLineArgs", "\"" + text_of(project.manifest_path()) + "\""},
+                                    {"workingDirectory", text_of(project.root())}};
+        keep_entry(project.code_dir() / "Properties" / "launchSettings.json", nlohmann::json::object(),
+                   [&](nlohmann::json& document) { document["profiles"][LAUNCH_NAME] = opened; });
+
+        const nlohmann::json launch{{"name", LAUNCH_NAME},
+                                    {"type", "coreclr"},
+                                    {"request", "launch"},
+                                    {"program", text_of(editor)},
+                                    {"args", {text_of(project.manifest_path())}},
+                                    {"cwd", text_of(project.root())}};
+        const nlohmann::json attach{{"name", ATTACH_NAME},
+                                    {"type", "coreclr"},
+                                    {"request", "attach"},
+                                    {"processName", text_of(editor.filename())}};
+        keep_entry(project.root() / ".vscode" / "launch.json", {{"version", "0.2.0"}}, [&](nlohmann::json& document) {
+            auto& all = document["configurations"];
+            if (!all.is_array())
+                all = nlohmann::json::array();
+            for (const auto& wanted : {launch, attach}) {
+                const auto same = std::ranges::find_if(all, [&](const nlohmann::json& one) {
+                    return one.is_object() && one.value("name", "") == wanted.value("name", "");
+                });
+                if (same != all.end())
+                    *same = wanted;
+                else
+                    all.push_back(wanted);
+            }
+        });
+    }
+
     void write_code_project(const project::Project& project, const std::filesystem::path& managed_folder,
                             const bool has_screens) {
         std::error_code ec;
@@ -104,6 +160,7 @@ EndGlobal
         if (has_screens)
             write_once(project.code_dir() / "_Imports.razor", IMPORTS);
         write_once(project.code_dir() / (project.name() + ".csproj"), PROJECT);
+        write_launch_settings(project, platform::executable_path());
         write_once(project.solution_path(),
                    fmt::format(SOLUTION, project.name(), project::layout::CODE, guid_for(project.name())));
     }

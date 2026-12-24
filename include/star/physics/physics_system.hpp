@@ -120,6 +120,7 @@ namespace star::physics {
         void follow_entities(const ecs::World& world, f32 dt);
         void accept_moves(const ecs::World& world, bool are_smooth);
         void show(const ecs::World& world, f32 alpha);
+        void move_waters(ecs::World& world, f32 dt);
 
         Vector3 m_gravity;
         PhysicsWorld m_world;
@@ -131,5 +132,6 @@ namespace star::physics {
         std::unordered_map<BodyKey, BodyState, BodyKeyHash> m_bodies;
         std::vector<Part> m_parts;
         BodyDesc m_wanted;
+        f32 m_last_step{0.0f};
     };
 } // namespace star::physics

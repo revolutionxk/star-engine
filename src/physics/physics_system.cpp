@@ -10,6 +10,8 @@
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
+#include "star/physics/components/water.hpp"
+#include "star/physics/water_waves.hpp"
 
 namespace star::physics {
     PhysicsSystem::PhysicsSystem(const Vector3& gravity) : m_gravity(gravity), m_world(gravity) {}
@@ -46,6 +48,7 @@ namespace star::physics {
 
         m_characters.update(world, m_gravity, fixed_dt);
         m_ragdolls.act(fixed_dt);
+        move_waters(world, fixed_dt);
         m_world.step(fixed_dt);
         m_joints.read(world, fixed_dt);
         m_ragdolls.remember();
@@ -58,6 +61,32 @@ namespace star::physics {
         }
         show(world, 1.0f);
         m_characters.blend(world, 1.0f);
+    }
+
+    void PhysicsSystem::move_waters(ecs::World& world, const f32 dt) {
+        m_last_step = dt;
+        world.each<components::Water>([&](const ecs::Entity& entity, components::Water& water) {
+            water.clock += dt;
+            water.shown_clock = water.clock;
+            if (!water.enabled || !water.floats)
+                return;
+            const WaterWaves waves{water};
+            const Vector3 place = ecs::world_position(entity);
+            const Vector3 half{water.size.x * 0.5f, 0.0f, water.size.y * 0.5f};
+            m_world.float_bodies({.bounds = {place - half - Vector3{0.0f, water.depth, 0.0f},
+                                             place + half + Vector3{0.0f, waves.highest(), 0.0f}},
+                                  .density = water.density,
+                                  .drag = water.drag,
+                                  .flow = {water.flow.x, 0.0f, water.flow.y},
+                                  .surface_at =
+                                      [&](const Vector3& at) {
+                                          const Vector2 spot{at.x, at.z};
+                                          return FluidSurface{
+                                              {at.x, place.y + waves.height_at(spot, water.clock), at.z},
+                                              waves.normal_at(spot, water.clock)};
+                                      }},
+                                 dt);
+        });
     }
 
     void PhysicsSystem::settle(ecs::World& world) {
@@ -77,6 +106,9 @@ namespace star::physics {
         accept_moves(world, false);
         show(world, alpha);
         m_characters.blend(world, alpha);
+        world.each<components::Water>([&](const ecs::Entity&, components::Water& water) {
+            water.shown_clock = std::max(water.clock - m_last_step * (1.0f - alpha), 0.0f);
+        });
     }
 
     void PhysicsSystem::reset() {

@@ -19,6 +19,7 @@
 #include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/joint.hpp"
 #include "star/physics/components/rigid_body.hpp"
+#include "star/physics/components/water.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/clouds.hpp"
@@ -68,6 +69,8 @@ namespace star::editor {
             return {"mountain", "o"};
         if (entity.has<components::Scatter>())
             return {"trees", "g"};
+        if (entity.has<components::Water>())
+            return {"waves", "b"};
         if (entity.has<components::Decal>())
             return {"stamp", "o"};
         if (entity.has<components::NavigationArea>())
@@ -122,6 +125,8 @@ namespace star::editor {
             return {"sprout", "g"};
         if (name == "Scatter")
             return {"trees", "g"};
+        if (name == "Water")
+            return {"waves", "b"};
         if (name == "Decal")
             return {"stamp", "o"};
         if (name == "NavigationArea" || name == "NavigationAgent")
@@ -176,7 +181,7 @@ namespace star::editor {
         if (name == "MeshRenderer" || name == "MaterialInstance" || name == "Light" || name == "Atmosphere" ||
             name == "Fog" || name == "IndirectLightVolume" || name == "ReflectionProbe" || name == "ImageZone" ||
             name == "Camera" || name == "PrimaryCamera" || name == "Particles" || name == "Decal" || name == "Clouds" ||
-            name == "Terrain" || name == "Grass" || name == "Scatter")
+            name == "Terrain" || name == "Grass" || name == "Scatter" || name == "Water")
             return "Rendering";
         if (name == "NavigationArea" || name == "NavigationAgent")
             return "Navigation";

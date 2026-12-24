@@ -240,6 +240,31 @@ namespace star::rendering {
         }
     }
 
+    void DrawList::add_water(const WaterSnapshot& water, const resources::ResourceManager& resources) {
+        const auto* mesh = resources.get(water.mesh);
+        const auto* material = resources.get(water.material);
+        if (!mesh || !mesh->vertex_buffer.is_valid() || !material)
+            return;
+        const Vector3 half{water.look.size.x * 0.5f, water.look.wave_height, water.look.size.y * 0.5f};
+        DrawItem item{
+            .mesh = mesh,
+            .mesh_handle = water.mesh,
+            .material = material,
+            .bounds = {water.center - half, water.center + half},
+            .has_bounds = true,
+            .casts_shadow = false,
+            .is_water = true,
+            .rows = rows_of(Matrix4::translate(water.center) * Matrix4::scale({half.x, 1.0f, half.z})),
+            .object = static_cast<u32>(m_entities.size()),
+        };
+        item.radius = item.bounds.half_extents().length();
+        m_object_data.insert(m_object_data.end(), item.rows.begin(), item.rows.end());
+        m_object_data.resize(m_object_data.size() + OBJECT_TEXELS - item.rows.size());
+        m_entities.push_back(water.entity_id);
+        m_deformed.push_back(nullptr);
+        m_items.push_back(item);
+    }
+
     void DrawList::press_grass(const RenderScene& scene) {
         for (const auto& item : m_items) {
             if (!item.is_grass)
@@ -306,6 +331,8 @@ namespace star::rendering {
             add_grass(field, resources, eye, detail);
         for (const auto& scattered : scene.scattered)
             add_scattered(scattered, resources, eye, detail);
+        for (const auto& water : scene.waters)
+            add_water(water, resources);
         press_grass(scene);
         write_deformations(scene);
 

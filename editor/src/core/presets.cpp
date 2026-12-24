@@ -10,6 +10,7 @@
 #include "star/navigation/components/navigation_area.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
+#include "star/physics/components/water.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
@@ -252,6 +253,7 @@ namespace star::editor {
             {"Ground",
              "mountain",
              {{"Terrain", "mountain", [](const PresetSource&) { return saved(components::Terrain{}); }, false},
+              {"Water", "waves", [](const PresetSource&) { return saved(Transform{}, components::Water{}); }},
               {"Scattered objects", "trees", [](const PresetSource&) { return saved(components::Scatter{}); }, false}}},
             {"Decals",
              "stamp",

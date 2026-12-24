@@ -15,6 +15,7 @@
 #include "star/physics/components/joint.hpp"
 #include "star/physics/components/ragdoll.hpp"
 #include "star/physics/components/rigid_body.hpp"
+#include "star/physics/components/water.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"

@@ -8,6 +8,7 @@
 #include "star/core/handle.hpp"
 #include "star/core/types.hpp"
 #include "star/math/math.hpp"
+#include "star/physics/components/water.hpp"
 #include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/image_zone.hpp"
@@ -160,6 +161,14 @@ namespace star::rendering {
         bool receive_shadow{true};
     };
 
+    struct WaterSnapshot {
+        u64 entity_id{0};
+        Vector3 center;
+        components::Water look;
+        Handle<resources::Mesh> mesh{};
+        Handle<resources::Material> material{};
+    };
+
     struct ParticleSnapshot {
         u64 entity_id{0};
         Matrix4 place{Matrix4::identity()};
@@ -192,6 +201,7 @@ namespace star::rendering {
         std::vector<GrassSnapshot> grass;
         std::vector<GrassPusher> grass_pushers;
         std::vector<ScatterSnapshot> scattered;
+        std::vector<WaterSnapshot> waters;
         std::vector<ParticleSnapshot> particles;
         std::vector<DecalSnapshot> decals;
         std::vector<Matrix4> joints;
@@ -214,6 +224,7 @@ namespace star::rendering {
             grass.clear();
             grass_pushers.clear();
             scattered.clear();
+            waters.clear();
             particles.clear();
             decals.clear();
             joints.clear();

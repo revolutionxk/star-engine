@@ -230,6 +230,7 @@ namespace star::rendering {
         void draw_wires(graphics::DeviceContext& gpu, u32 view_id, const graphics::PipelineState& state,
                         const Viewport& viewport);
         [[nodiscard]] ViewValues values_of(const Viewport& viewport, bool is_transparent) const;
+        void describe_water(const Vector3& eye, ViewValues& values) const;
 
         [[nodiscard]] Handle<graphics::Shader> program_for(const DrawItem& item, const Look& look) const;
 
@@ -261,6 +262,7 @@ namespace star::rendering {
         SunLight m_sun;
         Color3 m_ambient{0.0f, 0.0f, 0.0f};
         CloudLayer m_clouds;
+        std::vector<WaterSnapshot> m_waters;
         std::vector<Vector4> m_light_data;
         std::vector<LightBounds> m_light_bounds;
         u32 m_directional_count{0};

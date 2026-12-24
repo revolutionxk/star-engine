@@ -21,6 +21,7 @@ namespace star::components {
         Vector3 velocity;
         Vector3 ground_normal{0.0f, 1.0f, 0.0f};
         bool is_on_ground{false};
+        f32 submerged{0.0f};
     };
 } // namespace star::components
 
@@ -51,11 +52,13 @@ namespace star {
             field("layer", "Layer", &Controller::layer) | attr::CollisionLayer{} |
                 attr::Tooltip{"What it can touch. The layers are in the settings of the project"},
             field("walk", "Walk", &Controller::walk) | attr::GameOnly{} | attr::Transient{} |
-                attr::Tooltip{"The speed it wants along the ground, in meters per second"},
+                attr::Tooltip{"The speed it wants along the ground, in meters per second. In water, up and down too"},
             field("velocity", "Velocity", &Controller::velocity) | attr::GameOnly{} | attr::Transient{} |
                 attr::Tooltip{"How it moves now, in meters per second. Change it for a jump or a hit"},
             field("ground_normal", "Ground normal", &Controller::ground_normal) | attr::GameOnly{} | attr::Transient{},
-            field("on_ground", "On ground", &Controller::is_on_ground) | attr::GameOnly{} | attr::Transient{});
+            field("on_ground", "On ground", &Controller::is_on_ground) | attr::GameOnly{} | attr::Transient{},
+            field("submerged", "Submerged", &Controller::submerged) | attr::GameOnly{} | attr::Transient{} |
+                attr::Tooltip{"How much of it is under water, from 0 to 1. It swims from 0.6"});
     };
 } // namespace star
 

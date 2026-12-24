@@ -82,6 +82,7 @@ STAR_NATIVE(navigation_path, i32(const Vector3* from, const Vector3* to, Vector3
 STAR_NATIVE(navigation_closest, u8(const Vector3* place, f32 reach, Vector3* found))
 STAR_NATIVE(navigation_random, u8(const Vector3* center, f32 radius, Vector3* found))
 STAR_NATIVE(terrain_surface, u8(u64 entity, const Vector3* place, Vector3* surface, Vector3* normal))
+STAR_NATIVE(water_surface, u8(u64 entity, const Vector3* place, Vector3* surface, Vector3* normal))
 STAR_NATIVE(layer_index, i32(const char* name))
 STAR_NATIVE(layer_name, const char*(i32 layer))
 STAR_NATIVE(action_name, const char*(i32 index))

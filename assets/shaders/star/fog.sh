@@ -7,6 +7,7 @@
 
 uniform vec4 u_fogReach;
 uniform vec4 u_fogSize;
+uniform vec4 u_underwater;
 
 SAMPLER3D(s_fog, 11);
 
@@ -22,6 +23,11 @@ float fogDistance(float slice)
 
 vec4 fogAt(vec2 ndc, float away)
 {
+    if (u_underwater.w > 0.0)
+    {
+        float clear = exp(-away * u_underwater.w);
+        return vec4(u_underwater.rgb * (1.0 - clear), clear);
+    }
     if (u_fogReach.x <= 0.0)
         return vec4(0.0, 0.0, 0.0, 1.0);
     return texture3DLod(s_fog, vec3(ndc * 0.5 + 0.5, fogSlice(away) - 0.5 / u_fogSize.z), 0.0);

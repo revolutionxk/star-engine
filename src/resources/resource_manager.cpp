@@ -750,6 +750,12 @@ namespace star::resources {
                    .parameters = {parameter("u_grassPlace"), parameter("u_grassBlade"), parameter("u_grassWind"),
                                   parameter("u_grassRoot"), parameter("u_grassTip"), parameter("u_grassDry"),
                                   parameter("u_grassGround")}});
+        m_water_shader = m_shaders.add(
+            {.name = "__water_shader"},
+            Shader{.programs = {create_embedded_program(m_device, BuiltinShader::Water)},
+                   .parameters = {parameter("u_waterStyle"), parameter("u_waterMotion"), parameter("u_waterColor"),
+                                  parameter("u_waterWave0"), parameter("u_waterWave1"), parameter("u_waterWave2"),
+                                  parameter("u_waterWave3")}});
         m_default_material = add("__default_material", Material{.shader = m_default_shader});
     }
 } // namespace star::resources

@@ -10,6 +10,7 @@
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/ragdoll.hpp"
 #include "star/physics/components/rigid_body.hpp"
+#include "star/physics/components/water.hpp"
 #include "star/rendering/components/atmosphere.hpp"
 #include "star/rendering/components/clouds.hpp"
 #include "star/rendering/components/decal.hpp"
@@ -33,6 +34,7 @@
 #include "star/scene/scene.hpp"
 #include "star/scene/skinning.hpp"
 #include "star/scene/terrain_meshes.hpp"
+#include "star/scene/water_surfaces.hpp"
 
 namespace star::scene {
     constexpr f32 FALLEN_BODY = 0.55f;
@@ -82,6 +84,8 @@ namespace star::scene {
         flecs::query<const components::Ragdoll> ragdolls;
         TerrainMeshes terrain_meshes;
         GrassFields grass_fields;
+        WaterSurfaces water_surfaces;
+        flecs::query<const components::Water> waters;
         Skinning skinning;
 
         void rebuild_for(flecs::world& w) {
@@ -99,6 +103,7 @@ namespace star::scene {
             renderables = w.query<const components::MeshRenderer, const components::Transform>();
             terrains = w.query<const components::Terrain>();
             scatters = w.query<const components::Scatter>();
+            waters = w.query<const components::Water>();
             characters = w.query<const components::CharacterController>();
             bodies = w.query<const components::RigidBody, const components::Collider>();
             ragdolls = w.query<const components::Ragdoll>();
@@ -331,6 +336,13 @@ namespace star::scene {
                                              .receive_shadow = part.receive_shadow});
             });
             scene.scattering().forget_dead(scene.world());
+            m_cache->water_surfaces.begin();
+            m_cache->waters.each([&](const flecs::entity e, const components::Water& water) {
+                if (water.enabled)
+                    m_cache->water_surfaces.add(ecs::Entity{e}, water, QueryCache::world_pose(e, poses).position(),
+                                                *m_resources, out.waters);
+            });
+            m_cache->water_surfaces.end(*m_resources);
         }
 
         m_cache->renderables.each([&](const flecs::entity e, const components::MeshRenderer& mr,

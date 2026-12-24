@@ -51,6 +51,7 @@ int gridCell(vec2 ndc, float viewDepth)
 }
 
 #include "cloud_shadows.sh"
+#include "caustics.sh"
 
 vec3 cascadeTint(float viewDepth, int count)
 {
@@ -220,7 +221,7 @@ Light lightReaching(Surface s, vec4 clip, vec2 pixel, float receivesShadow)
             ? sunShadow(s.position + sun * (isWrapped(s) ? outOfItself(s, sun) : 0.0), s.flatNormal, sun, viewDepth, cascades, noise)
             : 1.0;
         if (lit > 0.0)
-            lit *= underClouds(s.position);
+            lit *= underClouds(s.position) * underWater(s.position, sun);
         if (lit > 0.0)
             addLight(sum, s, sun, sunHighlight(s, sun), u_sunColor.rgb * lit);
     }

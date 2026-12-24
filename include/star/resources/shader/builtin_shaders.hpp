@@ -12,6 +12,8 @@ namespace star::resources {
         GrassColor,
         GrassGeometry,
         GrassShadow,
+        Water,
+        Behind,
         ImGui,
         Sky,
         Skybox,

@@ -3,6 +3,8 @@
 #include "jolt_world.hpp"
 
 namespace star::physics {
+    constexpr f32 SPIN_DRAG = 0.15f;
+
     PhysicsWorld::PhysicsWorld(const Vector3& gravity) : m_impl(std::make_unique<Impl>(gravity)) {}
 
     PhysicsWorld::~PhysicsWorld() = default;
@@ -11,6 +13,30 @@ namespace star::physics {
         constexpr int collision_steps = 1;
         m_impl->physics_system.Update(dt, collision_steps, &m_impl->temp_allocator, &m_impl->job_system);
         m_impl->contacts.collect(m_impl->physics_system.GetBodyInterface());
+    }
+
+    void PhysicsWorld::float_bodies(const Fluid& fluid, const f32 dt) const {
+        AllHitCollisionCollector<CollideShapeBodyCollector> found;
+        m_impl->physics_system.GetBroadPhaseQuery().CollideAABox(
+            AABox{to_jolt(fluid.bounds.min), to_jolt(fluid.bounds.max)}, found);
+        auto& bodies = m_impl->physics_system.GetBodyInterface();
+        for (const auto& id : found.mHits) {
+            f32 lift = 0.0f;
+            Vector3 center;
+            {
+                const BodyLockRead lock{m_impl->physics_system.GetBodyLockInterface(), id};
+                if (!lock.Succeeded() || !lock.GetBody().IsDynamic() || lock.GetBody().IsSensor())
+                    continue;
+                const auto& body = lock.GetBody();
+                lift = fluid.density * body.GetShape()->GetVolume() *
+                       body.GetMotionProperties()->GetInverseMassUnchecked();
+                center = from_jolt(Vec3(body.GetCenterOfMassPosition()));
+            }
+            const auto [point, normal] = fluid.surface_at(center);
+            bodies.ApplyBuoyancyImpulse(id, RVec3(to_jolt(point)), to_jolt(normal), lift, fluid.drag,
+                                        fluid.drag * SPIN_DRAG, to_jolt(fluid.flow),
+                                        m_impl->physics_system.GetGravity(), dt);
+        }
     }
 
     void PhysicsWorld::forget_contacts() {

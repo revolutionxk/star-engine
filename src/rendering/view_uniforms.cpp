@@ -36,6 +36,9 @@ namespace star::rendering {
         m_environment = vec4("u_environment");
         m_fog_reach = vec4("u_fogReach");
         m_fog_size = vec4("u_fogSize");
+        m_underwater = vec4("u_underwater");
+        m_water_area = vec4("u_waterArea");
+        m_water_level = vec4("u_waterLevel");
         m_volume_places = vec4("u_volumePlace", IndirectLight::MOST_VOLUMES);
         m_volume_counts = vec4("u_volumeCounts", IndirectLight::MOST_VOLUMES);
         m_volume_looks = vec4("u_volumeLook", IndirectLight::MOST_VOLUMES);
@@ -82,6 +85,9 @@ namespace star::rendering {
         gpu.set_view_uniform(view_id, m_environment, &values.environment);
         gpu.set_view_uniform(view_id, m_fog_reach, &values.fog_reach);
         gpu.set_view_uniform(view_id, m_fog_size, &values.fog_size);
+        gpu.set_view_uniform(view_id, m_underwater, &values.underwater);
+        gpu.set_view_uniform(view_id, m_water_area, &values.water_area);
+        gpu.set_view_uniform(view_id, m_water_level, &values.water_level);
         gpu.set_view_uniform(view_id, m_volume_places, values.volume_places.data(), IndirectLight::MOST_VOLUMES);
         gpu.set_view_uniform(view_id, m_volume_counts, values.volume_counts.data(), IndirectLight::MOST_VOLUMES);
         gpu.set_view_uniform(view_id, m_volume_looks, values.volume_looks.data(), IndirectLight::MOST_VOLUMES);

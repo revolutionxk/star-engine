@@ -31,6 +31,7 @@ namespace star::rendering {
     struct RenderScene;
     struct RenderableSnapshot;
     struct ScatterSnapshot;
+    struct WaterSnapshot;
 
     struct DrawItem {
         const resources::Mesh* mesh{nullptr};
@@ -43,6 +44,7 @@ namespace star::rendering {
         bool is_mirrored{false};
         bool can_hide_others{false};
         bool is_grass{false};
+        bool is_water{false};
         f32 radius{0.0f};
         f32 scale{1.0f};
         f32 away{0.0f};
@@ -98,6 +100,7 @@ namespace star::rendering {
         void write_deformations(const RenderScene& scene);
         void add_scattered(const ScatterSnapshot& scattered, const resources::ResourceManager& resources,
                            const Vector3& eye, const GroundDetail& detail);
+        void add_water(const WaterSnapshot& water, const resources::ResourceManager& resources);
         void press_grass(const RenderScene& scene);
         [[nodiscard]] f32 write_rows(const std::vector<Vector4>& rows);
         void write_finish(const RenderableSnapshot& renderable, const resources::Material& material);

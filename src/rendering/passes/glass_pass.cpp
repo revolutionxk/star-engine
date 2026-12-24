@@ -9,11 +9,12 @@
 
 namespace star::rendering {
     GlassPass::GlassPass(graphics::Device& device, resources::ResourceManager& resources,
-                         const PostProcessSettings& settings, const RenderSystem& render_system)
-        : PostPass(device, resources, settings, resources::BuiltinShader::Copy), m_render_system(render_system) {}
+                         const PostProcessSettings& settings, RenderSystem& render_system)
+        : PostPass(device, resources, settings, resources::BuiltinShader::Behind), m_render_system(render_system) {}
 
     void GlassPass::resolve_uniforms(graphics::DeviceContext& gpu) {
         m_source = gpu.uniform("s_src", graphics::UniformType::Sampler);
+        m_depth = gpu.uniform("s_depth", graphics::UniformType::Sampler);
     }
 
     void GlassPass::render(const RenderContext& ctx) {
@@ -22,15 +23,16 @@ namespace star::rendering {
             !ensure_ready(ctx.gpu))
             return;
         auto& images = viewport->resources();
-        const u32 width = std::max(viewport->render_width() / 2, 1u);
-        const u32 height = std::max(viewport->render_height() / 2, 1u);
+        const u32 shrink = ctx.frame.quality.reflections >= Detail::High ? 1 : 2;
+        const u32 width = std::max(viewport->render_width() / shrink, 1u);
+        const u32 height = std::max(viewport->render_height() / shrink, 1u);
         const auto* behind = images.target("behind", width, height, graphics::TextureFormat::RGBA16F);
         if (!behind)
             return;
         bind_target(ctx.gpu, ctx.view_id, *behind);
-        const Vector4 params{flip_v(m_device), 0.0f, 0.0f, 0.0f};
-        ctx.gpu.set_uniform(m_post_params, &params);
+        m_render_system.describe_view(ctx.gpu, ctx.view_id, *viewport);
         ctx.gpu.set_texture(m_source, 0, viewport->hdr_color_texture());
+        ctx.gpu.set_texture(m_depth, 1, images.texture(resource_names::DEPTH), graphics::Sampling::Point);
         draw_fullscreen(ctx.gpu, ctx.view_id, m_shader);
         images.publish(resource_names::BEHIND, behind->color_texture());
     }

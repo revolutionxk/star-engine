@@ -6,6 +6,7 @@
 #include "star/core/common.hpp"
 #include "star/graphics/device.hpp"
 #include "star/graphics/device_context.hpp"
+#include "star/physics/water_waves.hpp"
 #include "star/rendering/frustum.hpp"
 #include "star/rendering/indirect/indirect_light.hpp"
 #include "star/rendering/passes/decal_pass.hpp"
@@ -49,6 +50,8 @@ namespace star::rendering {
     constexpr std::array<ModelDetail, 4> MODEL_DETAILS{{{2.5f, 1.6f}, {1.5f, 1.0f}, {0.8f, 0.5f}, {0.4f, 0.0f}}};
     constexpr std::array<DrawList::GroundDetail, 4> GROUND_DETAILS{
         {{0.35f, 0.5f}, {0.65f, 0.75f}, {1.0f, 1.0f}, {1.0f, 1.4f}}};
+    constexpr f32 CLARITY_LOSS = 0.69f;
+    constexpr f32 SKY_LIGHT = 0.3f;
     constexpr f32 SHADOW_ERROR = 0.7f;
     constexpr f32 HIDER_SIZE = 0.05f;
     constexpr f32 HIDER_ERROR = 0.4f;
@@ -221,6 +224,7 @@ namespace star::rendering {
         m_shadow_atlas.plan(m_quality.shadows == Detail::Off ? lights.first(0) : lights, eye,
                             m_device.caps().homogeneous_depth);
         collect_lights(scene);
+        m_waters = scene.waters;
         m_clouds.update(scene.clouds, delta_time);
         m_clouds.add_shadows(m_light_data, eye, m_sun.direction);
         m_draws.build(scene, m_resources, eye, GROUND_DETAILS[static_cast<std::size_t>(m_quality.models)]);
@@ -330,6 +334,29 @@ namespace star::rendering {
         }
     }
 
+    void RenderSystem::describe_water(const Vector3& eye, ViewValues& values) const {
+        const auto away_from = [&eye](const WaterSnapshot& water) {
+            const f32 across = std::abs(eye.x - water.center.x) - water.look.size.x * 0.5f;
+            const f32 down = std::abs(eye.z - water.center.z) - water.look.size.y * 0.5f;
+            return std::max({across, down, 0.0f});
+        };
+        const auto nearest = std::ranges::min_element(m_waters, {}, away_from);
+        if (nearest == m_waters.end())
+            return;
+        const auto& [center, look] = std::tie(nearest->center, nearest->look);
+        const f32 time = look.shown_clock > 0.0f ? look.shown_clock : m_time.x;
+        const f32 dimming = CLARITY_LOSS / std::max(look.clarity, 0.01f);
+        values.water_area = {center.x, center.z, look.size.x * 0.5f, look.size.y * 0.5f};
+        values.water_level = {center.y, dimming, time, std::min(look.ripples + look.wave_height, 1.0f)};
+
+        const f32 level = center.y + physics::WaterWaves{look}.height_at({eye.x, eye.z}, time);
+        if (away_from(*nearest) > 0.0f || eye.y >= level)
+            return;
+        const f32 light = (std::max(m_sun.direction.y, 0.0f) + SKY_LIGHT) * std::exp((eye.y - level) * dimming * 0.5f);
+        values.underwater = {look.color.x * m_sun.color.x * light, look.color.y * m_sun.color.y * light,
+                             look.color.z * m_sun.color.z * light, dimming};
+    }
+
     ViewValues RenderSystem::values_of(const Viewport& viewport, const bool is_transparent) const {
         const auto& eye = viewport.camera_position();
         const auto width = static_cast<f32>(viewport.render_width());
@@ -395,6 +422,7 @@ namespace star::rendering {
         }
         values.ambient_sky = {m_ambient.x, m_ambient.y, m_ambient.z, 0.0f};
         values.ambient_ground = values.ambient_sky * GROUND_SHARE;
+        describe_water(eye, values);
         values.environment = {has_environment ? m_environment.intensity : 0.0f, static_cast<f32>(m_ibl.levels),
                               1.0f / static_cast<f32>(m_ibl.strips), m_ibl.strip_pad};
         if (m_indirect) {
@@ -556,6 +584,8 @@ namespace star::rendering {
             auto own = state;
             if (first.is_grass && state.depth_test == graphics::DepthTest::Equal)
                 own.depth_test = graphics::DepthTest::LessEqual;
+            if (first.is_water)
+                own.depth_write = true;
             gpu.set_pipeline_state(own);
             gpu.set_vertex_buffer(0, first.mesh->vertex_buffer);
             if (first.mesh->skin_buffer.is_valid())

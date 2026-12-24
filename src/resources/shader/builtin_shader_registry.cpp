@@ -24,6 +24,8 @@ namespace star::resources {
         {BuiltinShader::GrassColor, BGFX_EMBEDDED_SHADER(v_grass), BGFX_EMBEDDED_SHADER(f_grass_color)},
         {BuiltinShader::GrassGeometry, BGFX_EMBEDDED_SHADER(v_grass_geometry), BGFX_EMBEDDED_SHADER(f_grass_geometry)},
         {BuiltinShader::GrassShadow, BGFX_EMBEDDED_SHADER(v_grass_shadow), BGFX_EMBEDDED_SHADER(f_shadow)},
+        {BuiltinShader::Water, BGFX_EMBEDDED_SHADER(v_water), BGFX_EMBEDDED_SHADER(f_water)},
+        {BuiltinShader::Behind, BGFX_EMBEDDED_SHADER(v_fullscreen), BGFX_EMBEDDED_SHADER(f_behind)},
         {BuiltinShader::ImGui, BGFX_EMBEDDED_SHADER(v_imgui), BGFX_EMBEDDED_SHADER(f_imgui)},
         {BuiltinShader::Sky, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_sky)},
         {BuiltinShader::Skybox, BGFX_EMBEDDED_SHADER(v_sky), BGFX_EMBEDDED_SHADER(f_skybox)},

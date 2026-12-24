@@ -40,6 +40,9 @@ namespace star::rendering {
         Vector4 environment;
         Vector4 fog_reach;
         Vector4 fog_size;
+        Vector4 underwater{};
+        Vector4 water_area{};
+        Vector4 water_level{};
 
         std::array<Vector4, IndirectLight::MOST_VOLUMES> volume_places{};
         std::array<Vector4, IndirectLight::MOST_VOLUMES> volume_counts{};
@@ -86,6 +89,9 @@ namespace star::rendering {
         graphics::UniformId m_environment;
         graphics::UniformId m_fog_reach;
         graphics::UniformId m_fog_size;
+        graphics::UniformId m_underwater;
+        graphics::UniformId m_water_area;
+        graphics::UniformId m_water_level;
         graphics::UniformId m_volume_places;
         graphics::UniformId m_volume_counts;
         graphics::UniformId m_volume_looks;

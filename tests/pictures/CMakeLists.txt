@@ -16,6 +16,7 @@ else ()
 endif ()
 
 set(SCENES
+    "Physics/Water"
     "Rendering/Cornell Box"
     "Rendering/Decals"
     "Rendering/Effects"

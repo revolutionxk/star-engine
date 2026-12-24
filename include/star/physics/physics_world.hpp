@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -130,6 +131,19 @@ namespace star::physics {
         bool is_on_ground{false};
     };
 
+    struct FluidSurface {
+        Vector3 point;
+        Vector3 normal{0.0f, 1.0f, 0.0f};
+    };
+
+    struct Fluid {
+        AABB bounds;
+        f32 density{1000.0f};
+        f32 drag{0.5f};
+        Vector3 flow;
+        std::function<FluidSurface(const Vector3& place)> surface_at;
+    };
+
     class PhysicsWorld {
       public:
         explicit PhysicsWorld(const Vector3& gravity = {0.0f, -9.81f, 0.0f});
@@ -143,6 +157,7 @@ namespace star::physics {
         void forget_unused_meshes();
 
         void step(f32 dt);
+        void float_bodies(const Fluid& fluid, f32 dt) const;
         [[nodiscard]] std::vector<Contact> take_contacts();
         void forget_contacts();
 

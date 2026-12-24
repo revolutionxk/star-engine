@@ -202,6 +202,10 @@ namespace star::resources {
             return m_grass_shader;
         }
 
+        [[nodiscard]] Handle<Shader> water_shader() const noexcept {
+            return m_water_shader;
+        }
+
       private:
         template<Asset T, typename Self>
         [[nodiscard]] auto& assets(this Self& self) noexcept {
@@ -303,6 +307,7 @@ namespace star::resources {
         Handle<Shader> m_default_shader;
         Handle<Shader> m_terrain_shader;
         Handle<Shader> m_grass_shader;
+        Handle<Shader> m_water_shader;
 
         u32 m_largest_texture{std::numeric_limits<u32>::max()};
         std::filesystem::path m_asset_root;

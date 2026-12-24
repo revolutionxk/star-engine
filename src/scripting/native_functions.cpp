@@ -26,7 +26,9 @@
 #include "star/ecs/type_query.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/navigation/navigation_system.hpp"
+#include "star/physics/components/water.hpp"
 #include "star/physics/physics_system.hpp"
+#include "star/physics/water_waves.hpp"
 #include "star/platform/input/input_map.hpp"
 #include "star/project/game_settings.hpp"
 #include "star/project/project.hpp"
@@ -694,6 +696,22 @@ namespace star::scripting {
             return 0;
         *surface = *found;
         *normal = ground.normal_under(*place);
+        return 1;
+    }
+
+    static u8 water_surface(const u64 id, const Vector3* place, Vector3* surface, Vector3* normal) {
+        const auto entity = find_entity(id);
+        const auto* water = entity.is_valid() ? entity.get<components::Water>() : nullptr;
+        if (!water || !water->enabled)
+            return 0;
+        const Vector3 center = ecs::world_position(entity);
+        if (std::abs(place->x - center.x) > water->size.x * 0.5f ||
+            std::abs(place->z - center.z) > water->size.y * 0.5f)
+            return 0;
+        const physics::WaterWaves waves{*water};
+        const Vector2 spot{place->x, place->z};
+        *surface = {place->x, center.y + waves.height_at(spot, water->clock), place->z};
+        *normal = waves.normal_at(spot, water->clock);
         return 1;
     }
 

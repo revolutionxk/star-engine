@@ -38,6 +38,10 @@ namespace star::rendering {
         IndirectLight(const IndirectLight&) = delete;
         IndirectLight& operator=(const IndirectLight&) = delete;
 
+        void look_from(const Vector3& eye) noexcept {
+            m_eye = eye;
+        }
+
         void update(const RenderScene& scene, const std::shared_ptr<const SkyMap>& sky, Detail detail = Detail::High);
 
         [[nodiscard]] Handle<graphics::Texture> atlas() const noexcept {
@@ -75,33 +79,46 @@ namespace star::rendering {
             u32 first{0};
             std::vector<LightProbes::Update> updates;
             std::atomic<u32> remaining{0};
+            std::atomic<u32> next{0};
+            std::atomic<Clock::rep> work{0};
             Clock::time_point started;
             std::atomic<Clock::rep> finished{0};
             std::shared_ptr<const TraceScene> scene;
             std::shared_ptr<const SkyMap> sky;
         };
 
-        struct Fingerprint {
-            u64 shapes{0};
+        struct Piece {
+            u64 name{0};
+            u64 shape{0};
             u64 light{0};
+            Vector3 center;
+            f32 radius{0.0f};
+            f32 reach{0.0f};
+            bool is_lamp{false};
 
-            bool operator==(const Fingerprint&) const = default;
+            bool operator==(const Piece&) const = default;
         };
 
         struct Upcoming {
             std::atomic<bool> is_ready{false};
             std::shared_ptr<const TraceScene> scene;
-            Fingerprint fingerprint;
+            std::vector<Piece> pieces;
+            Disturbance disturbance;
         };
 
         void start(std::vector<ProbeVolume> volumes);
         void stop();
-        [[nodiscard]] Fingerprint fingerprint_of(const RenderScene& scene, const SkyMap* sky) const;
+        [[nodiscard]] std::vector<Piece> pieces_of(const RenderScene& scene, const SkyMap* sky) const;
+        [[nodiscard]] static Disturbance difference(std::vector<Piece> before, std::vector<Piece> now);
         [[nodiscard]] bool prepare_meshes(const RenderScene& scene);
         void follow_scene(const RenderScene& scene, const SkyMap& sky);
-        void prepare_scene(const RenderScene& scene, const Fingerprint& fingerprint);
+        void prepare_scene(const RenderScene& scene, std::vector<Piece> pieces);
 
+        [[nodiscard]] bool is_hurried() const noexcept;
         void launch(const std::shared_ptr<const SkyMap>& sky);
+        void go_to_block(u32 block);
+        [[nodiscard]] bool is_settled(u32 block) const;
+        [[nodiscard]] u32 most_wanted_block() const;
         void finish_batch();
         void wait_for_batch() const;
 
@@ -116,11 +133,16 @@ namespace star::rendering {
         std::unordered_map<Handle<resources::Mesh>, std::shared_ptr<MeshSlot>> m_meshes;
         std::shared_ptr<Upcoming> m_upcoming;
         std::shared_ptr<const TraceScene> m_scene;
-        Fingerprint m_fingerprint;
+        std::vector<Piece> m_pieces;
         Batch m_batch;
         u32 m_next_block{0};
         u32 m_blocks_per_batch{1};
         u32 m_sweep{0};
+        u32 m_turn{0};
+        std::vector<u32> m_traced_in;
+        Vector3 m_eye;
+        f32 m_cores{1.0f};
+        Clock::time_point m_rests_until;
 
         Handle<graphics::Texture> m_atlas;
         std::vector<u16> m_texels;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numeric>
 
 #include "star/rendering/indirect/sky_map.hpp"
@@ -204,16 +205,37 @@ namespace star::rendering {
         m_distances.assign(static_cast<std::size_t>(count) * DISTANCE_TEXELS, {});
     }
 
-    void LightProbes::doubt(const bool has_new_shapes) {
-        for (auto& probe : m_probes) {
-            probe.samples = std::min(probe.samples, DOUBTED_SAMPLES);
-            if (has_new_shapes)
-                probe.moves = 0;
-        }
+    void LightProbes::doubt(const Disturbance& disturbance) {
+        for (const auto& volume : m_volumes)
+            for (u32 index = volume.first_probe; index < volume.first_probe + volume.probe_count(); ++index) {
+                const Vector3 place = grid_place(volume, index);
+                const auto reaches = [&](const Disturbance::Place& changed) {
+                    const f32 radius = changed.radius + volume.spacing;
+                    return place.distance_squared_to(changed.center) <= radius * radius;
+                };
+                if (!disturbance.is_everywhere && std::ranges::none_of(disturbance.places, reaches))
+                    continue;
+                auto& probe = m_probes[index];
+                probe.samples = std::min(probe.samples, DOUBTED_SAMPLES);
+                if (disturbance.has_new_shapes)
+                    probe.moves = 0;
+            }
     }
 
     bool LightProbes::is_settled() const {
-        return std::ranges::all_of(m_probes, [](const Probe& probe) { return probe.samples >= SETTLED; });
+        return is_settled(0, count());
+    }
+
+    bool LightProbes::is_settled(const u32 first, const u32 count) const {
+        return std::ranges::all_of(std::span{m_probes}.subspan(first, count),
+                                   [](const Probe& probe) { return probe.samples >= SETTLED; });
+    }
+
+    f32 LightProbes::distance_to(const Vector3& place, const u32 first, const u32 count) const {
+        f32 nearest = std::numeric_limits<f32>::max();
+        for (u32 probe = first; probe < first + count; ++probe)
+            nearest = std::min(nearest, grid_place(volume_of(probe), probe).distance_squared_to(place));
+        return std::sqrt(nearest);
     }
 
     f32 LightProbes::readiness() const {

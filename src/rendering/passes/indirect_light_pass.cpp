@@ -6,6 +6,7 @@
 #include "star/rendering/render_scene.hpp"
 #include "star/rendering/render_system.hpp"
 #include "star/rendering/view_allocator.hpp"
+#include "star/rendering/viewport.hpp"
 
 namespace star::rendering {
     constexpr u32 SOFT_LEVEL = 2;
@@ -71,6 +72,8 @@ namespace star::rendering {
         const auto& scene = *ctx.frame.scene;
         if (!scene.light_volumes.empty())
             follow_sky(ctx);
+        if (ctx.frame.viewport)
+            m_light.look_from(ctx.frame.viewport->camera_position());
         m_light.update(scene, m_sky, ctx.frame.quality.indirect_light);
         m_render_system.set_indirect_light(m_light.atlas().is_valid() ? &m_light : nullptr);
     }

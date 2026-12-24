@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
+#include <span>
 #include <thread>
 
 #include "star/core/hash.hpp"
@@ -22,11 +24,17 @@
 namespace star::rendering {
     constexpr u32 MOST_PROBES = 8192;
     constexpr u32 MOST_PER_AXIS = 64;
-    constexpr u32 PROBES_PER_JOB = 8;
+    constexpr u32 PROBES_PER_TURN = 8;
     constexpr u32 MOST_BLOCKS_PER_BATCH = 24;
-    constexpr std::chrono::milliseconds HURRIED_BATCH{12};
-    constexpr std::chrono::milliseconds CALM_BATCH{6};
-    constexpr u32 HURRIED_SAMPLES = 12;
+    constexpr std::chrono::milliseconds LONGEST_BATCH{12};
+    constexpr u32 HURRIED_SWEEPS = LightProbes::SETTLED + 32;
+    constexpr f32 EVERYWHERE = std::numeric_limits<f32>::max();
+    constexpr f32 REACH_PER_RADIUS = 4.0f;
+    constexpr f32 SHORTEST_REACH = 2.5f;
+    constexpr f32 REACH_OF_GLOW = 10.0f;
+    constexpr f32 SMALLEST_SHADE = 0.7f;
+    constexpr f32 NEAR_EYE = 6.0f;
+    constexpr std::array CORES_WHEN_CALM{0.0f, 0.25f, 0.5f, 1.0f, 2.0f};
     constexpr std::size_t MOST_INDICES_COPIED = 60000;
     constexpr f32 BRIGHTEST_ALBEDO = 0.92f;
     constexpr std::array SPACINGS{0.0f, 1.6f, 1.25f, 1.0f, 0.8f};
@@ -121,7 +129,7 @@ namespace star::rendering {
         m_upcoming.reset();
         m_meshes.clear();
         m_probes.reset({});
-        m_fingerprint = {};
+        m_pieces.clear();
         if (m_atlas.is_valid())
             m_device.destroy_texture(m_atlas);
         m_atlas = {};
@@ -134,8 +142,11 @@ namespace star::rendering {
         m_probes.reset(std::move(volumes));
         m_next_block = 0;
         m_sweep = 0;
+        m_rests_until = {};
 
         m_capacity = (m_probes.count() + BLOCK - 1) / BLOCK * BLOCK;
+        m_turn = 0;
+        m_traced_in.assign(m_capacity / BLOCK, 0);
         m_distance_row = m_capacity / BLOCK * (LightProbes::IRRADIANCE_SIDE + 2);
         m_state_row = m_distance_row + m_capacity / BLOCK * 2 * (LightProbes::DISTANCE_SIDE + 2);
         m_texels.assign(static_cast<std::size_t>(ATLAS_WIDTH) * atlas_height() * 4, 0);
@@ -149,19 +160,35 @@ namespace star::rendering {
         upload(0, atlas_height());
     }
 
-    IndirectLight::Fingerprint IndirectLight::fingerprint_of(const RenderScene& scene, const SkyMap* sky) const {
-        Hasher shapes;
-        Hasher light;
+    std::vector<IndirectLight::Piece> IndirectLight::pieces_of(const RenderScene& scene, const SkyMap* sky) const {
+        std::vector<Piece> pieces;
+        pieces.reserve(scene.renderables.size() + scene.lights.size() + 1);
         for (const auto& renderable : scene.renderables) {
             const auto shade = shade_of(renderable, m_resources);
-            if (!shade.is_solid)
+            const auto* mesh = m_resources.get(renderable.mesh);
+            if (!shade.is_solid || !mesh)
                 continue;
-            shapes.add(renderable.mesh);
-            shapes.add(renderable.model_matrix);
+            Hasher name;
+            name.add(renderable.entity_id);
+            name.add(renderable.mesh);
+            Hasher shape;
+            shape.add(renderable.model_matrix);
+            Hasher light;
             light.add(shade.albedo);
             light.add(shade.emissive);
+            const auto bounds = mesh->bounds.transformed(renderable.model_matrix);
+            const f32 radius = bounds.half_extents().length();
+            const bool glows = shade.emissive.length_squared() > 0.0f;
+            pieces.push_back({.name = name.value(),
+                              .shape = shape.value(),
+                              .light = light.value(),
+                              .center = bounds.center(),
+                              .radius = radius,
+                              .reach = std::max(radius * REACH_PER_RADIUS, glows ? REACH_OF_GLOW : SHORTEST_REACH)});
         }
-        for (const auto& lamp : scene.lights) {
+        for (std::size_t i = 0; i < scene.lights.size(); ++i) {
+            const auto& lamp = scene.lights[i];
+            Hasher light;
             light.add(lamp.type);
             light.add(lamp.position);
             light.add(lamp.direction);
@@ -170,9 +197,56 @@ namespace star::rendering {
             light.add(lamp.range);
             light.add(lamp.inner_cone_angle_deg);
             light.add(lamp.outer_cone_angle_deg);
+            pieces.push_back({.name = i,
+                              .light = light.value(),
+                              .center = lamp.position,
+                              .reach = lamp.type == LightSnapshot::Type::Directional ? EVERYWHERE : lamp.range,
+                              .is_lamp = true});
         }
+        Hasher light;
         light.add(sky);
-        return {shapes.value(), light.value()};
+        pieces.push_back({.name = scene.lights.size(), .light = light.value(), .reach = EVERYWHERE, .is_lamp = true});
+        return pieces;
+    }
+
+    Disturbance IndirectLight::difference(std::vector<Piece> before, std::vector<Piece> now) {
+        const auto by_name = [](const Piece& piece) { return std::pair{piece.is_lamp, piece.name}; };
+        std::ranges::stable_sort(before, {}, by_name);
+        std::ranges::stable_sort(now, {}, by_name);
+        Disturbance disturbance;
+        const auto lamps = std::ranges::find(now, true, &Piece::is_lamp);
+        const auto disturb = [&](const Piece& piece, const bool has_new_shape) {
+            disturbance.is_everywhere = disturbance.is_everywhere || piece.reach == EVERYWHERE;
+            disturbance.has_new_shapes = disturbance.has_new_shapes || has_new_shape;
+            disturbance.places.push_back({piece.center, piece.reach});
+            if (!has_new_shape || piece.radius < SMALLEST_SHADE)
+                return;
+            for (const auto& lamp : std::ranges::subrange{lamps, now.end()}) {
+                const f32 near = lamp.reach + piece.radius;
+                if (lamp.reach != EVERYWHERE && lamp.center.distance_squared_to(piece.center) < near * near)
+                    disturbance.places.push_back({lamp.center, lamp.reach});
+            }
+        };
+
+        auto old = before.begin();
+        auto fresh = now.begin();
+        while (old != before.end() || fresh != now.end()) {
+            if (fresh == now.end() || (old != before.end() && by_name(*old) < by_name(*fresh))) {
+                disturb(*old, !old->is_lamp);
+                ++old;
+            } else if (old == before.end() || by_name(*fresh) < by_name(*old)) {
+                disturb(*fresh, !fresh->is_lamp);
+                ++fresh;
+            } else {
+                if (old->shape != fresh->shape || old->light != fresh->light) {
+                    disturb(*old, old->shape != fresh->shape);
+                    disturb(*fresh, old->shape != fresh->shape);
+                }
+                ++old;
+                ++fresh;
+            }
+        }
+        return disturbance;
     }
 
     bool IndirectLight::prepare_meshes(const RenderScene& scene) {
@@ -199,7 +273,7 @@ namespace star::rendering {
         return is_ready;
     }
 
-    void IndirectLight::prepare_scene(const RenderScene& scene, const Fingerprint& fingerprint) {
+    void IndirectLight::prepare_scene(const RenderScene& scene, std::vector<Piece> pieces) {
         std::vector<TraceObject> objects;
         objects.reserve(scene.renderables.size());
         for (const auto& renderable : scene.renderables) {
@@ -241,56 +315,115 @@ namespace star::rendering {
         }
 
         m_upcoming = std::make_shared<Upcoming>();
-        m_upcoming->fingerprint = fingerprint;
+        if (m_scene)
+            m_upcoming->disturbance = difference(m_pieces, pieces);
+        else
+            m_upcoming->disturbance = {.is_everywhere = true, .has_new_shapes = true};
+        m_upcoming->pieces = std::move(pieces);
         m_jobs->dispatch([upcoming = m_upcoming, objects = std::move(objects), lights = std::move(lights)]() mutable {
             upcoming->scene = std::make_shared<const TraceScene>(std::move(objects), std::move(lights));
             upcoming->is_ready.store(true, std::memory_order_release);
         });
     }
 
+    bool IndirectLight::is_hurried() const noexcept {
+        return m_sweep < HURRIED_SWEEPS;
+    }
+
     void IndirectLight::launch(const std::shared_ptr<const SkyMap>& sky) {
         const u32 blocks = m_capacity / BLOCK;
+        if (is_hurried())
+            while (is_settled(m_next_block))
+                go_to_block(m_next_block + 1);
+        else
+            m_next_block = most_wanted_block();
+        const u32 most = std::min(m_blocks_per_batch, blocks - m_next_block);
+        u32 taken = 1;
+        while (taken < most && !is_settled(m_next_block + taken))
+            ++taken;
         const u32 first = m_next_block * BLOCK;
-        const u32 taken = std::min(m_blocks_per_batch, blocks - m_next_block);
         const u32 count = std::min(taken * BLOCK, m_probes.count() - first);
+        ++m_turn;
+        std::fill_n(m_traced_in.begin() + m_next_block, taken, m_turn);
 
         m_batch.first = first;
         m_batch.updates.resize(count);
         m_batch.scene = m_scene;
         m_batch.sky = sky;
         m_batch.started = Clock::now();
-        const u32 jobs = (count + PROBES_PER_JOB - 1) / PROBES_PER_JOB;
+        m_batch.next.store(0, std::memory_order_relaxed);
+        m_batch.work.store(0, std::memory_order_relaxed);
+        const u32 turns = (count + PROBES_PER_TURN - 1) / PROBES_PER_TURN;
+        const u32 helpers = is_hurried() ? m_jobs->worker_count() : static_cast<u32>(std::ceil(m_cores));
+        const u32 jobs = std::clamp(helpers, 1u, turns);
         m_batch.remaining.store(jobs, std::memory_order_release);
         for (u32 job = 0; job < jobs; ++job)
-            m_jobs->dispatch([this, job, count, seed = m_sweep] {
-                const u32 end = std::min((job + 1) * PROBES_PER_JOB, count);
-                for (u32 i = job * PROBES_PER_JOB; i < end; ++i) {
-                    m_probes.trace(m_batch.first + i, *m_batch.scene, *m_batch.sky, seed, m_batch.updates[i]);
-                    write_tiles(m_batch.first + i, m_batch.updates[i]);
-                }
-                m_batch.finished.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
+            m_jobs->dispatch([this, count, seed = is_hurried() ? m_sweep : m_turn] {
+                const auto started = Clock::now();
+                for (u32 i = m_batch.next.fetch_add(PROBES_PER_TURN); i < count;
+                     i = m_batch.next.fetch_add(PROBES_PER_TURN))
+                    for (u32 probe = i; probe < std::min(i + PROBES_PER_TURN, count); ++probe) {
+                        if (m_probes.is_settled(m_batch.first + probe, 1))
+                            continue;
+                        m_batch.updates[probe].is_traced = true;
+                        m_probes.trace(m_batch.first + probe, *m_batch.scene, *m_batch.sky, seed,
+                                       m_batch.updates[probe]);
+                        write_tiles(m_batch.first + probe, m_batch.updates[probe]);
+                    }
+                const auto finished = Clock::now();
+                m_batch.work.fetch_add((finished - started).count(), std::memory_order_relaxed);
+                m_batch.finished.store(finished.time_since_epoch().count(), std::memory_order_relaxed);
                 m_batch.remaining.fetch_sub(1, std::memory_order_acq_rel);
             });
 
-        m_next_block += taken;
-        if (m_next_block == blocks) {
-            m_next_block = 0;
-            ++m_sweep;
+        go_to_block(m_next_block + taken);
+    }
+
+    bool IndirectLight::is_settled(const u32 block) const {
+        const u32 start = block * BLOCK;
+        return m_probes.is_settled(start, std::min(BLOCK, m_probes.count() - start));
+    }
+
+    u32 IndirectLight::most_wanted_block() const {
+        u32 wanted = 0;
+        f32 most = 0.0f;
+        for (u32 block = 0; block < m_capacity / BLOCK; ++block) {
+            if (is_settled(block))
+                continue;
+            const u32 start = block * BLOCK;
+            const f32 away = m_probes.distance_to(m_eye, start, std::min(BLOCK, m_probes.count() - start)) / NEAR_EYE;
+            const f32 wait = static_cast<f32>(m_turn - m_traced_in[block] + 1) / (1.0f + away * away);
+            if (wait > most) {
+                most = wait;
+                wanted = block;
+            }
         }
+        return wanted;
+    }
+
+    void IndirectLight::go_to_block(const u32 block) {
+        m_next_block = block;
+        if (block < m_capacity / BLOCK)
+            return;
+        m_next_block = 0;
+        ++m_sweep;
     }
 
     void IndirectLight::finish_batch() {
         if (m_batch.updates.empty())
             return;
         const Clock::duration spent = Clock::duration{m_batch.finished.load()} - m_batch.started.time_since_epoch();
-        const auto wanted = m_probes[m_batch.first].samples < HURRIED_SAMPLES ? HURRIED_BATCH : CALM_BATCH;
-        if (spent * 3 < wanted * 2)
+        if (spent * 3 < LONGEST_BATCH * 2)
             m_blocks_per_batch = std::min(m_blocks_per_batch + 1, MOST_BLOCKS_PER_BATCH);
-        else if (spent > wanted)
+        else if (spent > LONGEST_BATCH)
             m_blocks_per_batch = std::max(m_blocks_per_batch - 1, 1u);
+        const std::chrono::duration<f32, Clock::period> work{static_cast<f32>(m_batch.work.load())};
+        m_rests_until = is_hurried() ? Clock::time_point{}
+                                     : m_batch.started + std::chrono::duration_cast<Clock::duration>(work / m_cores);
         const auto count = static_cast<u32>(m_batch.updates.size());
         for (u32 i = 0; i < count; ++i)
-            m_probes.store(m_batch.first + i, m_batch.updates[i]);
+            if (m_batch.updates[i].is_traced)
+                m_probes.store(m_batch.first + i, m_batch.updates[i]);
         const u32 first_block = m_batch.first / BLOCK;
         const u32 blocks = (count + BLOCK - 1) / BLOCK;
         upload(first_block * (LightProbes::IRRADIANCE_SIDE + 2), blocks * (LightProbes::IRRADIANCE_SIDE + 2));
@@ -359,12 +492,12 @@ namespace star::rendering {
             if (!m_upcoming->is_ready.load(std::memory_order_acquire))
                 return;
             m_scene = m_upcoming->scene;
-            m_probes.doubt(m_upcoming->fingerprint.shapes != m_fingerprint.shapes);
-            m_fingerprint = m_upcoming->fingerprint;
+            m_probes.doubt(m_upcoming->disturbance);
+            m_pieces = std::move(m_upcoming->pieces);
             m_upcoming.reset();
         }
-        if (const auto now = fingerprint_of(scene, &sky); now != m_fingerprint && prepare_meshes(scene))
-            prepare_scene(scene, now);
+        if (auto now = pieces_of(scene, &sky); now != m_pieces && prepare_meshes(scene))
+            prepare_scene(scene, std::move(now));
     }
 
     void IndirectLight::update(const RenderScene& scene, const std::shared_ptr<const SkyMap>& sky,
@@ -375,10 +508,11 @@ namespace star::rendering {
             start(std::move(volumes));
         if (m_probes.count() == 0 || !sky || m_batch.remaining.load(std::memory_order_acquire) > 0)
             return;
+        m_cores = CORES_WHEN_CALM[static_cast<std::size_t>(detail)];
         finish_batch();
 
         follow_scene(scene, *sky);
-        if (m_scene && !m_probes.is_settled())
+        if (m_scene && Clock::now() >= m_rests_until && !m_probes.is_settled())
             launch(sky);
     }
 } // namespace star::rendering

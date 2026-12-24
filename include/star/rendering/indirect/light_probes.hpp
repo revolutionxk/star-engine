@@ -31,6 +31,17 @@ namespace star::rendering {
         bool operator==(const ProbeVolume&) const = default;
     };
 
+    struct Disturbance {
+        struct Place {
+            Vector3 center;
+            f32 radius{0.0f};
+        };
+
+        std::vector<Place> places;
+        bool is_everywhere{false};
+        bool has_new_shapes{false};
+    };
+
     class LightProbes {
       public:
         static constexpr u32 IRRADIANCE_SIDE = 6;
@@ -50,13 +61,16 @@ namespace star::rendering {
             Probe probe;
             std::array<Vector3, IRRADIANCE_TEXELS> irradiance;
             std::array<Vector2, DISTANCE_TEXELS> distances;
+            bool is_traced{false};
         };
 
         [[nodiscard]] bool is_settled() const;
+        [[nodiscard]] bool is_settled(u32 first, u32 count) const;
         [[nodiscard]] f32 readiness() const;
+        [[nodiscard]] f32 distance_to(const Vector3& place, u32 first, u32 count) const;
 
         void reset(std::vector<ProbeVolume> volumes);
-        void doubt(bool has_new_shapes);
+        void doubt(const Disturbance& disturbance);
 
         [[nodiscard]] u32 count() const noexcept {
             return static_cast<u32>(m_probes.size());

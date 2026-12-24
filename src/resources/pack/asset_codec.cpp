@@ -16,9 +16,10 @@ namespace star::resources {
     };
 
     constexpr std::array PACKED_FORMATS{
-        PackedFormat{3, TextureFormat::RGBA8},   PackedFormat{5, TextureFormat::RGBA32F},
-        PackedFormat{6, TextureFormat::RGBA16F}, PackedFormat{7, TextureFormat::BC5},
-        PackedFormat{8, TextureFormat::BC7},
+        PackedFormat{3, TextureFormat::RGBA8},    PackedFormat{5, TextureFormat::RGBA32F},
+        PackedFormat{6, TextureFormat::RGBA16F},  PackedFormat{7, TextureFormat::BC5},
+        PackedFormat{8, TextureFormat::BC7},      PackedFormat{9, TextureFormat::ASTC4x4},
+        PackedFormat{10, TextureFormat::ASTC6x6},
     };
 
     std::vector<u8> encode_mesh(const RawMesh& mesh) {

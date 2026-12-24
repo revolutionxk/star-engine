@@ -16,8 +16,8 @@ namespace star::publish {
     class Cooker {
       public:
         Cooker(const project::Project& project, const std::filesystem::path& pack_file,
-               const scripting::CompiledCode& code, const CookProgress& progress)
-            : m_project(project), m_source(project.root()),
+               const scripting::CompiledCode& code, const CookProgress& progress, const graphics::BlockFamily textures)
+            : m_project(project), m_source(project.root(), textures),
               m_references(
                   m_source, [this](const auto& reference) { add(reference); },
                   [this](const std::string& name) { m_missing.insert(name); }),
@@ -175,7 +175,8 @@ namespace star::publish {
     }
 
     Result<CookReport, CookError> cook_project(const project::Project& project, const std::filesystem::path& pack_file,
-                                               const scripting::CompiledCode& code, const CookProgress& progress) {
-        return Cooker{project, pack_file, code, progress}.cook();
+                                               const scripting::CompiledCode& code, const CookProgress& progress,
+                                               const graphics::BlockFamily textures) {
+        return Cooker{project, pack_file, code, progress, textures}.cook();
     }
 } // namespace star::publish

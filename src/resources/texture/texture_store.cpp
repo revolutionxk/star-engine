@@ -17,20 +17,24 @@ namespace star::resources {
         return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
     }
 
-    static std::string file_name_for(const std::span<const u8> image, const TextureUse use) {
+    static std::string file_name_for(const std::span<const u8> image, const TextureUse use,
+                                     const graphics::BlockFamily family) {
         Hasher hasher;
         hasher.add(ENCODER_VERSION);
         hasher.add(use);
+        if (family != graphics::BlockFamily::Desktop)
+            hasher.add(family);
         hasher.add(image.data(), image.size());
         return fmt::format("{:016x}-{:x}.texture", hasher.value(), image.size());
     }
 
-    TextureStore TextureStore::of_project(const std::filesystem::path& root) {
-        return root.empty() ? TextureStore{} : TextureStore{root / project::layout::CACHE / "Textures"};
+    TextureStore TextureStore::of_project(const std::filesystem::path& root, const graphics::BlockFamily family) {
+        const auto folder = root.empty() ? std::filesystem::path{} : root / project::layout::CACHE / "Textures";
+        return {folder, family};
     }
 
     Result<RawTexture, AssetError> TextureStore::load(const std::span<const u8> image, const TextureUse use) const {
-        const auto file = m_folder.empty() ? std::filesystem::path{} : m_folder / file_name_for(image, use);
+        const auto file = m_folder.empty() ? std::filesystem::path{} : m_folder / file_name_for(image, use, m_family);
         if (!file.empty())
             if (const auto bytes = read_file(file))
                 if (auto kept = decode_texture(*bytes)) {
@@ -39,7 +43,7 @@ namespace star::resources {
                 }
 
         return decode_image(image, use)
-            .transform([](RawTexture raw) { return compressed(std::move(raw)); })
+            .transform([this](RawTexture raw) { return compressed(std::move(raw), m_family); })
             .transform([&file](RawTexture texture) {
                 if (!file.empty())
                     if (const auto error = write_file(file, as_text(encode_texture(texture))))

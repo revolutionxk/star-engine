@@ -4,6 +4,7 @@
 
 namespace star::graphics {
     constexpr u32 SAMPLES_AND_RESOLVED = 4 + 1;
+    constexpr std::size_t BYTES_OF_BLOCK = 16;
 
     static std::size_t bytes_of_texel(const TextureFormat format) {
         switch (format) {
@@ -23,9 +24,22 @@ namespace star::graphics {
         }
     }
 
+    u32 block_side(const TextureFormat format) noexcept {
+        switch (format) {
+            case TextureFormat::BC5:
+            case TextureFormat::BC7:
+            case TextureFormat::ASTC4x4:
+                return 4;
+            case TextureFormat::ASTC6x6:
+                return 6;
+            default:
+                return 1;
+        }
+    }
+
     std::size_t bytes_of_level(const u32 width, const u32 height, const TextureFormat format) {
-        if (format == TextureFormat::BC5 || format == TextureFormat::BC7)
-            return static_cast<std::size_t>((width + 3) / 4) * ((height + 3) / 4) * 16;
+        if (const u32 side = block_side(format); side > 1)
+            return static_cast<std::size_t>((width + side - 1) / side) * ((height + side - 1) / side) * BYTES_OF_BLOCK;
         return static_cast<std::size_t>(width) * height * bytes_of_texel(format);
     }
 
@@ -70,6 +84,10 @@ namespace star::graphics {
                 return "BC5";
             case TextureFormat::BC7:
                 return "BC7";
+            case TextureFormat::ASTC4x4:
+                return "ASTC 4x4";
+            case TextureFormat::ASTC6x6:
+                return "ASTC 6x6";
             case TextureFormat::D16:
                 return "D16";
             case TextureFormat::D24S8:

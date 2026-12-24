@@ -18,6 +18,11 @@ namespace star::graphics {
         Panorama
     };
 
+    enum class BlockFamily : u8 {
+        Desktop,
+        Mobile
+    };
+
     enum class TextureFormat : u8 {
         RGBA8,
         RGB8,
@@ -34,6 +39,8 @@ namespace star::graphics {
         RGBA32F,
         BC5,
         BC7,
+        ASTC4x4,
+        ASTC6x6,
         D16,
         D24S8,
         D32F
@@ -63,6 +70,7 @@ namespace star::graphics {
         std::string name{};
     };
 
+    [[nodiscard]] u32 block_side(TextureFormat format) noexcept;
     [[nodiscard]] std::size_t bytes_of_level(u32 width, u32 height, TextureFormat format);
     [[nodiscard]] u64 bytes_of(const TextureDescriptor& descriptor);
     [[nodiscard]] std::string_view name_of(TextureFormat format);

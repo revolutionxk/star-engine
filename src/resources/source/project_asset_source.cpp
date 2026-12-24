@@ -29,8 +29,8 @@ namespace star::resources {
         return *it;
     }
 
-    ProjectAssetSource::ProjectAssetSource(std::filesystem::path root)
-        : m_root(std::move(root)), m_textures(TextureStore::of_project(m_root)),
+    ProjectAssetSource::ProjectAssetSource(std::filesystem::path root, const graphics::BlockFamily family)
+        : m_root(std::move(root)), m_textures(TextureStore::of_project(m_root, family)),
           m_shaders(ShaderStore::of_project(m_root)) {
         if (!m_root.empty())
             index_metas();

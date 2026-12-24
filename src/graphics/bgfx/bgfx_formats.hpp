@@ -40,6 +40,10 @@ namespace star::graphics {
                 return bgfx::TextureFormat::BC5;
             case TextureFormat::BC7:
                 return bgfx::TextureFormat::BC7;
+            case TextureFormat::ASTC4x4:
+                return bgfx::TextureFormat::ASTC4x4;
+            case TextureFormat::ASTC6x6:
+                return bgfx::TextureFormat::ASTC6x6;
             case TextureFormat::D16:
                 return bgfx::TextureFormat::D16;
             case TextureFormat::D24S8:

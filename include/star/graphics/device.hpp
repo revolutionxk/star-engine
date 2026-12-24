@@ -50,6 +50,7 @@ namespace star::graphics {
         bool homogeneous_depth = false;
         bool times_passes = false;
         ShaderLanguage shader_language = ShaderLanguage::None;
+        BlockFamily block_family = BlockFamily::Desktop;
     };
 
     class Device {

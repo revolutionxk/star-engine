@@ -239,7 +239,8 @@ star_add_module(star_ecs
 
 star_add_module(star_resources
         SOURCES ${STAR_RESOURCES_SRC}
-        DEPS star_core star_graphics nlohmann_json::nlohmann_json stb cgltf libzstd_static bc7enc meshoptimizer
+        INCLUDES "${bgfx_SOURCE_DIR}/bimg/3rdparty/astc-encoder/include"
+        DEPS star_core star_graphics nlohmann_json::nlohmann_json stb cgltf libzstd_static bc7enc bimg meshoptimizer
 )
 
 star_add_module(star_rendering

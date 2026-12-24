@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "star/core/result.hpp"
+#include "star/graphics/texture.hpp"
 #include "star/project/project.hpp"
 #include "star/scripting/script_host.hpp"
 
@@ -26,8 +27,8 @@ namespace star::publish {
 
     using CookProgress = std::function<void(const std::string& asset)>;
 
-    [[nodiscard]] Result<CookReport, CookError> cook_project(const project::Project& project,
-                                                             const std::filesystem::path& pack_file,
-                                                             const scripting::CompiledCode& code = {},
-                                                             const CookProgress& progress = {});
+    [[nodiscard]] Result<CookReport, CookError>
+    cook_project(const project::Project& project, const std::filesystem::path& pack_file,
+                 const scripting::CompiledCode& code = {}, const CookProgress& progress = {},
+                 graphics::BlockFamily textures = graphics::BlockFamily::Desktop);
 } // namespace star::publish

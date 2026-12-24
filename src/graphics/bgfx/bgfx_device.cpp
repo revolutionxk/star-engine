@@ -104,6 +104,9 @@ namespace star::graphics {
             .homogeneous_depth = caps->homogeneousDepth,
             .times_passes = caps->rendererType != bgfx::RendererType::Metal,
             .shader_language = language_of(caps->rendererType),
+            .block_family = bgfx::isTextureValid(0, false, 1, bgfx::TextureFormat::BC7, BGFX_TEXTURE_NONE)
+                                ? BlockFamily::Desktop
+                                : BlockFamily::Mobile,
         };
 
         m_context = std::make_unique<BGFXDeviceContext>(this, config.platform.native_window_handle, reset_flags);

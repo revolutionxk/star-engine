@@ -14,7 +14,8 @@
 namespace star::resources {
     class ProjectAssetSource final : public AssetSource {
       public:
-        explicit ProjectAssetSource(std::filesystem::path root);
+        explicit ProjectAssetSource(std::filesystem::path root,
+                                    graphics::BlockFamily family = graphics::BlockFamily::Desktop);
 
         [[nodiscard]] std::optional<AssetId> resolve(const AssetId& id) override;
 

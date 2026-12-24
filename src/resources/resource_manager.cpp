@@ -101,7 +101,7 @@ namespace star::resources {
 
     void ResourceManager::set_asset_root(std::filesystem::path root) {
         m_asset_root = std::move(root);
-        set_asset_source(std::make_unique<ProjectAssetSource>(m_asset_root));
+        set_asset_source(std::make_unique<ProjectAssetSource>(m_asset_root, m_device.caps().block_family));
     }
 
     void ResourceManager::set_asset_source(std::unique_ptr<AssetSource> source) {
@@ -133,7 +133,7 @@ namespace star::resources {
     }
 
     TextureStore ResourceManager::texture_store() const {
-        return TextureStore::of_project(m_asset_root);
+        return TextureStore::of_project(m_asset_root, m_device.caps().block_family);
     }
 
     void ResourceManager::set_largest_texture(const u32 side) {

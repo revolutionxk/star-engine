@@ -7,6 +7,7 @@ namespace Star;
 /// <summary>An entity saved in its own file, with its components, scripts and children. Make it a [Property] and drop the file on it.</summary>
 public sealed unsafe class Prefab : IEquatable<Prefab>
 {
+    private static readonly Dictionary<ulong, Prefab> Spawned = [];
     private readonly byte[] _uuid;
     private readonly byte[] _name;
 
@@ -35,9 +36,13 @@ public sealed unsafe class Prefab : IEquatable<Prefab>
         var place = position ?? default;
         var turn = rotation ?? default;
         fixed (byte* uuid = _uuid, name = _name)
-            return Entity.From(Native.Functions.PrefabSpawn(uuid, name, parent?.Id ?? 0, position.HasValue ? &place : null,
-                                                            rotation.HasValue ? &turn : null)) ??
-                   throw new InvalidOperationException($"{this} was not created");
+        {
+            var entity = Entity.From(Native.Functions.PrefabSpawn(uuid, name, parent?.Id ?? 0, position.HasValue ? &place : null,
+                                                                  rotation.HasValue ? &turn : null)) ??
+                         throw new InvalidOperationException($"{this} was not created");
+            Spawned[entity.Id] = this;
+            return entity;
+        }
     }
 
     /// <summary>Creates a copy and returns one of its scripts or components.</summary>
@@ -60,6 +65,12 @@ public sealed unsafe class Prefab : IEquatable<Prefab>
     public override string ToString() => $"the prefab \"{(Name.Length > 0 ? Path.GetFileNameWithoutExtension(Name) : Uuid)}\"";
 
     internal string Uuid { get; }
+
+    internal static Prefab Known(string name, string uuid) => new(name, uuid);
+
+    internal static Prefab? Of(Entity entity) => Spawned.GetValueOrDefault(entity.Id);
+
+    internal static void ForgetSpawned() => Spawned.Clear();
 
     internal static Prefab Of(PrefabId id) => new("", id.ToString());
 

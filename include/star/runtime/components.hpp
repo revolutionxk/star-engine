@@ -10,6 +10,7 @@
 #include "star/ecs/components/transform.hpp"
 #include "star/navigation/components/navigation_agent.hpp"
 #include "star/navigation/components/navigation_area.hpp"
+#include "star/network/components/networked.hpp"
 #include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/joint.hpp"

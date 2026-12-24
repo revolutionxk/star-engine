@@ -27,6 +27,10 @@ namespace star::navigation {
     class NavigationSystem;
 } // namespace star::navigation
 
+namespace star::network {
+    class Transport;
+} // namespace star::network
+
 namespace star::physics {
     class PhysicsSystem;
 } // namespace star::physics
@@ -106,6 +110,8 @@ namespace star::scripting {
         ui::Canvas* screens{nullptr};
         const project::GameSettings* settings{nullptr};
         platform::InputMap* controls{nullptr};
+        network::Transport* network{nullptr};
+        std::string scene_file;
         std::string saves;
         std::function<bool(const std::string& scene)> prepare_scene;
         std::function<bool()> is_loading;

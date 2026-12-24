@@ -26,6 +26,7 @@
 #include "star/ecs/type_query.hpp"
 #include "star/ecs/world_transform.hpp"
 #include "star/navigation/navigation_system.hpp"
+#include "star/network/transport.hpp"
 #include "star/physics/components/water.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/physics/water_waves.hpp"
@@ -878,6 +879,58 @@ namespace star::scripting {
 
     static u8 scene_prepare(const char* name, const i32 size) {
         return !s_services.prepare_scene || s_services.prepare_scene(text_of(name, size));
+    }
+
+    static const char* scene_file() {
+        return s_services.scene_file.c_str();
+    }
+
+    static u8 told(const Result<void, network::NetworkError>& result) {
+        if (!result)
+            STAR_LOG_WARN(LogCategory::Game, "Network: {}", describe(result.error()));
+        return result ? 1 : 0;
+    }
+
+    static u8 network_host(const i32 port, const i32 most_players) {
+        return s_services.network ? told(s_services.network->host(static_cast<u16>(port),
+                                                                  static_cast<u32>(std::max(most_players - 1, 1))))
+                                  : 0;
+    }
+
+    static u8 network_join(const char* address, const i32 port) {
+        return s_services.network ? told(s_services.network->join(address, static_cast<u16>(port))) : 0;
+    }
+
+    static void network_leave() {
+        if (s_services.network)
+            s_services.network->leave();
+    }
+
+    static u8 network_is_open() {
+        return s_services.network && s_services.network->is_open() ? 1 : 0;
+    }
+
+    static void network_send(const u32 peer, const u8* data, const i32 size, const u8 is_reliable) {
+        if (s_services.network)
+            s_services.network->send(peer, {data, static_cast<std::size_t>(size)},
+                                     is_reliable != 0 ? network::Delivery::Reliable : network::Delivery::Quick);
+    }
+
+    static const u8* network_next(u32* peer, i32* kind, i32* size) {
+        static network::NetworkEvent current;
+        auto next = s_services.network ? s_services.network->next_event() : std::nullopt;
+        *kind = 0;
+        if (!next)
+            return nullptr;
+        current = std::move(*next);
+        *peer = current.peer;
+        *kind = static_cast<i32>(current.kind);
+        *size = static_cast<i32>(current.data.size());
+        return current.data.data();
+    }
+
+    static i32 network_round_trip(const u32 peer) {
+        return s_services.network ? static_cast<i32>(s_services.network->round_trip_of(peer)) : 0;
     }
 
     static u8 scene_is_loading() {

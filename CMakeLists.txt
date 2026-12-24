@@ -4,7 +4,7 @@ if (NOT CMAKE_OSX_DEPLOYMENT_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "13.3")
 endif ()
 
-project(star_engine VERSION 0.1.0 DESCRIPTION "New gen StarFire game engine" LANGUAGES CXX)
+project(star_engine VERSION 0.1.0 DESCRIPTION "New gen StarFire game engine" LANGUAGES C CXX)
 if (APPLE)
     enable_language(OBJCXX)
 endif ()
@@ -40,6 +40,7 @@ include(scripts/imguizmo.cmake)
 include(scripts/nlohmann.cmake)
 include(scripts/jolt.cmake)
 include(scripts/recast.cmake)
+include(scripts/enet.cmake)
 include(scripts/stb.cmake)
 include(scripts/bc7enc.cmake)
 include(scripts/zstd.cmake)
@@ -137,6 +138,11 @@ file(GLOB_RECURSE STAR_PHYSICS_SRC CONFIGURE_DEPENDS
 file(GLOB_RECURSE STAR_NAVIGATION_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/navigation/*.cpp" "${SRC_DIR}/navigation/*.hpp"
         "${INCLUDE_DIR}/star/navigation/*.hpp"
+)
+
+file(GLOB_RECURSE STAR_NETWORK_SRC CONFIGURE_DEPENDS
+        "${SRC_DIR}/network/*.cpp" "${SRC_DIR}/network/*.hpp"
+        "${INCLUDE_DIR}/star/network/*.hpp"
 )
 
 file(GLOB_RECURSE STAR_SCRIPTING_SRC CONFIGURE_DEPENDS
@@ -299,9 +305,14 @@ star_add_module(star_navigation
                 RecastNavigation::Recast RecastNavigation::Detour RecastNavigation::DetourCrowd
 )
 
+star_add_module(star_network
+        SOURCES ${STAR_NETWORK_SRC}
+        DEPS star_core star_ecs enet
+)
+
 star_add_module(star_scripting
         SOURCES ${STAR_SCRIPTING_SRC}
-        DEPS star_core star_platform star_ecs star_scene star_physics star_navigation star_audio star_ui
+        DEPS star_core star_platform star_ecs star_scene star_physics star_navigation star_audio star_ui star_network
 )
 
 star_add_module(star_project
@@ -335,6 +346,7 @@ add_library(${PROJECT_NAME} STATIC
         $<TARGET_OBJECTS:star_audio>
         $<TARGET_OBJECTS:star_physics>
         $<TARGET_OBJECTS:star_navigation>
+        $<TARGET_OBJECTS:star_network>
         $<TARGET_OBJECTS:star_scripting>
         $<TARGET_OBJECTS:star_project>
         $<TARGET_OBJECTS:star_runtime>

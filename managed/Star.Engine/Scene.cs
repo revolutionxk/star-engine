@@ -20,7 +20,15 @@ public static unsafe partial class Scene
 
     /// <summary>Opens another scene, such as "Gameplay/Level 2". It is read in the background, and the loading screen covers
     /// the wait if there is one. Without the screen, the scene that is open keeps running until the next one is ready.</summary>
-    public static void Load(string name, bool showScreen = true) =>
+    public static void Load(string name, bool showScreen = true)
+    {
+        if (Network.IsHost)
+            Open(name, showScreen);
+        else
+            Log.Warning("The host chooses the scene, and everybody goes along");
+    }
+
+    internal static void Open(string name, bool showScreen = true) =>
         Native.WithText(name, (text, size) => Native.Functions.SceneLoad((byte*)text, size, showScreen ? (byte)1 : (byte)0));
 
     /// <summary>True from Load until the new scene starts, so also inside OnLoad.</summary>

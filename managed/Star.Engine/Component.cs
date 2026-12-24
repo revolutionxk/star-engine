@@ -9,6 +9,9 @@ public abstract unsafe class Component
 
     public Entity Entity { get; internal set; } = null!;
 
+    /// <summary>True when another player decides what this does, and this machine only shows it.</summary>
+    public bool IsProxy => Entity.IsProxy;
+
     public Transform Transform => _transform ??= Entity.Transform;
 
     public bool IsValid => Entity.IsValid && Native.Functions.ComponentHas(Entity.Id, TypeId) != 0;

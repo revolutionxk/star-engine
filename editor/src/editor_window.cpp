@@ -655,6 +655,7 @@ namespace star::editor {
         m_simulation.set_title(m_projects.active()->name());
         m_simulation.use(m_projects.active()->settings());
         m_simulation.keep_files_in(m_projects.active()->cache_dir());
+        m_simulation.set_scene_file(m_projects.active()->to_relative(m_scene_path).generic_string());
         m_simulation.start(scene(), resources(), m_code->scripts());
         m_simulation.set_paused(false);
         m_play_state = PlayState::Playing;

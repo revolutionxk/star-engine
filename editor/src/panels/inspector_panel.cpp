@@ -873,7 +873,7 @@ namespace star::editor {
     void InspectorPanel::open_add_menu(const Vector2& at) const {
         std::vector<MenuItem> items;
         for (const char* category :
-             {"Rendering", "Animation", "Physics", "Navigation", "Sound", "Interface", "Scripts"}) {
+             {"Rendering", "Animation", "Physics", "Navigation", "Sound", "Interface", "Network", "Scripts"}) {
             MenuItem group{.label = category};
             for (const auto* type : component_types()) {
                 const auto* info = component_info(type->id);

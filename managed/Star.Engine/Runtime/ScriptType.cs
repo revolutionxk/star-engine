@@ -113,6 +113,7 @@ internal sealed class ScriptType
     public bool HasFixedUpdate { get; }
     public bool HasGizmos { get; }
     public bool IsScreen { get; }
+    public NetMember[] Synced => field ??= NetTypes.MembersOf(Type);
 
     public static bool IsScript(Type type) => type.IsAssignableTo(typeof(Script));
 

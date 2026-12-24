@@ -96,6 +96,37 @@ internal static unsafe class Native
             use((nint)start, text.Length);
     }
 
+    public static string SceneFile() => TextAt(Functions.SceneFile());
+
+    public static bool HostNetwork(int port, int mostPlayers) => Functions.NetworkHost(port, mostPlayers) != 0;
+
+    public static bool JoinNetwork(string address, int port)
+    {
+        fixed (byte* text = Encoding.UTF8.GetBytes(address + '\0'))
+            return Functions.NetworkJoin(text, port) != 0;
+    }
+
+    public static void LeaveNetwork() => Functions.NetworkLeave();
+
+    public static bool NetworkIsOpen() => Functions.NetworkIsOpen() != 0;
+
+    public static void SendNetwork(uint peer, byte[] message, bool isQuick)
+    {
+        fixed (byte* start = message)
+            Functions.NetworkSend(peer, start, message.Length, isQuick ? (byte)0 : (byte)1);
+    }
+
+    public static byte[]? NextNetworkEvent(out uint peer, out int kind)
+    {
+        uint from = 0;
+        int what = 0, size = 0;
+        var data = Functions.NetworkNext(&from, &what, &size);
+        (peer, kind) = (from, what);
+        return what == 0 ? null : new ReadOnlySpan<byte>(data, size).ToArray();
+    }
+
+    public static int RoundTripOf(uint peer) => Functions.NetworkRoundTrip(peer);
+
     public static IReadOnlyList<Entity> ReadIds(Func<nint, int, int> fill)
     {
         var ids = new ulong[16];

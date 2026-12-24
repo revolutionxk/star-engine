@@ -140,6 +140,8 @@ namespace star::editor {
             return {"stamp", "o"};
         if (name == "NavigationArea" || name == "NavigationAgent")
             return {"route", "b"};
+        if (name == "Networked")
+            return {"globe", "g"};
         if (name == "IndirectLightVolume")
             return {"grid-3x3", "g"};
         if (name == "ImageZone")
@@ -194,6 +196,8 @@ namespace star::editor {
             return "Rendering";
         if (name == "NavigationArea" || name == "NavigationAgent")
             return "Navigation";
+        if (name == "Networked")
+            return "Network";
         return "Scripts";
     }
 

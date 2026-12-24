@@ -12,6 +12,7 @@ internal static unsafe class ScriptWorld
     private static List<Script> _scripts = [];
     private static List<GameSystem> _systems = [];
     private static bool _isRunning;
+    private static bool _isEntered;
 
     public static IReadOnlyList<Script> Scripts => _scripts;
     public static IReadOnlyList<GameSystem> Systems => _systems;
@@ -24,6 +25,7 @@ internal static unsafe class ScriptWorld
     {
         Clear();
         _isRunning = true;
+        NetSession.BeginScene();
         _systems = GameCode.Systems.Select(Create).ToList();
     }
 
@@ -62,6 +64,16 @@ internal static unsafe class ScriptWorld
         ByEntity.TryGetValue(entity, out var scripts) ? scripts.Find(type.IsInstanceOfType) : null;
 
     public static IEnumerable<T> All<T>() where T : class => _scripts.Where(script => script.IsAlive).OfType<T>().ToArray();
+
+    public static IReadOnlyList<Script> On(ulong entity) => ByEntity.TryGetValue(entity, out var scripts) ? scripts : [];
+
+    public static void Tell(Action<INetworkListener> news, string method)
+    {
+        foreach (var system in _systems.Where(system => system is INetworkListener).ToArray())
+            Run(system, listener => news((INetworkListener)listener), method);
+        foreach (var script in _scripts.Where(script => script is INetworkListener).ToArray())
+            Run(script, listener => news((INetworkListener)listener), method);
+    }
 
     public static Script Add(Entity entity, Type type)
     {
@@ -115,6 +127,7 @@ internal static unsafe class ScriptWorld
     public static int Load()
     {
         EndWaits();
+        Enter();
         var left = _systems.Count(system => !IsLoaded(system));
         for (var i = 0; i < _scripts.Count; ++i)
             if (_scripts[i].IsAlive && !IsLoaded(_scripts[i]))
@@ -128,17 +141,22 @@ internal static unsafe class ScriptWorld
     public static void Update()
     {
         EndWaits();
+        Enter();
+        NetSession.Receive();
         Start();
+        NetWorld.Show();
         Each(system => system.OnUpdate(), nameof(GameSystem.OnUpdate));
         Each(type => type.HasUpdate, script => script.OnUpdate(), nameof(Script.OnUpdate));
         Each(system => system.OnLateUpdate(), nameof(GameSystem.OnLateUpdate));
         Each(type => type.HasLateUpdate, script => script.OnLateUpdate(), nameof(Script.OnLateUpdate));
         Each(type => type.IsScreen, script => ((Screen)script).Refresh(), "BuildRenderTree");
         Finish();
+        NetWorld.Send();
     }
 
     public static void FixedUpdate()
     {
+        Enter();
         Start();
         Each(system => system.OnFixedUpdate(), nameof(GameSystem.OnFixedUpdate));
         Each(type => type.HasFixedUpdate, script => script.OnFixedUpdate(), nameof(Script.OnFixedUpdate));
@@ -219,6 +237,14 @@ internal static unsafe class ScriptWorld
     {
         if (script is Screen screen)
             Run(script, _ => GameServices.FillIn(screen), "@inject");
+    }
+
+    private static void Enter()
+    {
+        if (_isEntered)
+            return;
+        _isEntered = true;
+        NetSession.EnterScene();
     }
 
     private static void Start()
@@ -359,6 +385,8 @@ internal static unsafe class ScriptWorld
         ByEntity.Clear();
         Doomed.Clear();
         Saves.Clear();
+        Prefab.ForgetSpawned();
+        _isEntered = false;
         ForgetShown();
     }
 }

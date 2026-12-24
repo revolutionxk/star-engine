@@ -11,6 +11,7 @@
 #include "star/core/stage_times.hpp"
 #include "star/core/types.hpp"
 #include "star/navigation/navigation_system.hpp"
+#include "star/network/transport.hpp"
 #include "star/physics/physics_system.hpp"
 #include "star/platform/input/input_map.hpp"
 #include "star/project/game_settings.hpp"
@@ -36,6 +37,11 @@ namespace star::runtime {
       public:
         void use(const project::GameSettings& settings);
         void keep_files_in(const std::filesystem::path& folder);
+
+        void set_scene_file(std::string file) {
+            m_scene_file = std::move(file);
+        }
+
         void start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts,
                    const std::string& first_scene = {});
         void stop();
@@ -112,6 +118,8 @@ namespace star::runtime {
 
         project::GameSettings m_settings;
         platform::InputMap m_controls;
+        network::Transport m_network;
+        std::string m_scene_file;
         physics::PhysicsSystem m_physics;
         navigation::NavigationSystem m_navigation;
         animation::AnimationSystem m_animation;

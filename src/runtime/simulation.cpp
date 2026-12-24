@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "star/core/logger.hpp"
+#include "star/network/components/networked.hpp"
 #include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/ragdoll.hpp"
 #include "star/project/project.hpp"
@@ -83,6 +84,8 @@ namespace star::runtime {
                 .screens = m_screens,
                 .settings = &m_settings,
                 .controls = &m_controls,
+                .network = &m_network,
+                .scene_file = m_scene_file,
                 .saves = m_saves.string(),
                 .prepare_scene = [this](const std::string& name) { return prepare_scene(name); },
                 .is_loading = [this] { return is_loading(); }};
@@ -101,6 +104,7 @@ namespace star::runtime {
             return;
         if (m_scripts)
             m_scripts->end();
+        m_network.leave();
         m_navigation.reset();
         m_physics.reset();
         m_audio.end();
@@ -136,6 +140,7 @@ namespace star::runtime {
         if (!m_scene)
             return;
         read_ahead();
+        m_network.update();
         continue_loading(delta_time);
         if (is_held())
             return;
@@ -143,6 +148,7 @@ namespace star::runtime {
         m_times.measure(Stage::Physics, [&] { m_physics.blend(m_scene->world(), alpha); });
         if (m_scripts) {
             m_times.measure(Stage::Scripts, [&] { m_scripts->update(delta_time); });
+            m_network.flush();
             if (const auto next = m_scripts->take_requested_scene(); !next.name.empty())
                 ask_for(next);
         }
@@ -312,6 +318,7 @@ namespace star::runtime {
             for (const auto& problem : report->problems)
                 STAR_LOG_WARN(LogCategory::Game, "{}: {}", file, problem);
         m_has_scene = true;
+        m_scene_file = file;
         begin();
         m_is_settling = m_scripts != nullptr;
         if (m_renderer && m_loading_screen.is_open())

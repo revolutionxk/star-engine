@@ -15,6 +15,7 @@ internal static class GameCode
 
     public static IReadOnlyList<Type> Systems { get; private set; } = [];
     public static Type? LoadingScreen { get; private set; }
+    public static Assembly? Code => _context?.Version?.Code;
 
     public static string NameOf(string file)
     {

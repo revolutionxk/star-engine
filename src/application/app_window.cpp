@@ -240,6 +240,7 @@ namespace star::application {
     }
 
     void AppWindow::resize(const u32 width, const u32 height) const {
+        m_device->context()->draw_to(m_window->platform_data().native_window_handle);
         m_device->context()->resize(width, height);
         m_renderer->resize(width, height);
     }

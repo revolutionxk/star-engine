@@ -1,14 +1,22 @@
 #include <cstdlib>
+#include <functional>
+#include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include <dlfcn.h>
+#include <fcntl.h>
 #include <spdlog/fmt/fmt.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
 #include <nlohmann/json.hpp>
 
 #include "dotnet_runtime.hpp"
-#include "star/core/json_file.hpp"
+#include "star/core/file.hpp"
 #include "star/core/logger.hpp"
+#include "star/core/platform.hpp"
 #include "star/platform/shared_library.hpp"
 #include "star/platform/system.hpp"
 
@@ -18,21 +26,88 @@ namespace star::scripting {
     using CreateDelegate = i32(void* host, u32 domain, const char* assembly, const char* type, const char* method,
                                void** function);
 
-    constexpr const char* CONFIG = "Star.Engine.runtimeconfig.json";
-    constexpr const char* RUNTIME_LIBRARY = "libcoreclr.dylib";
+    struct HostContract {
+        std::size_t size{sizeof(HostContract)};
+        void* context{nullptr};
+        void* get_property{nullptr};
+        void* probe_bundle{nullptr};
+        void* find_native{nullptr};
+        bool (*find_assembly)(const char* path, void** data, i64* size){nullptr};
+        void* find_native_code{nullptr};
+    };
+
+    struct Assembly {
+        void* data{nullptr};
+        i64 size{0};
+    };
 
     struct RuntimeProperty {
         std::string key;
         std::string value;
     };
 
-    static std::string assemblies_in(const std::vector<std::filesystem::path>& folders) {
-        std::string list;
+    constexpr const char* CONFIG = "Star.Engine.runtimeconfig.json";
+#ifdef STAR_PLATFORM_ANDROID
+    constexpr const char* RUNTIME_LIBRARY = "libcoreclr.so";
+#else
+    constexpr const char* RUNTIME_LIBRARY = "libcoreclr.dylib";
+#endif
+
+#if defined(STAR_PLATFORM_ANDROID) && defined(__aarch64__)
+    constexpr const char* PROCESSOR = "arm64-v8a";
+#elif defined(STAR_PLATFORM_ANDROID)
+    constexpr const char* PROCESSOR = "x86_64";
+#else
+    constexpr const char* PROCESSOR = "";
+#endif
+
+    static std::filesystem::path libraries_of([[maybe_unused]] const ScriptFolders& folders) {
+#ifdef STAR_PLATFORM_ANDROID
+        Dl_info own{};
+        dladdr(reinterpret_cast<const void*>(&libraries_of), &own);
+        return std::filesystem::path{own.dli_fname}.parent_path();
+#else
+        return folders.dotnet;
+#endif
+    }
+
+    static Assembly map(const FilePart& part) {
+        const int file = open(part.path.c_str(), O_RDONLY | O_CLOEXEC);
+        if (file < 0)
+            return {};
         std::error_code ec;
-        for (const auto& folder : folders)
-            for (const auto& entry : std::filesystem::directory_iterator{folder, ec})
-                if (entry.path().extension() == ".dll")
-                    list += (list.empty() ? "" : ":") + entry.path().string();
+        const u64 size = part.size ? *part.size : std::filesystem::file_size(part.path, ec);
+        const u64 before = part.offset % static_cast<u64>(sysconf(_SC_PAGESIZE));
+        auto* start = mmap(nullptr, size + before, PROT_READ | PROT_WRITE, MAP_PRIVATE, file,
+                           static_cast<off_t>(part.offset - before));
+        close(file);
+        return start != MAP_FAILED ? Assembly{static_cast<u8*>(start) + before, static_cast<i64>(size)} : Assembly{};
+    }
+
+    static std::map<std::string, Assembly, std::less<>>& assemblies() {
+        static std::map<std::string, Assembly, std::less<>> all;
+        return all;
+    }
+
+    static bool find_assembly(const char* path, void** data, i64* size) {
+        const std::string_view text{path};
+        const auto found = assemblies().find(text.substr(text.rfind('/') + 1));
+        if (found == assemblies().end() || !found->second.data)
+            return false;
+        *data = found->second.data;
+        *size = found->second.size;
+        return true;
+    }
+
+    static std::string read_assemblies(const ScriptFolders& folders) {
+        std::string list;
+        for (const auto& folder : {folders.dotnet / PROCESSOR, folders.managed})
+            for (const auto& [name, content] : platform::shipped_files(folder)) {
+                if (!name.ends_with(".dll"))
+                    continue;
+                assemblies()[name] = map(content);
+                list += (list.empty() ? "/" : ":/") + name;
+            }
         return list;
     }
 
@@ -43,15 +118,15 @@ namespace star::scripting {
     }
 
     Result<DotnetRuntime, ScriptError> DotnetRuntime::start(const ScriptFolders& folders) {
-        const auto config = read_json(folders.managed / CONFIG);
-        if (!config)
+        const auto settings = read_file(platform::shipped_file(folders.managed / CONFIG));
+        const auto config = settings ? nlohmann::json::parse(*settings, nullptr, false) : nlohmann::json{};
+        if (!config.is_object())
             return fail(ScriptError::EngineMissing, (folders.managed / CONFIG).string());
+#ifdef STAR_PLATFORM_IOS
         setenv("DOTNET_ReadyToRun", "0", 0);
-        const auto library = folders.dotnet / RUNTIME_LIBRARY;
-        std::error_code ec;
-        if (!std::filesystem::exists(library, ec))
-            return fail(ScriptError::RuntimeMissing);
-
+#endif
+        const auto libraries = libraries_of(folders);
+        const auto library = libraries / RUNTIME_LIBRARY;
         const auto runtime_library = platform::SharedLibrary::load(library);
         if (!runtime_library)
             return fail(ScriptError::RuntimeFailed, library.string(), "it could not be loaded");
@@ -62,12 +137,14 @@ namespace star::scripting {
         if (!initialize || !runtime.m_load)
             return fail(ScriptError::RuntimeFailed, library.string(), "it is not a .NET runtime");
 
+        static const HostContract contract{.find_assembly = &find_assembly};
         std::vector<RuntimeProperty> properties{
-            {"TRUSTED_PLATFORM_ASSEMBLIES", assemblies_in({folders.dotnet, folders.managed})},
-            {"NATIVE_DLL_SEARCH_DIRECTORIES", folders.dotnet.string() + "/"},
-            {"APP_CONTEXT_BASE_DIRECTORY", folders.managed.string() + "/"},
+            {"TRUSTED_PLATFORM_ASSEMBLIES", read_assemblies(folders)},
+            {"NATIVE_DLL_SEARCH_DIRECTORIES", libraries.string() + "/"},
+            {"APP_CONTEXT_BASE_DIRECTORY", platform::base_path().string()},
+            {"HOST_RUNTIME_CONTRACT", fmt::format("{}", fmt::ptr(&contract))},
         };
-        add_settings(properties, *config);
+        add_settings(properties, config);
         std::vector<const char*> keys;
         std::vector<const char*> values;
         for (const auto& [key, value] : properties) {
@@ -78,9 +155,9 @@ namespace star::scripting {
             initialize(platform::executable_path().c_str(), "Star Engine", static_cast<i32>(properties.size()),
                        keys.data(), values.data(), &runtime.m_host, &runtime.m_domain);
         if (result < 0)
-            return fail(ScriptError::RuntimeFailed, folders.dotnet.string(),
+            return fail(ScriptError::RuntimeFailed, libraries.string(),
                         fmt::format("error {:#010x}", static_cast<u32>(result)));
-        STAR_LOG_INFO(LogCategory::Scripting, ".NET is running from {}", folders.dotnet.string());
+        STAR_LOG_INFO(LogCategory::Scripting, ".NET is running from {}", libraries.string());
         return runtime;
     }
 

@@ -35,6 +35,9 @@ namespace star::platform::sdl {
             SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
             SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
             SDL_SetHintWithPriority("SDL_BORDERLESS_WINDOWED_STYLE", "1", SDL_HINT_OVERRIDE);
+#ifdef STAR_PLATFORM_ANDROID
+            SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
             if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
                 STAR_LOG_ERROR(LogCategory::Platform, "Failed to initialize SDL: {}", SDL_GetError());
             }
@@ -58,6 +61,9 @@ namespace star::platform::sdl {
 
     bool SDLWindow::create(const WindowConfiguration& config) {
         auto flags = SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#ifdef STAR_PLATFORM_ANDROID
+        flags |= SDL_WINDOW_FULLSCREEN;
+#endif
 
         if (config.video_mode.resizable) {
             flags |= SDL_WINDOW_RESIZABLE;
@@ -178,9 +184,11 @@ namespace star::platform::sdl {
 
     void SDLWindow::announce_size() {
         const auto current = size();
-        if (current == m_announced_size)
+        const auto* surface = native_handle();
+        if (current == m_announced_size && surface == m_announced_surface)
             return;
         m_announced_size = current;
+        m_announced_surface = surface;
         STAR_LOG_DEBUG(LogCategory::Platform, "Window resized to {}x{}", current.x, current.y);
         if (m_resize_callback)
             m_resize_callback(static_cast<u32>(current.x), static_cast<u32>(current.y));
@@ -224,6 +232,7 @@ namespace star::platform::sdl {
             SDL_WaitEventTimeout(nullptr, BACKGROUND_WAIT);
             deliver_events();
         }
+        announce_size();
         for (std::size_t i = 0; i < s_windows.size(); ++i)
             s_windows[i]->run_pending_menu();
         s_is_polling = false;
@@ -348,6 +357,9 @@ namespace star::platform::sdl {
                 SDL_GetWindowProperties(m_window), SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr));
             return surface;
         }
+#elifdef STAR_PLATFORM_ANDROID
+        return SDL_GetPointerProperty(SDL_GetWindowProperties(m_window), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER,
+                                      nullptr);
 #elifdef STAR_PLATFORM_APPLE
         return m_metal_view ? SDL_Metal_GetLayer(m_metal_view) : nullptr;
 #endif

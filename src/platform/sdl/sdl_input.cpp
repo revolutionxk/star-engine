@@ -191,7 +191,8 @@ namespace star::platform::sdl {
     static bool is_from_keyboard_or_mouse(const SDL_Event& event) {
         return event.type == SDL_EVENT_KEY_DOWN ||
                (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.which != SDL_TOUCH_MOUSEID) ||
-               (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.which != SDL_TOUCH_MOUSEID);
+               (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.which != SDL_TOUCH_MOUSEID &&
+                (event.motion.xrel != 0.0f || event.motion.yrel != 0.0f));
     }
 
     void SDLInput::process_event(const SDL_Event& event) {

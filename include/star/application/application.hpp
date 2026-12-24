@@ -108,6 +108,11 @@ namespace star::application {
         extern "C" int __stdcall WinMain(void*, void*, char*, int) {                                                   \
             return entry(star::application::CommandLineArgs(__argc, const_cast<const char**>(__argv)));                \
         }
+#elif defined(STAR_PLATFORM_ANDROID)
+    #define STAR_MAIN(entry)                                                                                           \
+        extern "C" [[gnu::visibility("default"), gnu::used]] int SDL_main(int argc, char** argv) {                     \
+            std::_Exit(entry(star::application::CommandLineArgs(argc, const_cast<const char**>(argv))));               \
+        }
 #elif defined(STAR_PLATFORM_IOS)
     #define STAR_MAIN(entry)                                                                                           \
         int main(int argc, char** argv) {                                                                              \

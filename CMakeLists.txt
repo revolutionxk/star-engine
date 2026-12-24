@@ -16,6 +16,7 @@ endif ()
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -24,7 +25,8 @@ if (POLICY CMP0144)
     cmake_policy(SET CMP0144 NEW)
 endif ()
 
-if (IOS)
+if (IOS OR ANDROID)
+    set(STAR_PHONE TRUE)
     set(STAR_HOST_BUILD "${PROJECT_SOURCE_DIR}/build/release" CACHE PATH
             "Build of the engine for this computer, which has the tools and the C# that phones need")
 endif ()
@@ -73,6 +75,11 @@ file(GLOB_RECURSE STAR_PLATFORM_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/platform/*.cpp" "${SRC_DIR}/platform/*.hpp" "${SRC_DIR}/platform/*.h"
         "${INCLUDE_DIR}/star/platform/*.hpp" "${INCLUDE_DIR}/star/platform/*.h"
 )
+if (ANDROID)
+    list(REMOVE_ITEM STAR_PLATFORM_SRC "${SRC_DIR}/platform/shipped_files.cpp")
+else ()
+    list(FILTER STAR_PLATFORM_SRC EXCLUDE REGEX "/platform/android/")
+endif ()
 if (APPLE AND NOT IOS)
     file(GLOB STAR_MACOS_SRC CONFIGURE_DEPENDS "${SRC_DIR}/platform/macos/*.mm")
     set_source_files_properties(${STAR_MACOS_SRC} PROPERTIES
@@ -161,7 +168,7 @@ file(GLOB_RECURSE STAR_SCRIPTING_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/scripting/*.cpp" "${SRC_DIR}/scripting/*.hpp" "${SRC_DIR}/scripting/*.inl"
         "${INCLUDE_DIR}/star/scripting/*.hpp"
 )
-if (IOS)
+if (STAR_PHONE)
     list(REMOVE_ITEM STAR_SCRIPTING_SRC "${SRC_DIR}/scripting/dotnet_runtime.cpp")
 else ()
     list(REMOVE_ITEM STAR_SCRIPTING_SRC "${SRC_DIR}/scripting/embedded_dotnet_runtime.cpp")
@@ -238,7 +245,9 @@ star_add_module(star_platform
         DEPS star_core SDL3::SDL3 imgui freetype nlohmann_json::nlohmann_json
 )
 
-if (IOS)
+if (ANDROID)
+    target_link_libraries(star_platform PUBLIC android log)
+elseif (IOS)
     target_link_libraries(star_platform PUBLIC "-framework UIKit")
 elseif (APPLE)
     target_link_libraries(star_platform PUBLIC "-framework AppKit")
@@ -446,7 +455,7 @@ if (EXISTS "${PLAYER_DIR}/CMakeLists.txt")
     add_subdirectory(${PLAYER_DIR})
 endif ()
 
-if (IOS)
+if (STAR_PHONE)
     return()
 endif ()
 

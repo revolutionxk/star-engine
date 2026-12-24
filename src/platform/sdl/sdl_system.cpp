@@ -40,7 +40,11 @@ namespace star::platform {
     }
 
     std::filesystem::path base_path() {
+#ifdef STAR_PLATFORM_ANDROID
+        return {};
+#else
         return from_utf8(SDL_GetBasePath());
+#endif
     }
 
     std::filesystem::path executable_path() {
@@ -224,6 +228,18 @@ namespace star::platform {
             argv.push_back(argument.c_str());
         argv.push_back(nullptr);
         return argv;
+    }
+
+    bool start_process(const std::vector<std::string>& arguments) {
+        const auto argv = null_terminated(arguments);
+        const SDL_PropertiesID options = SDL_CreateProperties();
+        SDL_SetPointerProperty(options, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, const_cast<const char**>(argv.data()));
+        SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_NULL);
+        SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDERR_NUMBER, SDL_PROCESS_STDIO_NULL);
+        SDL_SetBooleanProperty(options, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
+        SDL_Process* process = start(options);
+        SDL_DestroyProcess(process);
+        return process != nullptr;
     }
 
     bool run_process(const std::vector<std::string>& arguments) {

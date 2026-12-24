@@ -5,7 +5,7 @@
 #include "../editor_window.hpp"
 #include "popups.hpp"
 #include "star/platform/system.hpp"
-#include "star/publish/phone_simulator.hpp"
+#include "star/publish/phone_launcher.hpp"
 
 namespace star::editor {
     BuildSheet::BuildSheet(ui::Model& model, EditorWindow& editor, Popups& popups)
@@ -24,7 +24,7 @@ namespace star::editor {
         model.show("is_building", m_is_building);
         model.show("can_build", m_can_build);
         model.show("has_game", m_has_game);
-        model.show("is_for_simulator", m_is_for_simulator);
+        model.show("is_for_phone", m_is_for_phone);
         model.show("is_opening", m_is_opening);
         model.show("progress", m_progress_text);
         model.show("result", m_lines);
@@ -36,7 +36,7 @@ namespace star::editor {
         });
         model.on("close", [this] { m_popups.close_all(); });
         model.on("show_game", [this] { platform::show_file((*m_result)->location); });
-        model.on("open_in_simulator", [this] { open_in_simulator(); });
+        model.on("open_on_phone", [this] { open_on_phone(); });
         model.on("build", [this] {
             if (*m_can_build)
                 start();
@@ -71,7 +71,7 @@ namespace star::editor {
         if (!m_result)
             return {};
         if (!*m_result)
-            return {{"The game was not built. " + describe(m_result->error()), true}};
+            return {{"The game was not built: " + describe(m_result->error()), true}};
 
         const auto& game = **m_result;
         const auto place = m_editor.projects().active()->to_relative(game.location);
@@ -88,15 +88,15 @@ namespace star::editor {
         m_is_building = m_task.valid();
         m_can_build = !m_task.valid() && has_player();
         m_has_game = m_result && *m_result;
-        m_is_for_simulator = *m_has_game && system() == publish::System::IPhoneSimulator;
+        m_is_for_phone = *m_has_game && publish::is_for_phones(system());
         m_is_opening = m_opening.valid();
         m_progress_text = status();
         m_lines = result_lines();
     }
 
-    void BuildSheet::open_in_simulator() {
+    void BuildSheet::open_on_phone() {
         if (!m_opening.valid())
-            m_opening = std::async(std::launch::async, publish::open_in_simulator, **m_result);
+            m_opening = std::async(std::launch::async, publish::open_on_phone, system(), **m_result);
     }
 
     void BuildSheet::start() {
@@ -148,8 +148,7 @@ namespace star::editor {
         collect_result();
         if (m_opening.valid() && m_opening.wait_for(std::chrono::seconds{0}) == std::future_status::ready &&
             !m_opening.get())
-            m_editor.notifications().error("The game was not opened",
-                                           "The simulator did not answer. It comes with Xcode");
+            m_editor.notifications().error("The game was not opened", "No phone or emulator answered");
         if (m_is_open)
             show();
     }

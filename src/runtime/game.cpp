@@ -8,14 +8,14 @@
 #include "star/scene/scene.hpp"
 
 namespace star::runtime {
-    Result<Game, resources::PackError> Game::open(const std::filesystem::path& pack_file) {
+    Result<Game, resources::PackError> Game::open(const FilePart& pack_file) {
         auto pack = resources::AssetPack::open(pack_file);
         if (!pack)
             return std::unexpected(pack.error());
 
         const auto* entry = pack->find(resources::AssetKind::Project, MANIFEST_NAME);
         if (!entry)
-            return fail(resources::PackError::Corrupt, pack_file.string(), "the game manifest is missing");
+            return fail(resources::PackError::Corrupt, pack_file.path.string(), "the game manifest is missing");
         const auto bytes = pack->read(*entry);
         if (!bytes)
             return std::unexpected(bytes.error());
@@ -23,7 +23,7 @@ namespace star::runtime {
         const auto document = resources::decode_document(*bytes);
         auto manifest = document ? read_manifest(*document) : std::nullopt;
         if (!manifest)
-            return fail(resources::PackError::Corrupt, pack_file.string(), "the game manifest is incomplete");
+            return fail(resources::PackError::Corrupt, pack_file.path.string(), "the game manifest is incomplete");
         return Game{std::move(*manifest), std::make_unique<resources::PackAssetSource>(std::move(*pack))};
     }
 

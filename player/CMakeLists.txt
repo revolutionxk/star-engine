@@ -7,7 +7,9 @@ file(GLOB_RECURSE PLAYER_SRC_FILES CONFIGURE_DEPENDS
 
 set(PLAYER_NAME "${PROJECT_NAME}_player")
 
-if (WIN32)
+if (ANDROID)
+    add_library(${PLAYER_NAME} SHARED ${PLAYER_SRC_FILES})
+elseif (WIN32)
     add_executable(${PLAYER_NAME} WIN32 ${PLAYER_SRC_FILES})
 else ()
     add_executable(${PLAYER_NAME} ${PLAYER_SRC_FILES})
@@ -31,7 +33,7 @@ if (MSVC)
     target_sources(${PLAYER_NAME} PRIVATE "${PROJECT_SOURCE_DIR}/scripts/utf8.manifest")
 endif ()
 
-if (UNIX AND NOT APPLE)
+if (UNIX AND NOT APPLE AND NOT ANDROID)
     target_link_options(${PLAYER_NAME} PRIVATE -static-libstdc++ -static-libgcc)
 endif ()
 
@@ -45,18 +47,25 @@ if (TARGET star_managed)
     add_dependencies(${PLAYER_NAME} star_managed)
 endif ()
 
-if (IOS)
-    set_target_properties(${PLAYER_NAME} PROPERTIES MACOSX_BUNDLE FALSE)
-    if (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+if (STAR_PHONE)
+    if (CMAKE_HOST_APPLE)
+        set(PLAYERS_DIR "${STAR_HOST_BUILD}/editor/Star Engine.app/Contents/Resources/players")
+    else ()
+        set(PLAYERS_DIR "${STAR_HOST_BUILD}/editor/players")
+    endif ()
+    if (ANDROID)
+        set(PLAYER_SYSTEM "android/${ANDROID_ABI}")
+        include(android/classes.cmake)
+    elseif (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
         set(PLAYER_SYSTEM "ios-simulator")
     else ()
         set(PLAYER_SYSTEM "ios")
     endif ()
+    set_target_properties(${PLAYER_NAME} PROPERTIES MACOSX_BUNDLE FALSE)
     add_custom_command(TARGET ${PLAYER_NAME} POST_BUILD
-            COMMAND ${CMAKE_COMMAND}
-                    "-DDESTINATION=${STAR_HOST_BUILD}/editor/Star Engine.app/Contents/Resources/players/${PLAYER_SYSTEM}"
+            COMMAND ${CMAKE_COMMAND} "-DDESTINATION=${PLAYERS_DIR}/${PLAYER_SYSTEM}"
                     "-DPLAYER=$<TARGET_FILE:${PLAYER_NAME}>" "-DMANAGED=${PLAYER_MANAGED_DIR}"
-                    "-DRUNTIME=${PLAYER_RUNTIME_DIR}" -P "${PROJECT_SOURCE_DIR}/scripts/stage_player.cmake"
+                    "-DRUNTIME=${PLAYER_RUNTIME_DIR}" "-DSTRIP=$<$<BOOL:${ANDROID}>:${CMAKE_STRIP}>" -P "${PROJECT_SOURCE_DIR}/scripts/stage_player.cmake"
             VERBATIM
     )
 endif ()

@@ -99,6 +99,8 @@ namespace test {
 
         void end_frame() override {}
 
+        void draw_to(void*) override {}
+
         void resize(u32, u32) override {}
 
         void set_vsync(bool) override {}

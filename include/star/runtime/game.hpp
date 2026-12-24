@@ -15,7 +15,7 @@
 namespace star::runtime {
     class Game {
       public:
-        [[nodiscard]] static Result<Game, resources::PackError> open(const std::filesystem::path& pack_file);
+        [[nodiscard]] static Result<Game, resources::PackError> open(const FilePart& pack_file);
 
         [[nodiscard]] const std::string& title() const noexcept {
             return m_manifest.title;

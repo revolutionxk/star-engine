@@ -1,6 +1,7 @@
 #include "bgfx_device_context.hpp"
 
 #include "bgfx/bgfx.h"
+#include "bgfx/platform.h"
 #include "bgfx_formats.hpp"
 #include "bgfx_vertex_layout.hpp"
 #include "star/core/common.hpp"
@@ -141,6 +142,15 @@ namespace star::graphics {
 
     u32 BGFXDeviceContext::current_frame() const {
         return m_frame_number;
+    }
+
+    void BGFXDeviceContext::draw_to(void* native_window) {
+        if (native_window == m_native_window_handle)
+            return;
+        m_native_window_handle = native_window;
+        bgfx::PlatformData platform_data;
+        platform_data.nwh = native_window;
+        bgfx::setPlatformData(platform_data);
     }
 
     void BGFXDeviceContext::resize(const u32 width, const u32 height) {

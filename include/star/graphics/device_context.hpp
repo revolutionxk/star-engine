@@ -102,6 +102,7 @@ namespace star::graphics {
             return std::nullopt;
         }
 
+        virtual void draw_to(void* native_window) = 0;
         virtual void resize(u32 width, u32 height) = 0;
         virtual void set_vsync(bool enabled) = 0;
 

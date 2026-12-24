@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.29)
 
-if (IOS)
+if (STAR_PHONE)
     set(MANAGED_DIR "${STAR_HOST_BUILD}/managed/output")
     include(runtime.cmake)
     return()

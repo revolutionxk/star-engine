@@ -6,9 +6,11 @@
 
 #include <spdlog/fmt/fmt.h>
 
+#include "android_package.hpp"
 #include "star/core/platform.hpp"
 #include "star/platform/system.hpp"
 #include "star/runtime/game_manifest.hpp"
+#include "xml.hpp"
 
 namespace star::publish {
     struct GameLayout {
@@ -25,6 +27,8 @@ namespace star::publish {
                 return "windows";
             case System::IPhoneSimulator:
                 return "ios-simulator";
+            case System::Android:
+                return "android";
             case System::Linux:
             default:
                 return "linux";
@@ -43,6 +47,8 @@ namespace star::publish {
             return {app, app / "Contents" / "MacOS" / name, app / "Contents" / "Resources" / runtime::PACK_FILE};
         if (system == System::IPhoneSimulator)
             return {app, app / name, app / runtime::PACK_FILE};
+        if (system == System::Android)
+            return {builds / (name + ".apk"), {}, builds / "Parts" / runtime::PACK_FILE};
 
         const auto folder = builds / name;
         return {folder, folder / (name + std::string{executable_extension(system)}), folder / runtime::PACK_FILE};
@@ -76,7 +82,7 @@ namespace star::publish {
         return device == "CON" || device == "PRN" || device == "AUX" || device == "NUL";
     }
 
-    static std::string escape_xml(const std::string& text) {
+    std::string escape_xml(const std::string& text) {
         std::string escaped;
         for (const char c : text) {
             if (c == '&')
@@ -85,6 +91,8 @@ namespace star::publish {
                 escaped += "&lt;";
             else if (c == '>')
                 escaped += "&gt;";
+            else if (c == '"')
+                escaped += "&quot;";
             else
                 escaped += c;
         }
@@ -185,6 +193,8 @@ namespace star::publish {
                 return "Windows";
             case System::IPhoneSimulator:
                 return "iPhone Simulator";
+            case System::Android:
+                return "Android";
             case System::Linux:
             default:
                 return "Linux";
@@ -206,7 +216,12 @@ namespace star::publish {
     }
 
     std::filesystem::path player_file(const std::filesystem::path& players, const System system) {
-        return player_folder(players, system) / ("player" + std::string{executable_extension(system)});
+        const auto folder = player_folder(players, system);
+        if (system == System::Android) {
+            const auto found = android_players(folder);
+            return (found.empty() ? folder / "arm64-v8a" : found.front()) / "player.so";
+        }
+        return folder / ("player" + std::string{executable_extension(system)});
     }
 
     std::string file_name_for(const std::string& title) {
@@ -230,6 +245,10 @@ namespace star::publish {
                 return "the code has errors";
             case ExportError::WriteFailed:
                 return "the game files could not be written";
+            case ExportError::AndroidToolsMissing:
+                return "the Android SDK was not found. It comes with Android Studio";
+            case ExportError::ToolFailed:
+                return "a tool of the Android SDK failed";
         }
         return "unknown error";
     }
@@ -248,7 +267,7 @@ namespace star::publish {
                                                   const std::filesystem::path& players,
                                                   const scripting::CompiledCode& code, const CookProgress& progress) {
         const auto player = player_file(players, system);
-        const auto support = scripting::ScriptFolders::in(player_folder(players, system));
+        const auto support = scripting::ScriptFolders::in(player.parent_path());
         std::error_code ec;
         if (!std::filesystem::is_regular_file(player, ec))
             return fail(ExportError::PlayerMissing, player.string());
@@ -258,17 +277,30 @@ namespace star::publish {
 
         const auto [location, executable, pack] = layout_for(project, system);
         for (const auto& file : {executable, pack}) {
-            std::filesystem::create_directories(file.parent_path(), ec);
+            if (!file.empty())
+                std::filesystem::create_directories(file.parent_path(), ec);
             if (ec)
                 return fail(ExportError::WriteFailed, file.parent_path().string(), ec.message());
         }
 
-        const bool is_phone = system == System::IPhoneSimulator;
+        const bool is_phone = system == System::IPhoneSimulator || system == System::Android;
         auto cook = cook_project(project, pack, code, progress,
                                  is_phone ? graphics::BlockFamily::Mobile : graphics::BlockFamily::Desktop);
         if (!cook)
             return fail(cook.error() == CookError::SceneMissing ? ExportError::SceneMissing : ExportError::WriteFailed,
                         cook.error().subject, cook.error().detail);
+
+        if (system == System::Android) {
+            const auto id = android_id(bundle_id(project.name()));
+            return write_android_package({.title = project.name(),
+                                          .id = id,
+                                          .players = player_folder(players, system),
+                                          .pack = pack,
+                                          .parts = pack.parent_path(),
+                                          .target = location,
+                                          .has_scripts = code.is_usable()})
+                .transform([&] { return ExportedGame{location, id, std::move(*cook), true}; });
+        }
 
         if (code.is_usable())
             if (const auto error = install_scripts(support, scripting::ScriptFolders::in(pack.parent_path())))

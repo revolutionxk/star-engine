@@ -8,6 +8,11 @@
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 
+#include "star/core/platform.hpp"
+#ifdef STAR_PLATFORM_ANDROID
+    #include <spdlog/sinks/android_sink.h>
+#endif
+
 namespace star {
     constexpr std::size_t MAX_LOG_FILE_SIZE = 5 * 1024 * 1024;
     constexpr std::size_t KEPT_LOG_FILES = 3;
@@ -36,9 +41,14 @@ namespace star {
     }
 
     void Logger::initialize(const LogLevel console_level, const LogLevel file_level, const std::string& log_file) {
+#ifdef STAR_PLATFORM_ANDROID
+        const auto console = std::make_shared<spdlog::sinks::android_sink_mt>("star");
+        console->set_pattern("[%n] %v");
+#else
         const auto console = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
-        console->set_level(to_spdlog(console_level));
         console->set_pattern("%^[%T] [%n] [%l]%$ %v");
+#endif
+        console->set_level(to_spdlog(console_level));
 
         const auto file =
             std::make_shared<spdlog::sinks::rotating_file_sink_mt>(log_file, MAX_LOG_FILE_SIZE, KEPT_LOG_FILES);

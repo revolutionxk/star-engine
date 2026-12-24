@@ -95,6 +95,7 @@ namespace star::platform::sdl {
         std::array<SDL_Cursor*, static_cast<std::size_t>(Cursor::Count)> m_cursors{};
         SDLInput* m_input = nullptr;
         Vector2 m_announced_size{};
+        const void* m_announced_surface = nullptr;
         std::optional<PendingMenu> m_pending_menu;
 #ifdef STAR_PLATFORM_APPLE
         SDL_MetalView m_metal_view = nullptr;

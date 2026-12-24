@@ -2,7 +2,7 @@ include(FetchContent)
 
 message("BGFX")
 
-if (IOS)
+if (STAR_PHONE)
     set(BGFX_BUILD_TOOLS OFF CACHE BOOL "Build bgfx tools" FORCE)
 else ()
     set(BGFX_BUILD_TOOLS ON CACHE BOOL "Build bgfx tools" FORCE)
@@ -22,9 +22,15 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(bgfx)
 
 target_compile_definitions(bgfx PRIVATE BGFX_CONFIG_MAX_VIEWS=512)
+if (ANDROID)
+    target_compile_definitions(bgfx PRIVATE BGFX_CONFIG_RENDERER_VULKAN=1)
+endif ()
 
-if (IOS)
+if (STAR_PHONE)
     set(HOST_SHADERC "${STAR_HOST_BUILD}/_deps/bgfx-build/cmake/bgfx/shaderc")
+    if (CMAKE_HOST_WIN32)
+        string(APPEND HOST_SHADERC ".exe")
+    endif ()
     if (NOT EXISTS "${HOST_SHADERC}")
         message(FATAL_ERROR "Build the engine for this computer first, and give its folder in STAR_HOST_BUILD")
     endif ()

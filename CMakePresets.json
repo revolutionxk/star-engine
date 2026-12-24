@@ -40,6 +40,29 @@
       }
     },
     {
+      "name": "android",
+      "displayName": "Android",
+      "description": "Player for Android phones, made with the tools of the release build. ANDROID_NDK_HOME is the folder of the NDK",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/android",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_TOOLCHAIN_FILE": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
+        "ANDROID_ABI": "arm64-v8a",
+        "ANDROID_PLATFORM": "android-29"
+      }
+    },
+    {
+      "name": "android-x64",
+      "inherits": "android",
+      "displayName": "Android on a PC",
+      "description": "Player for the Android emulator of Windows and Linux",
+      "binaryDir": "${sourceDir}/build/android-x64",
+      "cacheVariables": {
+        "ANDROID_ABI": "x86_64"
+      }
+    },
+    {
       "name": "vs2019",
       "displayName": "Visual Studio 2019",
       "description": "Visual Studio 2019 on Windows",
@@ -66,6 +89,14 @@
     {
       "name": "ios-simulator",
       "configurePreset": "ios-simulator"
+    },
+    {
+      "name": "android",
+      "configurePreset": "android"
+    },
+    {
+      "name": "android-x64",
+      "configurePreset": "android-x64"
     }
   ]
 }

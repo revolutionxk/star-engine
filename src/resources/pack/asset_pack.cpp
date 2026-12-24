@@ -12,6 +12,7 @@ namespace star::resources {
     struct AssetPack::File {
         std::mutex mutex;
         std::ifstream stream;
+        u64 start{0};
         u64 size{0};
 
         [[nodiscard]] bool holds(const u64 offset, const u64 length) const {
@@ -25,7 +26,7 @@ namespace star::resources {
             std::vector<u8> bytes(length);
             const std::lock_guard lock{mutex};
             stream.clear();
-            stream.seekg(static_cast<std::streamoff>(offset));
+            stream.seekg(static_cast<std::streamoff>(start + offset));
             if (!stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(length)))
                 return fail(PackError::Corrupt);
             return bytes;
@@ -93,7 +94,8 @@ namespace star::resources {
     AssetPack::AssetPack(AssetPack&&) noexcept = default;
     AssetPack& AssetPack::operator=(AssetPack&&) noexcept = default;
 
-    Result<AssetPack, PackError> AssetPack::open(const std::filesystem::path& path) {
+    Result<AssetPack, PackError> AssetPack::open(const FilePart& part) {
+        const auto& path = part.path;
         AssetPack pack;
         pack.m_file = std::make_unique<File>();
         File& file = *pack.m_file;
@@ -101,7 +103,8 @@ namespace star::resources {
         file.stream.open(path, std::ios::binary | std::ios::ate);
         if (!file.stream)
             return fail(PackError::NotFound, path.string());
-        file.size = static_cast<u64>(file.stream.tellg());
+        file.start = part.offset;
+        file.size = part.size.value_or(static_cast<u64>(file.stream.tellg()));
 
         const auto magic = file.read(0, PACK_MAGIC.size());
         if (!magic || std::memcmp(magic->data(), PACK_MAGIC.data(), magic->size()) != 0)

@@ -62,7 +62,11 @@ namespace star::graphics {
         }
 
         init.platformData = platform_data;
+#ifdef STAR_PLATFORM_ANDROID
+        init.type = bgfx::RendererType::Vulkan;
+#else
         init.type = bgfx::RendererType::Count;
+#endif
         if (config.draws_in_software)
             init.vendorId = BGFX_PCI_ID_SOFTWARE_RASTERIZER;
 

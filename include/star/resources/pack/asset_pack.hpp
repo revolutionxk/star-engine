@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "star/core/file.hpp"
 #include "star/core/result.hpp"
 #include "star/core/types.hpp"
 #include "star/core/uuid.hpp"
@@ -57,7 +58,7 @@ namespace star::resources {
 
     class AssetPack {
       public:
-        [[nodiscard]] static Result<AssetPack, PackError> open(const std::filesystem::path& path);
+        [[nodiscard]] static Result<AssetPack, PackError> open(const FilePart& file);
 
         AssetPack(AssetPack&&) noexcept;
         AssetPack& operator=(AssetPack&&) noexcept;

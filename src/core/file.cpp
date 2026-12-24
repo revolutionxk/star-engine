@@ -6,10 +6,14 @@
 
 namespace star {
     std::optional<std::vector<u8>> read_file(const std::filesystem::path& path) {
+        return read_file(FilePart{path});
+    }
+
+    std::optional<std::vector<u8>> read_file(const FilePart& part) {
         std::error_code ec;
-        const auto size = std::filesystem::file_size(path, ec);
-        std::ifstream file{path, std::ios::binary};
-        if (ec || !file)
+        const auto size = part.size ? *part.size : std::filesystem::file_size(part.path, ec);
+        std::ifstream file{part.path, std::ios::binary};
+        if (ec || !file.seekg(static_cast<std::streamoff>(part.offset)))
             return std::nullopt;
 
         std::vector<u8> bytes(size);

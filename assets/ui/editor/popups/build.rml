@@ -5,7 +5,7 @@
 <p data-for="line : result" data-class-bad="line.is_problem">{{line.text}}</p>
 <div class="foot">
 	<button data-event-click="close()">{{is_building ? 'Keep working' : 'Close'}}</button>
-	<button data-if="has_game && !is_for_simulator" data-event-click="show_game()">Show in folder</button>
-	<button data-if="is_for_simulator" data-class-disabled="is_opening" data-event-click="open_in_simulator()">{{is_opening ? 'Opening' : 'Open in the simulator'}}</button>
+	<button data-if="has_game && !is_for_phone" data-event-click="show_game()">Show in folder</button>
+	<button data-if="is_for_phone" data-class-disabled="is_opening" data-event-click="open_on_phone()">{{is_opening ? 'Opening' : 'Open on the phone'}}</button>
 	<button class="primary" data-class-disabled="!can_build" data-event-click="build()">{{is_building ? 'Building' : 'Save and build'}}</button>
 </div>

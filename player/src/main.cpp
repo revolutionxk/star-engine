@@ -3,7 +3,7 @@
 
 namespace star::player {
     static i32 play(const application::CommandLineArgs& args) {
-        const auto pack_file = platform::base_path() / runtime::PACK_FILE;
+        const auto pack_file = platform::shipped_file(platform::base_path() / runtime::PACK_FILE);
         auto game = runtime::Game::open(pack_file);
         if (!game) {
             platform::show_error("The game cannot start", describe(game.error()));

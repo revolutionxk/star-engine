@@ -25,6 +25,7 @@ namespace star::graphics {
         [[nodiscard]] Result<void, CaptureError> capture_frame(const std::filesystem::path& folder) override;
         [[nodiscard]] std::optional<std::filesystem::path> take_capture() override;
 
+        void draw_to(void* native_window) override;
         void resize(u32 width, u32 height) override;
         void set_vsync(bool enabled) override;
 

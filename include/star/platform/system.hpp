@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "star/core/common.hpp"
+#include "star/core/file.hpp"
 
 namespace star::platform {
     class Window;
@@ -21,6 +22,14 @@ namespace star::platform {
     [[nodiscard]] int run_app(int count, char** arguments, Main* main);
 
     [[nodiscard]] std::filesystem::path base_path();
+
+    struct ShippedFile {
+        std::string name;
+        FilePart content;
+    };
+
+    [[nodiscard]] FilePart shipped_file(const std::filesystem::path& path);
+    [[nodiscard]] std::vector<ShippedFile> shipped_files(const std::filesystem::path& folder);
     [[nodiscard]] std::filesystem::path executable_path();
     [[nodiscard]] std::filesystem::path user_data_path(const std::string& application);
 
@@ -49,6 +58,7 @@ namespace star::platform {
         std::string output;
     };
 
+    [[nodiscard]] bool start_process(const std::vector<std::string>& arguments);
     [[nodiscard]] bool run_process(const std::vector<std::string>& arguments);
     [[nodiscard]] ProcessResult run_and_read(const std::vector<std::string>& arguments);
 } // namespace star::platform

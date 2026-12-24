@@ -13,13 +13,15 @@ namespace star::publish {
         MacOS,
         Windows,
         Linux,
+        Android,
         IPhoneSimulator
     };
 
 #ifdef STAR_PLATFORM_MACOS
-    inline constexpr std::array SYSTEMS{System::MacOS, System::Windows, System::Linux, System::IPhoneSimulator};
+    inline constexpr std::array SYSTEMS{System::MacOS, System::Windows, System::Linux, System::Android,
+                                        System::IPhoneSimulator};
 #else
-    inline constexpr std::array SYSTEMS{System::MacOS, System::Windows, System::Linux};
+    inline constexpr std::array SYSTEMS{System::MacOS, System::Windows, System::Linux, System::Android};
 #endif
 
     [[nodiscard]] std::string_view label(System system);
@@ -33,7 +35,9 @@ namespace star::publish {
         SceneMissing,
         ScriptsUnsupported,
         CodeRejected,
-        WriteFailed
+        WriteFailed,
+        AndroidToolsMissing,
+        ToolFailed
     };
 
     [[nodiscard]] std::string_view describe(ExportError error);

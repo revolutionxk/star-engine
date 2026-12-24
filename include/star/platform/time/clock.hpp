@@ -50,6 +50,10 @@ namespace star::platform {
 
         void set_target_fps(u32 target_fps);
 
+        void rest_deeply(const bool rests) noexcept {
+            m_rests_deeply = rests;
+        }
+
         [[nodiscard]] u32 target_fps() const {
             return m_target_fps;
         }
@@ -64,7 +68,7 @@ namespace star::platform {
 
         void reset();
 
-    private:
+      private:
         TimePoint m_last_frame_time;
 
         f32 m_delta_time{0.0f};
@@ -72,6 +76,7 @@ namespace star::platform {
         f32 m_total_time{0.0f};
 
         u32 m_target_fps{0};
+        bool m_rests_deeply{false};
         f32 m_target_frame_time{0.0f};
 
         u64 m_frame_count{0};

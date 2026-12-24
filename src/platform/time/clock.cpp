@@ -1,5 +1,7 @@
 #include "star/platform/time/clock.hpp"
 
+#include <algorithm>
+
 #include <SDL3/SDL_timer.h>
 
 namespace star::platform {
@@ -39,8 +41,9 @@ namespace star::platform {
         if (m_target_fps > 0) {
             const auto early =
                 Seconds{m_target_frame_time} - Seconds{std::chrono::steady_clock::now() - m_last_frame_time};
-            if (early.count() > 0.0f)
-                SDL_DelayPrecise(static_cast<u64>(std::chrono::duration_cast<std::chrono::nanoseconds>(early).count()));
+            const auto rest = static_cast<u64>(std::max(early.count(), 0.0f) * static_cast<f32>(SDL_NS_PER_SECOND));
+            if (rest > 0)
+                m_rests_deeply ? SDL_DelayNS(rest) : SDL_DelayPrecise(rest);
         }
 
         const auto now = std::chrono::steady_clock::now();

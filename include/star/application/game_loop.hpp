@@ -11,6 +11,7 @@ namespace star::application {
         f32 max_frame_time{0.25f};
         u32 max_fixed_steps{60};
         u32 target_fps{0};
+        bool rests_deeply{false};
     };
 
     class GameLoop {

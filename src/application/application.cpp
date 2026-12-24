@@ -24,8 +24,9 @@ namespace star::application {
         m_input = platform::Input::create();
         m_window_manager = std::make_unique<WindowManager>(*m_input, [this] { draw_while_blocked(); });
         m_jobs = std::make_unique<JobSystem>();
-        m_game_loop = std::make_unique<GameLoop>(
-            GameLoopConfig{.fixed_timestep = m_config.fixed_timestep, .target_fps = m_config.max_fps});
+        m_game_loop = std::make_unique<GameLoop>(GameLoopConfig{.fixed_timestep = m_config.fixed_timestep,
+                                                                .target_fps = m_config.max_fps,
+                                                                .rests_deeply = m_config.has_no_screen});
     }
 
     Application::~Application() {

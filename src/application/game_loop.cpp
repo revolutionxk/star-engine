@@ -3,6 +3,7 @@
 namespace star::application {
 
     GameLoop::GameLoop(const GameLoopConfig& config) : m_config(config) {
+        m_frame_timer.rest_deeply(config.rests_deeply);
         if (m_config.target_fps > 0) {
             m_frame_timer.set_target_fps(m_config.target_fps);
         }

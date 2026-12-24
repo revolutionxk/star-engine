@@ -14,6 +14,7 @@
 #include "star/physics/joint_keeper.hpp"
 #include "star/physics/physics_world.hpp"
 #include "star/physics/ragdolls.hpp"
+#include "star/physics/vehicle_keeper.hpp"
 
 namespace star::physics {
     struct QueryOptions {
@@ -115,6 +116,7 @@ namespace star::physics {
 
         void sync_bodies(const ecs::World& world);
         void sync_joints(ecs::World& world);
+        [[nodiscard]] BodyHandle own_body_of(const ecs::Entity& entity) const;
         void keep_body(const BodyKey& key, const ecs::Entity& owner, std::span<const Part> parts);
         void make_body(BodyState& state, const ecs::Entity& owner, const Pose& pose) const;
         void follow_entities(const ecs::World& world, f32 dt);
@@ -126,6 +128,7 @@ namespace star::physics {
         PhysicsWorld m_world;
         CharacterMotion m_characters{m_world};
         JointKeeper m_joints{m_world};
+        VehicleKeeper m_vehicles{m_world};
         Ragdolls m_ragdolls{m_world};
         MeshFinder m_find_meshes;
         GroundFinder m_find_grounds;

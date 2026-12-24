@@ -19,6 +19,7 @@
 #include "star/physics/components/character_controller.hpp"
 #include "star/physics/components/joint.hpp"
 #include "star/physics/components/rigid_body.hpp"
+#include "star/physics/components/vehicle.hpp"
 #include "star/physics/components/water.hpp"
 #include "star/project/project.hpp"
 #include "star/rendering/components/atmosphere.hpp"
@@ -71,6 +72,10 @@ namespace star::editor {
             return {"trees", "g"};
         if (entity.has<components::Water>())
             return {"waves", "b"};
+        if (entity.has<components::Vehicle>())
+            return {"car", "m"};
+        if (entity.has<components::Wheel>())
+            return {"life-buoy", "m"};
         if (entity.has<components::Decal>())
             return {"stamp", "o"};
         if (entity.has<components::NavigationArea>())
@@ -127,6 +132,10 @@ namespace star::editor {
             return {"trees", "g"};
         if (name == "Water")
             return {"waves", "b"};
+        if (name == "Vehicle")
+            return {"car", "m"};
+        if (name == "Wheel")
+            return {"life-buoy", "m"};
         if (name == "Decal")
             return {"stamp", "o"};
         if (name == "NavigationArea" || name == "NavigationAgent")
@@ -170,7 +179,7 @@ namespace star::editor {
 
     std::string_view category_of_component(const std::string_view name) {
         if (name == "RigidBody" || name == "Collider" || name == "CharacterController" || name == "Joint" ||
-            name == "Ragdoll")
+            name == "Ragdoll" || name == "Vehicle" || name == "Wheel")
             return "Physics";
         if (name == "UiScreen")
             return "Interface";

@@ -10,6 +10,7 @@
 #include "star/ecs/world_transform.hpp"
 #include "star/physics/components/collider.hpp"
 #include "star/physics/components/rigid_body.hpp"
+#include "star/physics/components/vehicle.hpp"
 #include "star/physics/components/water.hpp"
 #include "star/physics/water_waves.hpp"
 
@@ -48,9 +49,11 @@ namespace star::physics {
 
         m_characters.update(world, m_gravity, fixed_dt);
         m_ragdolls.act(fixed_dt);
+        m_vehicles.drive(world);
         move_waters(world, fixed_dt);
         m_world.step(fixed_dt);
         m_joints.read(world, fixed_dt);
+        m_vehicles.read(world);
         m_ragdolls.remember();
 
         for (auto& state : m_bodies | std::views::values) {
@@ -60,6 +63,7 @@ namespace star::physics {
             (void)m_world.body_transform(state.body, state.current.position, state.current.rotation);
         }
         show(world, 1.0f);
+        m_vehicles.show(world, 1.0f);
         m_characters.blend(world, 1.0f);
     }
 
@@ -105,6 +109,7 @@ namespace star::physics {
     void PhysicsSystem::blend(ecs::World& world, const f32 alpha) {
         accept_moves(world, false);
         show(world, alpha);
+        m_vehicles.show(world, alpha);
         m_characters.blend(world, alpha);
         world.each<components::Water>([&](const ecs::Entity&, components::Water& water) {
             water.shown_clock = std::max(water.clock - m_last_step * (1.0f - alpha), 0.0f);
@@ -113,6 +118,7 @@ namespace star::physics {
 
     void PhysicsSystem::reset() {
         m_joints.reset();
+        m_vehicles.reset();
         m_ragdolls.reset();
         for (const auto& state : m_bodies | std::views::values)
             m_world.remove_body(state.body);
@@ -232,11 +238,15 @@ namespace star::physics {
         });
     }
 
+    BodyHandle PhysicsSystem::own_body_of(const ecs::Entity& entity) const {
+        const auto known = m_bodies.find({entity.id()});
+        return known != m_bodies.end() ? known->second.body : INVALID_BODY;
+    }
+
     void PhysicsSystem::sync_joints(ecs::World& world) {
-        m_joints.sync(world, [this](const ecs::Entity& entity) {
-            const auto known = m_bodies.find({entity.id()});
-            return known != m_bodies.end() ? known->second.body : INVALID_BODY;
-        });
+        const auto find_body = [this](const ecs::Entity& entity) { return own_body_of(entity); };
+        m_joints.sync(world, find_body);
+        m_vehicles.sync(world, find_body);
     }
 
     void PhysicsSystem::keep_body(const BodyKey& key, const ecs::Entity& owner, const std::span<const Part> parts) {
@@ -254,6 +264,8 @@ namespace star::physics {
         m_wanted.motion = rigid_body ? rigid_body->motion : is_carried ? MotionType::Kinematic : MotionType::Static;
         m_wanted.locks_rotation = rigid_body && rigid_body->locks_rotation;
         m_wanted.mass = rigid_body ? rigid_body->mass : 0.0f;
+        const auto* vehicle = key.share == Share::Whole ? owner.get<components::Vehicle>() : nullptr;
+        m_wanted.low_weight = vehicle ? vehicle->low_weight : 0.0f;
         m_wanted.is_trigger = is_trigger;
         m_wanted.layer = parts.front().collider.get<components::Collider>()->layer;
         m_wanted.owner = owner.id();

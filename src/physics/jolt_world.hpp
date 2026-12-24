@@ -42,7 +42,10 @@
 #include <Jolt/Physics/Constraints/SixDOFConstraint.h>
 #include <Jolt/Physics/Constraints/SliderConstraint.h>
 #include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
+#include <Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/Vehicle/VehicleConstraint.h>
+#include <Jolt/Physics/Vehicle/WheeledVehicleController.h>
 #include <Jolt/RegisterTypes.h>
 // clang-format on
 
@@ -384,6 +387,8 @@ namespace star::physics {
         CharacterHandle next_character{1};
         std::unordered_map<JointHandle, JoinedBodies> joints;
         JointHandle next_joint{1};
+        std::unordered_map<VehicleHandle, Ref<VehicleConstraint>> vehicles;
+        VehicleHandle next_vehicle{1};
 
         explicit Impl(const math::Vector3& gravity) {
             constexpr uint max_bodies = 65536;
@@ -402,6 +407,20 @@ namespace star::physics {
             physics_system.RemoveConstraint(joint.constraint);
             if (!joint.collides)
                 contacts.stop_letting_through(joint.other, joint.body);
+        }
+
+        void drop(const Ref<VehicleConstraint>& vehicle) {
+            physics_system.RemoveStepListener(vehicle);
+            physics_system.RemoveConstraint(vehicle);
+        }
+
+        void drop_vehicles_of(const BodyID& body) {
+            std::erase_if(vehicles, [&](const auto& entry) {
+                const bool is_on_it = entry.second->GetVehicleBody()->GetID() == body;
+                if (is_on_it)
+                    drop(entry.second);
+                return is_on_it;
+            });
         }
 
         void drop_joints_of(const BodyID& body) {

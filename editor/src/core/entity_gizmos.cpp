@@ -15,6 +15,8 @@
 #include "star/math/math.hpp"
 #include "star/navigation/components/navigation_area.hpp"
 #include "star/physics/components/joint.hpp"
+#include "star/physics/components/vehicle.hpp"
+#include "star/physics/components/water.hpp"
 #include "star/rendering/components/decal.hpp"
 #include "star/rendering/components/image_zone.hpp"
 #include "star/rendering/components/indirect_light_volume.hpp"
@@ -43,12 +45,32 @@ namespace star::editor {
     constexpr Color4 JOINT_COLOR{0.75f, 0.55f, 1.0f, 1.0f};
     constexpr f32 JOINT_RADIUS = 0.06f;
     constexpr f32 JOINT_REACH = 0.35f;
+    constexpr f32 WHEEL_FILL = 0.12f;
 
     struct GizmoPen {
         rendering::DebugRenderer& debug;
         const resources::ResourceManager& resources;
         Vector3 eye;
     };
+
+    static void draw_water(const ecs::Entity& entity, const components::Water& water, const GizmoPen& pen) {
+        const auto place = ecs::world_position(entity);
+        const Vector3 half{water.size.x * 0.5f, 0.0f, water.size.y * 0.5f};
+        pen.debug.use_fill(0.0f);
+        pen.debug.draw_aabb({place - half - Vector3{0.0f, water.depth, 0.0f}, place + half}, AREA_COLOR);
+    }
+
+    static void draw_wheel(const ecs::Entity& entity, const components::Wheel& wheel, const GizmoPen& pen) {
+        const auto place = ecs::world_position(entity);
+        const auto turn = ecs::world_rotation(entity);
+        const auto axle = turn * Vector3::right();
+        const auto up = turn * Vector3::up();
+        pen.debug.use_fill(WHEEL_FILL);
+        for (const f32 side : {-0.5f, 0.5f})
+            pen.debug.draw_circle(place + axle * (wheel.width * side), axle, wheel.radius, JOINT_COLOR);
+        pen.debug.use_fill(0.0f);
+        pen.debug.draw_line(place - up * (wheel.travel * 0.5f), place + up * (wheel.travel * 0.5f), JOINT_COLOR);
+    }
 
     static void draw_camera(const ecs::Entity& entity, const components::Camera& camera, const GizmoPen& pen) {
         const auto position = ecs::world_position(entity);
@@ -227,6 +249,10 @@ namespace star::editor {
                 draw_volume(entity, zone->size, 0.0f, SOUND_COLOR, pen);
             if (const auto* zone = entity.get<components::ImageZone>(); zone && !zone->is_everywhere)
                 draw_volume(entity, zone->size, 0.0f, AREA_COLOR, pen);
+            if (const auto* water = entity.get<components::Water>())
+                draw_water(entity, *water, pen);
+            if (const auto* wheel = entity.get<components::Wheel>())
+                draw_wheel(entity, *wheel, pen);
             if (const auto* volume = entity.get<components::IndirectLightVolume>())
                 draw_volume(entity, volume->size, 0.0f, VOLUME_COLOR, pen);
             if (const auto* probe = entity.get<components::ReflectionProbe>()) {

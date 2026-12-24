@@ -68,6 +68,7 @@ namespace star::physics {
         u64 owner = 0;
         u64 group = 0;
         f32 mass = 0.0f;
+        f32 low_weight = 0.0f;
 
         [[nodiscard]] bool operator==(const BodyDesc&) const = default;
     };
@@ -131,6 +132,57 @@ namespace star::physics {
         bool is_on_ground{false};
     };
 
+    using VehicleHandle = u32;
+    inline constexpr VehicleHandle NO_VEHICLE = 0;
+
+    struct WheelDesc {
+        Vector3 place;
+        f32 radius{0.35f};
+        f32 width{0.25f};
+        f32 travel{0.3f};
+        f32 stiffness{1.6f};
+        f32 damping{0.5f};
+        f32 steers{0.0f};
+        f32 grip{1.0f};
+        bool drives{true};
+        bool has_hand_brake{false};
+
+        [[nodiscard]] bool operator==(const WheelDesc&) const = default;
+    };
+
+    struct VehicleDesc {
+        std::vector<WheelDesc> wheels;
+        f32 torque{500.0f};
+        f32 top_rpm{6000.0f};
+        f32 brakes{1500.0f};
+        f32 hand_brake{4000.0f};
+        f32 sway_bar{1500.0f};
+        f32 most_lean{180.0f};
+
+        [[nodiscard]] bool operator==(const VehicleDesc&) const = default;
+    };
+
+    struct VehicleInput {
+        f32 throttle{0.0f};
+        f32 steer{0.0f};
+        f32 brake{0.0f};
+        f32 hand_brake{0.0f};
+    };
+
+    struct WheelReading {
+        Vector3 position;
+        Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
+        f32 slip{0.0f};
+        bool is_on_ground{false};
+    };
+
+    struct VehicleReading {
+        f32 speed{0.0f};
+        f32 rpm{0.0f};
+        i32 gear{0};
+        std::vector<WheelReading> wheels;
+    };
+
     struct FluidSurface {
         Vector3 point;
         Vector3 normal{0.0f, 1.0f, 0.0f};
@@ -182,6 +234,11 @@ namespace star::physics {
         [[nodiscard]] JointHandle hold_body(BodyHandle body);
         void drive_hold(JointHandle handle, const Hold& hold);
         [[nodiscard]] JointReading read_joint(JointHandle handle, f32 dt) const;
+
+        [[nodiscard]] VehicleHandle create_vehicle(const VehicleDesc& desc, BodyHandle body);
+        void remove_vehicle(VehicleHandle handle) const;
+        void drive_vehicle(VehicleHandle handle, const VehicleInput& input) const;
+        [[nodiscard]] VehicleReading read_vehicle(VehicleHandle handle) const;
 
         [[nodiscard]] CharacterHandle create_character(const CharacterDesc& desc, const Vector3& position, u64 owner);
         void remove_character(CharacterHandle handle);

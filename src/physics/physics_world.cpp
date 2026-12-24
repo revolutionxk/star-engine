@@ -60,9 +60,11 @@ namespace star::physics {
     }
 
     BodyHandle PhysicsWorld::create_body(const BodyDesc& desc) const {
-        const auto shape = m_impl->shapes.whole(desc.colliders, desc.motion != MotionType::Dynamic && !desc.is_trigger);
+        auto shape = m_impl->shapes.whole(desc.colliders, desc.motion != MotionType::Dynamic && !desc.is_trigger);
         if (!shape)
             return INVALID_BODY;
+        if (desc.low_weight != 0.0f)
+            shape = new OffsetCenterOfMassShape(shape, Vec3(0.0f, -desc.low_weight, 0.0f));
 
         EMotionType motion = EMotionType::Dynamic;
         switch (desc.motion) {
@@ -117,6 +119,7 @@ namespace star::physics {
             return;
         const BodyID id(handle);
         m_impl->drop_joints_of(id);
+        m_impl->drop_vehicles_of(id);
         m_impl->wake_neighbours(id);
         BodyInterface& bodies = m_impl->physics_system.GetBodyInterface();
         bodies.RemoveBody(id);

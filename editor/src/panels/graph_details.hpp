@@ -14,8 +14,7 @@ namespace star::editor {
       public:
         using Player = std::function<animation::GraphPlayer*()>;
 
-        GraphDetails(GraphDocument& document, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors,
-                     Player player);
+        GraphDetails(GraphDocument& document, const FieldTools& tools, Player player);
 
         void show_in(ui::Model& model) {
             m_sheet.show_in(model);

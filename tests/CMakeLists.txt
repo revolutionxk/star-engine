@@ -14,6 +14,7 @@ set(TEST_TARGET "star_engine_tests")
 
 add_executable(${TEST_TARGET} ${TEST_SRC_FILES}
     "${CMAKE_SOURCE_DIR}/editor/src/core/asset_importer.cpp"
+    "${CMAKE_SOURCE_DIR}/editor/src/core/asset_kinds.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/core/color.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/core/dock_drop.cpp"
     "${CMAKE_SOURCE_DIR}/editor/src/core/dock_tree.cpp"

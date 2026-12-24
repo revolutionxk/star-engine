@@ -25,7 +25,7 @@ namespace star::editor {
           m_window(
               editor.ui(), "settings",
               {.title = "Settings", .video_mode = {.size = {780.0f, 540.0f}}, .title_bar = platform::TitleBar::Custom}),
-          m_popups(m_window.canvas()), m_colors(m_window.canvas(), m_popups), m_sheet(instancer, m_popups, m_colors),
+          m_popups(m_window.canvas()), m_colors(m_window.canvas(), m_popups), m_sheet({instancer, m_popups, m_colors}),
           m_pages({{"appearance", "Appearance", "/icons/palette.svg"},
                    {"scene", "Scene view", "/icons/axis-3d.svg"},
                    {"graphics", "Graphics", "/icons/monitor.svg"},
@@ -177,8 +177,8 @@ namespace star::editor {
             return;
         auto& list = m_sheet.add_section(project->name(), "folder-open", "g").properties;
         const auto text = [](std::string value) { return [value = std::move(value)] { return value; }; };
-        list.add_asset("Folder", "folder", text(project->root().string()), nullptr);
-        list.add_asset("First scene", "clapperboard", text(project->default_scene()), nullptr);
+        list.add_asset("Folder", "folder", text(project->root().string()));
+        list.add_asset("First scene", "clapperboard", text(project->default_scene()));
         list.add_button("Show in folder", [root = project->root()] { platform::show_file(root); });
 
         auto& projects = m_editor.projects();

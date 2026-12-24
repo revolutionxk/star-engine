@@ -7,6 +7,7 @@
 #include <ranges>
 #include <utility>
 
+#include "../core/asset_kinds.hpp"
 #include "../core/visuals.hpp"
 #include "curve_fields.hpp"
 #include "popups.hpp"
@@ -191,21 +192,46 @@ namespace star::editor {
     }
 
     template<typename Ref>
-    static MakeField make_asset(const std::string& icon, const RuntimeField& field, const PropertyData& data,
-                                const Edit& edit, std::function<std::string(const Ref&)> name_of,
-                                std::function<Ref(const std::string&)> from,
-                                std::function<bool(const std::string&)> accepts) {
+    static MakeField make_asset(SlotHelper* helper, const std::string& icon, const RuntimeField& field,
+                                const PropertyData& data, const Edit& edit,
+                                std::function<std::string(const Ref&)> name_of,
+                                std::function<Ref(const std::string&)> from, bool (*fits)(const std::string&)) {
         const auto names = bind_all(data, [&field, name_of](const auto& one) {
             return Binding<std::string>{.get = [&field, one, name_of] { return name_of(value_of<Ref>(field, one)); }};
         });
-        return make<AssetField>(icon, name_on_all(names),
-                                [refs = values_of<Ref>(field, data), edit, from, accepts](const std::string& dropped) {
-                                    if (!accepts(dropped))
-                                        return;
-                                    edit.begin();
-                                    refs.set(from(dropped));
-                                    edit.commit();
-                                });
+        const auto use = [refs = values_of<Ref>(field, data), edit](const Ref& ref) {
+            edit.begin();
+            refs.set(ref);
+            edit.commit();
+        };
+        return make<AssetField>(helper, icon, name_on_all(names),
+                                Slot{.accept = [use, from](const std::string& name) { use(from(name)); },
+                                     .fits = fits,
+                                     .clear = [use] { use({}); }});
+    }
+
+    static MakeField make_entity(SlotHelper* helper, const RuntimeField& field, const PropertyData& data,
+                                 const Edit& edit, const PropertyOwner& owner) {
+        const auto path_of = name_on_all(values_of<std::string>(field, data));
+        const auto use = [&field, data, edit](const std::function<std::string(std::size_t)>& path) {
+            edit.begin();
+            for (std::size_t i = 0; i < data.subjects.size(); ++i)
+                value_of<std::string>(field, data.subjects[i]) = path(i);
+            edit.commit();
+        };
+        Slot slot{.accept =
+                      [use, path_to = owner.path_to](const std::string& entity) {
+                          use([&](const std::size_t subject) { return path_to(subject, std::stoull(entity)); });
+                      },
+                  .clear = [use] { use([](std::size_t) { return std::string{}; }); },
+                  .kind = Slot::Kind::Entity};
+        if (owner.go_to)
+            slot.show = [path_of, go_to = owner.go_to] { go_to(path_of()); };
+        return make<AssetField>(helper, std::string{"circle-dashed"}, path_of, slot);
+    }
+
+    static bool is_sound_name(const std::string& name) {
+        return resources::is_sound(name);
     }
 
     Property& PropertyList::add(std::string label, MakeField make) {
@@ -245,12 +271,20 @@ namespace star::editor {
 
     Property& PropertyList::add_color(std::string label, Binding<Vector4> binding, const bool has_alpha, Edit edit) {
         return add(std::move(label),
-                   make<ColorField>(std::ref(m_colors), std::move(binding), has_alpha, std::move(edit)));
+                   make<ColorField>(std::ref(m_tools.colors), std::move(binding), has_alpha, std::move(edit)));
     }
 
     Property& PropertyList::add_asset(std::string label, std::string icon, std::function<std::string()> name,
-                                      AssetField::Accept accept) {
-        return add(std::move(label), make<AssetField>(std::move(icon), std::move(name), std::move(accept)));
+                                      Slot slot) {
+        const auto clear = slot.clear;
+        const auto has_value = [name] { return !name().empty(); };
+        auto& property =
+            add(std::move(label), make<AssetField>(m_tools.slots, std::move(icon), std::move(name), std::move(slot)));
+        if (clear) {
+            property.is_changed = has_value;
+            property.reset = clear;
+        }
+        return property;
     }
 
     Property& PropertyList::add_switch(std::string label, Binding<bool> binding) {
@@ -259,8 +293,8 @@ namespace star::editor {
 
     Property& PropertyList::add_choice(std::string label, std::vector<std::string> options, Binding<int> binding,
                                        Edit edit) {
-        return add(std::move(label),
-                   make<ChoiceField>(std::ref(m_popups), std::move(options), std::move(binding), std::move(edit)));
+        return add(std::move(label), make<ChoiceField>(std::ref(m_tools.popups), std::move(options), std::move(binding),
+                                                       std::move(edit)));
     }
 
     void PropertyList::add_note(const std::string& text) {
@@ -295,14 +329,10 @@ namespace star::editor {
             return make<NumberField>(std::move(binding), std::move(style), edit);
         };
 
-        const auto is_prefab = [](const std::string& name) {
-            return name.ends_with(project::layout::PREFAB_EXTENSION);
-        };
-
         MakeField maker;
         if (!field.enum_labels.empty())
             maker = make<ChoiceField>(
-                std::ref(m_popups), std::vector<std::string>{field.enum_labels.begin(), field.enum_labels.end()},
+                std::ref(m_tools.popups), std::vector<std::string>{field.enum_labels.begin(), field.enum_labels.end()},
                 bind_all(data, [&field](const auto& one) { return as_choice(field, one); }), edit);
         else if (kind == typeid(f32))
             maker = make<NumberField>(numbers_of<f32>(field, data), style_of(field, 0.1f), edit);
@@ -314,39 +344,33 @@ namespace star::editor {
             maker = whole_number(numbers_of<u32>(field, data));
         else if (kind == typeid(u8) && field.has_attr<attr::CollisionLayer>() && owner.names_for)
             maker =
-                make<ChoiceField>(std::ref(m_popups), owner.names_for(field.key),
+                make<ChoiceField>(std::ref(m_tools.popups), owner.names_for(field.key),
                                   bind_all(data, [&field](const auto& one) { return as_choice(field, one); }), edit);
         else if (kind == typeid(u8))
             maker = whole_number(numbers_of<u8>(field, data));
         else if (kind == typeid(bool))
             maker = make<SwitchField>(values_of<bool>(field, data), edit);
         else if (kind == typeid(std::string) && field.has_attr<attr::EntityPath>())
-            maker = make<AssetField>(
-                std::string{"circle-dashed"}, name_on_all(values_of<std::string>(field, data)),
-                [&field, data, edit, path_to = owner.path_to](const std::string& entity) {
-                    edit.begin();
-                    for (std::size_t i = 0; i < data.subjects.size(); ++i)
-                        value_of<std::string>(field, data.subjects[i]) = path_to(i, std::stoull(entity));
-                    edit.commit();
-                },
-                std::string{"entity"});
+            maker = make_entity(m_tools.slots, field, data, edit, owner);
         else if (kind == typeid(resources::PrefabRef))
             maker = make_asset<resources::PrefabRef>(
-                "package", field, data, edit, [](const resources::PrefabRef& ref) { return ref.prefab.name; },
+                m_tools.slots, "package", field, data, edit,
+                [](const resources::PrefabRef& ref) { return ref.prefab.name; },
                 [resolve = owner.resolve](const std::string& name) {
                     return resources::PrefabRef{resolve({.name = name})};
                 },
                 is_prefab);
         else if (kind == typeid(resources::SoundRef))
             maker = make_asset<resources::SoundRef>(
-                "volume-2", field, data, edit, [](const resources::SoundRef& ref) { return ref.sound.name; },
+                m_tools.slots, "volume-2", field, data, edit,
+                [](const resources::SoundRef& ref) { return ref.sound.name; },
                 [resolve = owner.resolve](const std::string& name) {
                     return resources::SoundRef{resolve({.name = name})};
                 },
-                [](const std::string& name) { return resources::is_sound(name); });
+                is_sound_name);
         else if (kind == typeid(resources::PrefabKey))
             maker = make_asset<resources::PrefabKey>(
-                "package", field, data, edit,
+                m_tools.slots, "package", field, data, edit,
                 [resolve = owner.resolve](const resources::PrefabKey& key) { return resolve({key.uuid, {}}).name; },
                 [resolve = owner.resolve](const std::string& name) {
                     return resources::PrefabKey{resolve({.name = name}).uuid};
@@ -358,25 +382,25 @@ namespace star::editor {
                 !names.empty()) {
                 auto shown = names;
                 std::ranges::replace(shown, std::string{}, std::string{"None"});
-                maker = make<ChoiceField>(std::ref(m_popups), shown, as_choice_of(names, text), edit);
+                maker = make<ChoiceField>(std::ref(m_tools.popups), shown, as_choice_of(names, text), edit);
             } else
                 maker = make<TextField>(text, edit);
         } else if (kind == typeid(Vector3) && field.has_attr<attr::Color>())
             maker = make<ColorField>(
-                std::ref(m_colors),
+                std::ref(m_tools.colors),
                 bind_all(data, [&field](const auto& one) { return as_opaque(as_is<Vector3>(field, one)); }), false,
                 edit);
         else if (kind == typeid(Vector4) && field.has_attr<attr::Color>())
-            maker = make<ColorField>(std::ref(m_colors), values_of<Vector4>(field, data), true, edit);
+            maker = make<ColorField>(std::ref(m_tools.colors), values_of<Vector4>(field, data), true, edit);
         else if (kind == typeid(PackedVector4) && field.has_attr<attr::Color>())
             maker = make<ColorField>(
-                std::ref(m_colors),
+                std::ref(m_tools.colors),
                 bind_all(data, [&field](const auto& one) { return as_aligned(as_is<PackedVector4>(field, one)); }),
                 true, edit);
         else if (kind == typeid(Curve))
-            maker = make<CurveField>(std::ref(m_popups), label, values_of<Curve>(field, data), edit);
+            maker = make<CurveField>(std::ref(m_tools.popups), label, values_of<Curve>(field, data), edit);
         else if (kind == typeid(Gradient))
-            maker = make<GradientField>(std::ref(m_colors), label, values_of<Gradient>(field, data), edit);
+            maker = make<GradientField>(std::ref(m_tools.colors), label, values_of<Gradient>(field, data), edit);
         else if (kind == typeid(Vector2))
             maker = make_axes(bind_parts(data,
                                          [&field](const auto& one) {
@@ -531,11 +555,11 @@ namespace star::editor {
 
     void PropertySheet::forget_keys() {
         for (const int key : std::exchange(m_keys, {}))
-            m_instancer.forget(key);
+            m_tools.instancer.forget(key);
     }
 
     int PropertySheet::keep(MakeField make) {
-        return m_keys.emplace_back(m_instancer.keep(std::move(make)));
+        return m_keys.emplace_back(m_tools.instancer.keep(std::move(make)));
     }
 
     void PropertySheet::clear() {
@@ -546,7 +570,7 @@ namespace star::editor {
     PropertySheet::Section& PropertySheet::add_section(std::string title, std::string icon, std::string color,
                                                        std::function<void(const Vector2&)> open_menu) {
         return m_sections.emplace_back(std::move(title), "/icons/" + icon + ".svg", std::move(color),
-                                       std::move(open_menu), std::nullopt, PropertyList{m_popups, m_colors});
+                                       std::move(open_menu), std::nullopt, PropertyList{m_tools});
     }
 
     void PropertySheet::add_type(Section& section, const reflection::RuntimeTypeInfo& type,

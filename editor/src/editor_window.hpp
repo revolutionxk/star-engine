@@ -12,6 +12,7 @@
 
 #include "core/commands/command_stack.hpp"
 #include "core/editor_events.hpp"
+#include "core/entity_request.hpp"
 #include "core/file_dialog.hpp"
 #include "core/game_code.hpp"
 #include "core/guests.hpp"
@@ -89,6 +90,10 @@ namespace star::editor {
 
         [[nodiscard]] runtime::Simulation& simulation() noexcept {
             return m_simulation;
+        }
+
+        [[nodiscard]] EntityRequest& entity_request() noexcept {
+            return m_entity_request;
         }
 
         [[nodiscard]] Guests& guests() noexcept {
@@ -254,6 +259,7 @@ namespace star::editor {
         ProjectManager m_projects;
         std::filesystem::path m_scene_path;
         Guests m_guests{*this};
+        EntityRequest m_entity_request;
         std::string m_import_folder;
         std::optional<std::filesystem::path> m_project_folder;
 

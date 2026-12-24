@@ -193,16 +193,20 @@ namespace star::editor {
         ImGui::BeginDisabled((!can_interact && !GizmoSystem::is_using()) || m_sun.is_dragging() || shapes_ground);
         m_gizmo.set_step(is_snapping() ? step_setting() : 0.0f);
         const auto& selection = m_editor.selection();
-        m_gizmo.manipulate(selection.entity(), selection.topmost(), position, size, viewport(), m_editor.commands());
+        const bool is_asked = m_editor.entity_request().is_open();
+        if (!is_asked)
+            m_gizmo.manipulate(selection.entity(), selection.topmost(), position, size, viewport(),
+                               m_editor.commands());
         ImGui::EndDisabled();
         draw_labels(m_editor.simulation().overlay());
         draw_labels(gizmos);
 
         const auto markers = m_preferences.show_icons ? draw_markers(position, size) : std::vector<Marker>{};
-        const bool can_select = can_interact && !shapes_ground && !GizmoSystem::is_over() && !GizmoSystem::is_using() &&
-                                !ImGui::GetIO().KeyAlt;
+        const bool is_on_gizmo = !is_asked && (GizmoSystem::is_over() || GizmoSystem::is_using());
+        const bool can_select =
+            can_interact && !ImGui::GetIO().KeyAlt && (is_asked || (!shapes_ground && !is_on_gizmo));
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-            if (m_sun.is_over())
+            if (m_sun.is_over() && !is_asked)
                 m_editor.selection().select(m_sun.sun());
             else if (can_select)
                 m_pressed_at = ImGui::GetMousePos();
@@ -292,6 +296,11 @@ namespace star::editor {
 
     void ScenePanel::pick(std::vector<ecs::Entity> entities) const {
         auto& selection = m_editor.selection();
+        if (auto& request = m_editor.entity_request(); request.is_open()) {
+            if (!entities.empty())
+                request.answer(entities.front());
+            return;
+        }
         if (!m_pick.adds)
             selection.select(std::move(entities));
         else if (m_pick.is_box)

@@ -171,28 +171,64 @@ namespace star::editor {
         ui::set_text(m_code, is_mixed ? MIXED : ui::css_color(value).substr(0, 7));
     }
 
-    AssetField::AssetField(Rml::Element& parent, const std::string& icon, std::function<std::string()> name,
-                           Accept accept, const std::string& accepted)
-        : m_name(std::move(name)), m_root(ui::append(parent, "asset-slot")),
+    AssetField::AssetField(Rml::Element& parent, SlotHelper* helper, const std::string& icon,
+                           std::function<std::string()> name, Slot slot)
+        : m_helper(helper), m_name(std::move(name)), m_slot(std::move(slot)), m_root(ui::append(parent, "asset-slot")),
           m_label((ui::append(m_root, "svg").SetAttribute("src", "/icons/" + icon + ".svg"),
                    ui::append(m_root, "div", "grow"))) {
-        if (accept) {
-            ui::on(m_root, "dragover", [this](Rml::Event&) { m_root.SetClass("drop", true); });
-            ui::on(m_root, "dragout", [this](Rml::Event&) { m_root.SetClass("drop", false); });
-            ui::on(m_root, "dragdrop", [this, accept = std::move(accept), accepted](Rml::Event& event) {
-                m_root.SetClass("drop", false);
-                if (const auto dropped = ui::dragged(event, accepted); !dropped.empty())
-                    accept(dropped);
-            });
-        }
+        if (m_slot.accept)
+            listen();
+        if (m_slot.accept && m_helper)
+            add_helper();
         refresh();
     }
 
+    AssetField::~AssetField() {
+        if (m_helper)
+            m_helper->leave(this);
+    }
+
+    void AssetField::listen() {
+        const auto dropped = [this](const Rml::Event& event) {
+            return ui::dragged(event, m_slot.kind == Slot::Kind::Entity ? "entity" : "asset");
+        };
+        ui::on(m_root, "dragover",
+               [this, dropped](Rml::Event& event) { m_root.SetClass("drop", m_slot.takes(dropped(event))); });
+        ui::on(m_root, "dragout", [this](Rml::Event&) { m_root.SetClass("drop", false); });
+        ui::on(m_root, "dragdrop", [this, dropped](Rml::Event& event) {
+            m_root.SetClass("drop", false);
+            if (const auto name = dropped(event); m_slot.takes(name))
+                m_slot.accept(name);
+        });
+    }
+
+    void AssetField::add_helper() {
+        m_root.SetClass("open-to-choose", true);
+        if (m_slot.kind == Slot::Kind::Entity) {
+            auto& aim = ui::append(m_root, "div", "aim");
+            aim.SetAttribute("tip", "Click it in the scene or in the hierarchy");
+            ui::append(aim, "svg").SetAttribute("src", "/icons/crosshair.svg");
+            ui::on(aim, "click", [this](Rml::Event& event) {
+                event.StopPropagation();
+                m_helper->aim(this, m_slot);
+            });
+        }
+        ui::append(m_root, "svg", "more").SetAttribute("src", "/icons/chevron-down.svg");
+        ui::on(m_root, "click", [this](Rml::Event&) { m_helper->open(this, below(m_root), m_slot, m_name()); });
+        ui::on(m_root, "mousedown", [this](Rml::Event& event) {
+            if (event.GetParameter("button", 0) == ui::RIGHT_BUTTON)
+                m_helper->open_menu(this, ui::mouse_of(event), m_slot, m_name());
+        });
+    }
+
     void AssetField::refresh() {
+        const bool is_aiming = m_helper && m_helper->is_aiming_for(this);
         auto name = m_name();
-        if (m_shown == name)
+        if (m_shown == name && m_is_aiming == is_aiming)
             return;
-        ui::set_text(m_label, name.empty() ? "None" : asset_label(name));
+        m_is_aiming = is_aiming;
+        m_root.SetClass("aiming", is_aiming);
+        ui::set_text(m_label, is_aiming ? "Click it" : name.empty() ? "None" : asset_label(name));
         m_root.SetAttribute("tip", name);
         m_shown = std::move(name);
     }

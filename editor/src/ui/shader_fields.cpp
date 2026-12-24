@@ -2,6 +2,7 @@
 
 #include <cctype>
 
+#include "../core/asset_kinds.hpp"
 #include "star/resources/resource_manager.hpp"
 
 namespace star::editor {
@@ -29,21 +30,22 @@ namespace star::editor {
             if (parameter.is_texture()) {
                 const auto use =
                     parameter.kind == Kind::ColorTexture ? resources::TextureUse::Color : resources::TextureUse::Data;
-                list.add_asset(
-                    label, "image",
-                    [&resources, inputs, parameter] {
-                        const auto* taken = inputs();
-                        return taken ? resources.id_of(taken->image_of(parameter)).name : std::string{};
-                    },
-                    [&resources, inputs, parameter, use, edit](const std::string& name) {
-                        const auto texture = resources.load_texture({.name = name}, use);
-                        auto* taken = inputs();
-                        if (!texture || !taken)
-                            return;
-                        edit.begin();
-                        taken->set(parameter.name, *texture);
-                        edit.commit();
-                    });
+                list.add_asset(label, "image",
+                               [&resources, inputs, parameter] {
+                                   const auto* taken = inputs();
+                                   return taken ? resources.id_of(taken->image_of(parameter)).name : std::string{};
+                               },
+                               {.accept =
+                                    [&resources, inputs, parameter, use, edit](const std::string& name) {
+                                        const auto texture = resources.load_texture({.name = name}, use);
+                                        auto* taken = inputs();
+                                        if (!texture || !taken)
+                                            return;
+                                        edit.begin();
+                                        taken->set(parameter.name, *texture);
+                                        edit.commit();
+                                    },
+                                .fits = is_picture});
                 continue;
             }
 

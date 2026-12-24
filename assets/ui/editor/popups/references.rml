@@ -1,0 +1,9 @@
+<div class="ask"><svg src="/icons/search.svg"/><input type="text" placeholder="Search" data-value="query" data-event-keydown="key(ev.key_identifier)"/><div class="tool" data-if="has_aim" tip="Click it in the scene or in the hierarchy" data-event-click="aim()"><svg src="/icons/crosshair.svg"/></div></div>
+<div class="hint" data-if="rows_count == 0">Nothing here fits.</div>
+<rows class="choices" row="34" data-style-height="height + 'dp'" data-attr-count="rows_count" data-attr-reveal="rows_target" data-event-range="rows_scrolled(ev.first, ev.visible)">
+	<div class="choice-row" data-for="row, i : rows" data-style-top="(rows_first + i) * 34 + 'dp'" data-class-on="rows_first + i == chosen" data-class-current="row.is_current" data-event-mousemove="point(i)" data-event-click="choose(i)">
+		<div class="face"><svg data-if="row.picture == ''" data-attr-src="row.icon" data-attr-class="row.color"/><img data-if="row.picture != ''" data-attr-src="row.picture"/></div>
+		<div class="label">{{row.label}}</div>
+		<div class="where">{{row.where}}</div>
+	</div>
+</rows>

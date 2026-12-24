@@ -29,6 +29,10 @@ namespace star::editor {
 
     struct AssetMoved {};
 
+    struct AssetShown {
+        std::string asset;
+    };
+
     class EditorEvents {
       public:
         template<typename Event>
@@ -44,7 +48,7 @@ namespace star::editor {
       private:
         std::tuple<VoidEventDispatcher<SceneLoaded>, VoidEventDispatcher<PlayStarted>, VoidEventDispatcher<PlayStopped>,
                    VoidEventDispatcher<GraphOpened>, VoidEventDispatcher<ModelOffered>, VoidEventDispatcher<AssetAdded>,
-                   VoidEventDispatcher<AssetMoved>>
+                   VoidEventDispatcher<AssetMoved>, VoidEventDispatcher<AssetShown>>
             m_dispatchers;
     };
 } // namespace star::editor

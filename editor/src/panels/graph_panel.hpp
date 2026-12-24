@@ -17,7 +17,7 @@ namespace star::editor {
 
     class GraphPanel final : public Panel {
       public:
-        GraphPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors);
+        GraphPanel(EditorWindow& editor, const FieldTools& tools);
         ~GraphPanel() override;
 
         [[nodiscard]] std::string view() const override {

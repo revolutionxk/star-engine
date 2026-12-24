@@ -100,6 +100,7 @@ namespace star::editor {
         m_scripts = std::make_unique<ScriptSheet>(model("script"), m_editor, *m_popups);
         m_import = std::make_unique<ImportSheet>(model("import"), m_editor, *m_popups);
         m_thumbnails = std::make_unique<Thumbnails>(m_editor);
+        m_references = std::make_unique<ReferencePicker>(model("references"), m_editor, *m_popups, *m_thumbnails);
         m_top_bar->on_find([this] { m_palette->open(); });
         m_dock = std::make_unique<Dock>(m_editor.ui(), *m_canvas, *m_popups);
     }
@@ -108,17 +109,18 @@ namespace star::editor {
         auto& device = m_editor.device();
         auto& renderer = m_editor.renderer();
         m_picking = renderer.pass<rendering::PickingPass>();
+        const FieldTools tools{m_properties, *m_popups, *m_colors, m_references.get()};
 
         m_dock->add<HierarchyPanel>(m_editor, *m_popups);
         m_scene = &m_dock->add<ScenePanel>(m_editor, *m_picking, *m_popups, m_preferences, m_camera);
         m_game = &m_dock->add<GamePanel>(device);
-        m_dock->add<ContentPanel>(m_editor, *m_popups, *m_scripts, *m_thumbnails);
+        m_content = &m_dock->add<ContentPanel>(m_editor, *m_popups, *m_scripts, *m_thumbnails);
         m_dock->add<ConsolePanel>(*m_popups);
-        m_inspector = &m_dock->add<InspectorPanel>(m_editor, m_properties, *m_popups, *m_colors, *m_scripts);
-        m_dock->add<RenderingPanel>(m_editor, m_properties, *m_popups, *m_colors);
+        m_inspector = &m_dock->add<InspectorPanel>(m_editor, tools, *m_scripts);
+        m_dock->add<RenderingPanel>(m_editor, tools);
         m_dock->add<MetricsPanel>(m_editor);
         m_dock->add<GpuPanel>(m_editor);
-        m_graph = &m_dock->add<GraphPanel>(m_editor, m_properties, *m_popups, *m_colors);
+        m_graph = &m_dock->add<GraphPanel>(m_editor, tools);
 
         m_scene_view = renderer.add_view({.viewport = &m_scene->viewport(),
                                           .camera = &m_camera.lens(),
@@ -156,6 +158,7 @@ namespace star::editor {
             m_dock->show(*m_graph);
         });
 
+        events.subscribe<AssetShown>([this](const AssetShown&) { m_dock->show(*m_content); });
         events.subscribe<ModelOffered>([this](const ModelOffered& offered) { m_import->open(offered.file); });
 
         m_shortcut_listener = input().add_key_listener(
@@ -203,6 +206,7 @@ namespace star::editor {
         if (m_canvas)
             ui.destroy_canvas(*std::exchange(m_canvas, nullptr));
         m_dock.reset();
+        m_references.reset();
         m_import.reset();
         m_thumbnails.reset();
     }
@@ -264,6 +268,7 @@ namespace star::editor {
         m_build->update();
         m_opening->update(delta_time);
         m_import->update(delta_time);
+        m_references->update();
         m_thumbnails->update(delta_time);
         m_palette->update();
         if (const auto folder = m_editor.take_project_folder())
@@ -291,6 +296,8 @@ namespace star::editor {
         const auto counted = [](const std::string_view verb, const std::size_t count, const std::string_view thing) {
             return fmt::format("{} {} {}{}", verb, count, thing, count == 1 ? "" : "s");
         };
+        if (m_editor.entity_request().is_open())
+            return "Click an entity in the scene or in the hierarchy, or press Escape";
         if (auto building = m_build->status(); !building.empty())
             return building;
         if (const auto models = m_editor.imports_in_flight().size(); models > 0)
@@ -453,6 +460,10 @@ namespace star::editor {
             return false;
         if (event.key == KeyCode::Escape && m_dock->is_dragging()) {
             m_dock->cancel_drag();
+            return true;
+        }
+        if (event.key == KeyCode::Escape && m_editor.entity_request().is_open()) {
+            m_editor.entity_request().cancel();
             return true;
         }
         if (m_scene_drag->is_active()) {

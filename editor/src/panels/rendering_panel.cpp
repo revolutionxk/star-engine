@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <utility>
 
+#include "../core/asset_kinds.hpp"
 #include "../editor_window.hpp"
 #include "../ui/popups.hpp"
 #include "../ui/shader_fields.hpp"
@@ -10,9 +11,8 @@
 #include "star/scene/scene.hpp"
 
 namespace star::editor {
-    RenderingPanel::RenderingPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups,
-                                   ColorPicker& colors)
-        : Panel("Rendering", "palette"), m_editor(editor), m_popups(popups), m_sheet(instancer, popups, colors) {
+    RenderingPanel::RenderingPanel(EditorWindow& editor, const FieldTools& tools)
+        : Panel("Rendering", "palette"), m_editor(editor), m_popups(tools.popups), m_sheet(tools) {
         auto& types = reflection::TypeRegistry::instance();
         types.register_type<rendering::PostProcessSettings>();
         types.register_type<rendering::ShadowSettings>();
@@ -50,20 +50,20 @@ namespace star::editor {
         auto& list = m_sheet.add_section("Image shaders", "sparkles", "m").properties;
         auto& slot = list.add_asset(
             "Add", "sparkles", [] { return std::string{}; },
-            [this](const std::string& asset) {
-                if (!asset.ends_with(project::layout::SHADER_EXTENSION))
-                    return;
-                auto& resources = m_editor.resources();
-                const auto shader = resources.load_shader({.name = asset});
-                if (!shader)
-                    m_editor.notifications().error("The shader was not loaded", describe(shader.error()));
-                else if (resources.get(*shader)->kind == resources::ShaderKind::Surface)
-                    m_editor.notifications().error("This shader is for materials",
-                                                   "An image shader has an effect() or a grade() function");
-                else
-                    change_effects([&](auto& effects) { effects.push_back({.shader = *shader}); });
-            });
-        slot.tip = "Drop a .starshader file with an effect() or a grade() function";
+            {.accept =
+                 [this](const std::string& asset) {
+                     auto& resources = m_editor.resources();
+                     const auto shader = resources.load_shader({.name = asset});
+                     if (!shader)
+                         m_editor.notifications().error("The shader was not loaded", describe(shader.error()));
+                     else if (resources.get(*shader)->kind == resources::ShaderKind::Surface)
+                         m_editor.notifications().error("This shader is for materials",
+                                                        "An image shader has an effect() or a grade() function");
+                     else
+                         change_effects([&](auto& effects) { effects.push_back({.shader = *shader}); });
+                 },
+             .fits = is_shader});
+        slot.tip = "A .starshader file with an effect() or a grade() function";
         for (std::size_t place = 0; place < m_shown.effects.size(); ++place)
             add_effect(place);
     }
@@ -112,21 +112,24 @@ namespace star::editor {
         };
         auto& slot = list.add_asset(
             "Table", "palette", [this, post] { return m_editor.resources().id_of(post().color_table).name; },
-            [this, post](const std::string& asset) {
-                const auto table = m_editor.resources().load_texture({.name = asset}, resources::TextureUse::Table);
-                if (!table) {
-                    m_editor.notifications().error("The color table was not used", describe(table.error()));
-                    return;
-                }
-                post().color_table = *table;
-                m_editor.mark_changed();
-            });
-        slot.tip = "Drop a .cube file here, or a strip of squares such as 1024 by 32";
-        slot.is_changed = [post] { return post().color_table.is_valid(); };
-        slot.reset = [this, post] {
-            post().color_table = {};
-            m_editor.mark_changed();
-        };
+            {.accept =
+                 [this, post](const std::string& asset) {
+                     const auto table =
+                         m_editor.resources().load_texture({.name = asset}, resources::TextureUse::Table);
+                     if (!table) {
+                         m_editor.notifications().error("The color table was not used", describe(table.error()));
+                         return;
+                     }
+                     post().color_table = *table;
+                     m_editor.mark_changed();
+                 },
+             .fits = is_color_table,
+             .clear =
+                 [this, post] {
+                     post().color_table = {};
+                     m_editor.mark_changed();
+                 }});
+        slot.tip = "A .cube file, or a strip of squares such as 1024 by 32";
     }
 
     void RenderingPanel::add_environment() {
@@ -135,11 +138,16 @@ namespace star::editor {
         const Edit edit{.begin = [] {}, .commit = [this] { m_editor.mark_changed(); }};
         auto& photo = list.add_asset(
             "Photo", "globe", [this, settings] { return m_editor.resources().id_of(settings().environment).name; },
-            [this](const std::string& asset) {
-                const auto* project = m_editor.projects().active();
-                if (project && asset.ends_with(".hdr"))
-                    m_editor.load_environment(project->resolve(asset));
-            });
+            {.accept =
+                 [this](const std::string& asset) {
+                     m_editor.load_environment(m_editor.projects().active()->resolve(asset));
+                 },
+             .fits = is_photo,
+             .clear =
+                 [this, settings] {
+                     settings().environment = {};
+                     m_editor.mark_changed();
+                 }});
         photo.tip = "An .hdr picture around the scene. It replaces the sky";
         list.add_number("Brightness",
                         {.get = [settings] { return settings().environment_intensity; },

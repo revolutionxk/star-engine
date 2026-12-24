@@ -10,6 +10,7 @@
 
 #include <RmlUi/Core/ElementInstancer.h>
 
+#include "field_tools.hpp"
 #include "fields.hpp"
 #include "star/core/reflection/type_registry.hpp"
 #include "star/resources/source/asset_id.hpp"
@@ -38,6 +39,7 @@ namespace star::editor {
     struct PropertyOwner {
         std::function<const void*(std::size_t subject)> defaults;
         std::function<std::string(std::size_t subject, u64 entity)> path_to;
+        std::function<void(const std::string& path)> go_to;
         std::function<resources::AssetId(const resources::AssetId& id)> resolve;
         std::function<std::vector<std::string>(std::string_view field)> names_for;
     };
@@ -57,7 +59,7 @@ namespace star::editor {
       public:
         using Data = PropertyData;
 
-        PropertyList(Popups& popups, ColorPicker& colors) : m_popups(popups), m_colors(colors) {}
+        explicit PropertyList(const FieldTools& tools) : m_tools(tools) {}
 
         Property& add(std::string label, MakeField make);
         void add_group(std::string name);
@@ -68,8 +70,7 @@ namespace star::editor {
         Property& add_vector(std::string label, const Binding<Vector4>& binding, std::size_t numbers, NumberStyle style,
                              const Edit& edit);
         Property& add_color(std::string label, Binding<Vector4> binding, bool has_alpha, Edit edit);
-        Property& add_asset(std::string label, std::string icon, std::function<std::string()> name,
-                            AssetField::Accept accept);
+        Property& add_asset(std::string label, std::string icon, std::function<std::string()> name, Slot slot = {});
         Property& add_switch(std::string label, Binding<bool> binding);
         Property& add_choice(std::string label, std::vector<std::string> options, Binding<int> binding, Edit edit);
         void add_note(const std::string& text);
@@ -85,8 +86,7 @@ namespace star::editor {
         void add_field(const reflection::RuntimeTypeInfo& type, const reflection::RuntimeField& field, const Data& data,
                        const Edit& edit, const PropertyOwner& owner = {});
 
-        Popups& m_popups;
-        ColorPicker& m_colors;
+        FieldTools m_tools;
         std::vector<Property> m_properties;
         std::string m_next_group;
     };
@@ -117,8 +117,7 @@ namespace star::editor {
             PropertyList properties;
         };
 
-        PropertySheet(PropertyInstancer& instancer, Popups& popups, ColorPicker& colors)
-            : m_instancer(instancer), m_popups(popups), m_colors(colors) {}
+        explicit PropertySheet(const FieldTools& tools) : m_tools(tools) {}
 
         ~PropertySheet();
 
@@ -194,9 +193,7 @@ namespace star::editor {
         void reset(int section, int row);
         void forget_keys();
 
-        PropertyInstancer& m_instancer;
-        Popups& m_popups;
-        ColorPicker& m_colors;
+        FieldTools m_tools;
         std::vector<Section> m_sections;
         std::vector<int> m_keys;
         std::vector<std::string> m_folded;

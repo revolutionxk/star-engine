@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <utility>
 
+#include "../core/asset_kinds.hpp"
 #include "../core/visuals.hpp"
 #include "star/animation/graph_player.hpp"
 #include "star/resources/rig/rig.hpp"
@@ -37,9 +38,8 @@ namespace star::editor {
                              : std::filesystem::path{id.name.substr(0, id.name.find('#'))}.stem().string();
     }
 
-    GraphDetails::GraphDetails(GraphDocument& document, PropertyInstancer& instancer, Popups& popups,
-                               ColorPicker& colors, Player player)
-        : m_document(document), m_popups(popups), m_sheet(instancer, popups, colors),
+    GraphDetails::GraphDetails(GraphDocument& document, const FieldTools& tools, Player player)
+        : m_document(document), m_popups(tools.popups), m_sheet(tools),
           m_edit{.begin = [this] { m_document.begin(); }, .commit = [this] { m_document.commit(); }},
           m_player(std::move(player)) {
         auto& types = reflection::TypeRegistry::instance();
@@ -144,12 +144,12 @@ namespace star::editor {
     void GraphDetails::add_model(PropertyList& list, const std::string& label, std::function<std::string()> name,
                                  std::function<void(AnimationGraph&, const resources::AssetId&)> use) {
         list.add_asset(label, "box", std::move(name),
-                       [this, use = std::move(use)](const std::string& asset) {
-                           const auto extension = std::filesystem::path{asset}.extension();
-                           if (extension == ".glb" || extension == ".gltf")
-                               m_document.change([&](AnimationGraph& graph) { use(graph, {.name = asset + "#rig"}); });
-                       })
-            .tip = "Drop a model with a skeleton here";
+                       {.accept =
+                            [this, use = std::move(use)](const std::string& asset) {
+                                m_document.change([&](AnimationGraph& graph) { use(graph, {.name = asset + "#rig"}); });
+                            },
+                        .fits = is_model})
+            .tip = "A model with a skeleton";
     }
 
     void GraphDetails::add_graph() {

@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "slot.hpp"
 #include "star/ui/dom.hpp"
 
 namespace star::editor {
@@ -162,15 +163,20 @@ namespace star::editor {
 
     class AssetField final : public Field {
       public:
-        using Accept = std::function<void(const std::string& asset)>;
-
-        AssetField(Rml::Element& parent, const std::string& icon, std::function<std::string()> name, Accept accept,
-                   const std::string& accepted = "asset");
+        AssetField(Rml::Element& parent, SlotHelper* helper, const std::string& icon, std::function<std::string()> name,
+                   Slot slot);
+        ~AssetField() override;
 
         void refresh() override;
 
       private:
+        void listen();
+        void add_helper();
+
+        SlotHelper* m_helper;
         std::function<std::string()> m_name;
+        Slot m_slot;
+        bool m_is_aiming{false};
         Rml::Element& m_root;
         Rml::Element& m_label;
         std::optional<std::string> m_shown;

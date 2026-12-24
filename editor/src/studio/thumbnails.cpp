@@ -6,6 +6,7 @@
 
 #include <spdlog/fmt/fmt.h>
 
+#include "../core/asset_kinds.hpp"
 #include "../editor_window.hpp"
 #include "star/application/application.hpp"
 #include "star/core/file.hpp"
@@ -26,6 +27,7 @@ namespace star::editor {
     constexpr u32 HEIGHT = 192;
     constexpr u32 SAMPLES = 2;
     constexpr u32 LARGEST_TEXTURE = 512;
+    constexpr std::uintmax_t LARGEST_PICTURE = 4u * 1024 * 1024;
     constexpr std::uintmax_t LARGEST_FILE = 256u * 1024 * 1024;
     constexpr f32 SECONDS_KEPT_OPEN = 4.0f;
 
@@ -93,6 +95,8 @@ namespace star::editor {
     std::string Thumbnails::picture_of(const std::filesystem::path& file) {
         follow_project();
         std::error_code ec;
+        if (is_picture(file.filename().string()) && std::filesystem::file_size(file, ec) < LARGEST_PICTURE && !ec)
+            return "/" + file.lexically_relative(m_project).generic_string();
         if (m_project.empty() || !Studio::can_show(file) || std::filesystem::file_size(file, ec) > LARGEST_FILE)
             return {};
         auto name = name_of(file);

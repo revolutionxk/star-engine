@@ -58,13 +58,17 @@ namespace star::editor {
         const auto entity = entity_of(id);
         const bool adds = event.GetParameter("ctrl_key", 0) != 0 || event.GetParameter("meta_key", 0) != 0;
         m_waits_release = false;
+        if (auto& request = m_editor.entity_request(); request.is_open() && button != ui::RIGHT_BUTTON) {
+            request.answer(entity);
+            return;
+        }
         if (event.GetParameter("shift_key", 0) != 0)
             select_up_to(id);
         else if (adds && button != ui::RIGHT_BUTTON)
             selection.toggle(entity);
-        else if (selection.contains(entity))
-            m_waits_release = button != ui::RIGHT_BUTTON;
-        else
+        else if (button != ui::RIGHT_BUTTON)
+            m_waits_release = true;
+        else if (!selection.contains(entity))
             selection.select(entity);
         if (event.GetParameter("shift_key", 0) == 0)
             m_anchor = id;

@@ -47,10 +47,10 @@ namespace star::editor {
         return {std::round(place.x / CELL) * CELL, std::round(place.y / CELL) * CELL};
     }
 
-    GraphPanel::GraphPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors)
-        : Panel("Graph", "workflow"), m_editor(editor), m_instancer(instancer), m_popups(popups),
+    GraphPanel::GraphPanel(EditorWindow& editor, const FieldTools& tools)
+        : Panel("Graph", "workflow"), m_editor(editor), m_instancer(tools.instancer), m_popups(tools.popups),
           m_document(editor.resources(), editor.notifications()),
-          m_details(m_document, instancer, popups, colors, [this] { return player(); }) {}
+          m_details(m_document, tools, [this] { return player(); }) {}
 
     GraphPanel::~GraphPanel() {
         for (const int key : m_parameter_keys)

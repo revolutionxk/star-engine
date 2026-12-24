@@ -57,7 +57,16 @@ swatch .code { margin-left: 48dp; line-height: 21dp; color: var(--text-soft); }
 swatch:hover .code { color: var(--text); }
 
 asset-slot { display: flex; align-items: center; cursor: arrow; }
-asset-slot svg { width: 13dp; height: 13dp; margin-right: 6dp; }
+asset-slot svg { flex: 0 0 auto; width: 13dp; height: 13dp; margin-right: 6dp; }
+asset-slot .grow { flex: 1 1 0; overflow: hidden; }
+asset-slot.open-to-choose { padding-right: 3dp; cursor: pointer; }
+asset-slot .aim { flex: 0 0 auto; width: 19dp; height: 17dp; border-radius: 3dp; text-align: center; }
+asset-slot .aim svg, asset-slot svg.more { width: 11dp; height: 11dp; margin: 3dp 0 0 0; }
+asset-slot svg.more { margin: 0 4dp; }
+asset-slot .aim:hover { background-color: var(--raised); }
+asset-slot .aim:hover svg { image-color: var(--text); }
+asset-slot.aiming { background-color: var(--accent-soft); }
+asset-slot.aiming .grow { color: var(--accent); }
 asset-slot.drop { background-color: var(--accent-soft); }
 
 .layer { padding: 4dp 0 8dp 0; }

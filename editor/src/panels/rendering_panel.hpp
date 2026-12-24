@@ -13,7 +13,7 @@ namespace star::editor {
 
     class RenderingPanel final : public Panel {
       public:
-        RenderingPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors);
+        RenderingPanel(EditorWindow& editor, const FieldTools& tools);
 
         [[nodiscard]] std::string view() const override {
             return "rendering";

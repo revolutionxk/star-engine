@@ -13,6 +13,7 @@
 
 namespace star::resources {
     struct AnimationGraph;
+    struct Material;
     struct Shader;
 } // namespace star::resources
 
@@ -22,10 +23,9 @@ namespace star::editor {
 
     class InspectorPanel final : public Panel {
       public:
-        InspectorPanel(EditorWindow& editor, PropertyInstancer& instancer, Popups& popups, ColorPicker& colors,
-                       ScriptSheet& scripts)
-            : Panel("Inspector", "sliders-horizontal"), m_editor(editor), m_popups(popups), m_scripts(scripts),
-              m_sheet(instancer, popups, colors), m_preview(editor, popups, "inspector") {}
+        InspectorPanel(EditorWindow& editor, const FieldTools& tools, ScriptSheet& scripts)
+            : Panel("Inspector", "sliders-horizontal"), m_editor(editor), m_popups(tools.popups), m_scripts(scripts),
+              m_sheet(tools), m_preview(editor, tools.popups, "inspector") {}
 
         [[nodiscard]] std::string view() const override {
             return "inspector";
@@ -71,7 +71,9 @@ namespace star::editor {
         void show_sound(const std::string& name);
         void add_component(const reflection::RuntimeTypeInfo& type);
         void add_missing(const ecs::Entity& entity, const std::string& name);
-        void add_mesh_slots(PropertyList& list) const;
+        void add_mesh_slots(PropertyList& list, const Edit& edit) const;
+        [[nodiscard]] Slot material_slot(const Edit& edit,
+                                         std::function<Handle<resources::Material>&(const ecs::Entity&)> of) const;
         void add_decal_material(PropertyList& list, const Edit& edit) const;
         void add_model_slot(PropertyList& list, const Edit& edit) const;
         void add_morphs(PropertyList& list, const Edit& edit) const;

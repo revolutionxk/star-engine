@@ -17,6 +17,7 @@
 #include "popups.hpp"
 #include "project_sheet.hpp"
 #include "properties.hpp"
+#include "reference_picker.hpp"
 #include "scene_drag.hpp"
 #include "script_sheet.hpp"
 #include "settings_window.hpp"
@@ -39,6 +40,7 @@ namespace star::ui {
 } // namespace star::ui
 
 namespace star::editor {
+    class ContentPanel;
     class EditorWindow;
     class GamePanel;
     class GraphPanel;
@@ -105,6 +107,7 @@ namespace star::editor {
         std::unique_ptr<OpeningSheet> m_opening;
         std::unique_ptr<ScriptSheet> m_scripts;
         std::unique_ptr<ImportSheet> m_import;
+        std::unique_ptr<ReferencePicker> m_references;
         std::unique_ptr<Thumbnails> m_thumbnails;
         std::unique_ptr<Palette> m_palette;
         std::unique_ptr<application::GraphicsMenu> m_graphics;
@@ -113,6 +116,7 @@ namespace star::editor {
         GamePanel* m_game{nullptr};
         GraphPanel* m_graph{nullptr};
         InspectorPanel* m_inspector{nullptr};
+        ContentPanel* m_content{nullptr};
 
         SceneCamera m_camera;
         rendering::ViewId m_scene_view{rendering::INVALID_VIEW};

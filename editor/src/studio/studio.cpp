@@ -6,6 +6,7 @@
 #include <numbers>
 #include <utility>
 
+#include "../core/asset_kinds.hpp"
 #include "../core/gltf_import.hpp"
 #include "star/animation/components/animator.hpp"
 #include "star/core/job_system.hpp"
@@ -97,15 +98,9 @@ namespace star::editor {
         }
     }
 
-    static bool is_model(const std::filesystem::path& file) {
-        const auto extension = lowercase(file.extension().string());
-        return extension == ".glb" || extension == ".gltf";
-    }
-
     bool Studio::can_show(const std::filesystem::path& file) {
-        const auto extension = lowercase(file.extension().string());
-        return is_model(file) || extension == project::layout::PREFAB_EXTENSION ||
-               extension == project::layout::MATERIAL_EXTENSION;
+        const auto name = file.filename().string();
+        return is_model(name) || is_prefab(name) || is_material(name);
     }
 
     Studio::Studio(graphics::Device& device, JobSystem& jobs, rendering::Viewport& viewport, Settings settings)
@@ -157,7 +152,7 @@ namespace star::editor {
         m_state = State::Loading;
 
         m_asset.clear();
-        if (is_model(file)) {
+        if (is_model(file.filename().string())) {
             m_resources.set_asset_root({});
             m_has_project_assets = false;
             m_parsing = std::make_shared<Parsing>();

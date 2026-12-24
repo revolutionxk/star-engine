@@ -180,6 +180,22 @@
 #palette .ask input { flex: 1 1 0; height: 28dp; padding: 3dp 0; line-height: 22dp; font-size: 16dp; background-color: transparent; caret-color: var(--accent); }
 #palette .ask input, #palette .ask input:focus { border-color: transparent; }
 #palette .ask input:placeholder-shown { color: var(--text-faint); }
+.references { width: 330dp; padding: 7dp; }
+.references .ask { display: flex; align-items: center; padding: 1dp 3dp 7dp 7dp; }
+.references .ask > svg { flex: 0 0 auto; width: 14dp; height: 14dp; margin-right: 8dp; }
+.references .ask input { flex: 1 1 0; height: 26dp; padding: 3dp 0; line-height: 20dp; background-color: transparent; caret-color: var(--accent); }
+.references .ask input, .references .ask input:focus { border-color: transparent; }
+.references .ask input:placeholder-shown { color: var(--text-faint); }
+.choices { width: 100%; }
+.choice-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; height: 34dp; padding: 0 9dp 0 5dp; box-sizing: border-box; border-radius: 6dp; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.choice-row.on { background-color: var(--raised); }
+.choice-row.current .label { color: var(--accent); }
+.choice-row .face { flex: 0 0 auto; width: 38dp; height: 28dp; margin-right: 9dp; text-align: center; }
+.choice-row .face svg { width: 15dp; height: 15dp; margin-top: 6dp; }
+.choice-row .face img { display: block; width: 38dp; height: 28dp; border-radius: 3dp; }
+.choice-row .label { flex: 0 1 auto; overflow: hidden; }
+.choice-row .where { flex: 1 1 0; margin-left: 10dp; text-align: right; font-size: 12dp; color: var(--text-faint); overflow: hidden; }
+
 .answer { display: flex; align-items: center; height: 32dp; padding: 0 11dp; border-radius: 6dp; white-space: nowrap; cursor: pointer; }
 .answer.on { background-color: var(--raised); }
 .answer svg { flex: 0 0 auto; width: 15dp; height: 15dp; margin-right: 11dp; }

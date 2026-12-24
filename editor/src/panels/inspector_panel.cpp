@@ -7,6 +7,7 @@
 #include <ranges>
 #include <utility>
 
+#include "../core/asset_kinds.hpp"
 #include "../core/collider_fit.hpp"
 #include "../core/commands/entity_commands.hpp"
 #include "../core/visuals.hpp"
@@ -44,6 +45,7 @@
 namespace star::editor {
     constexpr f32 SECONDS_BETWEEN_COMPARISONS = 0.25f;
     constexpr u32 NEW_TERRAIN_PATCHES = 8;
+    constexpr const char* FIRST_MESH = "#m0_p0";
     static const NumberStyle UNIT_STYLE{.step = 0.005f, .min = 0.0f, .max = 1.0f, .decimals = 2};
 
     static std::vector<const reflection::RuntimeTypeInfo*> component_types() {
@@ -147,6 +149,12 @@ namespace star::editor {
             .path_to =
                 [this](const std::size_t subject, const u64 other) {
                     return ecs::path_between(m_entities[subject], m_editor.scene().world().entity(other));
+                },
+            .go_to =
+                [this](const std::string& path) {
+                    const auto entity = ecs::find_by_path(m_editor.scene().root(), m_entities.front(), path);
+                    if (entity.is_valid())
+                        m_editor.selection().select(entity);
                 },
             .resolve = [this](const resources::AssetId& id) { return m_editor.resources().resolve(id).value_or(id); },
             .names_for = [this, type](const std::string_view field) { return names_for(type, field); }};
@@ -353,7 +361,7 @@ namespace star::editor {
             return;
         const auto edit = edit_of(type.id);
         if (type.id == reflection::id_of<components::MeshRenderer>())
-            add_mesh_slots(section.properties);
+            add_mesh_slots(section.properties, edit);
         const bool is_animator = type.id == reflection::id_of<components::Animator>();
         if (is_animator) {
             add_model_slot(section.properties, edit);
@@ -410,43 +418,54 @@ namespace star::editor {
             add_overrides(section.properties, edit);
     }
 
-    void InspectorPanel::add_mesh_slots(PropertyList& list) const {
-        const auto& resources = m_editor.resources();
+    void InspectorPanel::add_mesh_slots(PropertyList& list, const Edit& edit) const {
+        auto& resources = m_editor.resources();
         list.add_asset("Mesh", "box", name_of([&resources](const ecs::Entity& entity) {
                            return resources.id_of(entity.get<components::MeshRenderer>()->mesh).name;
                        }),
-                       nullptr);
-        auto& material =
-            list.add_asset("Material", "palette", name_of([&resources](const ecs::Entity& entity) {
-                               return resources.id_of(entity.get<components::MeshRenderer>()->material).name;
-                           }),
-                           [this](const std::string& asset) {
-                               change_each(m_entities, "Use a material",
-                                           [&](const ecs::Entity& entity) { m_editor.drop_on(entity, asset); });
-                           });
-        material.tip = "Drop a material from the content panel here";
+                       {.accept =
+                            [this, &resources, edit](const std::string& name) {
+                                const auto mesh =
+                                    resources.load_mesh({.name = is_model(name) ? name + FIRST_MESH : name});
+                                if (!mesh) {
+                                    m_editor.notifications().error("The mesh was not used", describe(mesh.error()));
+                                    return;
+                                }
+                                edited(edit, [&](const ecs::Entity& entity) {
+                                    entity.get_mut<components::MeshRenderer>()->mesh = *mesh;
+                                })();
+                            },
+                        .fits = is_mesh,
+                        .kind = Slot::Kind::Mesh});
+        list.add_asset("Material", "palette", name_of([&resources](const ecs::Entity& entity) {
+                           return resources.id_of(entity.get<components::MeshRenderer>()->material).name;
+                       }),
+                       material_slot(edit, [](const ecs::Entity& entity) -> auto& {
+                           return entity.get_mut<components::MeshRenderer>()->material;
+                       }));
+    }
+
+    Slot InspectorPanel::material_slot(const Edit& edit,
+                                       std::function<Handle<resources::Material>&(const ecs::Entity&)> of) const {
+        return {.accept =
+                    [this, edit, of](const std::string& asset) {
+                        if (const auto material = m_editor.load_material(asset); material.is_valid())
+                            edited(edit, [&](const ecs::Entity& entity) { of(entity) = material; })();
+                    },
+                .fits = is_material,
+                .clear = edited(edit, [of](const ecs::Entity& entity) { of(entity) = {}; })};
     }
 
     void InspectorPanel::add_decal_material(PropertyList& list, const Edit& edit) const {
-        auto& resources = m_editor.resources();
-        auto& slot = list.add_asset(
-            "Material", "palette", name_of([&resources](const ecs::Entity& entity) {
-                return resources.id_of(entity.get<components::Decal>()->material).name;
-            }),
-            [this, &resources, edit](const std::string& asset) {
-                const auto material = resources.load_material({.name = asset});
-                if (!material) {
-                    m_editor.notifications().error("The material was not used", describe(material.error()));
-                    return;
-                }
-                edited(edit,
-                       [&](const ecs::Entity& entity) { entity.get_mut<components::Decal>()->material = *material; })();
-            });
-        slot.tip = "Drop a material here. The transparency of its color decides the shape of the mark";
-        slot.is_changed =
-            any([](const ecs::Entity& entity) { return entity.get<components::Decal>()->material.is_valid(); });
-        slot.reset =
-            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Decal>()->material = {}; });
+        const auto& resources = m_editor.resources();
+        list.add_asset("Material", "palette", name_of([&resources](const ecs::Entity& entity) {
+                           return resources.id_of(entity.get<components::Decal>()->material).name;
+                       }),
+                       material_slot(edit,
+                                     [](const ecs::Entity& entity) -> auto& {
+                                         return entity.get_mut<components::Decal>()->material;
+                                     }))
+            .tip = "The transparency of its color decides the shape of the mark";
     }
 
     void InspectorPanel::add_ground(PropertyList& list, const Edit& edit) const {
@@ -460,25 +479,27 @@ namespace star::editor {
             edited(edit,
                    [&](const ecs::Entity& entity) { entity.get_mut<components::Terrain>()->terrain = *terrain; })();
         };
-        auto& file =
-            list.add_asset("File", "mountain", name_of([&resources](const ecs::Entity& entity) {
-                               return resources.id_of(entity.get<components::Terrain>()->terrain).name;
-                           }),
-                           [this, &resources, use](const std::string& asset) {
-                               if (asset.ends_with(project::layout::TERRAIN_EXTENSION)) {
-                                   use(asset);
-                                   return;
-                               }
-                               const auto image = resources.read_file(asset);
-                               const auto terrain = image ? resources::terrain_from_image(*image)
-                                                          : Result<resources::Terrain, resources::AssetError>{
-                                                                std::unexpected(image.error())};
-                               if (!terrain)
-                                   m_editor.notifications().error("No heights in this file", describe(terrain.error()));
-                               else if (const auto made = m_editor.create_terrain(*terrain); !made.empty())
-                                   use(made);
-                           });
-        file.tip = "Drop a terrain here, or an image where white is high";
+        auto& file = list.add_asset(
+            "File", "mountain", name_of([&resources](const ecs::Entity& entity) {
+                return resources.id_of(entity.get<components::Terrain>()->terrain).name;
+            }),
+            {.accept =
+                 [this, &resources, use](const std::string& asset) {
+                     if (asset.ends_with(project::layout::TERRAIN_EXTENSION)) {
+                         use(asset);
+                         return;
+                     }
+                     const auto image = resources.read_file(asset);
+                     const auto terrain =
+                         image ? resources::terrain_from_image(*image)
+                               : Result<resources::Terrain, resources::AssetError>{std::unexpected(image.error())};
+                     if (!terrain)
+                         m_editor.notifications().error("No heights in this file", describe(terrain.error()));
+                     else if (const auto made = m_editor.create_terrain(*terrain); !made.empty())
+                         use(made);
+                 },
+             .fits = is_ground});
+        file.tip = "A terrain, or an image where white is high";
 
         if (!m_entities.front().get<components::Terrain>()->terrain.is_valid()) {
             list.add_note("There is no ground yet. Start from one of these, and shape it with the brush.");
@@ -500,20 +521,12 @@ namespace star::editor {
             const auto of = [i](const ecs::Entity& entity) -> auto& {
                 return entity.get_mut<components::Terrain>()->layers[i];
             };
-            auto& slot = list.add_asset(
-                NAMES[i], "palette",
-                name_of([&resources, of](const ecs::Entity& entity) { return resources.id_of(of(entity)).name; }),
-                [this, &resources, edit, of](const std::string& asset) {
-                    const auto material = resources.load_material({.name = asset});
-                    if (!material) {
-                        m_editor.notifications().error("The material was not used", describe(material.error()));
-                        return;
-                    }
-                    edited(edit, [&](const ecs::Entity& entity) { of(entity) = *material; })();
-                });
-            slot.tip = i == 1 ? "Drop a material here. It covers what is steep by itself" : "Drop a material here";
-            slot.is_changed = any([of](const ecs::Entity& entity) { return of(entity).is_valid(); });
-            slot.reset = edited(edit, [of](const ecs::Entity& entity) { of(entity) = {}; });
+            auto& slot = list.add_asset(NAMES[i], "palette", name_of([&resources, of](const ecs::Entity& entity) {
+                                            return resources.id_of(of(entity)).name;
+                                        }),
+                                        material_slot(edit, of));
+            if (i == 1)
+                slot.tip = "It covers what is steep by itself";
         }
         list.add_group("Shape");
     }
@@ -550,23 +563,27 @@ namespace star::editor {
 
     void InspectorPanel::add_model_slot(PropertyList& list, const Edit& edit) const {
         auto& resources = m_editor.resources();
-        auto& model = list.add_asset("Model", "box", name_of([&resources](const ecs::Entity& entity) {
-                                         const auto name =
-                                             resources.id_of(entity.get<components::Animator>()->rig).name;
-                                         return name.substr(0, name.find('#'));
-                                     }),
-                                     [this, &resources, edit](const std::string& asset) {
-                                         const auto rig = resources.load_rig({.name = asset + "#rig"});
-                                         if (!rig)
-                                             return;
-                                         const auto& clips = resources.get(*rig)->clips;
-                                         edited(edit, [&](const ecs::Entity& entity) {
-                                             auto* animator = entity.get_mut<components::Animator>();
-                                             animator->rig = *rig;
-                                             animator->clip = clips.empty() ? std::string{} : clips.front().name;
-                                         })();
-                                     });
-        model.tip = "Drop a model with a skeleton here";
+        auto& model = list.add_asset(
+            "Model", "box", name_of([&resources](const ecs::Entity& entity) {
+                const auto name = resources.id_of(entity.get<components::Animator>()->rig).name;
+                return name.substr(0, name.find('#'));
+            }),
+            {.accept =
+                 [this, &resources, edit](const std::string& asset) {
+                     const auto rig = resources.load_rig({.name = asset + "#rig"});
+                     if (!rig) {
+                         m_editor.notifications().error("This model has no skeleton", describe(rig.error()));
+                         return;
+                     }
+                     const auto& clips = resources.get(*rig)->clips;
+                     edited(edit, [&](const ecs::Entity& entity) {
+                         auto* animator = entity.get_mut<components::Animator>();
+                         animator->rig = *rig;
+                         animator->clip = clips.empty() ? std::string{} : clips.front().name;
+                     })();
+                 },
+             .fits = is_model});
+        model.tip = "A model with a skeleton";
     }
 
     void InspectorPanel::add_morphs(PropertyList& list, const Edit& edit) const {
@@ -608,15 +625,13 @@ namespace star::editor {
             change_each(m_entities, "Use an animation graph",
                         [&](const ecs::Entity& entity) { m_editor.give_graph(entity, asset); });
         };
-        auto& slot = list.add_asset("Graph", "workflow", graph_of, [give](const std::string& asset) {
-            if (asset.ends_with(project::layout::GRAPH_EXTENSION))
-                give(asset);
-        });
-        slot.tip = "Drop an animation graph here, to change between clips with states and blends";
-        slot.is_changed =
-            any([](const ecs::Entity& entity) { return entity.get<components::Animator>()->graph.is_valid(); });
-        slot.reset =
-            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Animator>()->graph = {}; });
+        list.add_asset(
+                "Graph", "workflow", graph_of,
+                {.accept = give,
+                 .fits = is_graph,
+                 .clear = edited(
+                     edit, [](const ecs::Entity& entity) { entity.get_mut<components::Animator>()->graph = {}; })})
+            .tip = "An animation graph changes between clips with states and blends";
         const auto open = [this](const std::string& asset) {
             m_editor.open_asset(m_editor.projects().active()->resolve(asset));
         };
@@ -679,29 +694,32 @@ namespace star::editor {
             else if (property.label == "Half height")
                 property.is_enabled = shape_is({ColliderShape::Capsule});
 
-        auto& slot =
-            list.add_asset("Mesh", "box", name_of([&resources](const ecs::Entity& entity) {
-                               const auto own_mesh = entity.get<components::Collider>()->mesh;
-                               std::vector<physics::PlacedMesh> shown;
-                               if (!own_mesh.is_valid())
-                                   scene::meshes_shown_by(entity, shown);
-                               return resources.id_of(shown.empty() ? own_mesh : shown.front().mesh).name;
-                           }),
-                           [this, &resources, edit](const std::string& asset) {
-                               const auto mesh = resources.load_mesh({.name = asset + "#m0_p0"});
-                               if (!mesh) {
-                                   m_editor.notifications().error("The mesh was not used", describe(mesh.error()));
-                                   return;
-                               }
-                               edited(edit, [&](const ecs::Entity& entity) {
-                                   entity.get_mut<components::Collider>()->mesh = *mesh;
-                               })();
-                           });
-        slot.tip = "Drop a simpler model here to collide with it instead of the mesh that shows";
+        auto& slot = list.add_asset(
+            "Mesh", "box", name_of([&resources](const ecs::Entity& entity) {
+                const auto own_mesh = entity.get<components::Collider>()->mesh;
+                std::vector<physics::PlacedMesh> shown;
+                if (!own_mesh.is_valid())
+                    scene::meshes_shown_by(entity, shown);
+                return resources.id_of(shown.empty() ? own_mesh : shown.front().mesh).name;
+            }),
+            {.accept =
+                 [this, &resources, edit](const std::string& name) {
+                     const auto mesh = resources.load_mesh({.name = is_model(name) ? name + FIRST_MESH : name});
+                     if (!mesh) {
+                         m_editor.notifications().error("The mesh was not used", describe(mesh.error()));
+                         return;
+                     }
+                     edited(edit,
+                            [&](const ecs::Entity& entity) { entity.get_mut<components::Collider>()->mesh = *mesh; })();
+                 },
+             .fits = is_mesh,
+             .clear =
+                 edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Collider>()->mesh = {}; }),
+             .kind = Slot::Kind::Mesh});
+        slot.tip = "A simpler model to collide with, instead of the mesh that shows";
         slot.is_enabled = shape_is({ColliderShape::Hull, ColliderShape::Mesh});
         slot.is_changed =
             any([](const ecs::Entity& entity) { return entity.get<components::Collider>()->mesh.is_valid(); });
-        slot.reset = edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Collider>()->mesh = {}; });
         list.add_button("Fit to the mesh", edited(edit, [&resources](const ecs::Entity& entity) {
                             auto* collider = entity.get_mut<components::Collider>();
                             *collider = fitted_to_mesh(entity, *collider, resources);
@@ -713,17 +731,17 @@ namespace star::editor {
         auto& slot = list.add_asset("Sound", "volume-2", name_of([&resources](const ecs::Entity& entity) {
                                         return resources.id_of(entity.get<components::SoundSource>()->sound).name;
                                     }),
-                                    [this](const std::string& asset) {
-                                        if (resources::is_sound(asset))
-                                            change_each(m_entities, "Use a sound", [&](const ecs::Entity& entity) {
-                                                m_editor.give_sound(entity, asset);
-                                            });
-                                    });
-        slot.tip = "Drop a sound here. A .starsound decides its own mixer and how far it is heard";
-        slot.is_changed =
-            any([](const ecs::Entity& entity) { return entity.get<components::SoundSource>()->sound.is_valid(); });
-        slot.reset =
-            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::SoundSource>()->sound = {}; });
+                                    {.accept =
+                                         [this](const std::string& asset) {
+                                             change_each(m_entities, "Use a sound", [&](const ecs::Entity& entity) {
+                                                 m_editor.give_sound(entity, asset);
+                                             });
+                                         },
+                                     .fits = [](const std::string& name) { return resources::is_sound(name); },
+                                     .clear = edited(edit, [](const ecs::Entity& entity) {
+                                         entity.get_mut<components::SoundSource>()->sound = {};
+                                     })});
+        slot.tip = "A .starsound decides its own mixer and how far it is heard";
     }
 
     void InspectorPanel::add_zone_table(PropertyList& list, const Edit& edit) const {
@@ -732,21 +750,21 @@ namespace star::editor {
             "Color table", "palette", name_of([&resources](const ecs::Entity& entity) {
                 return resources.id_of(entity.get<components::ImageZone>()->color_table).name;
             }),
-            [this, &resources, edit](const std::string& asset) {
-                const auto table = resources.load_texture({.name = asset}, resources::TextureUse::Table);
-                if (!table) {
-                    m_editor.notifications().error("The color table was not used", describe(table.error()));
-                    return;
-                }
-                edited(edit, [&](const ecs::Entity& entity) {
-                    entity.get_mut<components::ImageZone>()->color_table = *table;
-                })();
-            });
-        slot.tip = "Drop a .cube file here, or a strip of squares such as 1024 by 32";
-        slot.is_changed =
-            any([](const ecs::Entity& entity) { return entity.get<components::ImageZone>()->color_table.is_valid(); });
-        slot.reset =
-            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::ImageZone>()->color_table = {}; });
+            {.accept =
+                 [this, &resources, edit](const std::string& asset) {
+                     const auto table = resources.load_texture({.name = asset}, resources::TextureUse::Table);
+                     if (!table) {
+                         m_editor.notifications().error("The color table was not used", describe(table.error()));
+                         return;
+                     }
+                     edited(edit, [&](const ecs::Entity& entity) {
+                         entity.get_mut<components::ImageZone>()->color_table = *table;
+                     })();
+                 },
+             .fits = is_color_table,
+             .clear = edited(
+                 edit, [](const ecs::Entity& entity) { entity.get_mut<components::ImageZone>()->color_table = {}; })});
+        slot.tip = "A .cube file, or a strip of squares such as 1024 by 32";
     }
 
     void InspectorPanel::add_particle_texture(PropertyList& list, const Edit& edit) const {
@@ -755,21 +773,21 @@ namespace star::editor {
             "Texture", "image", name_of([&resources](const ecs::Entity& entity) {
                 return resources.id_of(entity.get<components::Particles>()->texture).name;
             }),
-            [this, &resources, edit](const std::string& asset) {
-                const auto texture = resources.load_texture({.name = asset}, resources::TextureUse::Color);
-                if (!texture) {
-                    m_editor.notifications().error("The texture was not used", describe(texture.error()));
-                    return;
-                }
-                edited(edit, [&](const ecs::Entity& entity) {
-                    entity.get_mut<components::Particles>()->texture = *texture;
-                })();
-            });
-        slot.tip = "Drop a picture here to use it in the place of the sprite";
-        slot.is_changed =
-            any([](const ecs::Entity& entity) { return entity.get<components::Particles>()->texture.is_valid(); });
-        slot.reset =
-            edited(edit, [](const ecs::Entity& entity) { entity.get_mut<components::Particles>()->texture = {}; });
+            {.accept =
+                 [this, &resources, edit](const std::string& asset) {
+                     const auto texture = resources.load_texture({.name = asset}, resources::TextureUse::Color);
+                     if (!texture) {
+                         m_editor.notifications().error("The texture was not used", describe(texture.error()));
+                         return;
+                     }
+                     edited(edit, [&](const ecs::Entity& entity) {
+                         entity.get_mut<components::Particles>()->texture = *texture;
+                     })();
+                 },
+             .fits = is_picture,
+             .clear = edited(
+                 edit, [](const ecs::Entity& entity) { entity.get_mut<components::Particles>()->texture = {}; })});
+        slot.tip = "A picture in the place of the sprite";
         list.add_button("Play again", [this] {
             for (const auto& entity : m_entities)
                 ++entity.get_mut<components::Particles>()->restarts;
@@ -979,20 +997,20 @@ namespace star::editor {
                                          }}});
             };
         auto& look = m_sheet.add_section("Shader", "sparkles", "m", std::move(shader_menu)).properties;
-        look.add_asset(
-                "Shader", "sparkles",
-                [&resources, shader, is_standard] {
-                    return is_standard ? std::string{"Standard"} : resources.id_of(shader).name;
-                },
-                [this, material, &resources](const std::string& asset) {
-                    if (!asset.ends_with(project::layout::SHADER_EXTENSION))
-                        return;
-                    if (const auto loaded = resources.load_shader({.name = asset}))
-                        material().shader = *loaded;
-                    else
-                        m_editor.notifications().error("The shader was not loaded", describe(loaded.error()));
-                })
-            .tip = "Drop a .starshader file from the project here";
+        look.add_asset("Shader", "sparkles",
+                       [&resources, shader, is_standard] {
+                           return is_standard ? std::string{"Standard"} : resources.id_of(shader).name;
+                       },
+                       {.accept =
+                            [this, material, &resources](const std::string& asset) {
+                                if (const auto loaded = resources.load_shader({.name = asset}))
+                                    material().shader = *loaded;
+                                else
+                                    m_editor.notifications().error("The shader was not loaded",
+                                                                   describe(loaded.error()));
+                            },
+                        .fits = is_shader})
+            .tip = "A .starshader file of the project";
         add_shader_fields(look, resources, shader, [material] { return &material().inputs; }, edit);
 
         auto& surface = m_sheet.add_section("Surface", "palette", "k").properties;
@@ -1030,16 +1048,26 @@ namespace star::editor {
                                        .set = [material](const bool& both) { material().double_sided = both; }});
 
         auto& maps = m_sheet.add_section("Textures", "image", "g").properties;
-        const auto texture = [&](const char* label, Handle<resources::Texture> resources::Material::* member) {
+        const auto texture = [&](const char* label, Handle<resources::Texture> resources::Material::* member,
+                                 const resources::TextureUse use) {
             maps.add_asset(
                 label, "image", [&resources, material, member] { return resources.id_of(material().*member).name; },
-                nullptr);
+                {.accept =
+                     [this, &resources, material, member, use](const std::string& name) {
+                         if (const auto loaded = resources.load_texture({.name = name}, use))
+                             material().*member = *loaded;
+                         else
+                             m_editor.notifications().error("The texture was not used", describe(loaded.error()));
+                     },
+                 .fits = is_picture,
+                 .clear = [material, member] { material().*member = {}; }});
         };
-        texture("Albedo", &resources::Material::albedo_texture);
-        texture("Normal", &resources::Material::normal_texture);
-        texture("Metal, rough", &resources::Material::metallic_roughness_texture);
-        texture("Occlusion", &resources::Material::occlusion_texture);
-        texture("Emissive", &resources::Material::emissive_texture);
+        using enum resources::TextureUse;
+        texture("Albedo", &resources::Material::albedo_texture, Color);
+        texture("Normal", &resources::Material::normal_texture, Normal);
+        texture("Metal, rough", &resources::Material::metallic_roughness_texture, Data);
+        texture("Occlusion", &resources::Material::occlusion_texture, Data);
+        texture("Emissive", &resources::Material::emissive_texture, Color);
     }
 
     void InspectorPanel::show_sound(const std::string& name) {
@@ -1069,19 +1097,22 @@ namespace star::editor {
             return clip.value_or({});
         };
 
+        const auto is_clip = [](const std::string& asset) { return resources::is_sound_file(asset); };
         auto& files = m_sheet.add_section("Files", "audio-lines", "b").properties;
         for (std::size_t i = 0; i < m_subject.clips; ++i) {
-            auto& slot = files.add_asset(
-                std::to_string(i + 1), "audio-lines",
-                [&resources, sound, i] {
-                    return i < sound().clips.size() ? resources.id_of(sound().clips[i]).name : std::string{};
-                },
-                [sound, save, load, i](const std::string& asset) {
-                    if (const auto clip = load(asset); clip.is_valid()) {
-                        sound().clips[i] = clip;
-                        save();
-                    }
-                });
+            auto& slot = files.add_asset(std::to_string(i + 1), "audio-lines",
+                                         [&resources, sound, i] {
+                                             return i < sound().clips.size() ? resources.id_of(sound().clips[i]).name
+                                                                             : std::string{};
+                                         },
+                                         {.accept =
+                                              [sound, save, load, i](const std::string& asset) {
+                                                  if (const auto clip = load(asset); clip.is_valid()) {
+                                                      sound().clips[i] = clip;
+                                                      save();
+                                                  }
+                                              },
+                                          .fits = is_clip});
             slot.is_changed = [] { return true; };
             slot.reset = [sound, save, i] {
                 sound().clips.erase(sound().clips.begin() + static_cast<std::ptrdiff_t>(i));
@@ -1089,16 +1120,16 @@ namespace star::editor {
             };
         }
         files
-            .add_asset(
-                "Add", "plus", [] { return std::string{}; },
-                [sound, save, load](const std::string& asset) {
-                    if (const auto clip = load(asset); clip.is_valid()) {
-                        sound().clips.push_back(clip);
-                        save();
-                    }
-                })
-            .tip =
-            "Drop a .wav, .ogg, .mp3 or .flac here. Each play picks one of the files, never the same twice in a row";
+            .add_asset("Add", "plus", [] { return std::string{}; },
+                       {.accept =
+                            [sound, save, load](const std::string& asset) {
+                                if (const auto clip = load(asset); clip.is_valid()) {
+                                    sound().clips.push_back(clip);
+                                    save();
+                                }
+                            },
+                        .fits = is_clip})
+            .tip = "A .wav, .ogg, .mp3 or .flac. Each play picks one of the files, never the same twice in a row";
 
         auto& types = reflection::TypeRegistry::instance();
         types.register_type<resources::Sound>();

@@ -7,6 +7,7 @@
 #include <RmlUi/Core/Elements/ElementFormControlInput.h>
 #include <RmlUi/Core/Input.h>
 
+#include "../core/asset_kinds.hpp"
 #include "../core/visuals.hpp"
 #include "../editor_window.hpp"
 #include "../studio/studio.hpp"
@@ -26,13 +27,15 @@ namespace star::editor {
     using platform::KeyCode;
 
     constexpr f32 SECONDS_BETWEEN_READS = 0.5f;
-    constexpr std::uintmax_t LARGEST_PREVIEW = 4u * 1024 * 1024;
-    constexpr std::array<std::string_view, 4> PICTURES{".png", ".jpg", ".jpeg", ".tga"};
 
     ContentPanel::ContentPanel(EditorWindow& editor, Popups& popups, ScriptSheet& scripts, Thumbnails& thumbnails)
         : Panel("Content", "folder-open"), m_editor(editor), m_popups(popups), m_scripts(scripts),
           m_thumbnails(thumbnails) {
-        m_editor.events().subscribe<AssetAdded>([this](const AssetAdded& added) { show_asset(added.asset); });
+        m_editor.events().subscribe<AssetAdded>([this](const AssetAdded& added) {
+            show_asset(added.asset);
+            m_editor.selection().select_asset(added.asset);
+        });
+        m_editor.events().subscribe<AssetShown>([this](const AssetShown& shown) { show_asset(shown.asset); });
     }
 
     void ContentPanel::show_asset(const std::string& asset) {
@@ -40,7 +43,6 @@ namespace star::editor {
         go_to(file.parent_path());
         m_selected = file.filename().string();
         m_waits_to_reveal = true;
-        m_editor.selection().select_asset(asset);
     }
 
     void ContentPanel::show_in(ui::Model& model) {
@@ -228,13 +230,8 @@ namespace star::editor {
                   .icon = std::string{"/icons/"} + visual.icon + ".svg",
                   .color = visual.star_class};
 
-        const auto extension = lowercase(file.path.extension().string());
-        const bool is_picture = std::ranges::contains(PICTURES, extension);
-        std::error_code ec;
-        if (is_picture && std::filesystem::file_size(file.path, ec) < LARGEST_PREVIEW && !ec)
-            item.picture = "/" + asset;
-        else if (auto shot = m_thumbnails.picture_of(file.path); !shot.empty())
-            item.shot = std::move(shot);
+        if (auto picture = m_thumbnails.picture_of(file.path); !picture.empty())
+            (is_picture(name) ? item.picture : item.shot) = std::move(picture);
         else if (name.ends_with(project::layout::MATERIAL_EXTENSION))
             item.look = look_of_material(file.path);
         return item;

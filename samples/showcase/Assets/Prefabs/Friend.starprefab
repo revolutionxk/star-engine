@@ -1,0 +1,75 @@
+{
+  "prefab": {
+    "components": {
+      "CharacterController": {
+        "height": 1.8,
+        "radius": 0.4,
+        "strength": 400.0
+      },
+      "Networked": {},
+      "Friend": {},
+      "Transform": {}
+    },
+    "name": "Friend",
+    "children": [
+      {
+        "id": 1,
+        "name": "Body",
+        "children": [],
+        "components": {
+          "MeshRenderer": {
+            "mesh": {
+              "name": "__default_capsule"
+            },
+            "material": {
+              "name": "Assets/Materials/White.starmat",
+              "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+            }
+          },
+          "Transform": {
+            "position": {
+              "x": 0.0,
+              "y": 0.9,
+              "z": 0.0
+            },
+            "scale": {
+              "x": 0.8,
+              "y": 0.9,
+              "z": 0.8
+            }
+          }
+        }
+      },
+      {
+        "id": 2,
+        "name": "Lamp",
+        "children": [],
+        "components": {
+          "Light": {
+            "type": "Point",
+            "color": {
+              "x": 1,
+              "y": 1,
+              "z": 1,
+              "w": 1
+            },
+            "intensity": 4.0,
+            "range": 5.0,
+            "shadows": false,
+            "ambient": 0.0,
+            "inner_angle_deg": 30.0,
+            "outer_angle_deg": 45.0
+          },
+          "Transform": {
+            "position": {
+              "x": 0.0,
+              "y": 2.4,
+              "z": 0.0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "version": 2
+}

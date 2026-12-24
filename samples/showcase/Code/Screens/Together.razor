@@ -1,0 +1,43 @@
+@inherits Screen
+
+<div class="together">
+	@if (Network.IsActive)
+	{
+		<h1>@(Network.IsHost ? "Others can join you" : $"In the game of {Network.Players[0]}")</h1>
+		@foreach (var player in Network.Players)
+		{
+			<div class="player @(player.IsMe ? "me" : "")" @key="player.Number">
+				<span>@player</span>
+				<span>@KicksOf(player) kicks</span>
+			</div>
+		}
+		<button @onclick="Network.Leave">Leave</button>
+	}
+	else
+	{
+		<h1>Play together</h1>
+		<button @onclick="Host">Host a game</button>
+		<input type="text" @bind="_address" @bind:event="oninput"/>
+		<button @onclick="Join">@_join</button>
+	}
+	<p>@_news</p>
+</div>
+
+@code {
+	private string _address = "127.0.0.1";
+	private string _join = "Join";
+	private string _news = "WASD to walk, click near a ball to kick it.";
+
+	private void Host() => _news = Network.Host() ? $"Port {Network.DefaultPort}" : "The port is in use.";
+
+	private async Task Join()
+	{
+		_join = "Joining...";
+		if (!await Network.Join(_address))
+			_news = $"Nobody answered at {_address}.";
+		_join = "Join";
+	}
+
+	private static int KicksOf(Connection player) =>
+		Scene.All<Friend>().FirstOrDefault(friend => friend.Entity.Owner == player)?.Kicks ?? 0;
+}

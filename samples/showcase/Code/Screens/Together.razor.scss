@@ -1,0 +1,50 @@
+.together {
+	position: absolute;
+	left: 24dp;
+	top: 24dp;
+	width: 340dp;
+	padding: 18dp;
+	display: flex;
+	flex-direction: column;
+	gap: 10dp;
+	border-radius: 14dp;
+	background-color: rgba(14, 16, 22, 0.82);
+	color: #e9ecf2;
+	font-size: 19dp;
+
+	h1 {
+		font-size: 25dp;
+	}
+
+	p {
+		color: #9aa3b5;
+	}
+
+	button, input {
+		padding: 9dp 12dp;
+		border-radius: 8dp;
+		background-color: rgba(255, 255, 255, 0.08);
+		transition: background-color 0.15s cubic-out;
+
+		&:hover {
+			background-color: rgba(255, 255, 255, 0.16);
+		}
+	}
+
+	button {
+		text-align: center;
+	}
+
+	input {
+		height: 42dp;
+	}
+
+	.player {
+		display: flex;
+		justify-content: space-between;
+
+		&.me {
+			color: #ffd27a;
+		}
+	}
+}

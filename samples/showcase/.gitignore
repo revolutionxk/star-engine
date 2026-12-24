@@ -3,6 +3,8 @@
 /Config/
 /Directory.Build.props
 /Code/Properties/
+/Code/bin/
+/Code/obj/
 /Assets/Environments/*.hdr
 /Assets/Models/**
 !/Assets/Models/Sponza/

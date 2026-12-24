@@ -3,5 +3,7 @@
 /Config/
 /Directory.Build.props
 /Code/Properties/
+/Code/bin/
+/Code/obj/
 /Assets/Models/**
 !/Assets/Models/**/*.meta

@@ -2,6 +2,7 @@
 /Cache/
 /Config/
 /Directory.Build.props
+/Code/Properties/
 /Assets/Environments/*.hdr
 /Assets/Models/**
 !/Assets/Models/Sponza/

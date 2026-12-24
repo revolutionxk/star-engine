@@ -1,0 +1,867 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Atmosphere": {
+          "enabled": true,
+          "ground_color": {
+            "x": 0.15000000596046448,
+            "y": 0.15000000596046448,
+            "z": 0.15000000596046448
+          },
+          "stars": 1.0,
+          "sun_size": 0.5299999713897705,
+          "turbidity": 3.0
+        }
+      },
+      "name": "Sky"
+    },
+    {
+      "components": {
+        "Light": {
+          "ambient": 0.029999999329447746,
+          "color": {
+            "w": 1.0,
+            "x": 1.0,
+            "y": 0.9700000286102295,
+            "z": 0.9200000166893005
+          },
+          "inner_angle_deg": 30.0,
+          "intensity": 1.0,
+          "outer_angle_deg": 45.0,
+          "range": 10.0,
+          "shadows": true,
+          "type": "Directional"
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 12.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": -0.3318606833692001,
+            "y": 0.2273322201015467,
+            "z": 0.08274216140661582,
+            "w": 0.9117797339616576
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Sun"
+    },
+    {
+      "components": {
+        "CharacterController": {
+          "height": 1.8,
+          "radius": 0.35,
+          "acceleration": 40.0
+        },
+        "FirstPerson": {
+          "Eyes": "./Main Camera"
+        },
+        "GravityGun": {},
+        "QuickSave": {},
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": 0.1,
+            "z": 17.0
+          },
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        }
+      },
+      "name": "Player",
+      "children": [
+        {
+          "components": {
+            "Camera": {
+              "aspect_ratio": 1.7777777910232544,
+              "far_plane": 1000.0,
+              "fov_y": 70.0,
+              "near_plane": 0.10000000149011612
+            },
+            "PrimaryCamera": {},
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 1.65,
+                "z": 0.0
+              },
+              "rotation": {
+                "x": -0.052335956242943835,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 0.9986295347545738
+              },
+              "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              }
+            }
+          },
+          "name": "Main Camera"
+        }
+      ]
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -4.1,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 14.0,
+            "y": 0.5,
+            "z": 14.0
+          }
+        }
+      },
+      "name": "Bottom"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -2.0,
+            "z": 18.0
+          },
+          "scale": {
+            "x": 23.0,
+            "y": 2.0,
+            "z": 5.0
+          }
+        }
+      },
+      "name": "Deck south"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -2.0,
+            "z": -18.0
+          },
+          "scale": {
+            "x": 23.0,
+            "y": 2.0,
+            "z": 5.0
+          }
+        }
+      },
+      "name": "Deck north"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 18.0,
+            "y": -2.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 5.0,
+            "y": 2.0,
+            "z": 13.0
+          }
+        }
+      },
+      "name": "Deck east"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Concrete.starmat",
+            "uuid": "7630d6adae7f2d46109f10ef341d4862"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": -18.0,
+            "y": -2.0,
+            "z": 0.0
+          },
+          "scale": {
+            "x": 5.0,
+            "y": 2.0,
+            "z": 13.0
+          }
+        }
+      },
+      "name": "Deck west"
+    },
+    {
+      "components": {
+        "Collider": {
+          "shape": "Box",
+          "half_extents": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "friction": 0.7
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "name": "__default_cube"
+          },
+          "material": {
+            "name": "Assets/Materials/Floor.starmat",
+            "uuid": "93d28e7b267d2f56d4d06dd12df3a5d7"
+          }
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -1.95,
+            "z": 9.0
+          },
+          "scale": {
+            "x": 3.0,
+            "y": 0.2,
+            "z": 4.4
+          },
+          "rotation": {
+            "x": -0.20791169081775934,
+            "y": -0.0,
+            "z": -0.0,
+            "w": 0.9781476007338057
+          }
+        }
+      },
+      "name": "Slipway"
+    },
+    {
+      "components": {
+        "Water": {
+          "size": {
+            "x": 26.0,
+            "y": 26.0
+          },
+          "depth": 3.6,
+          "wave_height": 0.3,
+          "wave_length": 7.0,
+          "clarity": 5.0,
+          "foam": 0.35,
+          "direction": 60.0
+        },
+        "Transform": {
+          "position": {
+            "x": 0.0,
+            "y": -0.55,
+            "z": 0.0
+          }
+        }
+      },
+      "name": "Water"
+    },
+    {
+      "components": {
+        "Transform": {}
+      },
+      "name": "Floating things",
+      "children": [
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -6.0,
+                "y": 1.0,
+                "z": 4.0
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.08715574274765817,
+                "z": 0.0,
+                "w": 0.9961946980917455
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 520.0
+            }
+          },
+          "name": "Wood 1"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -4.6,
+                "y": 1.4,
+                "z": 2.5
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.3420201433256687,
+                "z": 0.0,
+                "w": 0.9396926207859084
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 520.0
+            }
+          },
+          "name": "Wood 2"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -7.2,
+                "y": 1.8,
+                "z": 1.8
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.6087614290087207,
+                "z": 0.0,
+                "w": 0.7933533402912352
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 520.0
+            }
+          },
+          "name": "Wood 3"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -5.2,
+                "y": 2.2,
+                "z": -0.6
+              },
+              "scale": {
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.17364817766693033,
+                "z": 0.0,
+                "w": 0.984807753012208
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 520.0
+            }
+          },
+          "name": "Wood 4"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/White.starmat",
+                "uuid": "05df83d9982a508b62b80a2a5572ea5a"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 6.5,
+                "y": 1.0,
+                "z": 3.0
+              },
+              "scale": {
+                "x": 0.7,
+                "y": 0.5,
+                "z": 0.9
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.21643961393810288,
+                "z": 0.0,
+                "w": 0.9762960071199334
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 2310.84
+            }
+          },
+          "name": "Ice"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Stone.starmat",
+                "uuid": "7a8cc12be484805801ffd9ebb006f6ca"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 3.5,
+                "y": 1.2,
+                "z": 4.0
+              },
+              "scale": {
+                "x": 0.4,
+                "y": 0.4,
+                "z": 0.4
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 1280.0
+            }
+          },
+          "name": "Stone"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Wood.starmat",
+                "uuid": "ea59022c9c112ab84b1231038ba8ca8c"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": -5.0
+              },
+              "scale": {
+                "x": 2.4,
+                "y": 0.09,
+                "z": 0.45
+              },
+              "rotation": {
+                "x": 0.0,
+                "y": 0.3007057995042731,
+                "z": 0.0,
+                "w": 0.9537169507482269
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 349.91999999999996
+            }
+          },
+          "name": "Plank"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Box",
+              "half_extents": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+              },
+              "friction": 0.7
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_cube"
+              },
+              "material": {
+                "name": "Assets/Materials/Orange.starmat",
+                "uuid": "d40b205673369b1fec634b23d3e3b3a3"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 0.0,
+                "y": 0.4,
+                "z": 1.5
+              },
+              "scale": {
+                "x": 1.8,
+                "y": 0.18,
+                "z": 1.5
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 1010.88
+            }
+          },
+          "name": "Raft"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Sphere",
+              "radius": 1.0,
+              "friction": 0.4,
+              "restitution": 0.5
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "material": {
+                "name": "Assets/Materials/Red.starmat",
+                "uuid": "502b7f4cb62defe66cc6800225dfc761"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 5.0,
+                "y": 1.5,
+                "z": -3.0
+              },
+              "scale": {
+                "x": 0.45,
+                "y": 0.45,
+                "z": 0.45
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 34.35331566700439
+            }
+          },
+          "name": "Ball 1"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Sphere",
+              "radius": 1.0,
+              "friction": 0.4,
+              "restitution": 0.5
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "material": {
+                "name": "Assets/Materials/Blue.starmat",
+                "uuid": "21834e9c1045e562f429583b07127fe7"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": -2.0,
+                "y": 1.5,
+                "z": -6.0
+              },
+              "scale": {
+                "x": 0.45,
+                "y": 0.45,
+                "z": 0.45
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 34.35331566700439
+            }
+          },
+          "name": "Ball 2"
+        },
+        {
+          "components": {
+            "Collider": {
+              "shape": "Sphere",
+              "radius": 1.0,
+              "friction": 0.4,
+              "restitution": 0.5
+            },
+            "MeshRenderer": {
+              "mesh": {
+                "name": "__default_sphere"
+              },
+              "material": {
+                "name": "Assets/Materials/Green.starmat",
+                "uuid": "a376ea906c86791901374050c11e3668"
+              }
+            },
+            "Transform": {
+              "position": {
+                "x": 8.0,
+                "y": 1.5,
+                "z": -7.0
+              },
+              "scale": {
+                "x": 0.45,
+                "y": 0.45,
+                "z": 0.45
+              }
+            },
+            "RigidBody": {
+              "motion": "Dynamic",
+              "mass": 34.35331566700439
+            }
+          },
+          "name": "Ball 3"
+        }
+      ]
+    }
+  ],
+  "render": {
+    "environment": {},
+    "environment_intensity": 1.0,
+    "post": {
+      "auto_exposure": true,
+      "bloom": true,
+      "bloom_intensity": 0.5,
+      "bloom_knee": 0.5,
+      "bloom_radius": 1.0,
+      "bloom_threshold": 1.100000023841858,
+      "enabled": true,
+      "exposure": 1.0,
+      "exposure_max_ev": 16.0,
+      "exposure_min_ev": -4.0,
+      "exposure_speed": 2.0,
+      "fxaa": true,
+      "ssao": true,
+      "ssao_fade": 25.0,
+      "ssao_power": 1.5,
+      "ssao_radius": 0.6000000238418579,
+      "ssao_strength": 1.0,
+      "ssr": true,
+      "ssr_intensity": 1.0,
+      "ssr_max_distance": 8.0,
+      "ssr_thickness": 0.6000000238418579,
+      "taa": true,
+      "taa_blend": 0.8999999761581421,
+      "tonemap": "ACES"
+    },
+    "shadows": {
+      "cascade_count": 3,
+      "depth_bias": 0.05000000074505806,
+      "enabled": true,
+      "max_distance": 120.0,
+      "normal_bias": 1.5,
+      "split_lambda": 0.8500000238418579
+    }
+  },
+  "scene": "Water",
+  "version": 4
+}

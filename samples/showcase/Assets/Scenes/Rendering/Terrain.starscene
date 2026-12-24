@@ -168,35 +168,19 @@
     },
     {
       "components": {
-        "MeshRenderer": {
-          "cast_shadow": false,
-          "layer": 0,
-          "material": {
-            "name": "Assets/Materials/Water.starmat",
-            "uuid": "47eb170be93b45f56fb69c1599264b09"
+        "Water": {
+          "size": {
+            "x": 360.0,
+            "y": 320.0
           },
-          "mesh": {
-            "name": "__default_cube"
-          },
-          "receive_shadow": true,
-          "visible": true
+          "wave_height": 0.35,
+          "wave_length": 9.0
         },
         "Transform": {
           "position": {
             "x": 20.0,
             "y": 6.0,
             "z": 60.0
-          },
-          "rotation": {
-            "w": 1.0,
-            "x": 0.0,
-            "y": 0.0,
-            "z": 0.0
-          },
-          "scale": {
-            "x": 180.0,
-            "y": 0.02,
-            "z": 160.0
           }
         }
       },

@@ -30,8 +30,9 @@ public sealed class FirstPerson : Script
 
     protected override void OnFixedUpdate()
     {
-        _body.Walk = Quaternion.FromDegrees(0, _yaw) * new Vector3(Input.Movement.X, 0, -Input.Movement.Y) * Speed;
-        if (_wantsToJump && _body.OnGround)
+        var pitch = _body.Submerged > 0.6f && MathF.Abs(_pitch) > 15 ? _pitch : 0;
+        _body.Walk = Quaternion.FromDegrees(pitch, _yaw) * new Vector3(Input.Movement.X, 0, -Input.Movement.Y) * Speed;
+        if (_wantsToJump && (_body.OnGround || _body.Submerged > 0.3f))
             _body.Jump(JumpHeight);
         _wantsToJump = false;
     }

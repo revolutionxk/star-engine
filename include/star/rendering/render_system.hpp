@@ -62,6 +62,10 @@ namespace star::rendering {
             return m_has_glass;
         }
 
+        [[nodiscard]] bool has_water() const noexcept {
+            return !m_waters.empty();
+        }
+
         void bind_decals(graphics::DeviceContext& gpu, const Viewport& viewport);
         void draw_geometry(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);
         void draw_opaque(graphics::DeviceContext& gpu, u32 view_id, const Viewport& viewport);

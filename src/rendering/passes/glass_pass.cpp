@@ -19,8 +19,8 @@ namespace star::rendering {
 
     void GlassPass::render(const RenderContext& ctx) {
         auto* viewport = ctx.frame.viewport;
-        if (!viewport || !m_render_system.has_glass() || ctx.frame.quality.reflections == Detail::Off ||
-            !ensure_ready(ctx.gpu))
+        const bool is_worth_it = ctx.frame.quality.reflections != Detail::Off || m_render_system.has_water();
+        if (!viewport || !m_render_system.has_glass() || !is_worth_it || !ensure_ready(ctx.gpu))
             return;
         auto& images = viewport->resources();
         const u32 shrink = ctx.frame.quality.reflections >= Detail::High ? 1 : 2;

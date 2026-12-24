@@ -894,6 +894,10 @@ namespace star::scripting {
         return s_services.scene_file.c_str();
     }
 
+    static u8 network_part() {
+        return static_cast<u8>(s_services.network_part);
+    }
+
     static u8 told(const Result<void, network::NetworkError>& result) {
         if (!result)
             STAR_LOG_WARN(LogCategory::Game, "Network: {}", describe(result.error()));

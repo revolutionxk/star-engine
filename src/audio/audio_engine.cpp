@@ -478,6 +478,11 @@ namespace star::audio {
             ma_sound_group_start(&m_impl->group(Mixer::Master));
     }
 
+    void AudioEngine::set_heard(const bool is_heard) {
+        if (m_impl->is_ready)
+            ma_engine_set_volume(&m_impl->engine, is_heard ? 1.0f : 0.0f);
+    }
+
     void AudioEngine::update(const f32 delta_time) {
         if (!m_impl->is_ready)
             return;

@@ -50,6 +50,8 @@ namespace star::platform {
     [[nodiscard]] bool can_pick_screen_color();
     void pick_screen_color(std::function<void(const Vector3&)> picked);
 
+    void go_without_display();
+
     [[nodiscard]] std::string clipboard_text();
     void set_clipboard_text(const std::string& text);
 

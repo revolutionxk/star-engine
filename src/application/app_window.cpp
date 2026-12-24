@@ -63,6 +63,7 @@ namespace star::application {
             .platform = m_window->platform_data(),
             .window_size = m_window->size(),
             .vsync = m_configuration.video_mode.vsync,
+            .draws_nothing = app.config().has_no_screen,
         });
         if (!m_device) {
             STAR_LOG_ERROR(LogCategory::Application, "There is no usable graphics device");
@@ -72,7 +73,8 @@ namespace star::application {
 
         m_resources = std::make_unique<resources::ResourceManager>(*m_device);
         m_resources->work_with(app.jobs());
-        m_resources->compile_programs();
+        if (!app.config().has_no_screen)
+            m_resources->compile_programs();
         m_scene_extractor.set_resource_manager(m_resources.get());
         m_renderer = std::make_unique<rendering::Renderer>(*m_device, *m_resources, app.jobs());
         m_scenes = std::make_unique<scene::SceneManager>();

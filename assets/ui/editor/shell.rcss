@@ -56,6 +56,11 @@ svg
 	cursor: pointer;
 	transition: background-color var(--quick) cubic-out, transform var(--quick) quartic-out, opacity var(--smooth) cubic-out;
 }
+.tool.players { width: auto; min-width: 30dp; }
+.tool.players span { margin: 0 8dp 0 5dp; }
+.tool.players.many { color: var(--accent); }
+.tool.players.many svg { margin-left: 8dp; image-color: var(--accent); }
+.tool.players.many svg.server { margin: 0 8dp 0 0; }
 .tool:hover { background-color: var(--raised); }
 .tool:hover svg { image-color: var(--text); }
 .tool:active { transform: scale(0.94); }

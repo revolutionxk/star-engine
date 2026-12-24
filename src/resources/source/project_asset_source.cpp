@@ -126,14 +126,19 @@ namespace star::resources {
             });
         }
 
-        return read_json(m_root / name).transform_error([&name](const Error<JsonError>& error) {
+        return read_json(place_of(name)).transform_error([&name](const Error<JsonError>& error) {
             const auto code = error == JsonError::Unreadable ? AssetError::NotFound : AssetError::Malformed;
             return Error<AssetError>{code, name, error.detail};
         });
     }
 
+    std::filesystem::path ProjectAssetSource::place_of(const std::string& name) const {
+        std::error_code ec;
+        return !m_first.empty() && std::filesystem::exists(m_first / name, ec) ? m_first / name : m_root / name;
+    }
+
     Result<std::vector<u8>, AssetError> ProjectAssetSource::read_file(const std::string& name) {
-        auto bytes = star::read_file(m_root / name);
+        auto bytes = star::read_file(place_of(name));
         if (!bytes)
             return fail(AssetError::NotFound, name);
         return std::move(*bytes);

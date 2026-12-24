@@ -20,11 +20,21 @@ internal enum NetMessage : byte
     Call,
 }
 
+internal enum NetPart : byte
+{
+    Own,
+    Host,
+    Guest,
+    Server,
+}
+
 internal static class NetSession
 {
     public const int HostNumber = 1;
-    private const int Protocol = 1;
+    private const int Protocol = 2;
+    private const int MostPlayers = 8;
     private const double SecondsToAnswer = 8;
+    private const double SecondsBetweenTries = 0.5;
 
     private static readonly List<Connection> All = [];
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
@@ -32,11 +42,15 @@ internal static class NetSession
     private static double _joinedAt;
     private static int _lastNumber = HostNumber;
     private static uint _host;
+    private static bool _hostPlays = true;
+    private static bool _isGathering = true;
+    private static double _triedAt;
 
     static NetSession() => Forget();
 
     public static Connection Me { get; private set; } = null!;
-    public static IReadOnlyList<Connection> Players => All;
+    public static bool IsDedicated => Native.NetworkPart() == NetPart.Server;
+    public static IReadOnlyList<Connection> Players => _hostPlays ? All : All.FindAll(player => !player.IsHost);
     public static bool IsActive { get; private set; }
     public static bool IsEntering { get; private set; }
     public static byte SceneToOpen { get; private set; }
@@ -46,6 +60,8 @@ internal static class NetSession
 
     public static bool Host(int mostPlayers, int port)
     {
+        if (Native.NetworkPart() == NetPart.Guest)
+            return false;
         Leave();
         if (!Native.HostNetwork(port, mostPlayers))
             return false;
@@ -74,6 +90,25 @@ internal static class NetSession
         Close(tells: false);
     }
 
+    public static void StopGathering() => _isGathering = false;
+
+    public static void End() => _isGathering = true;
+
+    private static void Gather()
+    {
+        var part = Native.NetworkPart();
+        if (!_isGathering || part == NetPart.Own || IsActive || _joining != null || Now - _triedAt < SecondsBetweenTries)
+            return;
+        _triedAt = Now;
+        if (part == NetPart.Guest)
+        {
+            _ = Join("127.0.0.1", Network.DefaultPort);
+            return;
+        }
+        StopGathering();
+        Host(MostPlayers, Network.DefaultPort);
+    }
+
     public static void BeginScene()
     {
         if (!Native.NetworkIsOpen() && (IsActive || _joining != null))
@@ -97,6 +132,7 @@ internal static class NetSession
 
     public static void Receive()
     {
+        Gather();
         while (Native.NextNetworkEvent(out var peer, out var kind) is { } data)
             switch (kind)
             {
@@ -218,15 +254,19 @@ internal static class NetSession
         SendTo(player, NetMessage.Welcome, message =>
         {
             message.Write(player.Number);
+            message.Write(_hostPlays);
             var others = All.Where(other => other.IsReady).ToArray();
             message.Write(others.Length);
             foreach (var other in others)
-            {
-                message.Write(other.Number);
-                message.Write(other.Name);
-            }
+                WritePlayer(message, other);
             WriteScene(message);
         });
+    }
+
+    private static void WritePlayer(BinaryWriter message, Connection player)
+    {
+        message.Write(player.Number);
+        message.Write(player.Name);
     }
 
     private static void WriteScene(BinaryWriter message)
@@ -239,6 +279,7 @@ internal static class NetSession
     {
         All.Clear();
         Me = new Connection(message.ReadInt32(), Network.PlayerName) { IsReady = true };
+        _hostPlays = message.ReadBoolean();
         for (var count = message.ReadInt32(); count > 0; --count)
             All.Add(new Connection(message.ReadInt32(), message.ReadString()) { IsReady = true });
         All[0].Peer = _host;
@@ -260,11 +301,10 @@ internal static class NetSession
             return;
         NetWorld.Introduce(player);
         SendTo(player, NetMessage.Entered, _ => { });
-        SendToOthers(NetMessage.PlayerJoined, message =>
-        {
-            message.Write(player.Number);
-            message.Write(player.Name);
-        });
+        foreach (var other in All)
+            if (other.IsReady && !other.IsMe)
+                SendTo(player, NetMessage.PlayerJoined, message => WritePlayer(message, other));
+        SendToOthers(NetMessage.PlayerJoined, message => WritePlayer(message, player));
         player.IsReady = true;
         Tell(listener => listener.OnPlayerJoined(player));
     }
@@ -313,7 +353,8 @@ internal static class NetSession
         _host = 0;
         _lastNumber = HostNumber;
         IsActive = IsEntering = false;
-        Me = new Connection(HostNumber, Network.PlayerName) { IsReady = true };
+        _hostPlays = !IsDedicated;
+        Me = new Connection(HostNumber, _hostPlays ? Network.PlayerName : "Server") { IsReady = true };
         All.Clear();
         All.Add(Me);
     }

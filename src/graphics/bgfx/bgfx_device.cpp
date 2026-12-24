@@ -32,6 +32,14 @@ namespace star::graphics {
         }
     }
 
+#if defined(STAR_PLATFORM_APPLE)
+    constexpr auto NATIVE_LANGUAGE = ShaderLanguage::Metal;
+#elif defined(STAR_PLATFORM_WINDOWS)
+    constexpr auto NATIVE_LANGUAGE = ShaderLanguage::Dxbc;
+#else
+    constexpr auto NATIVE_LANGUAGE = ShaderLanguage::SpirV;
+#endif
+
     constexpr u32 TRANSIENT_VERTEX_BYTES = 24u << 20;
 
     u32 BGFXDevice::encode_buffer(const BufferKind kind, const u16 index) {
@@ -46,7 +54,7 @@ namespace star::graphics {
         bgfx::Init init;
         bgfx::PlatformData platform_data{};
 
-        if (config.platform.native_window_handle == nullptr) {
+        if (config.platform.native_window_handle == nullptr && !config.draws_nothing) {
             STAR_LOG_ERROR(LogCategory::Graphics, "No window available for BGFX initialization");
             return;
         }
@@ -67,6 +75,8 @@ namespace star::graphics {
 #else
         init.type = bgfx::RendererType::Count;
 #endif
+        if (config.draws_nothing)
+            init.type = bgfx::RendererType::Noop;
         if (config.draws_in_software)
             init.vendorId = BGFX_PCI_ID_SOFTWARE_RASTERIZER;
 
@@ -107,7 +117,7 @@ namespace star::graphics {
             .origin_bottom_left = caps->originBottomLeft,
             .homogeneous_depth = caps->homogeneousDepth,
             .times_passes = caps->rendererType != bgfx::RendererType::Metal,
-            .shader_language = language_of(caps->rendererType),
+            .shader_language = config.draws_nothing ? NATIVE_LANGUAGE : language_of(caps->rendererType),
             .block_family = bgfx::isTextureValid(0, false, 1, bgfx::TextureFormat::BC7, BGFX_TEXTURE_NONE)
                                 ? BlockFamily::Desktop
                                 : BlockFamily::Mobile,

@@ -10,6 +10,7 @@
 namespace star::runtime {
     inline constexpr const char* PACK_FILE = "game.starpak";
     inline constexpr const char* MANIFEST_NAME = "game";
+    inline constexpr const char* MANIFEST_FILE = "game.json";
     inline constexpr const char* CODE_FILE = "game.dll";
     inline constexpr const char* SYMBOLS_FILE = "game.pdb";
 

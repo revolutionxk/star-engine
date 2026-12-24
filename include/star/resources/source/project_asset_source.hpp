@@ -17,6 +17,10 @@ namespace star::resources {
         explicit ProjectAssetSource(std::filesystem::path root,
                                     graphics::BlockFamily family = graphics::BlockFamily::Desktop);
 
+        void read_first_from(std::filesystem::path folder) {
+            m_first = std::move(folder);
+        }
+
         [[nodiscard]] std::optional<AssetId> resolve(const AssetId& id) override;
 
         [[nodiscard]] Result<RawMesh, AssetError> load_mesh(const std::string& name) override;
@@ -39,7 +43,10 @@ namespace star::resources {
         void index_metas();
         [[nodiscard]] Model model(const std::string& file);
 
+        [[nodiscard]] std::filesystem::path place_of(const std::string& name) const;
+
         std::filesystem::path m_root;
+        std::filesystem::path m_first;
         TextureStore m_textures;
         ShaderStore m_shaders;
         std::mutex m_names_mutex;

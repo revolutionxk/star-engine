@@ -37,6 +37,7 @@ internal static unsafe class ScriptWorld
         foreach (var system in _systems)
             if (system.HasStarted)
                 Run(system, s => s.OnDestroy(), nameof(GameSystem.OnDestroy));
+        NetSession.End();
         Clear();
     }
 

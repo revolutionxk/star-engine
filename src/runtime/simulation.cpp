@@ -50,7 +50,12 @@ namespace star::runtime {
         m_physics.take_grounds_from([&scene, &resources](std::vector<physics::PlacedGround>& found) {
             scene::grounds_in(scene, resources, found);
         });
-        m_has_scene = first_scene.empty();
+        const bool waits_for_host = m_network_part == scripting::NetworkPart::Guest;
+        if (waits_for_host) {
+            m_scene_file.clear();
+            static_cast<void>(scene::deserialize_scene(scene, {{"version", scene::SCENE_VERSION}}, resources));
+        }
+        m_has_scene = waits_for_host || first_scene.empty();
         begin();
         if (m_has_scene) {
             m_loading_screen.start(true, false);
@@ -85,6 +90,7 @@ namespace star::runtime {
                 .settings = &m_settings,
                 .controls = &m_controls,
                 .network = &m_network,
+                .network_part = m_network_part,
                 .scene_file = m_scene_file,
                 .saves = m_saves.string(),
                 .prepare_scene = [this](const std::string& name) { return prepare_scene(name); },

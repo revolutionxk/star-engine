@@ -13,6 +13,7 @@
 #include "star/core/reflection/type_registry.hpp"
 #include "star/platform/system.hpp"
 #include "star/publish/game_exporter.hpp"
+#include "star/runtime/game_manifest.hpp"
 #include "star/scene/prefab_library.hpp"
 #include "star/scene/scene.hpp"
 
@@ -160,6 +161,19 @@ namespace star::editor {
 
     std::filesystem::path GameCode::kept_folder() const {
         return m_project->cache_dir() / project::layout::CODE;
+    }
+
+    std::error_code GameCode::copy_to(const std::filesystem::path& folder) const {
+        std::error_code ec;
+        std::filesystem::remove(folder / runtime::CODE_FILE, ec);
+        const auto game = m_loaded.empty() ? std::nullopt : read_kept_code(kept_folder(), m_loaded);
+        if (!game)
+            return {};
+        const auto write = [&folder](const char* name, const std::vector<u8>& bytes) {
+            return write_file(folder / name, {reinterpret_cast<const char*>(bytes.data()), bytes.size()});
+        };
+        const auto error = write(runtime::SYMBOLS_FILE, game->symbols);
+        return error ? error : write(runtime::CODE_FILE, game->code);
     }
 
     void GameCode::load_kept() {

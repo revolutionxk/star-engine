@@ -91,7 +91,7 @@ namespace star::editor {
     void EditorUi::create_models() {
         const auto model = [this](const char* name) -> ui::Model& { return m_canvas->create_model(name); };
         m_colors = std::make_unique<ColorPicker>(*m_canvas, *m_popups);
-        m_top_bar = std::make_unique<TopBar>(model("shell"), m_editor, *m_popups, menus());
+        m_top_bar = std::make_unique<TopBar>(model("shell"), m_editor, *m_popups, m_preferences, menus());
         m_toasts = std::make_unique<Toasts>(model("toasts"), m_editor.notifications());
         m_projects = std::make_unique<ProjectSheet>(model("projects"), m_editor, *m_popups);
         m_build = std::make_unique<BuildSheet>(model("build"), m_editor, *m_popups);
@@ -254,6 +254,9 @@ namespace star::editor {
         if (m_settings)
             m_settings->update();
         apply_preferences();
+        m_editor.guests().expect({.count = m_preferences.extra_players,
+                                  .join = m_preferences.players_join,
+                                  .has_server = m_preferences.has_server});
         follow_focus();
         m_popups->update();
         m_tooltips->update(delta_time);
@@ -294,6 +297,8 @@ namespace star::editor {
             return counted("Importing", models, "model");
         if (m_editor.code().is_compiling())
             return "Compiling the scripts";
+        if (m_editor.simulation().is_waiting_for_host())
+            return "Waiting for the server";
         if (const auto shaders = m_editor.resources().shaders_on_the_way().size(); shaders > 0)
             return counted("Compiling", shaders, "shader");
         return {};

@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "../core/preferences.hpp"
 #include "popups.hpp"
 #include "star/ui/model.hpp"
 
@@ -11,7 +12,8 @@ namespace star::editor {
 
     class TopBar {
       public:
-        TopBar(ui::Model& model, EditorWindow& editor, Popups& popups, std::vector<platform::Menu> menus);
+        TopBar(ui::Model& model, EditorWindow& editor, Popups& popups, Preferences& preferences,
+               std::vector<platform::Menu> menus);
 
         void update(f32 delta_time);
         void set_task(std::string task);
@@ -37,9 +39,11 @@ namespace star::editor {
         void open(int menu, Rml::Element& button);
         void mark_open(int menu);
         void measure(f32 delta_time);
+        void choose_players(const Vector2& at);
 
         EditorWindow& m_editor;
         Popups& m_popups;
+        Preferences& m_preferences;
         std::vector<platform::Menu> m_menus;
         std::function<void()> m_find;
         int m_open_menu{-1};
@@ -51,6 +55,8 @@ namespace star::editor {
         ui::Value<std::string> m_scene;
         ui::Value<bool> m_is_edited{false};
         ui::Value<std::string> m_state;
+        ui::Value<int> m_players{1};
+        ui::Value<bool> m_has_server{false};
         ui::Value<std::string> m_rate;
         ui::Value<std::string> m_frame;
         ui::Value<std::string> m_pace;

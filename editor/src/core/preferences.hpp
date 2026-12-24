@@ -27,6 +27,9 @@ namespace star::editor {
         f32 fly_boost{3.0f};
         f32 look_speed{1.0f};
         f32 field_of_view{45.0f};
+        u32 extra_players{0};
+        bool players_join{true};
+        bool has_server{false};
         application::GraphicsSettings graphics;
         nlohmann::json layout{};
         nlohmann::json own_layout{};
@@ -49,6 +52,9 @@ namespace star::editor {
             member("reopen_project", &Preferences::reopen_project);
             member("fly_speed", &Preferences::fly_speed);
             member("field_of_view", &Preferences::field_of_view);
+            member("extra_players", &Preferences::extra_players);
+            member("players_join", &Preferences::players_join);
+            member("has_server", &Preferences::has_server);
             member("graphics", &Preferences::graphics);
         }
 

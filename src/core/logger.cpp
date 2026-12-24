@@ -55,6 +55,10 @@ namespace star {
         file->set_level(to_spdlog(file_level));
         file->set_pattern("[%Y-%m-%d %T.%e] [%n] [%l] [thread %t] %v");
 
+        if (file_level >= LogLevel::Info)
+            for (const auto& logger : logging().loggers)
+                logger->flush_on(to_spdlog(file_level));
+
         logging().sinks->set_sinks({console, file});
         STAR_LOG_INFO(LogCategory::Core, "Logging to {}", log_file);
     }

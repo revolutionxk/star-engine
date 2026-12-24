@@ -119,6 +119,7 @@ namespace star::editor {
         if (project)
             m_shader_watcher->update(project->root(), delta_time);
         m_code->update(delta_time);
+        m_guests.update(delta_time);
         continue_opening();
         if (m_is_about_to_play && !m_opening && !m_code->is_compiling())
             start_playing();
@@ -705,11 +706,15 @@ namespace star::editor {
         m_simulation.use(m_projects.active()->settings());
         m_simulation.keep_files_in(m_projects.active()->cache_dir());
         m_simulation.set_scene_file(m_projects.active()->to_relative(m_scene_path).generic_string());
+        const bool has_guests = m_guests.prepare(m_scene_path);
+        m_simulation.play_as(has_guests ? m_guests.part_of_editor() : scripting::NetworkPart::Own);
         m_simulation.start(scene(), resources(), m_code->scripts());
         m_simulation.set_paused(false);
         m_play_state = PlayState::Playing;
         renderer().particles().restart();
         m_events.publish(PlayStarted{});
+        if (has_guests)
+            m_guests.start();
     }
 
     void EditorWindow::pause() {
@@ -735,6 +740,7 @@ namespace star::editor {
         if (m_play_state == PlayState::Editing)
             return;
 
+        m_guests.stop();
         m_simulation.stop();
         m_scene_snapshot->restore();
         ecs::ReadContext context{resources()};

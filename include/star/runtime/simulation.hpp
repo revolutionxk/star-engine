@@ -42,6 +42,10 @@ namespace star::runtime {
             m_scene_file = std::move(file);
         }
 
+        void play_as(const scripting::NetworkPart part) noexcept {
+            m_network_part = part;
+        }
+
         void start(scene::Scene& scene, resources::ResourceManager& resources, scripting::ScriptHost* scripts,
                    const std::string& first_scene = {});
         void stop();
@@ -69,6 +73,10 @@ namespace star::runtime {
 
         [[nodiscard]] bool has_failed() const noexcept {
             return !m_has_scene && !m_next;
+        }
+
+        [[nodiscard]] bool is_waiting_for_host() const noexcept {
+            return m_scene && m_network_part == scripting::NetworkPart::Guest && m_scene_file.empty();
         }
 
         [[nodiscard]] bool is_running() const noexcept {
@@ -119,6 +127,7 @@ namespace star::runtime {
         project::GameSettings m_settings;
         platform::InputMap m_controls;
         network::Transport m_network;
+        scripting::NetworkPart m_network_part{scripting::NetworkPart::Own};
         std::string m_scene_file;
         physics::PhysicsSystem m_physics;
         navigation::NavigationSystem m_navigation;

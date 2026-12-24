@@ -95,8 +95,9 @@ namespace star::platform::sdl {
         }
 
 #ifdef STAR_PLATFORM_APPLE
-        m_metal_view = SDL_Metal_CreateView(m_window);
-        if (!m_metal_view) {
+        const bool has_display = SDL_strcmp(SDL_GetCurrentVideoDriver(), "dummy") != 0;
+        m_metal_view = has_display ? SDL_Metal_CreateView(m_window) : nullptr;
+        if (has_display && !m_metal_view) {
             STAR_LOG_ERROR(LogCategory::Platform, "Failed to create SDL Metal view: {}", SDL_GetError());
             SDL_DestroyWindow(m_window);
             m_window = nullptr;

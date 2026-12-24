@@ -36,6 +36,7 @@ namespace star::graphics {
         bool debug = false;
         bool profile = false;
         bool draws_in_software = false;
+        bool draws_nothing = false;
     };
 
     struct DeviceCaps {

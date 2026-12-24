@@ -76,6 +76,7 @@ namespace star::audio {
         void use_reverb(const ReverbSettings& settings);
         void stay_awake(bool is_awake);
         void set_paused(bool is_paused);
+        void set_heard(bool is_heard);
         void update(f32 delta_time = 0.0f);
         void render(std::span<f32> stereo);
         void forget_unused_clips();

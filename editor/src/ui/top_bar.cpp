@@ -9,9 +9,11 @@ namespace star::editor {
     constexpr f32 SECONDS_BETWEEN_READINGS = 0.4f;
     constexpr f32 SMOOTH_MS = 17.5f;
     constexpr f32 PLAYABLE_MS = 34.0f;
+    constexpr u32 MOST_EXTRA_PLAYERS = 3;
 
-    TopBar::TopBar(ui::Model& model, EditorWindow& editor, Popups& popups, std::vector<platform::Menu> menus)
-        : m_editor(editor), m_popups(popups), m_menus(std::move(menus)) {
+    TopBar::TopBar(ui::Model& model, EditorWindow& editor, Popups& popups, Preferences& preferences,
+                   std::vector<platform::Menu> menus)
+        : m_editor(editor), m_popups(popups), m_preferences(preferences), m_menus(std::move(menus)) {
         auto& window = m_editor.window();
         if (window.has_system_menus()) {
             auto system_menus = m_menus;
@@ -28,6 +30,8 @@ namespace star::editor {
         model.show("scene", m_scene);
         model.show("is_edited", m_is_edited);
         model.show("state", m_state);
+        model.show("players", m_players);
+        model.show("has_server", m_has_server);
         model.show("rate", m_rate);
         model.show("frame", m_frame);
         model.show("pace", m_pace);
@@ -45,6 +49,11 @@ namespace star::editor {
         model.on("pause", [this] { m_editor.pause(); });
         model.on("step", [this] { m_editor.step_frame(); });
         model.on("stop", [this] { m_editor.stop(); });
+        model.on("choose_players", [this](Rml::Event& event) {
+            auto& button = *event.GetCurrentElement();
+            const auto origin = ui::origin_of(button);
+            choose_players({origin.x, origin.y + ui::size_of(button).y + 3.0f * ui::scale_of(button)});
+        });
         model.on("minimize", [&window] { window.minimize(); });
         model.on("toggle_maximized", [&window] { window.toggle_maximized(); });
         model.on("close", [&window] { window.request_close(); });
@@ -58,6 +67,25 @@ namespace star::editor {
             if (m_open_menu >= 0 && m_open_menu != menu)
                 open(menu, *event.GetCurrentElement());
         });
+    }
+
+    void TopBar::choose_players(const Vector2& at) {
+        std::vector<MenuItem> items;
+        for (u32 extra = 0; extra <= MOST_EXTRA_PLAYERS; ++extra)
+            items.push_back({.label = extra == 0   ? "Play alone"
+                                      : extra == 1 ? "Open 1 more player"
+                                                   : fmt::format("Open {} more players", extra),
+                             .action = [this, extra] { m_preferences.extra_players = extra; },
+                             .checked = m_preferences.extra_players == extra});
+        items.emplace_back();
+        items.push_back({.label = "Separate server",
+                         .action = [this] { m_preferences.has_server = !m_preferences.has_server; },
+                         .checked = m_preferences.has_server});
+        items.push_back({.label = "They join by themselves",
+                         .action = [this] { m_preferences.players_join = !m_preferences.players_join; },
+                         .enabled = m_preferences.extra_players > 0 || m_preferences.has_server,
+                         .checked = m_preferences.players_join});
+        m_popups.open_menu(at, items);
     }
 
     void TopBar::mark_open(const int menu) {
@@ -129,6 +157,8 @@ namespace star::editor {
         m_scene = m_editor.opening() ? std::string{} : m_editor.scene_title();
         m_is_edited = m_editor.has_unsaved_changes();
         m_state = m_editor.is_about_to_play() ? "starting" : name_of(m_editor.play_state());
+        m_players = static_cast<int>(m_preferences.extra_players) + 1;
+        m_has_server = m_preferences.has_server;
         m_buttons_width = window.system_buttons_width();
         m_is_maximized = window.is_maximized();
 

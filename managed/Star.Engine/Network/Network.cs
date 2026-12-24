@@ -20,6 +20,9 @@ public static class Network
     /// <summary>True for the host, and for who plays alone.</summary>
     public static bool IsHost => NetSession.Me.IsHost;
 
+    /// <summary>True in a server that only runs the game. Nobody looks at it or plays on it, and it is not one of the Players.</summary>
+    public static bool IsDedicated => NetSession.IsDedicated;
+
     public static Connection Me => NetSession.Me;
     public static IReadOnlyList<Connection> Players => NetSession.Players;
 
@@ -29,7 +32,11 @@ public static class Network
     /// <summary>Goes into the game of somebody else, in the scene they are in. It is false when nobody answers.</summary>
     public static Task<bool> Join(string address, int port = DefaultPort) => NetSession.Join(address, port);
 
-    public static void Leave() => NetSession.Leave();
+    public static void Leave()
+    {
+        NetSession.StopGathering();
+        NetSession.Leave();
+    }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void OnCall(WrappedMethod method, params object?[] arguments)

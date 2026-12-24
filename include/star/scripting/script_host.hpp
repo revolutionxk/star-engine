@@ -100,6 +100,13 @@ namespace star::scripting {
         bool can_leave{true};
     };
 
+    enum class NetworkPart : u8 {
+        Own,
+        Host,
+        Guest,
+        Server
+    };
+
     struct ScriptServices {
         scene::Scene* scene{nullptr};
         physics::PhysicsSystem* physics{nullptr};
@@ -113,6 +120,7 @@ namespace star::scripting {
         const project::GameSettings* settings{nullptr};
         platform::InputMap* controls{nullptr};
         network::Transport* network{nullptr};
+        NetworkPart network_part{NetworkPart::Own};
         std::string scene_file;
         std::string saves;
         std::function<bool(const std::string& scene)> prepare_scene;

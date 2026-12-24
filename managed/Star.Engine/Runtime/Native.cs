@@ -108,6 +108,8 @@ internal static unsafe class Native
 
     public static void LeaveNetwork() => Functions.NetworkLeave();
 
+    public static NetPart NetworkPart() => (NetPart)Functions.NetworkPart();
+
     public static bool NetworkIsOpen() => Functions.NetworkIsOpen() != 0;
 
     public static void SendNetwork(uint peer, byte[] message, bool isQuick)

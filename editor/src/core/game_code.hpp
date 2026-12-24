@@ -31,6 +31,7 @@ namespace star::editor {
 
         [[nodiscard]] std::expected<std::filesystem::path, std::string> create_script(const std::string& name) const;
         void edit(std::string_view script = {}) const;
+        [[nodiscard]] std::error_code copy_to(const std::filesystem::path& folder) const;
         [[nodiscard]] std::optional<reflection::TypeId> find_script(std::string_view name) const;
 
         [[nodiscard]] scripting::ScriptHost* scripts() const noexcept {

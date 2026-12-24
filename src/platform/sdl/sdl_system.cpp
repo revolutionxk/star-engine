@@ -18,6 +18,7 @@ EXTERN_C DECLSPEC_IMPORT void STDAPICALLTYPE SHAddToRecentDocs(UINT flags, LPCVO
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_misc.h>
@@ -27,6 +28,7 @@ EXTERN_C DECLSPEC_IMPORT void STDAPICALLTYPE SHAddToRecentDocs(UINT flags, LPCVO
 #include <SDL3/SDL_video.h>
 #include <spdlog/fmt/fmt.h>
 
+#include "star/platform/process.hpp"
 #include "star/platform/system.hpp"
 #include "star/platform/window.hpp"
 
@@ -200,6 +202,10 @@ namespace star::platform {
         return copy;
     }
 
+    void go_without_display() {
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+    }
+
     void set_clipboard_text(const std::string& text) {
         SDL_SetClipboardText(text.c_str());
     }
@@ -230,16 +236,37 @@ namespace star::platform {
         return argv;
     }
 
-    bool start_process(const std::vector<std::string>& arguments) {
+    static SDL_Process* start_aside(const std::vector<std::string>& arguments, const bool is_detached) {
         const auto argv = null_terminated(arguments);
         const SDL_PropertiesID options = SDL_CreateProperties();
         SDL_SetPointerProperty(options, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, const_cast<const char**>(argv.data()));
         SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_NULL);
         SDL_SetNumberProperty(options, SDL_PROP_PROCESS_CREATE_STDERR_NUMBER, SDL_PROCESS_STDIO_NULL);
-        SDL_SetBooleanProperty(options, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
-        SDL_Process* process = start(options);
+        SDL_SetBooleanProperty(options, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, is_detached);
+        return start(options);
+    }
+
+    bool start_process(const std::vector<std::string>& arguments) {
+        SDL_Process* process = start_aside(arguments, true);
         SDL_DestroyProcess(process);
         return process != nullptr;
+    }
+
+    std::optional<Process> Process::start(const std::vector<std::string>& arguments) {
+        auto* process = start_aside(arguments, false);
+        return process ? std::optional{Process{process}} : std::nullopt;
+    }
+
+    bool Process::is_running() const {
+        return !SDL_WaitProcess(m_process.get(), false, nullptr);
+    }
+
+    void Process::stop() const {
+        SDL_KillProcess(m_process.get(), false);
+    }
+
+    void Process::Close::operator()(SDL_Process* process) const noexcept {
+        SDL_DestroyProcess(process);
     }
 
     bool run_process(const std::vector<std::string>& arguments) {

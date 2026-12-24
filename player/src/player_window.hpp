@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <memory>
 
+#include "guest.hpp"
 #include "star/application/app_window.hpp"
 #include "star/application/graphics_menu.hpp"
 #include "star/application/graphics_settings.hpp"
@@ -13,7 +14,7 @@
 namespace star::player {
     class PlayerWindow final : public application::AppWindow {
       public:
-        explicit PlayerWindow(runtime::Game& game);
+        PlayerWindow(runtime::Game& game, const Guest& guest);
 
       protected:
         bool on_initialize() override;
@@ -27,7 +28,11 @@ namespace star::player {
         }
 
       private:
+        void show_game();
+        void follow_editor();
+
         runtime::Game& m_game;
+        const Guest& m_guest;
         scene::Scene* m_scene{nullptr};
         std::unique_ptr<rendering::Viewport> m_viewport;
         rendering::ViewId m_view{rendering::INVALID_VIEW};
@@ -37,5 +42,6 @@ namespace star::player {
         application::GraphicsSettings m_saved_settings;
         std::unique_ptr<application::GraphicsMenu> m_graphics;
         bool m_is_mouse_locked{false};
+        f32 m_since_looked{0.0f};
     };
 } // namespace star::player

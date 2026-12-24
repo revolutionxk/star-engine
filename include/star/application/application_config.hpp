@@ -15,5 +15,6 @@ namespace star::application {
 
         f32 fixed_timestep = 1.0f / 60.0f;
         u32 max_fps = 0;
+        bool has_no_screen = false;
     };
 } // namespace star::application

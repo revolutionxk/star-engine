@@ -4,6 +4,7 @@
 #include <string>
 
 #include "layer_stack.hpp"
+#include "star/application/frame_watch.hpp"
 #include "star/core/stage_times.hpp"
 #include "star/core/types.hpp"
 #include "star/platform/window.hpp"
@@ -127,6 +128,7 @@ namespace star::application {
         void add_imgui_pass();
         void attach_imgui();
         void resize(u32 width, u32 height) const;
+        void watch_frames(f32 delta_time);
 
         platform::WindowConfiguration m_configuration;
         WindowId m_window_id{INVALID_WINDOW_ID};
@@ -139,6 +141,7 @@ namespace star::application {
         std::unique_ptr<ui::Ui> m_ui;
 
         scene::SceneRenderExtractor m_scene_extractor;
+        FrameWatch m_frame_watch;
         StageTimes m_times;
         rendering::RenderScene m_render_scene{};
         LayerStack m_layers;

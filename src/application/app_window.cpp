@@ -14,6 +14,8 @@
 #include "star/ui/ui.hpp"
 
 namespace star::application {
+    constexpr u32 FEWEST_EXPECTED = 50;
+
     AppWindow::AppWindow(platform::WindowConfiguration config) : m_configuration(std::move(config)) {}
 
     AppWindow::AppWindow(std::string title) : m_configuration{.title = std::move(title)} {}
@@ -145,6 +147,36 @@ namespace star::application {
         on_render();
         for (const auto& layer : m_layers)
             layer->render();
+        watch_frames(delta_time);
+    }
+
+    void AppWindow::watch_frames(const f32 delta_time) {
+        const u32 limit = Application::instance().game_loop().target_fps();
+        if (!is_focused() || (limit > 0 && limit < FEWEST_EXPECTED)) {
+            m_frame_watch.forget();
+            return;
+        }
+        const auto change = m_frame_watch.update(delta_time);
+        if (!change)
+            return;
+        if (!change->is_slow) {
+            STAR_LOG_INFO(LogCategory::Application, "Back to {:.0f} frames per second after {:.0f} seconds",
+                          change->frames_per_second, change->seconds);
+            return;
+        }
+        const auto stats = m_device->context()->frame_stats();
+        const auto& caps = m_device->caps();
+        const auto* scene = m_scenes->active_scene();
+        STAR_LOG_WARN(
+            LogCategory::Application,
+            "Only {:.0f} frames per second in the last {:.0f} seconds, {:.0f} minutes after it opened. Window "
+            "{:.0f}x{:.0f}, scene '{}', {:.0f}% of the resolution. CPU {:.1f} ms, GPU {:.1f} ms, {:.1f} ms "
+            "waiting for it. {} draw calls, {} triangles, {} textures, {} framebuffers, {} MB on the GPU. "
+            "{} on {}",
+            change->frames_per_second, change->seconds, m_frame_watch.seconds_open() / 60.0, size().x, size().y,
+            scene ? scene->name() : "", m_renderer->quality().render_scale * 100.0f, stats.cpu_frame_ms,
+            stats.gpu_frame_ms, stats.wait_render_ms, stats.draw_calls, stats.triangles, stats.textures,
+            stats.framebuffers, m_device->inventory().bytes() >> 20, caps.renderer_name, caps.vendor_name);
     }
 
     void AppWindow::use(const GraphicsSettings& settings) const {

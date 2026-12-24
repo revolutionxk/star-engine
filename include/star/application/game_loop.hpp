@@ -42,6 +42,11 @@ namespace star::application {
 
         [[nodiscard]] f32 fps() const;
         void set_target_fps(u32 fps);
+
+        [[nodiscard]] u32 target_fps() const noexcept {
+            return m_config.target_fps;
+        }
+
         void set_fixed_rate(u32 steps_per_second);
 
         [[nodiscard]] const GameLoopConfig& config() const {

@@ -757,6 +757,11 @@ namespace star::scripting {
         return action && input ? action->value(*input) : 0.0f;
     }
 
+    static void hold_action(const char* name, const f32 value) {
+        if (s_services.input.source)
+            s_services.input.source->held().hold(name, value);
+    }
+
     static u8 action_state(const char* name, const i32 moment) {
         const auto* action = action_named(name);
         const auto* input = s_services.input.source;
@@ -831,6 +836,10 @@ namespace star::scripting {
 
     static u8 gamepad_is_used() {
         return s_services.input.source && s_services.input.source->was_gamepad_used_last();
+    }
+
+    static u8 touch_is_used() {
+        return s_services.input.source && s_services.input.source->was_touch_used_last();
     }
 
     static u8 gamepad_is_connected() {
@@ -974,6 +983,10 @@ namespace star::scripting {
 
     static void screen_size(Vector2* size) {
         *size = s_services.input.size;
+    }
+
+    static void screen_insets(platform::Insets* insets) {
+        *insets = s_services.input.insets;
     }
 
     static u64 primary_camera() {

@@ -1,7 +1,11 @@
 cmake_minimum_required(VERSION 3.29)
 
 if (NOT CMAKE_OSX_DEPLOYMENT_TARGET)
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "13.3")
+    if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(CMAKE_OSX_DEPLOYMENT_TARGET "17.0")
+    else ()
+        set(CMAKE_OSX_DEPLOYMENT_TARGET "13.3")
+    endif ()
 endif ()
 
 project(star_engine VERSION 0.1.0 DESCRIPTION "New gen StarFire game engine" LANGUAGES C CXX)
@@ -18,6 +22,11 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 if (POLICY CMP0144)
     cmake_policy(SET CMP0144 NEW)
+endif ()
+
+if (IOS)
+    set(STAR_HOST_BUILD "${PROJECT_SOURCE_DIR}/build/release" CACHE PATH
+            "Build of the engine for this computer, which has the tools and the C# that phones need")
 endif ()
 
 # Define source directories
@@ -64,7 +73,7 @@ file(GLOB_RECURSE STAR_PLATFORM_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/platform/*.cpp" "${SRC_DIR}/platform/*.hpp" "${SRC_DIR}/platform/*.h"
         "${INCLUDE_DIR}/star/platform/*.hpp" "${INCLUDE_DIR}/star/platform/*.h"
 )
-if (APPLE)
+if (APPLE AND NOT IOS)
     file(GLOB STAR_MACOS_SRC CONFIGURE_DEPENDS "${SRC_DIR}/platform/macos/*.mm")
     set_source_files_properties(${STAR_MACOS_SRC} PROPERTIES
             COMPILE_OPTIONS "-fobjc-arc"
@@ -130,6 +139,9 @@ else ()
     set_source_files_properties("${SRC_DIR}/rendering/occlusion_buffer.cpp" PROPERTIES
             COMPILE_OPTIONS "-O2" SKIP_PRECOMPILE_HEADERS ON)
 endif ()
+if (IOS)
+    set_source_files_properties("${SRC_DIR}/audio/miniaudio_impl.cpp" PROPERTIES LANGUAGE OBJCXX)
+endif ()
 file(GLOB_RECURSE STAR_PHYSICS_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/physics/*.cpp" "${SRC_DIR}/physics/*.hpp" "${SRC_DIR}/physics/*.h"
         "${INCLUDE_DIR}/star/physics/*.hpp" "${INCLUDE_DIR}/star/physics/*.h"
@@ -149,6 +161,11 @@ file(GLOB_RECURSE STAR_SCRIPTING_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/scripting/*.cpp" "${SRC_DIR}/scripting/*.hpp" "${SRC_DIR}/scripting/*.inl"
         "${INCLUDE_DIR}/star/scripting/*.hpp"
 )
+if (IOS)
+    list(REMOVE_ITEM STAR_SCRIPTING_SRC "${SRC_DIR}/scripting/dotnet_runtime.cpp")
+else ()
+    list(REMOVE_ITEM STAR_SCRIPTING_SRC "${SRC_DIR}/scripting/embedded_dotnet_runtime.cpp")
+endif ()
 
 file(GLOB_RECURSE STAR_PROJECT_SRC CONFIGURE_DEPENDS
         "${SRC_DIR}/project/*.cpp" "${SRC_DIR}/project/*.hpp" "${SRC_DIR}/project/*.h"
@@ -221,7 +238,9 @@ star_add_module(star_platform
         DEPS star_core SDL3::SDL3 imgui freetype nlohmann_json::nlohmann_json
 )
 
-if (APPLE)
+if (IOS)
+    target_link_libraries(star_platform PUBLIC "-framework UIKit")
+elseif (APPLE)
     target_link_libraries(star_platform PUBLIC "-framework AppKit")
 elseif (WIN32)
     target_link_libraries(star_platform PUBLIC dwmapi)
@@ -425,6 +444,10 @@ add_subdirectory(managed)
 
 if (EXISTS "${PLAYER_DIR}/CMakeLists.txt")
     add_subdirectory(${PLAYER_DIR})
+endif ()
+
+if (IOS)
+    return()
 endif ()
 
 if (EXISTS "${EDITOR_DIR}/CMakeLists.txt")

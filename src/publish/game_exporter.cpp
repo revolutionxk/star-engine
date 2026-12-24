@@ -23,6 +23,8 @@ namespace star::publish {
                 return "macos";
             case System::Windows:
                 return "windows";
+            case System::IPhoneSimulator:
+                return "ios-simulator";
             case System::Linux:
             default:
                 return "linux";
@@ -36,10 +38,11 @@ namespace star::publish {
     static GameLayout layout_for(const project::Project& project, const System system) {
         const auto builds = project.root() / project::layout::BUILDS / folder_name(system);
         const auto name = file_name_for(project.name());
-        if (system == System::MacOS) {
-            const auto app = builds / (name + ".app");
+        const auto app = builds / (name + ".app");
+        if (system == System::MacOS)
             return {app, app / "Contents" / "MacOS" / name, app / "Contents" / "Resources" / runtime::PACK_FILE};
-        }
+        if (system == System::IPhoneSimulator)
+            return {app, app / name, app / runtime::PACK_FILE};
 
         const auto folder = builds / name;
         return {folder, folder / (name + std::string{executable_extension(system)}), folder / runtime::PACK_FILE};
@@ -97,8 +100,45 @@ namespace star::publish {
         return id;
     }
 
-    static bool write_bundle_info(const std::filesystem::path& app, const std::string& title) {
-        std::ofstream file{app / "Contents" / "Info.plist", std::ios::binary};
+    constexpr std::string_view MAC_INFO = R"(    <key>LSMinimumSystemVersion</key>
+    <string>13.3</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+)";
+
+    constexpr std::string_view PHONE_INFO = R"(    <key>CFBundleSupportedPlatforms</key>
+    <array>
+        <string>iPhoneSimulator</string>
+    </array>
+    <key>MinimumOSVersion</key>
+    <string>17.0</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>UIDeviceFamily</key>
+    <array>
+        <integer>1</integer>
+        <integer>2</integer>
+    </array>
+    <key>UILaunchScreen</key>
+    <dict/>
+    <key>UIStatusBarHidden</key>
+    <true/>
+    <key>UIRequiresFullScreen</key>
+    <true/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>CADisableMinimumFrameDurationOnPhone</key>
+    <true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>To play with people near you.</string>
+)";
+
+    static bool write_bundle_info(const std::filesystem::path& file_name, const std::string& title,
+                                  const System system) {
+        std::ofstream file{file_name, std::ios::binary};
         file << fmt::format(R"(<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -119,14 +159,11 @@ namespace star::publish {
     <string>1.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>13.3</string>
-    <key>NSHighResolutionCapable</key>
-    <true/>
-</dict>
+{3}</dict>
 </plist>
 )",
-                            escape_xml(title), escape_xml(file_name_for(title)), bundle_id(title));
+                            escape_xml(title), escape_xml(file_name_for(title)), bundle_id(title),
+                            system == System::MacOS ? MAC_INFO : PHONE_INFO);
         file.flush();
         return file.good();
     }
@@ -146,6 +183,8 @@ namespace star::publish {
                 return "macOS";
             case System::Windows:
                 return "Windows";
+            case System::IPhoneSimulator:
+                return "iPhone Simulator";
             case System::Linux:
             default:
                 return "Linux";
@@ -224,7 +263,9 @@ namespace star::publish {
                 return fail(ExportError::WriteFailed, file.parent_path().string(), ec.message());
         }
 
-        auto cook = cook_project(project, pack, code, progress);
+        const bool is_phone = system == System::IPhoneSimulator;
+        auto cook = cook_project(project, pack, code, progress,
+                                 is_phone ? graphics::BlockFamily::Mobile : graphics::BlockFamily::Desktop);
         if (!cook)
             return fail(cook.error() == CookError::SceneMissing ? ExportError::SceneMissing : ExportError::WriteFailed,
                         cook.error().subject, cook.error().detail);
@@ -233,10 +274,12 @@ namespace star::publish {
             if (const auto error = install_scripts(support, scripting::ScriptFolders::in(pack.parent_path())))
                 return fail(ExportError::WriteFailed, pack.parent_path().string(), error.message());
 
-        const bool is_bundle = system == System::MacOS;
-        if (!install_player(player, executable) || (is_bundle && !write_bundle_info(location, project.name())))
+        const bool is_bundle = is_phone || system == System::MacOS;
+        const auto info = (is_phone ? location : location / "Contents") / "Info.plist";
+        if (!install_player(player, executable) || (is_bundle && !write_bundle_info(info, project.name(), system)))
             return fail(ExportError::WriteFailed, location.string());
 
-        return ExportedGame{location, std::move(*cook), !is_bundle || sign_bundle(location)};
+        return ExportedGame{location, bundle_id(project.name()), std::move(*cook), !is_bundle || sign_bundle(location)};
     }
+
 } // namespace star::publish

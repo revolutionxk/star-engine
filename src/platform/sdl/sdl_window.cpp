@@ -17,9 +17,11 @@ extern "C" __declspec(dllimport) HRESULT WINAPI DwmSetWindowAttribute(HWND windo
 
 namespace star::platform::sdl {
     constexpr int RESIZE_BORDER = 6;
+    constexpr Sint32 BACKGROUND_WAIT = 100;
 
     std::vector<SDLWindow*> SDLWindow::s_windows;
     bool SDLWindow::s_is_polling = false;
+    bool SDLWindow::s_is_in_background = false;
 
 #ifdef STAR_PLATFORM_MACOS
     static void* cocoa_window(SDL_Window* window) {
@@ -86,7 +88,7 @@ namespace star::platform::sdl {
             return false;
         }
 
-#ifdef STAR_PLATFORM_MACOS
+#ifdef STAR_PLATFORM_APPLE
         m_metal_view = SDL_Metal_CreateView(m_window);
         if (!m_metal_view) {
             STAR_LOG_ERROR(LogCategory::Platform, "Failed to create SDL Metal view: {}", SDL_GetError());
@@ -158,6 +160,10 @@ namespace star::platform::sdl {
 
     bool SDLWindow::on_event_pushed(void* user_data, SDL_Event* event) {
         auto& self = *static_cast<SDLWindow*>(user_data);
+        if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND)
+            s_is_in_background = true;
+        else if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND)
+            s_is_in_background = false;
         if (event->type == SDL_EVENT_WINDOW_EXPOSED && event->window.windowID == SDL_GetWindowID(self.m_window))
             self.draw_while_blocked();
         return true;
@@ -189,6 +195,8 @@ namespace star::platform::sdl {
 #ifdef STAR_PLATFORM_MACOS
         m_menu_frames.reset();
         m_title_bar.reset();
+#endif
+#ifdef STAR_PLATFORM_APPLE
         if (m_metal_view) {
             SDL_Metal_DestroyView(m_metal_view);
             m_metal_view = nullptr;
@@ -211,13 +219,21 @@ namespace star::platform::sdl {
             return;
 
         s_is_polling = true;
+        deliver_events();
+        while (s_is_in_background) {
+            SDL_WaitEventTimeout(nullptr, BACKGROUND_WAIT);
+            deliver_events();
+        }
+        for (std::size_t i = 0; i < s_windows.size(); ++i)
+            s_windows[i]->run_pending_menu();
+        s_is_polling = false;
+    }
+
+    void SDLWindow::deliver_events() {
         SDL_Event event;
         while (SDL_PollEvent(&event))
             if (auto* target = target_of(event))
                 target->process_event(event);
-        for (std::size_t i = 0; i < s_windows.size(); ++i)
-            s_windows[i]->run_pending_menu();
-        s_is_polling = false;
     }
 
     SDLWindow* SDLWindow::target_of(const SDL_Event& event) {
@@ -332,7 +348,7 @@ namespace star::platform::sdl {
                 SDL_GetWindowProperties(m_window), SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr));
             return surface;
         }
-#elifdef STAR_PLATFORM_MACOS
+#elifdef STAR_PLATFORM_APPLE
         return m_metal_view ? SDL_Metal_GetLayer(m_metal_view) : nullptr;
 #endif
         return nullptr;
@@ -374,7 +390,7 @@ namespace star::platform::sdl {
         if (SDL_strcmp(SDL_GetCurrentVideoDriver(), "wayland") == 0) {
             return NativeWindowHandleType::Wayland;
         }
-#elif defined(STAR_PLATFORM_MACOS)
+#elif defined(STAR_PLATFORM_APPLE)
         return NativeWindowHandleType::Cocoa;
 #endif
         return NativeWindowHandleType::Default;
@@ -388,6 +404,18 @@ namespace star::platform::sdl {
         i32 width, height;
         SDL_GetWindowSizeInPixels(m_window, &width, &height);
         return {static_cast<f32>(width), static_cast<f32>(height)};
+    }
+
+    Insets SDLWindow::safe_insets() const {
+        SDL_Rect safe{};
+        int width = 0;
+        int height = 0;
+        if (!m_window || !SDL_GetWindowSafeArea(m_window, &safe) || !SDL_GetWindowSize(m_window, &width, &height))
+            return {};
+        return {.left = static_cast<f32>(safe.x),
+                .top = static_cast<f32>(safe.y),
+                .right = static_cast<f32>(width - safe.x - safe.w),
+                .bottom = static_cast<f32>(height - safe.y - safe.h)};
     }
 
     f32 SDLWindow::pixel_density() const {

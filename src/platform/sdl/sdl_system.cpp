@@ -15,8 +15,10 @@ EXTERN_C DECLSPEC_IMPORT void STDAPICALLTYPE SHAddToRecentDocs(UINT flags, LPCVO
 #include <array>
 #include <mutex>
 
+#define SDL_MAIN_HANDLED
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_main.h>
 #include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_misc.h>
 #include <SDL3/SDL_process.h>
@@ -31,6 +33,10 @@ EXTERN_C DECLSPEC_IMPORT void STDAPICALLTYPE SHAddToRecentDocs(UINT flags, LPCVO
 namespace star::platform {
     static std::filesystem::path from_utf8(const char* path) {
         return path ? std::filesystem::path{reinterpret_cast<const char8_t*>(path)} : std::filesystem::path{};
+    }
+
+    int run_app(const int count, char** arguments, Main* main) {
+        return SDL_RunApp(count, arguments, main, nullptr);
     }
 
     std::filesystem::path base_path() {

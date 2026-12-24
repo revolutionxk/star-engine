@@ -3,9 +3,16 @@
 #include <algorithm>
 
 #include "star/core/logger.hpp"
+#include "star/core/platform.hpp"
 
 namespace star::platform::sdl {
-    SDLInput::SDLInput() {
+#ifdef STAR_PLATFORM_MOBILE
+    constexpr bool STARTS_WITH_TOUCH = true;
+#else
+    constexpr bool STARTS_WITH_TOUCH = false;
+#endif
+
+    SDLInput::SDLInput() : m_was_touch_used_last(STARTS_WITH_TOUCH) {
         STAR_LOG_INFO(LogCategory::Platform, "SDL Input Manager initialized");
     }
 
@@ -47,6 +54,10 @@ namespace star::platform::sdl {
 
     const std::vector<Touch>& SDLInput::touches() const {
         return m_touches;
+    }
+
+    bool SDLInput::was_touch_used_last() const {
+        return m_was_touch_used_last && !m_gamepads.was_used_last();
     }
 
     f32 SDLInput::gamepad_value(const GamepadButton button) const {
@@ -130,6 +141,7 @@ namespace star::platform::sdl {
             touch.moved = {};
         }
 
+        m_held.begin_frame();
         m_gamepads.begin_frame();
         m_last_mouse_position = m_mouse_position;
     }
@@ -158,6 +170,7 @@ namespace star::platform::sdl {
         int height = 0;
         SDL_GetWindowSize(SDL_GetWindowFromID(event.windowID), &width, &height);
         const Vector2 position{event.x * static_cast<f32>(width), event.y * static_cast<f32>(height)};
+        m_was_touch_used_last = true;
 
         const auto is_same = [&event](const Touch& touch) {
             return touch.finger == event.fingerID && !touch.has_ended;
@@ -175,8 +188,16 @@ namespace star::platform::sdl {
         touch->has_ended = event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED;
     }
 
+    static bool is_from_keyboard_or_mouse(const SDL_Event& event) {
+        return event.type == SDL_EVENT_KEY_DOWN ||
+               (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.which != SDL_TOUCH_MOUSEID) ||
+               (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.which != SDL_TOUCH_MOUSEID);
+    }
+
     void SDLInput::process_event(const SDL_Event& event) {
         m_gamepads.process_event(event);
+        if (is_from_keyboard_or_mouse(event))
+            m_was_touch_used_last = false;
         switch (event.type) {
             case SDL_EVENT_KEY_DOWN: {
                 const KeyCode key = sdl_keycode_to_keycode(event.key.key);
@@ -213,7 +234,12 @@ namespace star::platform::sdl {
                         mouse_event.button = button;
                         mouse_event.action = InputAction::Press;
                         mouse_event.position = {static_cast<f32>(event.button.x), static_cast<f32>(event.button.y)};
-                        m_mouse_button_dispatcher.dispatch(mouse_event);
+                        const bool is_taken = m_mouse_button_dispatcher.dispatch(mouse_event);
+                        if (is_taken && event.button.which == SDL_TOUCH_MOUSEID) {
+                            m_pressed_mouse_buttons.erase(button);
+                            m_just_pressed_mouse_buttons.erase(button);
+                            m_taken_mouse_buttons.insert(button);
+                        }
                     }
                 }
                 break;
@@ -222,9 +248,10 @@ namespace star::platform::sdl {
             case SDL_EVENT_MOUSE_BUTTON_UP: {
                 if (const MouseButton button = sdl_button_to_mouse_button(event.button.button);
                     button != MouseButton::Unknown) {
-                    if (m_pressed_mouse_buttons.contains(button)) {
-                        m_pressed_mouse_buttons.erase(button);
-                        m_just_released_mouse_buttons.insert(button);
+                    const bool was_pressed = m_pressed_mouse_buttons.erase(button) > 0;
+                    if (was_pressed || m_taken_mouse_buttons.erase(button) > 0) {
+                        if (was_pressed)
+                            m_just_released_mouse_buttons.insert(button);
 
                         MouseButtonEvent mouse_event{};
                         mouse_event.button = button;

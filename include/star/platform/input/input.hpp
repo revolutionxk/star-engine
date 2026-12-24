@@ -4,6 +4,7 @@
 #include "star/core/event_dispatcher.hpp"
 #include "star/math/vector2.hpp"
 #include "star/platform/input/gamepad.hpp"
+#include "star/platform/input/held_actions.hpp"
 
 namespace star::platform {
     enum class KeyCode : u16 {
@@ -156,6 +157,7 @@ namespace star::platform {
         [[nodiscard]] virtual Vector2 mouse_position() const = 0;
         [[nodiscard]] virtual Vector2 mouse_delta() const = 0;
         [[nodiscard]] virtual const std::vector<Touch>& touches() const = 0;
+        [[nodiscard]] virtual bool was_touch_used_last() const = 0;
 
         [[nodiscard]] virtual f32 gamepad_value(GamepadButton button) const = 0;
         [[nodiscard]] virtual bool is_gamepad_button_just_pressed(GamepadButton button) const = 0;
@@ -189,9 +191,19 @@ namespace star::platform {
 
         virtual void begin_frame() = 0;
 
+        [[nodiscard]] HeldActions& held() noexcept {
+            return m_held;
+        }
+
+        [[nodiscard]] const HeldActions& held() const noexcept {
+            return m_held;
+        }
+
         static std::unique_ptr<Input> create();
 
       protected:
         Input() = default;
+
+        HeldActions m_held;
     };
 } // namespace star::platform

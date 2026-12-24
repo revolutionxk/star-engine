@@ -106,6 +106,17 @@ namespace star::ui {
             side->follow_density();
     }
 
+    void Canvas::keep_clear(const platform::Insets& insets) {
+        if (m_insets == insets)
+            return;
+        m_insets = insets;
+        auto* root = m_context->GetRootElement();
+        for (const auto& [name, size] :
+             {std::pair{"--safe-left", insets.left}, std::pair{"--safe-top", insets.top},
+              std::pair{"--safe-right", insets.right}, std::pair{"--safe-bottom", insets.bottom}})
+            root->SetProperty(name, std::to_string(std::lround(size)) + "px");
+    }
+
     void Canvas::record(UiRenderer& renderer) {
         renderer.record(*m_context, screen_at({}), *m_frame);
         for (auto* side : m_sides)

@@ -18,4 +18,7 @@ if (APPLE)
     target_link_libraries(miniaudio INTERFACE
             "-framework CoreFoundation" "-framework CoreAudio" "-framework AudioToolbox"
     )
+    if (IOS)
+        target_link_libraries(miniaudio INTERFACE "-framework AVFoundation")
+    endif ()
 endif ()

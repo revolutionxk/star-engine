@@ -8,7 +8,7 @@ namespace star::platform {
     constexpr f32 HALF_WAY = 0.5f;
 
     f32 GameAction::value(const Input& input) const {
-        f32 most = 0.0f;
+        f32 most = input.held().now(name);
         for (const auto& binding : bindings)
             most = std::max(most, value_of(binding, input));
         return most;
@@ -19,14 +19,17 @@ namespace star::platform {
     }
 
     bool GameAction::is_just_pressed(const Input& input) const {
-        return std::ranges::any_of(bindings,
+        const auto& held = input.held();
+        return (held.now(name) > HALF_WAY && held.before(name) <= HALF_WAY) ||
+               std::ranges::any_of(bindings,
                                    [&input](const auto& binding) { return platform::is_just_pressed(binding, input); });
     }
 
     bool GameAction::is_just_released(const Input& input) const {
-        return !is_down(input) && std::ranges::any_of(bindings, [&input](const auto& binding) {
-            return platform::is_just_released(binding, input);
-        });
+        return !is_down(input) &&
+               (input.held().before(name) > HALF_WAY || std::ranges::any_of(bindings, [&input](const auto& binding) {
+                    return platform::is_just_released(binding, input);
+                }));
     }
 
     GameActions standard_actions() {

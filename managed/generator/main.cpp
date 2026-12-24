@@ -74,6 +74,10 @@ static std::string name_in_csharp(Same<RayHit>) {
     return "RawHit";
 }
 
+static std::string name_in_csharp(Same<platform::Insets>) {
+    return "Edges";
+}
+
 static std::string name_in_csharp(Same<ScriptTouch>) {
     return "RawTouch";
 }

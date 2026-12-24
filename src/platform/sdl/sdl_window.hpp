@@ -39,6 +39,7 @@ namespace star::platform::sdl {
 
         Vector2 size() const override;
         f32 pixel_density() const override;
+        [[nodiscard]] Insets safe_insets() const override;
         void show() override;
         void hide() override;
         void focus() override;
@@ -74,6 +75,7 @@ namespace star::platform::sdl {
             std::function<void()> closed;
         };
 
+        static void deliver_events();
         static SDLWindow* target_of(const SDL_Event& event);
         static bool on_event_pushed(void* user_data, SDL_Event* event);
         static SDL_HitTestResult hit_test(SDL_Window* window, const SDL_Point* point, void* user_data);
@@ -87,14 +89,17 @@ namespace star::platform::sdl {
 
         static std::vector<SDLWindow*> s_windows;
         static bool s_is_polling;
+        static bool s_is_in_background;
 
         SDL_Window* m_window = nullptr;
         std::array<SDL_Cursor*, static_cast<std::size_t>(Cursor::Count)> m_cursors{};
         SDLInput* m_input = nullptr;
         Vector2 m_announced_size{};
         std::optional<PendingMenu> m_pending_menu;
-#ifdef STAR_PLATFORM_MACOS
+#ifdef STAR_PLATFORM_APPLE
         SDL_MetalView m_metal_view = nullptr;
+#endif
+#ifdef STAR_PLATFORM_MACOS
         std::unique_ptr<macos::TitleBar> m_title_bar;
         std::unique_ptr<macos::MenuFrames> m_menu_frames;
 #endif

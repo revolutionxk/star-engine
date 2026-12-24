@@ -45,4 +45,20 @@ if (TARGET star_managed)
     add_dependencies(${PLAYER_NAME} star_managed)
 endif ()
 
+if (IOS)
+    set_target_properties(${PLAYER_NAME} PROPERTIES MACOSX_BUNDLE FALSE)
+    if (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+        set(PLAYER_SYSTEM "ios-simulator")
+    else ()
+        set(PLAYER_SYSTEM "ios")
+    endif ()
+    add_custom_command(TARGET ${PLAYER_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND}
+                    "-DDESTINATION=${STAR_HOST_BUILD}/editor/Star Engine.app/Contents/Resources/players/${PLAYER_SYSTEM}"
+                    "-DPLAYER=$<TARGET_FILE:${PLAYER_NAME}>" "-DMANAGED=${PLAYER_MANAGED_DIR}"
+                    "-DRUNTIME=${PLAYER_RUNTIME_DIR}" -P "${PROJECT_SOURCE_DIR}/scripts/stage_player.cmake"
+            VERBATIM
+    )
+endif ()
+
 message(STATUS "Configured player executable: ${PLAYER_NAME}")

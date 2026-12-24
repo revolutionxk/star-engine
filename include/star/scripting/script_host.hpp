@@ -12,6 +12,7 @@
 #include "star/ecs/entity.hpp"
 #include "star/ecs/world.hpp"
 #include "star/physics/physics_world.hpp"
+#include "star/platform/insets.hpp"
 #include "star/scripting/script_error.hpp"
 
 namespace star::animation {
@@ -65,6 +66,7 @@ namespace star::scripting {
         platform::Input* source{nullptr};
         Vector2 origin;
         Vector2 size;
+        platform::Insets insets;
     };
 
     struct SceneRequest {

@@ -27,6 +27,19 @@
       }
     },
     {
+      "name": "ios-simulator",
+      "displayName": "iPhone Simulator",
+      "description": "Player for the iPhone Simulator, made with the tools of the release build",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/ios-simulator",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_SYSTEM_NAME": "iOS",
+        "CMAKE_OSX_SYSROOT": "iphonesimulator",
+        "CMAKE_OSX_ARCHITECTURES": "arm64"
+      }
+    },
+    {
       "name": "vs2019",
       "displayName": "Visual Studio 2019",
       "description": "Visual Studio 2019 on Windows",
@@ -49,6 +62,10 @@
     {
       "name": "debug",
       "configurePreset": "debug"
+    },
+    {
+      "name": "ios-simulator",
+      "configurePreset": "ios-simulator"
     }
   ]
 }

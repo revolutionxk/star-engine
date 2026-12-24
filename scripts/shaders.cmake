@@ -4,6 +4,8 @@ file(GLOB_RECURSE SHADER_INCLUDES CONFIGURE_DEPENDS "assets/shaders/*.sh")
 
 if (WIN32)
     set(SHADER_TARGETS "dx11 s_5_0 WINDOWS" "spv spirv LINUX" "glsl 430 LINUX")
+elseif (IOS)
+    set(SHADER_TARGETS "mtl metal IOS")
 elseif (APPLE)
     set(SHADER_TARGETS "mtl metal OSX" "spv spirv LINUX")
 else ()

@@ -17,6 +17,9 @@ namespace star::platform {
         Dark
     };
 
+    using Main = int(int count, char** arguments);
+    [[nodiscard]] int run_app(int count, char** arguments, Main* main);
+
     [[nodiscard]] std::filesystem::path base_path();
     [[nodiscard]] std::filesystem::path executable_path();
     [[nodiscard]] std::filesystem::path user_data_path(const std::string& application);

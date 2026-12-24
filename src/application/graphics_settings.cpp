@@ -2,6 +2,7 @@
 
 #include "star/core/json_file.hpp"
 #include "star/core/logger.hpp"
+#include "star/core/platform.hpp"
 #include "star/core/reflection/json.hpp"
 
 namespace star::application {
@@ -19,9 +20,17 @@ namespace star::application {
         reflection::read_json(j.value("quality", nlohmann::json::object()), settings.quality, warn);
     }
 
+    static GraphicsSettings first_settings() {
+#ifdef STAR_PLATFORM_MOBILE
+        return {.quality = rendering::RenderQuality::of(rendering::QualityLevel::Low)};
+#else
+        return {};
+#endif
+    }
+
     GraphicsSettings GraphicsSettings::load(const std::filesystem::path& file) {
         const auto document = read_json(file);
-        return document && document->is_object() ? document->get<GraphicsSettings>() : GraphicsSettings{};
+        return document && document->is_object() ? document->get<GraphicsSettings>() : first_settings();
     }
 
     void GraphicsSettings::save(const std::filesystem::path& file) const {

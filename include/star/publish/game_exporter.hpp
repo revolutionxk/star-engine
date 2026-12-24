@@ -5,16 +5,22 @@
 #include <string>
 #include <string_view>
 
+#include "star/core/platform.hpp"
 #include "star/publish/asset_cooker.hpp"
 
 namespace star::publish {
     enum class System : u8 {
         MacOS,
         Windows,
-        Linux
+        Linux,
+        IPhoneSimulator
     };
 
+#ifdef STAR_PLATFORM_MACOS
+    inline constexpr std::array SYSTEMS{System::MacOS, System::Windows, System::Linux, System::IPhoneSimulator};
+#else
     inline constexpr std::array SYSTEMS{System::MacOS, System::Windows, System::Linux};
+#endif
 
     [[nodiscard]] std::string_view label(System system);
     [[nodiscard]] System host_system();
@@ -34,6 +40,7 @@ namespace star::publish {
 
     struct ExportedGame {
         std::filesystem::path location;
+        std::string id;
         CookReport cook;
         bool is_signed{true};
     };

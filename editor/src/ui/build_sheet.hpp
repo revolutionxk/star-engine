@@ -42,6 +42,7 @@ namespace star::editor {
         void show();
         [[nodiscard]] std::vector<Line> result_lines() const;
         [[nodiscard]] bool has_player() const;
+        void open_in_simulator();
         [[nodiscard]] publish::System system() const;
 
         EditorWindow& m_editor;
@@ -55,6 +56,8 @@ namespace star::editor {
         ui::Value<bool> m_is_building{false};
         ui::Value<bool> m_can_build{false};
         ui::Value<bool> m_has_game{false};
+        ui::Value<bool> m_is_for_simulator{false};
+        ui::Value<bool> m_is_opening{false};
         ui::Value<std::string> m_progress_text;
         ui::Value<std::vector<Line>> m_lines;
 
@@ -62,5 +65,6 @@ namespace star::editor {
         u32 m_packed{0};
         std::optional<Export> m_result;
         std::future<Export> m_task;
+        std::future<bool> m_opening;
     };
 } // namespace star::editor

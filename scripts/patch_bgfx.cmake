@@ -21,3 +21,17 @@ patch("bgfx/src/renderer_mtl.mm"
 
 "
         "")
+patch("bgfx/src/renderer_mtl.mm"
+        "				| BGFX_CAPS_TEXTURE_COMPARE_ALL
+				: 0
+				;
+
+			g_caps.limits.maxTextureLayers"
+        "				: 0
+				;
+			g_caps.supported |= TARGET_OS_SIMULATOR || m_device.supportsFamily(MTLGPUFamilyCommon2)
+				? BGFX_CAPS_TEXTURE_COMPARE_ALL
+				: 0
+				;
+
+			g_caps.limits.maxTextureLayers")

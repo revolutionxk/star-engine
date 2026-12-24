@@ -2,11 +2,13 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "star/math/math.hpp"
+#include "star/platform/insets.hpp"
 #include "star/ui/model.hpp"
 #include "star/ui/output_window.hpp"
 #include "star/ui/screen.hpp"
@@ -52,6 +54,7 @@ namespace star::ui {
         void remove_model(const std::string& name);
 
         void resize(u32 width, u32 height, f32 scale);
+        void keep_clear(const platform::Insets& insets);
 
         void show_on(rendering::Viewport* viewport) noexcept {
             m_viewport = viewport;
@@ -151,6 +154,7 @@ namespace star::ui {
         Vector2 m_position{};
         u32 m_width{0};
         u32 m_height{0};
+        std::optional<platform::Insets> m_insets;
         bool m_accepts_input{true};
     };
 } // namespace star::ui

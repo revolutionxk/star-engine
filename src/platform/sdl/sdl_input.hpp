@@ -23,6 +23,7 @@ namespace star::platform::sdl {
         [[nodiscard]] Vector2 mouse_position() const override;
         [[nodiscard]] Vector2 mouse_delta() const override;
         [[nodiscard]] const std::vector<Touch>& touches() const override;
+        [[nodiscard]] bool was_touch_used_last() const override;
 
         [[nodiscard]] f32 gamepad_value(GamepadButton button) const override;
         [[nodiscard]] bool is_gamepad_button_just_pressed(GamepadButton button) const override;
@@ -64,11 +65,13 @@ namespace star::platform::sdl {
         std::unordered_set<MouseButton> m_pressed_mouse_buttons;
         std::unordered_set<MouseButton> m_just_pressed_mouse_buttons;
         std::unordered_set<MouseButton> m_just_released_mouse_buttons;
+        std::unordered_set<MouseButton> m_taken_mouse_buttons;
 
         SDLGamepads m_gamepads;
 
         Vector2 m_mouse_position{};
         std::vector<Touch> m_touches;
+        bool m_was_touch_used_last;
         Vector2 m_last_mouse_position{};
 
         EventDispatcher<KeyEvent> m_key_dispatcher;

@@ -16,7 +16,7 @@ public abstract class Screen : Script, Microsoft.AspNetCore.Components.IComponen
 
     protected Screen() => _content = BuildRenderTree;
 
-    /// <summary>The size of what the player sees, in the units of Input.MousePosition and of the styles.</summary>
+    /// <summary>The size of what the player sees, in the units of Input.MousePosition.</summary>
     public static unsafe Vector2 Size
     {
         get
@@ -24,6 +24,17 @@ public abstract class Screen : Script, Microsoft.AspNetCore.Components.IComponen
             Vector2 size;
             Native.Functions.ScreenSize(&size);
             return size;
+        }
+    }
+
+    /// <summary>What the camera and the round corners of a phone cover on each side, in the units of Size. The styles have it in var(--safe-left), var(--safe-top), var(--safe-right) and var(--safe-bottom).</summary>
+    public static unsafe Edges SafeArea
+    {
+        get
+        {
+            Edges edges;
+            Native.Functions.ScreenInsets(&edges);
+            return edges;
         }
     }
 

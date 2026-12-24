@@ -312,7 +312,7 @@ namespace star::graphics {
         return Handle<Texture>{handle.idx, 0};
     }
 
-#ifdef STAR_PLATFORM_MACOS
+#ifdef STAR_PLATFORM_APPLE
     void BGFXDevice::compile_ahead(const std::span<const u8> bytecode) const {
         compile_metal_ahead(bytecode);
     }

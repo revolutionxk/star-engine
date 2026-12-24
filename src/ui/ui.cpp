@@ -8,6 +8,7 @@
 #include "painting/frame_painter.hpp"
 #include "star/core/assert.hpp"
 #include "star/core/logger.hpp"
+#include "star/core/platform.hpp"
 #include "star/platform/window.hpp"
 #include "star/rendering/renderer.hpp"
 #include "star/rendering/viewport.hpp"
@@ -21,12 +22,14 @@
 
 namespace star::ui {
     constexpr f32 REFERENCE_HEIGHT = 1080.0f;
+#ifdef STAR_PLATFORM_MOBILE
+    constexpr f32 SMALLEST_UNIT = 0.625f;
+#endif
 
     Ui::Ui(graphics::Device& device, resources::ResourceManager& resources, rendering::Renderer& renderer,
            platform::Input& input, platform::Window& window)
         : m_window(window), m_input(input), m_target_renderer(renderer), m_system(std::make_unique<UiSystem>(window)),
-          m_files(std::make_unique<UiFiles>(resources)),
-          m_renderer(std::make_unique<UiRenderer>(device)),
+          m_files(std::make_unique<UiFiles>(resources)), m_renderer(std::make_unique<UiRenderer>(device)),
           m_painter(std::make_unique<FramePainter>(device, resources)) {
         STAR_ASSERT(!Rml::GetSystemInterface(), "There can be only one Ui");
         Rml::SetSystemInterface(m_system.get());
@@ -86,15 +89,29 @@ namespace star::ui {
         m_files->mount(prefix, std::move(folder));
     }
 
+    static f32 game_scale(const f32 height, [[maybe_unused]] const f32 density) {
+#ifdef STAR_PLATFORM_MOBILE
+        return std::max(height / REFERENCE_HEIGHT, density * SMALLEST_UNIT);
+#else
+        return height / REFERENCE_HEIGHT;
+#endif
+    }
+
+    static platform::Insets in_pixels(const platform::Insets& insets, const f32 density) {
+        return {insets.left * density, insets.top * density, insets.right * density, insets.bottom * density};
+    }
+
     void Ui::fit_to_targets() const {
         for (const auto& canvas : m_canvases) {
             const auto* viewport = canvas->viewport();
             const auto window = canvas->window().size();
             const u32 width = viewport ? viewport->width() : static_cast<u32>(window.x);
             const u32 height = viewport ? viewport->height() : static_cast<u32>(window.y);
-            const f32 scale = canvas.get() == m_game ? static_cast<f32>(height) / REFERENCE_HEIGHT
-                                                     : canvas->window().pixel_density() * canvas->zoom();
+            const f32 density = canvas->window().pixel_density();
+            const f32 scale =
+                canvas.get() == m_game ? game_scale(static_cast<f32>(height), density) : density * canvas->zoom();
             canvas->resize(width, height, scale);
+            canvas->keep_clear(viewport ? platform::Insets{} : in_pixels(canvas->window().safe_insets(), density));
         }
     }
 

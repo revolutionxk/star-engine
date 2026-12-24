@@ -13,6 +13,7 @@
 
 #include "reverb.hpp"
 #include "star/core/logger.hpp"
+#include "star/core/platform.hpp"
 #include "voice_filter.hpp"
 
 namespace star::audio {
@@ -95,7 +96,37 @@ namespace star::audio {
         u32 generation{1};
     };
 
+#ifdef STAR_PLATFORM_IOS
+    class PlayOnlyContext {
+      public:
+        PlayOnlyContext() {
+            auto config = ma_context_config_init();
+            config.coreaudio.sessionCategory = ma_ios_session_category_ambient;
+            m_is_open = ma_context_init(nullptr, 0, &config, &m_context) == MA_SUCCESS;
+        }
+
+        ~PlayOnlyContext() {
+            if (m_is_open)
+                ma_context_uninit(&m_context);
+        }
+
+        PlayOnlyContext(const PlayOnlyContext&) = delete;
+        PlayOnlyContext& operator=(const PlayOnlyContext&) = delete;
+
+        [[nodiscard]] ma_context* get() {
+            return m_is_open ? &m_context : nullptr;
+        }
+
+      private:
+        ma_context m_context{};
+        bool m_is_open{false};
+    };
+#endif
+
     struct AudioEngine::Impl {
+#ifdef STAR_PLATFORM_IOS
+        PlayOnlyContext context;
+#endif
         ma_engine engine{};
         std::array<ma_sound_group, MIXER_COUNT> groups{};
         Reverb reverb;
@@ -194,6 +225,9 @@ namespace star::audio {
         config.noDevice = output == Output::Nowhere;
         config.onProcess = &limit_peaks;
         config.pProcessUserData = &limit;
+#ifdef STAR_PLATFORM_IOS
+        config.pContext = context.get();
+#endif
         if (ma_engine_init(&config, &engine) != MA_SUCCESS) {
             STAR_LOG_ERROR(LogCategory::Audio, "The sound could not start, so nothing is heard");
             return;

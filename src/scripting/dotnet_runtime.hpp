@@ -19,6 +19,8 @@ namespace star::scripting {
       private:
         std::filesystem::path m_folder;
         void* m_load{nullptr};
+        void* m_host{nullptr};
+        u32 m_domain{0};
     };
 
 } // namespace star::scripting

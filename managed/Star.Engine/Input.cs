@@ -47,6 +47,9 @@ public static unsafe class Input
     public static bool UsesGamepad => Native.Functions.GamepadIsUsed() != 0;
     public static bool HasGamepad => Native.Functions.GamepadIsConnected() != 0;
 
+    /// <summary>True when the player used a finger last, to show buttons on the screen. A phone starts with it.</summary>
+    public static bool UsesTouch => Native.Functions.TouchIsUsed() != 0;
+
     /// <summary>What went down in this frame, on any device.</summary>
     public static InputBinding? JustPressed =>
         Native.Functions.PressedBinding() is >= 0 and var code ? new InputBinding(code) : null;
@@ -58,6 +61,13 @@ public static unsafe class Input
 
     /// <summary>True only on the frame the action ends.</summary>
     public static bool Released(string action) => State(action, 2);
+
+    /// <summary>Keeps an action down until the next frame, from 0 to 1. Call it while a finger is on a button of the screen.</summary>
+    public static void Hold(string action, float value = 1)
+    {
+        fixed (byte* name = Text(action))
+            Native.Functions.HoldAction(name, value);
+    }
 
     /// <summary>From 0 to 1. A key is all or nothing, and a trigger or a stick is anything between.</summary>
     public static float Value(string action)

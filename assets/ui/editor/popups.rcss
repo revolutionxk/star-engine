@@ -165,7 +165,7 @@
 @keyframes glow { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 #opening .about { display: flex; font-size: 12dp; color: var(--text-soft); }
 #opening .name { flex: 1 1 0; white-space: nowrap; overflow: hidden; }
-.system { flex: 1 1 0; padding: 12dp; margin-right: 8dp; text-align: center; border-radius: var(--radius); background-color: var(--section); cursor: pointer; transition: background-color var(--quick) cubic-out; }
+.system { display: flex; align-items: center; justify-content: center; flex: 1 1 0; padding: 12dp; margin-right: 8dp; text-align: center; border-radius: var(--radius); background-color: var(--section); cursor: pointer; transition: background-color var(--quick) cubic-out; }
 .system:hover { background-color: var(--raised); }
 .system.on { background-color: var(--accent); color: var(--accent-text); }
 

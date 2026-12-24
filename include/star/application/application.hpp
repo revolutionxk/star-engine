@@ -6,6 +6,7 @@
 #include "application_config.hpp"
 #include "game_loop.hpp"
 #include "star/core/job_system.hpp"
+#include "star/platform/system.hpp"
 
 namespace star::platform {
     class Input;
@@ -106,6 +107,13 @@ namespace star::application {
     #define STAR_MAIN(entry)                                                                                           \
         extern "C" int __stdcall WinMain(void*, void*, char*, int) {                                                   \
             return entry(star::application::CommandLineArgs(__argc, const_cast<const char**>(__argv)));                \
+        }
+#elif defined(STAR_PLATFORM_IOS)
+    #define STAR_MAIN(entry)                                                                                           \
+        int main(int argc, char** argv) {                                                                              \
+            return star::platform::run_app(argc, argv, [](int count, char** values) -> int {                           \
+                return entry(star::application::CommandLineArgs(count, const_cast<const char**>(values)));             \
+            });                                                                                                        \
         }
 #else
     #define STAR_MAIN(entry)                                                                                           \

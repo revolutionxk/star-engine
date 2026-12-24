@@ -41,8 +41,9 @@ namespace star::player {
     void PlayerWindow::on_update(const f32) {
         const auto size = this->size();
         m_viewport->resize(static_cast<u32>(size.x), static_cast<u32>(size.y));
-        m_game.simulation().listen_to(
-            {.source = &application::Application::instance().input(), .size = size / window().pixel_density()});
+        m_game.simulation().listen_to({.source = &application::Application::instance().input(),
+                                       .size = size / window().pixel_density(),
+                                       .insets = window().safe_insets()});
         m_graphics->update();
         use(m_settings);
         if (m_settings != m_saved_settings) {

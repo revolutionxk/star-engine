@@ -5,6 +5,7 @@
 #include "../editor_window.hpp"
 #include "popups.hpp"
 #include "star/platform/system.hpp"
+#include "star/publish/phone_simulator.hpp"
 
 namespace star::editor {
     BuildSheet::BuildSheet(ui::Model& model, EditorWindow& editor, Popups& popups)
@@ -23,6 +24,8 @@ namespace star::editor {
         model.show("is_building", m_is_building);
         model.show("can_build", m_can_build);
         model.show("has_game", m_has_game);
+        model.show("is_for_simulator", m_is_for_simulator);
+        model.show("is_opening", m_is_opening);
         model.show("progress", m_progress_text);
         model.show("result", m_lines);
         model.on("choose", [this](const int system) {
@@ -33,6 +36,7 @@ namespace star::editor {
         });
         model.on("close", [this] { m_popups.close_all(); });
         model.on("show_game", [this] { platform::show_file((*m_result)->location); });
+        model.on("open_in_simulator", [this] { open_in_simulator(); });
         model.on("build", [this] {
             if (*m_can_build)
                 start();
@@ -70,8 +74,8 @@ namespace star::editor {
             return {{"The game was not built. " + describe(m_result->error()), true}};
 
         const auto& game = **m_result;
-        std::vector<Line> lines{
-            {fmt::format("Built with {} assets in {}", game.cook.asset_count, game.location.string())}};
+        const auto place = m_editor.projects().active()->to_relative(game.location);
+        std::vector<Line> lines{{fmt::format("Built with {} assets in {}", game.cook.asset_count, place.string())}};
         if (!game.is_signed)
             lines.push_back(
                 {"The application is not signed. After a download, macOS refuses it until it is signed on a Mac."});
@@ -84,8 +88,15 @@ namespace star::editor {
         m_is_building = m_task.valid();
         m_can_build = !m_task.valid() && has_player();
         m_has_game = m_result && *m_result;
+        m_is_for_simulator = *m_has_game && system() == publish::System::IPhoneSimulator;
+        m_is_opening = m_opening.valid();
         m_progress_text = status();
         m_lines = result_lines();
+    }
+
+    void BuildSheet::open_in_simulator() {
+        if (!m_opening.valid())
+            m_opening = std::async(std::launch::async, publish::open_in_simulator, **m_result);
     }
 
     void BuildSheet::start() {
@@ -135,6 +146,10 @@ namespace star::editor {
 
     void BuildSheet::update() {
         collect_result();
+        if (m_opening.valid() && m_opening.wait_for(std::chrono::seconds{0}) == std::future_status::ready &&
+            !m_opening.get())
+            m_editor.notifications().error("The game was not opened",
+                                           "The simulator did not answer. It comes with Xcode");
         if (m_is_open)
             show();
     }

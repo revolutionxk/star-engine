@@ -24,7 +24,7 @@ namespace star::graphics {
         Handle<Texture> create_texture(const TextureDescriptor& descriptor) override;
         Handle<Texture> create_readback_texture(u16 width, u16 height, TextureFormat format) override;
         Handle<Shader> create_shader(const ShaderDescriptor& descriptor) override;
-#ifdef STAR_PLATFORM_MACOS
+#ifdef STAR_PLATFORM_APPLE
         void compile_ahead(std::span<const u8> bytecode) const override;
 #endif
         Handle<Framebuffer> create_framebuffer(const FramebufferDescriptor& descriptor) override;

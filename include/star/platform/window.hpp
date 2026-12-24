@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <functional>
 
+#include "insets.hpp"
 #include "menu.hpp"
 #include "platform_data.hpp"
 #include "star/core/common.hpp"
@@ -60,6 +61,10 @@ namespace star::platform {
 
         virtual f32 pixel_density() const {
             return 1.0f;
+        }
+
+        [[nodiscard]] virtual Insets safe_insets() const {
+            return {};
         }
 
         virtual void show() = 0;

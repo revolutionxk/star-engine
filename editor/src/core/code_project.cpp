@@ -31,6 +31,7 @@ namespace star::editor {
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)Cache/Code/obj/</BaseIntermediateOutputPath>
     <BaseOutputPath>$(MSBuildThisFileDirectory)Cache/Code/bin/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <Using Include="System" />
@@ -40,7 +41,7 @@ namespace star::editor {
     <Using Include="Star" />
 {}    <Reference Include="$(StarEngine)/Star.Engine.dll" />
     <Reference Include="$(StarEngine)/Microsoft.*.dll" Exclude="$(StarEngine)/Microsoft.CodeAnalysis*.dll" />
-    <Analyzer Include="$(MSBuildProjectDirectory)/**/*.dll" />
+    <Analyzer Include="$(MSBuildProjectDirectory)/**/*.dll" Exclude="$(MSBuildProjectDirectory)/bin/**;$(MSBuildProjectDirectory)/obj/**" />
   </ItemGroup>
 </Project>
 )";

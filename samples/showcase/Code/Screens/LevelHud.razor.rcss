@@ -1,4 +1,4 @@
-.coins { position: absolute; left: 44dp; top: 36dp; color: #f3f1ea; }
+.coins { position: absolute; left: calc(44dp + var(--safe-left)); top: calc(36dp + var(--safe-top)); color: #f3f1ea; }
 .count { display: inline-block; min-width: 34dp; font-size: 44dp; font-weight: bold; color: #ffcf70; animation: 0.22s cubic-out 1 count-up; }
 .total { font-size: 22dp; color: #f3f1eab0; }
 

@@ -1,0 +1,40 @@
+.walk {
+	position: absolute;
+	left: 0;
+	top: 40%;
+	width: 45%;
+	height: 60%;
+}
+
+.stick, .action {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	border: 2dp rgba(255, 255, 255, 0.35);
+	background-color: rgba(10, 12, 18, 0.28);
+}
+
+.stick {
+	pointer-events: none;
+}
+
+.knob {
+	width: 42%;
+	height: 42%;
+	border-radius: 50%;
+	background-color: rgba(255, 255, 255, 0.6);
+}
+
+.action {
+	font-size: 22dp;
+	font-weight: bold;
+	color: rgba(255, 255, 255, 0.85);
+	transition: background-color 0.1s cubic-out, transform 0.1s cubic-out;
+
+	&.held {
+		background-color: rgba(255, 255, 255, 0.35);
+		transform: scale(0.94);
+	}
+}

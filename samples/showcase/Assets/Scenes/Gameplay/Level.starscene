@@ -72,7 +72,10 @@
     },
     {
       "components": {
-        "Game.Screens.LevelHud": {}
+        "Game.Screens.LevelHud": {},
+        "Game.Screens.TouchControls": {
+          "Buttons": "Jump"
+        }
       },
       "name": "Hud"
     },

@@ -26,7 +26,7 @@
 @code {
 	private string _address = "127.0.0.1";
 	private string _join = "Join";
-	private string _news = "WASD to walk, click near a ball to kick it.";
+	private string _news = Input.UsesTouch ? "Kick a ball when you are near it." : "WASD to walk, click near a ball to kick it.";
 
 	private void Host() => _news = Network.Host() ? $"Port {Network.DefaultPort}" : "The port is in use.";
 

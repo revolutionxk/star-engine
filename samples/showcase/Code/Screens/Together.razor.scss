@@ -1,7 +1,7 @@
 .together {
 	position: absolute;
-	left: 24dp;
-	top: 24dp;
+	left: calc(24dp + var(--safe-left));
+	top: calc(24dp + var(--safe-top));
 	width: 340dp;
 	padding: 18dp;
 	display: flex;
@@ -36,7 +36,9 @@
 	}
 
 	input {
+		width: 100%;
 		height: 42dp;
+		box-sizing: border-box;
 	}
 
 	.player {

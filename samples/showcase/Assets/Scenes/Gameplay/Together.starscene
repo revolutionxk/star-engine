@@ -540,7 +540,10 @@
     },
     {
       "components": {
-        "Game.Screens.Together": {}
+        "Game.Screens.Together": {},
+        "Game.Screens.TouchControls": {
+          "Buttons": "Jump, Kick = Attack"
+        }
       },
       "name": "Screen"
     },

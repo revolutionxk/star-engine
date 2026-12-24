@@ -1535,6 +1535,14 @@
         }
       },
       "name": "Main Camera"
+    },
+    {
+      "components": {
+        "Game.Screens.TouchControls": {
+          "Buttons": "Brake = Jump, Reset = Reload"
+        }
+      },
+      "name": "Touch controls"
     }
   ],
   "render": {

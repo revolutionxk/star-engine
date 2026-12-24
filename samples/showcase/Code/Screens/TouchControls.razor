@@ -1,0 +1,83 @@
+@inherits Screen
+
+@if (Input.UsesTouch)
+{
+	<div class="walk"></div>
+	<div class="stick" style="@Around(_middle, StickSize)">
+		<div class="knob" style="@($"transform: translate({_push.X * 65}%, {_push.Y * 65}%);")"></div>
+	</div>
+	@for (var i = 0; i < _actions.Length; ++i)
+	{
+		<div class="@(_held[i] ? "action held" : "action")" style="@Around(PlaceOf(i), ButtonSize)"><span>@_names[i]</span></div>
+	}
+}
+
+@code {
+	[Property, Tip("The actions with a button on the right side, such as \"Jump, Kick = Attack\"")] public string Buttons = "Jump";
+
+	private const float StickSize = 0.34f;
+	private const float ButtonSize = 0.2f;
+
+	private string[] _names = [];
+	private string[] _actions = [];
+	private bool[] _held = [];
+	private ulong? _finger;
+	private Vector2 _middle;
+	private Vector2 _push;
+
+	protected override void OnStart()
+	{
+		var buttons = Buttons.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(button => button.Split('=', StringSplitOptions.TrimEntries)).ToArray();
+		_names = [.. buttons.Select(button => button[0])];
+		_actions = [.. buttons.Select(button => button[^1])];
+		_held = new bool[_actions.Length];
+	}
+
+	protected override void OnUpdate()
+	{
+		if (!Input.UsesTouch)
+			return;
+		var touches = Input.Touches;
+		Walk(touches);
+		for (var i = 0; i < _actions.Length; ++i)
+		{
+			var place = PlaceOf(i);
+			_held[i] = touches.Any(touch => !touch.HasEnded && (touch.Position - place).Length < Size.Y * ButtonSize * 0.6f);
+			if (_held[i])
+				Input.Hold(_actions[i]);
+		}
+	}
+
+	private void Walk(Touch[] touches)
+	{
+		foreach (var touch in touches)
+		{
+			if (touch.HasBegun && _finger == null && touch.Position.X < Size.X * 0.45f && touch.Position.Y > Size.Y * 0.4f)
+			{
+				_finger = touch.Finger;
+				_middle = touch.Position;
+			}
+			if (touch.Finger != _finger)
+				continue;
+			_push = (touch.Position - _middle) / (Size.Y * StickSize / 2);
+			_push /= MathF.Max(_push.Length, 1);
+			if (touch.HasEnded)
+				_finger = null;
+		}
+		if (_finger == null)
+		{
+			_middle = new Vector2(SafeArea.Left + Size.Y * 0.26f, Size.Y * 0.72f);
+			_push = default;
+		}
+		Input.Hold("Right", _push.X);
+		Input.Hold("Left", -_push.X);
+		Input.Hold("Back", _push.Y);
+		Input.Hold("Forward", -_push.Y);
+	}
+
+	private Vector2 PlaceOf(int button) =>
+		new(Size.X - SafeArea.Right - Size.Y * (0.18f + 0.22f * (button % 2)), Size.Y * (0.8f - 0.24f * button));
+
+	private static string Around(Vector2 place, float size) =>
+		FormattableString.Invariant($"left: {(place.X - Size.Y * size / 2) / Size.X * 100}%; top: {(place.Y / Size.Y - size / 2) * 100}%; width: {size * 100}vh; height: {size * 100}vh;");
+}
